@@ -21,7 +21,8 @@ import {
   type BoardGroup,
   type HeroEntry,
 } from '../engine/leaderboard'
-import { character } from '../engine/model'
+import { character, type Config } from '../engine/model'
+import { lockBench, lockedParty, type LockedBench } from './RankGear'
 import { lineups, type Lineup } from '../engine/lineups'
 import { benchNames, boardTiers, pressureNames, benchSamples } from '../engine/teamBench'
 import { bestRace, styleNames, trialStage, type StyleFilter, type SortKind } from '../engine/rush'
@@ -360,11 +361,23 @@ function HeroRow({ hero, rank, actions }: { hero: HeroEntry; rank: number; actio
   )
 }
 
-type Apply = (l: Lineup, tier: number, stage: string, hero: string, compare?: boolean) => void
+type Apply = (
+  l: Lineup,
+  tier: number,
+  stage: string,
+  hero: string,
+  compare?: boolean,
+  cfg?: Config,
+) => void
 export function Leaderboard({ apply, season }: { apply: Apply; season: () => void }) {
   const { scores, error, retry } = useScores(true)
   const [filter, set] = useState(readFilters)
-  const [detail, inspect] = useState<{ team: BoardTeam; hero?: string }>()
+  const [detail, inspect] = useState<{
+    team: BoardTeam
+    hero?: string
+    locked: LockedBench
+    rival?: BoardTeam['row']
+  }>()
   const root = useRef<HTMLDivElement>(null)
   const { tier, mode, kind, style, heroes, breadth, keyword, trait } = filter
   const query = normalizeSearch(keyword)
@@ -399,27 +412,26 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
     change({ page: to })
     root.current?.scrollIntoView({ block: 'start' })
   }
-  const load = (team: BoardTeam, hero?: string, stage?: string, compare?: boolean) => {
+  const load = (team: BoardTeam, hero?: string, stage?: string, compare?: boolean, frozen?: Config) => {
+    const stageId = stage ?? trialStage(kind, mode, team.row.tiers[tier])
+    const exact =
+      frozen ??
+      (detail?.team === team ? lockedParty(team.line, tier, stageId, detail.locked) : undefined)
     inspect(undefined)
-    apply(
-      team.line,
-      tier,
-      stage ??
-        trialStage(
-          kind,
-          mode,
-          (scores?.rows.find((r) => r.id === team.line.id) ?? team.row).tiers[tier],
-        ),
-      hero ?? team.line.team[0],
-      compare,
-    )
+    apply(team.line, tier, stageId, hero ?? team.line.team[0], compare, exact)
   }
   const actions: Actions = {
     filter,
     load,
     searching,
     absoluteRanks: absolute ? board?.absoluteRanks : undefined,
-    open: (team, hero) => inspect({ team, hero }),
+    open: (team, hero) =>
+      inspect({
+        team,
+        hero,
+        locked: lockBench(team.line, tier),
+        rival: scores?.rows.find((r) => r.id === team.line.vs),
+      }),
   }
   const secondary =
     kind === 'output' ? (mode < 0 ? '四靶均伤 · 300 AV' : '均伤 · 300 AV') : '所在节点 · 通关场次'
@@ -668,13 +680,14 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
           <RecommendationRow
             details
             line={detail.team.line}
-            score={scores?.rows.find((r) => r.id === detail.team.line.id) ?? detail.team.row}
+            score={detail.team.row}
+            locked={detail.locked}
             selected={detail.hero ?? ''}
             tier={tier}
             mode={mode}
             kind={kind}
-            rival={scores?.rows.find((r) => r.id === detail.team.line.vs)}
-            apply={(stage, compare) => load(detail.team, detail.hero, stage, compare)}
+            rival={detail.rival}
+            apply={(stage, compare, cfg) => load(detail.team, detail.hero, stage, compare, cfg)}
           />
         </Modal>
       )}

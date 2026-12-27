@@ -1,0 +1,112 @@
+.gp-preview.gp-root .gp-tier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  justify-content: space-between;
+  padding-block: 10px;
+}
+.gp-preview.gp-root .gp-tier .gp-labeled {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gp-preview .gp-tier .gp-labeled > b {
+  font-weight: 650;
+  color: var(--brand);
+}
+.gp-preview .gp-stars > strong {
+  margin-bottom: 3px;
+}
+/* 零魂的编辑提示不适用于快照，仍可查阅六阶对照。 */
+.gp-preview .eid-card .eid-empty {
+  display: none;
+}
+.gp-preview .rb-main {
+  padding-right: 0;
+}
+.gp-preview .gp-equipped {
+  display: grid;
+  gap: 14px;
+}
+.gp-preview [data-gear] {
+  min-width: 0;
+}
+.gp-preview [data-gear] > .gp-between {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.gp-preview [data-gear] > .gp-between > span {
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--brand);
+  background: var(--gp-active);
+}
+.gp-preview .gp-worn {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.gp-preview .gp-worn .gp-inline {
+  gap: 4px;
+}
+.gp-preview .gp-worn small,
+.gp-preview .gp-worn p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 4px 0 0;
+}
+.gp-preview .gp-worn p > span {
+  color: var(--ink);
+  font-weight: 550;
+  margin-right: 5px;
+}
+@container equipment (min-width: 736px) and (max-width: 1079px) {
+  .gp-preview .gp-equipped {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container equipment (max-width: 735px) {
+  .gp-preview.gp-root .gp-equipped {
+    order: 2;
+  }
+  .gp-preview.gp-root .relic-board {
+    order: 3;
+  }
+  .gp-preview.gp-root .gp-stars {
+    order: 4;
+  }
+}
+@container equipment (max-width:735px) {
+  .gp-preview .gp-person-panel > .gp-attribute-title {
+    grid-column: 1/-1;
+    display: flex;
+  }
+  .gp-preview .gp-person-panel > .gp-attribute-title strong {
+    display: inline;
+  }
+  .gp-preview.gp-root .gp-person-panel > .gp-stats {
+    grid-column: 1/-1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .gp-preview.gp-root .gp-person-panel > .gp-stats > div[data-stat] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    order: 0;
+    padding: 4px;
+  }
+  .gp-preview .rb-caption {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+}

@@ -34,7 +34,8 @@ function amount(k: Key, n: number) {
   return (n > 0 && n < 0.05 ? '＜0.1' : stat(n)) + (['atk', 'hp', 'def', 'spd'].includes(k) ? '' : '%')
 }
 
-export function RelicBoard({ member: m, editor }: { member: Member; editor: RelicEditor }) {
+// 预览只读已穿戴的六件，仍可查看单件或切换副属性合计。编辑器只由配装页创建。
+export function RelicBoard({ member: m, editor }: { member: Member; editor?: RelicEditor }) {
   const [slot, select] = useState<number | null>(null)
   const [subsOnly, toggle] = useState(false)
   const kit = useMemo(() => savedKit(m), [m])
@@ -43,7 +44,8 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
   const focus = gearFocus(plan, !!kit && subsOnly)
   const subFocus = gearFocus(plan, true)
   const element = character(m.id).element
-  const { draft, error } = editor
+  const draft = editor?.draft
+  const error = editor?.error
   const piece = slot == null ? undefined : kit?.pieces[slot]
   const mains = draft?.intent === 'main' ? draft.mains : fit?.mains
   const values = (kit && subsOnly ? subKeys : attributes)
@@ -60,7 +62,7 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
   const label = !kit ? '手填合计' : subsOnly ? '六件副属性' : '主副属性合计'
   const origin = fit?.grade === '作弊' ? '满档词条' : fit ? gradeLabel(fit.grade) + '期望' : ''
   const pick = (i: number, v: MainKey) => {
-    if (!mains) return
+    if (!editor || !mains) return
     const next: Mains = [...mains]
     next[i] = v
     select(null)
@@ -73,7 +75,9 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
           <Gem size={16} />
           <strong>遗器属性</strong>
           <Hint title="遗器属性">
-            <p>这里的档位只换遗器词条，保留当前套装、星魂和光锥。切换整体档位时遗器会重新跟随。</p>
+            {editor && (
+              <p>这里的档位只换遗器词条，保留当前套装、星魂和光锥。切换整体档位时遗器会重新跟随。</p>
+            )}
             <p>
               主副属性合计只含六件原始词条。装备面板还会计入基础值、行迹、光锥与常驻效果。期望值允许出现四种以上的副属性，单件实际最多四种。
             </p>
@@ -82,7 +86,7 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
             </p>
           </Hint>
         </div>
-        {kit && (
+        {kit && editor && (
           <button
             type="button"
             className="gp-link"
@@ -97,30 +101,32 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
           </button>
         )}
       </div>
-      <div className="rb-grade">
-        <span>遗器档位</span>
-        <div className="gp-choices" role="group" aria-label="仅调整遗器档位">
-          {grades.map((g) => (
-            <button
-              type="button"
-              key={g}
-              aria-label={'遗器档位 · ' + g}
-              aria-pressed={fit?.grade === g}
-              onClick={() => {
-                select(null)
-                editor.setGrade(g, true)
-              }}
-            >
-              {gradeLabel(g)}
-            </button>
-          ))}
+      {editor && (
+        <div className="rb-grade">
+          <span>遗器档位</span>
+          <div className="gp-choices" role="group" aria-label="仅调整遗器档位">
+            {grades.map((g) => (
+              <button
+                type="button"
+                key={g}
+                aria-label={'遗器档位 · ' + g}
+                aria-pressed={fit?.grade === g}
+                onClick={() => {
+                  select(null)
+                  editor.setGrade(g, true)
+                }}
+              >
+                {gradeLabel(g)}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       {kit && fit && mains ? (
         <>
           <div className="gp-between rb-caption">
             <b>六件主属性</b>
-            {draft ? (
+            {draft && editor ? (
               <span role="status" className="rb-busy">
                 <LoaderCircle size={13} className="spin" />
                 计算副属性…{' '}
@@ -149,14 +155,14 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
                     data-pending={pending || undefined}
                   >
                     <span>{slots[j]}</span>
-                    <div className={'rb-main' + (j >= 2 ? ' editable' : '')}>
+                    <div className={'rb-main' + (editor && j >= 2 ? ' editable' : '')}>
                       <StatIcon name={shown === 'bonus' ? element : shown} size={15} />
                       <span>
                         {name(shown, element)}
                         {shown.endsWith('Pct') ? '%' : ''}
                       </span>
                       <b>{amount(shown, mainStats[shown])}</b>
-                      {j >= 2 && (
+                      {editor && j >= 2 && (
                         <>
                           <ChevronDown size={14} />
                           <select
@@ -210,7 +216,9 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
           </div>
         </>
       ) : (
-        <p className="rb-help">手填合计 · 未保存逐件数据，无法拆分主副属性。选遗器档位后可逐件调整。</p>
+        <p className="rb-help">
+          手填合计 · 未保存逐件数据，无法拆分主副属性。{editor && '选遗器档位后可逐件调整。'}
+        </p>
       )}
       {error && (
         <div className="warning" role="alert">

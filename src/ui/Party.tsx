@@ -66,7 +66,7 @@ export type PartyActions = {
   toPool: () => void
   open: (name: string) => void
   autoEquip: (c: Config) => void
-  ranked: (l: Lineup, tier: number, key: string) => void
+  ranked: (l: Lineup, tier: number, key: string, preview?: Config) => void
   stage: (name: string, choice?: string) => void
   edit: number
   select: (i: number) => void
@@ -324,9 +324,9 @@ export function Party({ a }: { a: PartyActions }) {
             }}
             tier={peek}
             row={data}
-            action={(i) => {
+            action={(i, preview) => {
               inspect(false)
-              a.ranked(lineup, peek, i)
+              a.ranked(lineup, peek, i, preview)
             }}
           />
           <p className="hint">

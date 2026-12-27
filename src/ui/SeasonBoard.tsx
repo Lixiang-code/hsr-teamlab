@@ -12,12 +12,13 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
+import { RankGear, PreviewButton, gearPage, presetParty } from './RankGear'
 import { seasonStamp } from '../engine/benchWinners'
 import { useBoardRevision } from './LiveBoard'
 import { competitionRanks, groupRanked } from '../engine/leaderboard'
 import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
 import { type Lineup, lineups } from '../engine/lineups'
-import { character, identity } from '../engine/model'
+import { character, identity, type Config } from '../engine/model'
 import { gradeStars } from '../engine/gradeStars'
 import { recommendedCone } from '../engine/conePlans'
 import { coneName } from './ConeFit'
@@ -38,7 +39,7 @@ import './leaderboard.css'
 import './season-board.css'
 
 type Props = {
-  apply: (line: Lineup, tier: number, stage: string, choice?: string) => void
+  apply: (party: Config) => void
   ranking: () => void
 }
 type Entry = { line: Lineup; row: SeasonRow }
@@ -183,7 +184,7 @@ type Context = {
   occupied: Set<string>
   pin: (id: string) => void
   detail: (e: Entry) => void
-  enter: (e: Entry) => void
+  enter: (e: Entry, preview?: Config) => void
 }
 function SeasonLine({
   entry,
@@ -365,6 +366,23 @@ function Explanation({
   const samples = row.samples ?? ctx.samples
   const choice = choiceOf(target, row)
   const changes = changed(entry)
+  const [start, preview] = useState<number>()
+  const label = target.season + ' · ' + target.label
+  const metric =
+    (points(target) ? fmt(row.score ?? 0) + ' 分 · ' : '') +
+    (row.bestAV == null
+      ? '未通关'
+      : (row.bestTurn == null ? '' : row.bestTurn + 'T · ') + stat(row.bestAV) + ' AV')
+  const page = gearPage(
+    { ...line, roles: row.roles },
+    tier,
+    target.id,
+    label,
+    <>
+      {metric}　·　第 {row.sample + 1} 场{choice ? '　·　' + choice.name : ''}
+    </>,
+    row.choice,
+  )
   return (
     <Modal title={line.name} close={close}>
       <div className="sb-modal">
@@ -391,8 +409,14 @@ function Explanation({
           {changes.length ? changes.length + ' 人换装' : '沿用原配'}
         </small>
         <div className="sb-gear">
-          {line.team.map((id) => (
-            <div key={id}>
+          {line.team.map((id, index) => (
+            <button
+              type="button"
+              className="sb-inspect"
+              key={id}
+              aria-label={'查看' + character(id).name + '的配装'}
+              onClick={() => preview(index)}
+            >
               <Avatar id={id} size={34} />
               <span>
                 <b>
@@ -405,7 +429,8 @@ function Explanation({
                 </span>
                 <ChosenCone id={id} tier={tier} role={row.roles[id]} />
               </span>
-            </div>
+              <ChevronRight size={16} />
+            </button>
           ))}
         </div>
         <small>
@@ -416,9 +441,23 @@ function Explanation({
           载入后按当前预算重跑。若要重看最佳场，在至少 {row.sample + 1} 场的批量战报中回放第{' '}
           {row.sample + 1} 场。
         </small>
-        <button type="button" className="primary" onClick={() => ctx.enter(entry)}>
-          带入本关挑战 <ArrowRight size={16} />
-        </button>
+        <div className="sb-preview-actions">
+          <PreviewButton open={() => preview(0)} />
+          <button type="button" className="primary" onClick={() => ctx.enter(entry)}>
+            带入本关挑战 <ArrowRight size={16} />
+          </button>
+        </div>
+        {start != null && (
+          <RankGear
+            line={line}
+            tier={tier}
+            start={start}
+            pages={[page]}
+            initial={page.id}
+            close={() => preview(undefined)}
+            use={(_, cfg) => ctx.enter(entry, cfg)}
+          />
+        )}
       </div>
     </Modal>
   )
@@ -459,7 +498,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const [loaded, save] = useState<Record<string, { data?: Data; failed?: boolean; revision: string }>>(
     {},
   )
-  const [detail, inspect] = useState<Entry>()
+  const [detail, inspect] = useState<{ entry: Entry; ctx: Context; tier: number }>()
   const [expanded, expand] = useState<Set<string>>(() => new Set())
   const [attempt, retry] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -558,11 +597,13 @@ export function SeasonBoard({ apply, ranking }: Props) {
     absoluteRanks: state.absolute ? absoluteRanks : undefined,
     active: picks[target.id],
     occupied,
-    detail: ({ line, row }) => inspect({ line, row: { ...row, samples: row.samples ?? samples } }),
+    // 详情与配装使用同一批次，保留跨赛期切换前的节点和增益。
+    detail: ({ line, row }) =>
+      inspect({ entry: { line, row: { ...row, samples: row.samples ?? samples } }, ctx, tier }),
     pin: (id) => pin(target.id, id),
-    enter: ({ line, row }) => {
+    enter: ({ line, row }, preview) => {
       inspect(undefined)
-      apply({ ...line, roles: row.roles }, tier, target.id, row.choice)
+      apply(preview ?? presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice))
     },
   }
   return (
@@ -789,7 +830,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
           )}
         </>
       )}
-      {detail && <Explanation entry={detail} ctx={ctx} tier={tier} close={() => inspect(undefined)} />}
+      {detail && <Explanation {...detail} close={() => inspect(undefined)} />}
     </div>
   )
 }

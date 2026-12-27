@@ -16,7 +16,7 @@
 .sb-actions,
 .sb-actions button,
 .sb-overview,
-.sb-gear > div,
+.sb-gear > .sb-inspect,
 .sb-error {
   display: flex;
   align-items: center;
@@ -174,7 +174,7 @@
 .sb-team > span:last-child,
 .sb-fit,
 .sb-score,
-.sb-gear > div > span:last-child,
+.sb-gear > .sb-inspect > span:nth-child(2),
 .sb-overview > span {
   display: grid;
   min-width: 0;
@@ -290,14 +290,14 @@
   display: grid;
   gap: 10px;
 }
-.sb-gear > div {
+.sb-gear > .sb-inspect {
   gap: 12px;
   font-size: 13px;
 }
-.sb-gear > div > span:last-child {
+.sb-gear > .sb-inspect > span:nth-child(2) {
   gap: 1px;
 }
-.sb-gear > div > span:last-child > span {
+.sb-gear > .sb-inspect > span:nth-child(2) > span {
   color: var(--brand);
   font-size: 12px;
 }

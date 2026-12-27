@@ -44,6 +44,7 @@ function generation(n) {
   const scores = structuredClone(
     outfits?.scores?.[row.id] ?? benchGrades.map(() => [Array(12).fill(null)]),
   )
+  if (n === 8 && scores[tier].length > 1) selected[tier][4] = selected[tier][4] === 0 ? 1 : 0
   const sprint = selected[tier][4]
   const output = selected[tier][0]
   for (const k of [sprint, output]) scores[tier][k] ??= Array(12).fill(null)
@@ -273,7 +274,20 @@ async function check(browser, width) {
     await fit.waitFor()
     assert.ok((await fit.innerText()).includes(time(2).toFixed(1)))
     assert.ok(requests.includes('/api/boards/' + revision(2) + '/outfit-scores.json'))
+    await btn('查看配装').click()
+    const preview = p.locator('dialog.rank-gear-view')
+    await preview.waitFor()
+    const frozen = await preview.innerText()
+    assert.ok(frozen.includes(time(2).toFixed(1)))
+    await timer(8)
+    await result(8)
+    assert.equal(await preview.innerText(), frozen)
     await p.keyboard.press('Escape')
+    await preview.waitFor({ state: 'hidden' })
+    assert.ok((await fit.innerText()).includes(time(2).toFixed(1)))
+    await p.keyboard.press('Escape')
+    await timer(2)
+    await result(2)
     await manual(3)
     await p.locator('.live-board [role=status]').waitFor()
     await result(2)
@@ -306,8 +320,13 @@ async function check(browser, width) {
     const clicked = await dialog.innerText()
     assert.ok(clicked.includes('1/1'))
     // 弹窗展示打开瞬间的成绩，底下的代表队异步切到新版本。
+    await btn('查看配装').click()
+    await preview.waitFor()
+    const monthlyKit = await preview.innerText()
     await timer(5)
     await season(5)
+    assert.equal(await preview.innerText(), monthlyKit)
+    await btn('返回成绩').click()
     assert.equal(await dialog.innerText(), clicked)
     await p.keyboard.press('Escape')
     assert.equal(await p.locator('.sb-derived .sb-row').count(), 1)

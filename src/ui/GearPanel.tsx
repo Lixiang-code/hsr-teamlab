@@ -2,7 +2,7 @@ import { recordMember } from './manualChanges'
 import type { GearSwitch } from './ProtectSwitch'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Pin, Search, Settings2, Star } from 'lucide-react'
-import { type Member, character, cones, resolve } from '../engine/model'
+import { type Member, character, cones, displayEffects, elements, resolve } from '../engine/model'
 import {
   gearChoices,
   gearName,
@@ -22,7 +22,7 @@ import { rolePlans, planFor } from '../engine/relicPlans'
 import { changeRole, changeEquipment, equipRecommended } from '../engine/relics'
 import { grades, budgets, statNames, subKeys } from '../engine/relicTypes'
 import { exRanks } from '../engine/exRank'
-import { EidolonEffects } from './Eidolons'
+import { EidolonEffects, formatInlinePercent } from './Eidolons'
 import { useRelicEditor } from './useRelicEditor'
 import { GearValue } from './GearValue'
 import { gearFocus } from './gearFocus'
@@ -32,6 +32,7 @@ import { Modal, stat, fmt } from './common'
 import { Avatar, ConeIcon, SetIcon, StatIcon, Hint, PathIcon, Traits } from './Symbols'
 import './gear-panel.css'
 import './cone-ranks.css'
+import './gear-preview.css'
 
 type Props = {
   review: GearSwitch
@@ -317,7 +318,7 @@ function Inventory({
   )
 }
 
-function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: () => void }) {
+function Details({ member: m, openAdvanced }: { member: Member; openAdvanced?: () => void }) {
   const grade = m.relicFit?.grade
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? grade)
   const who = character(m.id)
@@ -331,9 +332,11 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
           <b>{who.name}</b>
           <Traits id={m.id} />
         </div>
-        <button className="gp-link" type="button" onClick={openAdvanced}>
-          <Settings2 size={15} /> 高级编辑
-        </button>
+        {openAdvanced && (
+          <button className="gp-link" type="button" onClick={openAdvanced}>
+            <Settings2 size={15} /> 高级编辑
+          </button>
+        )}
       </div>
       <div className="gp-between gp-attribute-title">
         <strong>{m.mode === 'gear' ? '装备面板' : '手填面板'}</strong>
@@ -342,7 +345,8 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
           <b>{roles.length > 1 ? plan.title : '副属性评分'}</b>
           <p>{plan.note}</p>
           <p>
-            青色表示当前方案的重点属性，带色条的是评分最高的词条。重点会随定位、档位和推荐主属性变化。箭头表示本次调整的增减。
+            青色表示当前方案的重点属性，带色条的是评分最高的词条。重点会随定位、档位和推荐主属性变化。
+            {openAdvanced && '箭头表示本次调整的增减。'}
           </p>
           <div className="gp-weights">
             {subKeys
@@ -365,6 +369,69 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
     </>
   )
 }
+
+function PlanLabel({ plan, editing }: { plan: ReturnType<typeof planFor>; editing?: boolean }) {
+  return (
+    <span>
+      方案{' '}
+      <Hint title={plan.title}>
+        <p>{plan.note}</p>
+        {plan.basis && (
+          <p>
+            依据 · {plan.basis}　
+            <a href={plan.source} target="_blank" rel="noreferrer">
+              查看资料 ↗
+            </a>
+          </p>
+        )}
+        {editing && (
+          <p>
+            同一定位可以有几套配装。切换时按原预算更新套装、主属性和词条评分，保留已固定的光锥与叠影。
+          </p>
+        )}
+      </Hint>
+    </span>
+  )
+}
+
+function GradeLabel({ editing }: { editing?: boolean }) {
+  return (
+    <span>
+      整体档位{' '}
+      <Hint title="配装档位">
+        <p>
+          基础、中配、高配、顶配分别对应 {budgets.map((x) => fmt(x)).join('、')} 件目标遗器，另投入
+          2、6、20、60 个自塑尘脂，按整套预算计算期望。作弊档使用满档词条。
+        </p>
+        {editing && (
+          <p>
+            档名下方是切换后采用的星魂。切换档位会更新未固定的星魂、光锥与叠影，并同步遗器档位。遗器区的单独换档不会改变光锥或星魂。
+          </p>
+        )}
+      </Hint>
+    </span>
+  )
+}
+
+function ActiveStars({ member: m }: { member: Member }) {
+  const ex = exRanks[m.id]
+  return (
+    <>
+      <EidolonEffects id={m.id} level={m.eidolon ?? 0} compact />
+      {ex && (
+        <section className="gp-extra-effect" aria-label="奇缘星魂说明">
+          <strong>奇缘 · {ex.title}</strong>
+          <small>{m.exRank ? '已启用' : '未启用'}</small>
+          <p>{ex.effect}</p>
+          <a href={ex.source} target="_blank" rel="noreferrer">
+            资料 ↗
+          </a>
+        </section>
+      )}
+    </>
+  )
+}
+
 function Body({ member: m, change, openAdvanced, review }: Props) {
   const [tab, select] = useState<Tab>('cone')
   const [inventory, show] = useState<GearKind | null>(null)
@@ -407,23 +474,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
         {m.mode === 'gear' ? (
           <>
             <div className="gp-labeled">
-              <span>
-                方案{' '}
-                <Hint title={plan.title}>
-                  <p>{plan.note}</p>
-                  {plan.basis && (
-                    <p>
-                      依据 · {plan.basis}　
-                      <a href={plan.source} target="_blank" rel="noreferrer">
-                        查看资料 ↗
-                      </a>
-                    </p>
-                  )}
-                  <p>
-                    同一定位可以有几套配装。切换时按原预算更新套装、主属性和词条评分，保留已固定的光锥与叠影。
-                  </p>
-                </Hint>
-              </span>
+              <PlanLabel plan={plan} editing />
               {roles.length === 1 ? (
                 <b>{plan.title}</b>
               ) : (
@@ -442,18 +493,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
               )}
             </div>
             <div className="gp-labeled">
-              <span>
-                整体档位{' '}
-                <Hint title="配装档位">
-                  <p>
-                    基础、中配、高配、顶配分别对应 {budgets.map((x) => fmt(x)).join('、')}{' '}
-                    件目标遗器，另投入 2、6、20、60 个自塑尘脂，按整套预算计算期望。作弊档使用满档词条。
-                  </p>
-                  <p>
-                    档名下方是切换后采用的星魂。切换档位会更新未固定的星魂、光锥与叠影，并同步遗器档位。遗器区的单独换档不会改变光锥或星魂。
-                  </p>
-                </Hint>
-              </span>
+              <GradeLabel editing />
               <div className="gp-choices" role="group" aria-label="配装档位">
                 {grades.map((g) => (
                   <button
@@ -551,17 +591,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
               )}
             </div>
           </div>
-          <EidolonEffects id={m.id} level={rank} compact />
-          {ex && (
-            <section className="gp-extra-effect" aria-label="奇缘星魂说明">
-              <strong>奇缘 · {ex.title}</strong>
-              <small>{m.exRank ? '已启用' : '未启用'}</small>
-              <p>{ex.effect}</p>
-              <a href={ex.source} target="_blank" rel="noreferrer">
-                资料 ↗
-              </a>
-            </section>
-          )}
+          <ActiveStars member={m} />
         </div>
       </div>
       {m.mode === 'gear' && (
@@ -682,4 +712,133 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
 // 队员切换后销毁旧草稿及其计算线程，禁止旧结果写回新队员。
 export function GearPanel(props: Props) {
   return <Body key={props.member.id} {...props} />
+}
+
+const effectLabel = {
+  ...statNames,
+  ...stats,
+  spdPct: '速度',
+  basicBonus: '普攻增伤',
+  skillBonus: '战技增伤',
+  ultBonus: '终结技增伤',
+  followBonus: '追击增伤',
+  ignore: '无视防御',
+  advance: '行动提前',
+}
+const elementName = Object.fromEntries(Object.entries(elements).map(([name, id]) => [id, name]))
+
+// 从穿戴记录读取真实叠影和套装件数。两套混搭时每条效果都归入对应的两件套。
+function EquippedItems({ member: m }: { member: Member }) {
+  const effects = displayEffects(m)
+  return (
+    <div className="gp-picker gp-card gp-equipped" aria-label="已穿戴装备">
+      {(Object.keys(sections) as GearKind[]).map((kind) => {
+        const item = worn(m, kind)
+        const ids = [...new Set([item.id, item.other ?? ''])].filter(Boolean)
+        const cone = itemMap.get(item.id)
+        const inactive = cone && cone.path !== character(m.id).path
+        const count = kind === 'cavern' && item.id && item.id === item.other ? 4 : 2
+        return (
+          <section key={kind} data-gear={kind} aria-label={sections[kind]}>
+            <div className="gp-between">
+              <strong>{sections[kind]}</strong>
+              <span>
+                {!ids.length
+                  ? '未装备'
+                  : cone
+                    ? '叠影 ' + m.rank
+                    : ids.length === 2
+                      ? '2 + 2'
+                      : count + ' 件'}
+              </span>
+            </div>
+            {ids.map((id) => (
+              <div className="gp-worn" data-item={id} key={id}>
+                <ItemArt kind={kind} item={{ id, reason: item.reason }} />
+                <div>
+                  <div className="gp-inline">
+                    <b>{itemName(id)}</b>
+                    {ids.length === 1 && <ItemInfo item={item} />}
+                  </div>
+                  {cone && (
+                    <small className="gp-inline">
+                      <PathIcon name={cone.path} size={15} />
+                      {cone.path} · {cone.rarity} 星 · 80 级
+                    </small>
+                  )}
+                  {inactive ? (
+                    <p>命途不符，只计入基础属性。</p>
+                  ) : (
+                    effects
+                      .filter((e) => e.from === id)
+                      .map(({ stat: k, value, element, when }, i) => (
+                        <p key={i}>
+                          {k !== 'note' && (
+                            <span>
+                              {element && elementName[element]}
+                              {effectLabel[k]} {value >= 0 ? '+' : ''}
+                              {stat(value)}%
+                            </span>
+                          )}
+                          {when && formatInlinePercent(when)}
+                        </p>
+                      ))
+                  )}
+                </div>
+              </div>
+            ))}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
+// 只展示已生成的上榜快照。切换队员时重置局部展开状态，避免把两人的面板显示成一次调装。
+export function GearPreview({ member: m }: { member: Member }) {
+  const grade = buildGrade(m) ?? m.relicFit?.grade
+  const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? m.relicFit?.grade)
+  const rank = m.eidolon ?? 0
+  return (
+    <section
+      key={[m.id, plan.key, grade, rank, m.cone, m.rank].join('/')}
+      className="gp-root gp-preview"
+      aria-label={character(m.id).name + ' · 上榜配装'}
+      data-member={m.id}
+      data-role={plan.key}
+      data-grade={grade}
+      data-eidolon={rank}
+      data-cone={m.cone}
+      data-rank={m.rank}
+    >
+      <div className="gp-controls gp-tier gp-card">
+        <div className="gp-labeled">
+          <PlanLabel plan={plan} />
+          <b>{plan.title}</b>
+        </div>
+        <div className="gp-labeled">
+          <GradeLabel />
+          <b>
+            {grade ? gradeLabel(grade) : '手填'} · E{rank}
+            {m.exRank && ' · 奇缘'}
+          </b>
+        </div>
+      </div>
+      <div className="gp-left">
+        <div className="gp-person-panel gp-card">
+          <Details member={m} />
+        </div>
+        <div className="gp-controls gp-stars gp-card">
+          <strong>星魂 · E{rank}</strong>
+          <ActiveStars member={m} />
+        </div>
+      </div>
+      {m.mode === 'gear' && (
+        <>
+          <RelicBoard member={m} />
+          <EquippedItems member={m} />
+        </>
+      )}
+    </section>
+  )
 }

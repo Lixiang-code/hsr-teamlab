@@ -8,6 +8,7 @@ import {
 } from '../engine/rush'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
 import { currentScores, requestScores, useBoardRevision } from './LiveBoard'
+import { lockedKit, type LockedBench } from './RankGear'
 import { kitIndex } from '../engine/benchWinners'
 import { gradeStars, gradeLabel } from '../engine/gradeStars'
 import { useEffect, useRef, useState } from 'react'
@@ -171,6 +172,7 @@ export function Scores({
 }
 export function RecommendationRow({
   details = false,
+  locked,
   line,
   score,
   selected,
@@ -181,6 +183,7 @@ export function RecommendationRow({
   apply,
 }: {
   details?: boolean
+  locked?: LockedBench
   line: Lineup
   score?: BenchRow
   selected: string
@@ -188,9 +191,10 @@ export function RecommendationRow({
   mode: number
   kind: SortKind
   rival?: BenchRow
-  apply: (stage?: string, versus?: boolean) => void
+  apply: (stage?: string, versus?: boolean, cfg?: Config) => void
 }) {
   const [more, expand] = useState(details)
+  const target = trialStage(kind, mode, score?.tiers[tier])
   return (
     <article className="recommend-row">
       <div className="recommend-heading">
@@ -240,7 +244,7 @@ export function RecommendationRow({
       {!score && <small className="pending-kit">待更新 · 仅载入原配</small>}
       {score && <RaceSummary data={score.tiers[tier]} mode={mode} kind={kind} />}
       <p>
-        {score && kitIndex(line.id, tier, trialStage(kind, mode, score.tiers[tier])) !== 0
+        {score && (locked ? lockedKit(locked, target) : kitIndex(line.id, tier, target)) !== 0
           ? '原始配队思路 · '
           : ''}
         {line.why}
@@ -252,10 +256,12 @@ export function RecommendationRow({
           tier={tier}
           kind={kind}
           initialMode={mode}
+          locked={locked}
+          hero={selected}
           rival={rival}
           line={line}
           reference={referenceFor(line)}
-          action={(stage) => apply(stage)}
+          action={(stage, cfg) => apply(stage, false, cfg)}
           compare={(stage) => apply(stage, true)}
         />
       )}
@@ -268,7 +274,14 @@ function Recommendations({
   close,
 }: {
   id: string
-  apply: (line: Lineup, tier: number, stage: string, hero: string, compare?: boolean) => void
+  apply: (
+    line: Lineup,
+    tier: number,
+    stage: string,
+    hero: string,
+    compare?: boolean,
+    cfg?: Config,
+  ) => void
   close: () => void
 }) {
   const { scores, error, retry } = useScores(true)
@@ -394,13 +407,14 @@ function Recommendations({
                 mode={mode}
                 kind={kind}
                 rival={v.vs ? byId.get(v.vs) : undefined}
-                apply={(stage, compare) =>
+                apply={(stage, compare, cfg) =>
                   apply(
                     v,
                     tier,
                     stage ?? trialStage(kind, mode, byId.get(v.id)?.tiers[tier]),
                     id,
                     compare,
+                    cfg,
                   )
                 }
               />
@@ -474,7 +488,14 @@ export function HeroIndex({
   disabled = false,
 }: {
   cfg: Config
-  apply?: (v: Lineup, tier: number, stage: string, hero: string, compare?: boolean) => void
+  apply?: (
+    v: Lineup,
+    tier: number,
+    stage: string,
+    hero: string,
+    compare?: boolean,
+    cfg?: Config,
+  ) => void
   resume?: () => void
   ranking?: () => void
   season?: () => void

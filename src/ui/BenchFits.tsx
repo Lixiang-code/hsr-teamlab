@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronDown, Shirt } from 'lucide-react'
 import { boardUrl } from '../engine/liveBoard'
+import { RankGear, gearPage, lockedKit, type LockedBench } from './RankGear'
 import { useBoardRevision } from './LiveBoard'
 import { teamOutfits } from '../engine/benchKits'
 import { kitIndex, picks, readComparison } from '../engine/benchWinners'
@@ -16,20 +17,19 @@ import { comparePriority, type SortKind } from '../engine/rush'
 import { recommendedCone } from '../engine/conePlans'
 import { coneName } from './ConeFit'
 import { roleFor } from '../engine/relicPlans'
-import { character } from '../engine/model'
+import { character, type Config } from '../engine/model'
 import type { Lineup } from '../engine/lineups'
 import { fmt, stat } from './common'
 
 type Details = { stamp: string; scores: Record<string, ((number | null)[] | null)[][]> }
 let pending: Promise<Details> | undefined
 let requested = ''
-function read() {
-  const stamp = picks.stamp
+function read(stamp: string, revision: string) {
   if (requested !== stamp) {
     pending = undefined
     requested = stamp
   }
-  return (pending ??= fetch(boardUrl('/outfit-scores.json') + '?run=' + stamp)
+  return (pending ??= fetch(boardUrl('/outfit-scores.json', revision) + '?run=' + stamp)
     .then(async (r) => {
       if (!r.ok) throw Error()
       const data: Details = await r.json()
@@ -46,23 +46,27 @@ export function BenchFits({
   line,
   tier,
   kind,
-  initialMode,
+  index,
+  choose,
+  locked,
   apply,
 }: {
   line: Lineup
   tier: number
   kind: SortKind
-  initialMode: number
-  apply?: (stage: string) => void
+  index: number
+  choose: (index: number) => void
+  locked?: LockedBench
+  apply?: (stage: string, preview?: Config) => void
 }) {
   const [open, toggle] = useState(false)
+  const [preview, inspect] = useState<{ page: ReturnType<typeof gearPage>; start: number }>()
   const [info, show] = useState<Details>()
   const [error, fail] = useState(false)
-  const [index, choose] = useState(Math.max(initialMode, 0))
   const stages = kind === 'pressure' ? pressureStages : kind === 'sprint' ? sprintModes : benchModes
   const names = kind === 'pressure' ? pressureNames : benchNames
   const stage = stages[index] ?? stages[0]
-  const win = kitIndex(line.id, tier, stage)
+  const win = locked ? lockedKit(locked, stage) : kitIndex(line.id, tier, stage)
   const kits = teamOutfits(line, benchGrades[tier])
   const label = (k: number) => {
     if (k === 0) return '原配'
@@ -82,23 +86,27 @@ export function BenchFits({
       })
       .join(' ＋ ')
   }
-  const revision = useBoardRevision()
+  const live = useBoardRevision()
+  const revision = locked?.revision ?? live
+  const stamp = locked?.stamp ?? picks.stamp
+  const [attempt, retry] = useState(0)
   useEffect(() => {
-    if (open) load()
-  }, [open, revision])
-  function load() {
+    if (!open) return
+    let active = true
     fail(false)
-    const stamp = picks.stamp
-    read().then(
+    read(stamp, revision).then(
       (v) => {
-        if (stamp === picks.stamp) show(v)
+        if (active) show(v)
       },
       () => {
-        if (stamp === picks.stamp) fail(true)
+        if (active) fail(true)
       },
     )
-  }
-  const scores = info?.stamp === picks.stamp ? info.scores[line.id]?.[tier] : undefined
+    return () => {
+      active = false
+    }
+  }, [open, stamp, revision, attempt])
+  const scores = info?.stamp === stamp ? info.scores[line.id]?.[tier] : undefined
   const rows = scores
     ?.map((vals, k) => {
       if (!vals) return { k, metric: '待更新', priority: [-1] }
@@ -159,7 +167,7 @@ export function BenchFits({
           </small>
           {!rows ? (
             error ? (
-              <button className="link" onClick={load}>
+              <button className="link" onClick={() => retry((n) => n + 1)}>
                 读取失败，重试
               </button>
             ) : (
@@ -168,17 +176,63 @@ export function BenchFits({
           ) : (
             <div className="bf-rows">
               {rows.map(({ k, metric }) => (
-                <div key={k}>
+                <div key={k} data-kit={k}>
                   <span>
                     {k === win && <b>上榜</b>}
                     {label(k)}
                   </span>
                   <strong>{metric}</strong>
+                  {scores?.[k] && kits[k] && (
+                    <button
+                      className="link bf-inspect"
+                      type="button"
+                      aria-label={'查看第 ' + (k + 1) + ' 套配装'}
+                      onClick={() => {
+                        const roles = kits[k]
+                        const start = Math.max(
+                          0,
+                          line.team.findIndex(
+                            (id) => (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main'),
+                          ),
+                        )
+                        const title =
+                          kind === 'pressure'
+                            ? '混沌实关 · ' + names[index]
+                            : names[index] + (kind === 'output' ? '评分靶' : '速通靶')
+                        inspect({
+                          page: gearPage(
+                            { ...line, roles },
+                            tier,
+                            stage,
+                            title,
+                            (k === win ? '上榜' : '备选') +
+                              ' · ' +
+                              (kind === 'output' ? '前 300 AV 均伤 ' : '') +
+                              metric,
+                          ),
+                          start,
+                        })
+                      }}
+                    >
+                      查看
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </>
+      )}
+      {preview && (
+        <RankGear
+          line={line}
+          tier={tier}
+          initial={preview.page.id}
+          pages={[preview.page]}
+          start={preview.start}
+          close={() => inspect(undefined)}
+          use={apply}
+        />
       )}
     </section>
   )

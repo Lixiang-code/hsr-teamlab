@@ -248,8 +248,15 @@ function App() {
     if (ok) toast('原队伍已备份到「我的方案」')
     return ok
   })
-  function applyLineup(l: Lineup, tier: number, stage: string, hero: string, compare?: boolean) {
-    const party = rankedParty(l, tier, stage)
+  function applyLineup(
+    l: Lineup,
+    tier: number,
+    stage: string,
+    hero: string,
+    compare?: boolean,
+    preview?: Config,
+  ) {
+    const party = preview ?? rankedParty(l, tier, stage)
     review('切换推荐阵容', [cfg], [party], ([active]) => {
       ephemeral.current = false
       editor(
@@ -263,9 +270,7 @@ function App() {
       update(active, reference ?? null, reference ? 10 : 8)
     })
   }
-  function applySeason(l: Lineup, tier: number, stage: string, choice?: string) {
-    const candidate = buildParty(l, stage, benchGrades[tier])
-    const party = choice ? stageSetup(candidate, stage, choice) : candidate
+  function applySeason(party: Config) {
     review('载入本期挑战阵容', [cfg], [party], ([active]) => {
       ephemeral.current = false
       editor(0)
@@ -521,7 +526,8 @@ function App() {
         baseline,
         10,
       ),
-    ranked: (l, tier, key) => loadPlan('载入本关上榜配装', rankedParty(l, tier, key), null, 10),
+    ranked: (l, tier, key, preview) =>
+      loadPlan('载入本关上榜配装', preview ?? rankedParty(l, tier, key), null, 10),
     stage: (key, choice) => {
       const changeStage = (c: Config) => ({
         ...stageSetup(c, key, choice),

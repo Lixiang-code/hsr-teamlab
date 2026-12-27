@@ -11,9 +11,10 @@ import {
   type TierMark,
 } from '../engine/teamBench'
 import { styleNames, bestRace, type SortKind } from '../engine/rush'
+import { RankGear, PreviewButton, benchPages, lockBench, type LockedBench } from './RankGear'
 import { BenchFits } from './BenchFits'
 import type { Lineup } from '../engine/lineups'
-import { character } from '../engine/model'
+import { character, type Config } from '../engine/model'
 import { fmt, stat } from './common'
 import './race.css'
 
@@ -62,6 +63,8 @@ export function RacePanel({
   row,
   tier,
   action,
+  locked,
+  hero,
   kind = 'output',
   initialMode = -1,
   rival,
@@ -73,13 +76,16 @@ export function RacePanel({
   tier: number
   kind?: SortKind
   initialMode?: number
-  action?: (id: string) => void
+  action?: (id: string, cfg?: Config) => void
+  locked?: LockedBench
+  hero?: string
   rival?: BenchRow
   reference?: Lineup
   line?: Lineup
   compare?: (id: string) => void
 }) {
   const [selected, view] = useState(kind)
+  const [preview, showPreview] = useState<ReturnType<typeof benchPages>>()
   const data = row.tiers[tier],
     isLive = selected === 'pressure'
   const [vs, on] = useState(false)
@@ -131,13 +137,31 @@ export function RacePanel({
           </button>
         ))}
       </section>
-      {rival && reference && line && (
-        <section className="race-choice">
-          <button className="race-compare" aria-pressed={vs} onClick={() => on(!vs)}>
-            <ArrowLeftRight size={14} />
-            {vs ? '关闭对照' : '对比生存位'} · {ours} / {theirs}
-          </button>
-        </section>
+      {line && (
+        <div className="rank-fit-actions">
+          <PreviewButton
+            open={() => showPreview(benchPages(line, tier, data, locked ?? lockBench(line, tier)))}
+          />
+          {rival && reference && (
+            <section className="race-choice">
+              <button className="race-compare" aria-pressed={vs} onClick={() => on(!vs)}>
+                <ArrowLeftRight size={14} />
+                {vs ? '关闭对照' : '对比生存位'} · {ours} / {theirs}
+              </button>
+            </section>
+          )}
+        </div>
+      )}
+      {line && preview && (
+        <RankGear
+          line={line}
+          tier={tier}
+          pages={preview}
+          initial={stageIds[rowIndex]}
+          start={Math.max(0, line.team.indexOf(hero ?? ''))}
+          close={() => showPreview(undefined)}
+          use={action}
+        />
       )}
       {isLive ? (
         <section className="race-table race-live">
@@ -267,7 +291,9 @@ export function RacePanel({
           line={line}
           tier={tier}
           kind={selected}
-          initialMode={startMode(selected)}
+          index={rowIndex}
+          choose={choose}
+          locked={locked}
           apply={action}
         />
       )}
