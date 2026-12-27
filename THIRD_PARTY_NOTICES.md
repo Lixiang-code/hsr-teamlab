@@ -20,7 +20,7 @@ HSR TeamLab（星轨推演室）是玩家独立开发的非官方数值分析工
 
 ## 图像与界面图标
 
-公开源码不随附 `public/icons/` 中的游戏原图。以下是可选本地素材的来源记录，详见[图标目录](docs/icons.md)、[逐项来源脚本](scripts/icons.py)和[摘要清单](scripts/icons.sha256)。
+README 和文档的配队图及界面截图使用了本地角色头像，用于说明阵容与操作。相关美术归各自权利人所有，不纳入本项目的 MIT 许可。公开源码不随附 `public/icons/` 中的游戏原图。以下是可选本地素材的来源记录，详见[图标目录](docs/icons.md)、[逐项来源脚本](scripts/icons.py)和[摘要清单](scripts/icons.sha256)。
 
 | 用途 | 资料位置 |
 | --- | --- |

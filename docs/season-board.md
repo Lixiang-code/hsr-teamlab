@@ -1,6 +1,6 @@
 # 本期攻略
 
-[分轮更新、进度与增量重算](rolling-boards.md)
+[末日幻影「兵锋仙客」四档三队实例](as-3023.md) · [分轮更新、进度与增量重算](rolling-boards.md)
 
 [本地打开本期攻略](http://127.0.0.1:8897/?view=season) · [通用榜](leaderboard.md) · [全部赛期](challenge-index.md)
 
