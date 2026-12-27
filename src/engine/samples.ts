@@ -1,6 +1,7 @@
 // 只传递汇总用数值，不复制战斗内的目标、状态和时间线。
 // 每个样本占一行。跨线程后按全局样本号还原，避免改变浮点加法顺序。
 import { kingFields, kingStage, emptyKingBalance } from './challengeKing'
+import { damageTagKeys, emptyDamageTags } from './damageTags'
 import { resolve, type Config } from './model'
 import { getStage } from './stages'
 import type { BossProgress } from './battleProgress'
@@ -20,7 +21,8 @@ const sums = [
   'turbulence',
 ] as const
 const TEAM = 2 + 4 * 3
-const COMBAT = sums.length + 9
+// 整场、前 300 AV 各占一组同序列，独立于各波和各目标的可变长字段。
+const COMBAT = sums.length + 9 + 2 * damageTagKeys.length
 const WAVE = 5,
   TARGET = 4
 // 无主位时以 phases=0 标识空记录。phase=0 是末波尚未入场的有效记录。
@@ -94,6 +96,8 @@ export function sampleBlock(
     if (!f) continue
     if (withKing) for (const k of kingFields) rows[off++] = f.kingBalance?.[k] ?? 0
     for (const k of sums) rows[off++] = f[k]
+    for (const k of damageTagKeys) rows[off++] = f.damageTags[k]
+    for (const k of damageTagKeys) rows[off++] = f.damageTags300[k]
     rows[off++] = f.stageScore ?? NaN
     rows[off++] = f.clearAV ?? NaN
     rows[off++] = f.breakAV ?? NaN
@@ -140,6 +144,10 @@ export function unpack(c: Config, rows: Float64Array, index: number) {
   if (kingBalance) for (const k of kingFields) kingBalance[k] = rows[off++]
   const accumulated = {} as Record<(typeof sums)[number], number>
   for (const k of sums) accumulated[k] = rows[off++]
+  const damageTags = emptyDamageTags()
+  const damageTags300 = emptyDamageTags()
+  for (const k of damageTagKeys) damageTags[k] = rows[off++]
+  for (const k of damageTagKeys) damageTags300[k] = rows[off++]
   const stageScore = nullable(rows[off++]) ?? undefined,
     clearAV = nullable(rows[off++]),
     breakAV = nullable(rows[off++]),
@@ -176,6 +184,8 @@ export function unpack(c: Config, rows: Float64Array, index: number) {
     units,
     combat: {
       ...accumulated,
+      damageTags,
+      damageTags300,
       ...(kingBalance ? { kingBalance } : {}),
       stageScore,
       clearAV,

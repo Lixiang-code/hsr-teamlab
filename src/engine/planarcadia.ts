@@ -61,7 +61,7 @@ type Hooks = {
   clean: (i: number, j: number) => void
   add: (i: number, label: string, amount: number, profile?: number, loss?: number) => void
   direct: (i: number, label: string, amount: number) => void
-  truth: (i: number, label: string, amount: number) => void
+  truth: (i: number, label: string, amount: number, hpLoss?: boolean) => void
   note?: (k: string, msg: string) => void
   settled: (reason: string) => void
   punch: (n: number) => void
@@ -170,7 +170,7 @@ export class Planarcadia {
       this.f.hp -= loss
       this.f.king.recordDebtLoss(loss)
       this.h.note?.('欢愉负债', '上限占用使当前生命流失 ' + Math.round(loss) + '，不计伤害')
-    } else if (loss > 0) this.h.truth(this.ids['1511'], '欢愉负债 · 上限占用', loss)
+    } else if (loss > 0) this.h.truth(this.ids['1511'], '欢愉负债 · 上限占用', loss, true)
   }
 
   private sparks = 0

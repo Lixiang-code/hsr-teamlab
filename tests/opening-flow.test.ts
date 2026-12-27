@@ -248,6 +248,8 @@ test('神君首轮从六段起算，账账在首次攻击后才向托帕提供�
   const lord = jing.events.find((e) => e.action === '追加攻击')!
   near(lord.av, 10000 / 90)
   assert.equal(lord.hits, 6)
+  near(jing.combat!.damageTags.summon,lord.damage)
+  near(jing.combat!.damageTags.follow,lord.damage)
   const numby = simulate(config(team(m('1112')), ['1112'], {}, { cycles: 3, enemySpd: 100 }))
   near(numby.events[0].energyTeam[0], 0)
   const strikes = numby.events.filter((e) => e.action === '追加攻击')

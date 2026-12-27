@@ -319,7 +319,7 @@ export class FourthField {
       (1 - this.f.peak!.res(x, '量子') / 100) *
       (1 - s.stacks * (phase4(x) > 1 ? 0.45 : 0.3))
     h.collateral(j, quantum, enhanced ? '合金保姆·强化普攻' : '合金保姆·普攻')
-    if (enhanced && x.hp > 0) h.collateral(j, x.target.hp * 0.015, '泼脏水 · 真实伤害', true)
+    if (enhanced && x.hp > 0) h.collateral(j, x.target.hp * 0.015, '泼脏水 · 真实伤害', true, true)
   }
   private enhancedSweep(x: Foe4, s: FourthBrain, h: Hooks) {
     const j = this.f.foes.indexOf(x)

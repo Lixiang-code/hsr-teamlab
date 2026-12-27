@@ -1,3 +1,4 @@
+import { creditTags, emptyDamageTags, tag } from './damageTags'
 import { bossState } from './battleProgress'
 import { PeakRules } from './peakRules'
 import { peakScore } from './challengePeak'
@@ -104,7 +105,7 @@ export type Follow = {
 }
 export type Segment = 'direct' | 'follow' | 'dot' | 'breakDamage' | 'chain' | 'turbulence'
 export type Action = 'basic' | 'skill' | 'ult' | 'follow'
-export type Tick = { slot: number; damage: number; effect: string }
+export type Tick = { slot: number; damage: number; effect: string; fromBreak?: boolean }
 type Status = {
   key?: string
   slot: number
@@ -821,6 +822,7 @@ export class EncounterState {
   }
   private serial = 1
   readonly slots: Record<string, number>
+  readonly damageTags = emptyDamageTags()
   readonly parts = { direct: 0, follow: 0, dot: 0, breakDamage: 0, chain: 0, turbulence: 0 }
   clearAV: number | null = null
   breakAV: number | null = null
@@ -1322,7 +1324,7 @@ export class EncounterState {
     }
   }
   // 末日储存伤害与固定损血已按最终数值给出。继续结算血量、击破和死亡，不能再次吃易伤。
-  deal(kind: Segment, value: number, av: number, fixedLoss = false) {
+  deal(kind: Segment, value: number, av: number, fixedLoss = false, tags = 0) {
     if (!fixedLoss && kind === 'dot' && this.fiction) value *= 1 + this.fiction.dotVulnerability() / 100
     if (!fixedLoss && this.peak) value = this.peak.damage(this, value, kind, av)
     if (!fixedLoss && this.king) {
@@ -1381,6 +1383,12 @@ export class EncounterState {
     }
     if (kind === 'breakDamage' && this.gauge.broken) this.foe.breakAV ??= av
     this.parts[kind] += amount
+    if (amount > 0) {
+      if (kind === 'breakDamage') tags |= tag.break
+      else if (kind === 'dot') tags |= tag.dot
+      else if (kind === 'follow') tags |= tag.follow
+      creditTags(this.damageTags, tags, amount)
+    }
     if (this.hp === 0 && !this.hasNext && !this.foes.some((x) => x.rebirth) && this.clearAV === null)
       this.clearAV = av
     return amount
@@ -1391,6 +1399,7 @@ export class EncounterState {
     const clearAV = alive && !defeat ? this.clearAV : null
     return {
       ...this.parts,
+      damageTags: this.damageTags,
       ...bossState(this),
       ...(defeat && alive ? { mechanicLoss: true } : {}),
       stageScore: this.scoreAt(clearAV),

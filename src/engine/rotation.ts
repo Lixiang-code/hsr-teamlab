@@ -1,3 +1,4 @@
+import { damageTagKeys, emptyDamageTags, hitTags, tag, type DamageTags } from './damageTags'
 import { bossState, pendingBoss, type BossProgress } from './battleProgress'
 import { ExRankState } from './exRank'
 import { elationBase, pureFictionElation } from './elation'
@@ -327,6 +328,10 @@ export function run(
     'enemyTurns',
   ] as const)
     combat[k] += first[k]
+  for (const key of damageTagKeys) {
+    combat.damageTags[key] += first.damageTags[key]
+    combat.damageTags300[key] += first.damageTags300[key]
+  }
   const firstActions = a.units.reduce((v, x) => v + x.turns, 0)
   return {
     ...b,
@@ -605,6 +610,8 @@ function simulate(
   // 仅在将要跨出 300 AV 时读一次全队累计值。独立开战的后半组沿用前半组用时。
   // 不插入行动点，也不改动原有随机流、轮次、换波和队列。
   let damage300: number | undefined = inDamageWindow(offsetAV) ? undefined : 0
+  let damageTags300: DamageTags | undefined =
+    fight && !inDamageWindow(offsetAV) ? emptyDamageTags() : undefined
   let bossAtZero: BossProgress | undefined
   let av = 0,
     total = 0,
@@ -918,7 +925,7 @@ function simulate(
           load.inflict(i)
           modern?.inflict()
         },
-        trueDamage: (i, label, n) => talentDamage(i, label, n, false),
+        trueDamage: (i, label, n) => talentDamage(i, label, n, false, tag.trueDamage),
         direct: (i, label, raw, el = team[i].c.element, noCrit = false) => {
           if (!alive(i) || fight?.targetGone) return
           const x = offensive(i)
@@ -1030,7 +1037,7 @@ function simulate(
           }
         },
         finishShow: () => fight?.boss.aha4(bossHooks()),
-        truth: (i, name, n) => talentDamage(i, name, n, false),
+        truth: (i, name, n, loss) => talentDamage(i, name, n, false, loss ? 0 : tag.trueDamage),
         direct: (i, name, n) => dealCard(i, name, n, false),
         add: (i, name, n, profile, loss) => dealCard(i, name, n, true, profile, loss),
       },
@@ -1070,6 +1077,7 @@ function simulate(
         {
           id: team[i].id,
           action: 'basic',
+          damageMask: tag.additional | (joy ? tag.elation : 0),
           slot: i,
           element,
           seed: cfg.seed,
@@ -1157,7 +1165,7 @@ function simulate(
             broken: broken(),
           })
     const before = fight?.dealt ?? total
-    talentDamage(i, name, amount, false)
+    talentDamage(i, name, amount, false, tag.additional | (joy ? tag.elation : 0))
     district?.addToShow((fight?.dealt ?? total) - before)
     if (fight) fight.boss.elation4 = previousJoy
   }
@@ -2083,7 +2091,13 @@ function simulate(
       const ice = tick.effect === '冻结' || tick.effect === '纠缠'
       if (fight.targetGone) break
       const value = tick.damage * (ice ? 1 : (era?.dotFactor ?? 1))
-      const dmg = fight.deal(ice ? 'breakDamage' : 'dot', value, av)
+      const dmg = fight.deal(
+        ice ? 'breakDamage' : 'dot',
+        value,
+        av,
+        false,
+        tick.fromBreak ? tag.break : 0,
+      )
       era?.record(tick.slot, dmg)
       states[tick.slot].damage += dmg
       total = fight.dealt
@@ -2218,6 +2232,8 @@ function simulate(
           value,
           (fight.peak ? '欢愉瞬间' : '战熄潮平') + ' · 虚数欢愉伤害 ' + (k + 1) + ' / ' + count,
           'turbulence',
+          false,
+          tag.elation,
         )
         district?.addToShow(fight.dealt - before)
       }
@@ -2667,7 +2683,7 @@ function simulate(
       let sum = 0
       for (const tick of ticks) {
         if (fight.targetGone || tick.effect !== '风化') continue
-        const amount = fight.deal('dot', tick.damage * 0.08, av)
+        const amount = fight.deal('dot', tick.damage * 0.08, av, false, tick.fromBreak ? tag.break : 0)
         if (fight.targetGone) rec.killer = tick.slot
         states[tick.slot].damage += amount
         if (windBySlot) windBySlot[tick.slot] += amount
@@ -2717,6 +2733,14 @@ function simulate(
       const input: Parameters<typeof resolveHits>[0] = {
         id,
         action: attack,
+        damageMask: hitTags(
+          attack,
+          third,
+          isFua,
+          ultTagged || !!style.ultimateDamage,
+          dragonRank || third?.traps !== undefined,
+          !!follow?.summoned,
+        ),
         slot: i,
         element: hitElement,
         seed: cfg.seed,
@@ -3072,7 +3096,7 @@ function simulate(
     }
     if (fight && id === '1107' && ult) fight.life.cast(i, 'ult', i)
     if (fight && id === '1204' && skill) buff(i, 'talent', { turns: 2, crit: 10 })
-    if (fight && extra) extra = fight.deal('direct', extra, av)
+    if (fight && extra) extra = fight.deal('direct', extra, av, false, tag.additional)
     if (skill) {
       if (id === '1101') {
         support()
@@ -3385,7 +3409,7 @@ function simulate(
     focus(mainIndex)
     const additions: NonNullable<Event['additions']> = []
     let ordinal = 2000
-    function append(source: string, base: number, boost = 0, extraCD = 0) {
+    function append(source: string, base: number, boost = 0, extraCD = 0, mask = tag.additional) {
       if (base <= 0 || fight?.done || fight?.targetGone) return
       const extraStats =
         (id === '1103' && source === '触电附伤') || (fight?.multiple && fight.index !== mainIndex)
@@ -3409,7 +3433,9 @@ function simulate(
         broken: broken(),
       })
       const crosses = !!fight && fight.hp > fight.target.hp / 2
-      const actual = fight ? fight.deal('direct', n * (life?.polluxStruggling(i) ? 0.1 : 1), av) : n
+      const actual = fight
+        ? fight.deal('direct', n * (life?.polluxStruggling(i) ? 0.1 : 1), av, false, mask)
+        : n
       observeCrit?.(i, actual, extraStats.rate, extraStats.cd + extraCD, crit, !!shared, av)
       if (source === '姬子 · 星魂 6' && crosses && fight && fight.hp <= fight.target.hp / 2)
         fight.crossHalf()
@@ -3447,6 +3473,8 @@ function simulate(
             '姬子 · 星魂 6',
             (atk + freshAttack(i, prevGauge === 0)) * pct(u, 'ult') * 0.004,
             current.ult + (below ? 15 : 0),
+            0,
+            tag.ult | (isFua ? tag.follow : 0),
           )
         }
         focus(mainIndex)
@@ -3719,7 +3747,7 @@ function simulate(
       if (!t.value) continue
       focus(t.index)
       if (fight.done || fight.targetGone) continue
-      talentDamage(damageStars.butterflyOwner, '希儿 · 乱蝶', t.value, false)
+      talentDamage(damageStars.butterflyOwner, '希儿 · 乱蝶', t.value, false, tag.trueDamage)
       if (fight.done || (!fight.multiple && fight.targetNumber !== targetID)) return
     }
     for (const t of affected) {
@@ -3768,10 +3796,18 @@ function simulate(
   function meiFactor() {
     return mei < 0 ? 0 : val(team[mei], 'talent', 1) + (has(team[mei], 6) ? 2 : 0)
   }
-  function talentDamage(i: number, name: string, amount: number, isBreak: boolean) {
+  function talentDamage(
+    i: number,
+    name: string,
+    amount: number,
+    isBreak: boolean,
+    mask = isBreak ? 0 : tag.additional,
+  ) {
     if (fight?.done || fight?.targetGone || amount <= 0 || !alive(i)) return
     if (!isBreak && life?.polluxStruggling(i)) amount *= 0.1
-    const actual = fight ? fight.deal(isBreak ? 'breakDamage' : 'direct', amount, av) : amount
+    const actual = fight
+      ? fight.deal(isBreak ? 'breakDamage' : 'direct', amount, av, false, mask)
+      : amount
     if (isBreak && actual > 0) load.breakDamage(i)
     states[i].damage += actual
     total = fight ? fight.dealt : total + actual
@@ -3812,6 +3848,7 @@ function simulate(
           (axiom?.dotStored ? '持续腐化' : '末日追击') + ' · 物理附加 ' + packet + '/3',
           'chain',
           true,
+          tag.additional,
         )
       }
     }
@@ -4145,11 +4182,12 @@ function simulate(
     name: string,
     kind: 'chain' | 'turbulence',
     fixedLoss = false,
+    mask = 0,
   ) {
     if (!fight || !fight.foes[j]?.hp || !fight.life.anyAlive()) return
     const old = fight.index
     focus(j)
-    const dealt = fight.deal(kind, n, av, fixedLoss)
+    const dealt = fight.deal(kind, n, av, fixedLoss, mask)
     total = fight.dealt
     log(
       4,
@@ -4373,9 +4411,16 @@ function simulate(
         else charge(i, Math.max(0, (u.id === '1221' ? 120 : u.cap) - states[i].energy))
       },
       support: (j: number, n: number, label: string, kind: 'ice' | 'true') =>
-        manageDamage(j, n, label + (kind === 'ice' ? ' · 冰属性支援' : ' · 真实伤害支援'), 'chain'),
-      collateral: (j: number, n: number, name: string, fixedLoss = false) =>
-        manageDamage(j, n, name, 'chain', fixedLoss),
+        manageDamage(
+          j,
+          n,
+          label + (kind === 'ice' ? ' · 冰属性支援' : ' · 真实伤害支援'),
+          'chain',
+          false,
+          kind === 'true' ? tag.trueDamage : 0,
+        ),
+      collateral: (j: number, n: number, name: string, fixedLoss = false, trueDamage = false) =>
+        manageDamage(j, n, name, 'chain', fixedLoss, trueDamage ? tag.trueDamage : 0),
     }
   }
   function openBoss() {
@@ -4475,7 +4520,16 @@ function simulate(
           cleanse.defense
         amount *= ((broken() ? 1 : 0.9) * (1 + vuln() / 100) * 2) / (1 + Math.max(0, 1 - armor / 100))
       }
-      manageDamage(fight.index, amount, '第 ' + k + ' / ' + n + ' 段', 'turbulence')
+      manageDamage(
+        fight.index,
+        amount,
+        '第 ' + k + ' / ' + n + ' 段',
+        'turbulence',
+        false,
+        climate?.rule?.effect === 'pointSurge' || climate?.rule?.effect === 'hitSurge'
+          ? tag.trueDamage
+          : 0,
+      )
     },
     dots: (ratio) => {
       if (!fight) return
@@ -5403,6 +5457,8 @@ function simulate(
               broken: broken(),
             }),
             av,
+            false,
+            tag.technique,
           )
         }
         let instant = 0
@@ -5425,7 +5481,7 @@ function simulate(
             resistance: effectiveRes(i) - offense.pen,
             vulnerability: vuln() + load.breakVulnerability(i),
           })
-          instant += fight.deal('breakDamage', amount, av)
+          instant += fight.deal('breakDamage', amount, av, false, tag.technique)
         }
         if (
           a.toughness > 0 &&
@@ -5450,13 +5506,13 @@ function simulate(
             statusApplied: landsFor(i, fight.breakChance(u.c.element), 3899),
           })
           if (brokenHit.partial) {
-            instant += fight.deal('breakDamage', brokenHit.damage, av)
+            instant += fight.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
             load.breakDamage(i)
           } else if (brokenHit.broke) {
             fight.passives.broken(i)
             fight.breakAV ??= 0
             cursor.gap = shift(cursor.gap, -brokenHit.delay - shatter(i, !!brokenHit.virtual).delay)
-            instant += fight.deal('breakDamage', brokenHit.damage, av)
+            instant += fight.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
             load.onBreak(i)
             fight.onShatter()
             brokenByAttack()
@@ -5686,6 +5742,7 @@ function simulate(
     if (av + dt >= end - EPS) break
     if (damage300 === undefined && !inDamageWindow(offsetAV + av + dt)) {
       damage300 = total
+      if (fight) damageTags300 = { ...fight.damageTags }
       // 与前 300 AV 输出共用边界，先取血量快照再处理恰好 300 的技能或轮次效果。
       if (fight?.stage?.peak) bossAtZero = bossState(fight).bossProgress
     }
@@ -5840,6 +5897,7 @@ function simulate(
       fight && settled
         ? {
             ...settled,
+            damageTags300: damageTags300 ?? { ...settled.damageTags },
             endAV,
             ...(bossAtZero ? { bossAtZero } : {}),
             spentCycles: fight.stage?.peak

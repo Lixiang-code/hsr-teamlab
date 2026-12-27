@@ -14,7 +14,7 @@
   <p>
     <a href="docs/history.md"><img alt="版本 0.28.0" src="https://img.shields.io/badge/version-0.28.0-167b70?style=flat-square" /></a>
     <a href="https://nodejs.org/"><img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-397e50?style=flat-square" /></a>
-    <a href="docs/test-output.txt"><img alt="1388 项程序测试通过" src="https://img.shields.io/badge/tests-1388%20passed-167b70?style=flat-square" /></a>
+    <a href="docs/test-output.txt"><img alt="1400 项程序测试通过" src="https://img.shields.io/badge/tests-1400%20passed-167b70?style=flat-square" /></a>
     <a href="LICENSE"><img alt="原创代码 MIT" src="https://img.shields.io/badge/code-MIT-315c83?style=flat-square" /></a>
   </p>
 </div>

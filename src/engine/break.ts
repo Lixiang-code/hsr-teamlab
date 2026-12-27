@@ -139,7 +139,7 @@ const elements = {
 } as const
 type Effect = (typeof elements)[keyof typeof elements]['effect']
 type Status = { slot: number; amount: number; turns: number; stacks: number }
-type Tick = { slot: number; effect: Effect; damage: number }
+type Tick = { slot: number; effect: Effect; damage: number; fromBreak: true }
 const isDot = (effect: Effect) =>
   effect === '裂伤' || effect === '灼烧' || effect === '风化' || effect === '触电'
 
@@ -340,7 +340,7 @@ export class Toughness {
       if ((dotOnly && !isDot(effect)) || !status.amount) continue
       const amount = status.amount * status.stacks * (this.broken ? 1 : 0.9)
       damage += amount
-      ticks.push({ slot: status.slot, damage: amount, effect })
+      ticks.push({ slot: status.slot, damage: amount, effect, fromBreak: true })
     }
     return { damage, slot: ticks[0]?.slot ?? -1, ticks }
   }

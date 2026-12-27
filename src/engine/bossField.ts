@@ -46,7 +46,7 @@ export type Hooks = {
   cleanse: (j: number) => void
   clearControl?: (j: number) => void
   spawn: (id: string) => void
-  collateral: (j: number, n: number, why: string, fixedLoss?: boolean) => void
+  collateral: (j: number, n: number, why: string, fixedLoss?: boolean, trueDamage?: boolean) => void
 }
 const trueSting = new Set(['8024010', '8024011'])
 const swarm = new Set([...trueSting, '8022010', '8022020'])

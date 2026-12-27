@@ -1,5 +1,6 @@
 import { createOutcome } from './outcome'
 import { emptyKingBalance, kingStage, kingFields } from './challengeKing'
+import { damageTagKeys, emptyDamageTags } from './damageTags'
 import { unpack, width, type PreparedBatch, type ChosenPolicy } from './samples'
 import { analysisConfigs, scoreHall } from './hall'
 import { resolve, version, type Config, type Query, type Unit } from './model'
@@ -62,6 +63,8 @@ function aggregate(
     dot: 0,
     chain: 0,
     turbulence: 0,
+    damageTags: emptyDamageTags(),
+    damageTags300: emptyDamageTags(),
     meanCycles: 0,
     wipeRate: 0,
   }
@@ -97,6 +100,10 @@ function aggregate(
       results?.add(sample, c)
       if (kingBalance && c.kingBalance) {
         for (const k of kingFields) kingBalance[k] += c.kingBalance[k] / cfg.samples
+      }
+      for (const k of damageTagKeys) {
+        combat.damageTags[k] += c.damageTags[k]
+        combat.damageTags300[k] += c.damageTags300[k]
       }
       if (collectRounds && cfg.encounter?.moc)
         rounds.push({ cycles: c.spentCycles, won: c.clearAV !== null, alive: c.alive })
@@ -156,6 +163,12 @@ function aggregate(
       by[i].damage += u.damage
     })
   }
+  // 未触发某类伤害的样本同样计入分母。先按样本号累加，再与总伤使用相同的除法。
+  if (cfg.encounter)
+    for (const k of damageTagKeys) {
+      combat.damageTags[k] /= cfg.samples
+      combat.damageTags300[k] /= cfg.samples
+    }
   const outcome = results?.finish()
   const summary = stats(totals)
   // 相同有效伤害很常见，尤其在击杀上限。相同分数再按用时从长到短排列。

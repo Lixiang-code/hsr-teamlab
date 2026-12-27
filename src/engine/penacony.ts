@@ -1576,6 +1576,8 @@ export class Penacony {
             }
           }
           this.enhancedCounter = !!job?.name.includes('勘破')
+          // 勘破的反击同时属于终结技伤害，普通反击不带此标签。
+          m.ultimateDamage = this.enhancedCounter
           if (this.enhancedCounter && has(u, 4)) b.set('勘破', 1, { res: 50 })
         }
         break

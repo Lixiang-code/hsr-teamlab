@@ -1,0 +1,222 @@
+.damage-types {
+  --tag-track: var(--tool-track, var(--line));
+  --tag-secondary: var(--tool-muted, var(--muted));
+  --tag-accent: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.dt-top,
+.dt-top h3,
+.dt-period,
+.dt-caption,
+.damage-types .dt-caption label,
+.dt-total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dt-top,
+.dt-caption {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.dt-top h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  gap: 5px;
+}
+.dt-top h3 > svg,
+.dt-total b {
+  color: var(--tag-accent);
+}
+.dt-period {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--subtle);
+  margin-left: 10px;
+}
+.dt-period button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--tag-secondary);
+  min-height: 30px;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.dt-period button[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: 0 1px 4px #101f3119;
+  color: var(--tag-accent);
+  border-color: color-mix(in srgb, var(--tag-accent) 38%, transparent);
+}
+.dt-period button:not([aria-pressed='true']):hover {
+  color: var(--ink);
+}
+.dt-total {
+  font-size: 13px;
+  color: var(--tag-secondary);
+  margin-left: auto;
+}
+.dt-total b {
+  font-size: 19px;
+}
+.dt-caption {
+  margin: 7px 0 13px;
+  gap: 4px 12px;
+  color: var(--tag-secondary);
+  font-size: 12px;
+}
+.damage-types .dt-caption label {
+  flex-direction: row;
+  white-space: nowrap;
+  cursor: pointer;
+  gap: 5px;
+  min-height: 28px;
+  font-size: 12px;
+  margin: 0;
+  color: inherit;
+}
+.damage-types .dt-caption input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--tag-accent);
+  cursor: pointer;
+}
+.dt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 28px;
+  margin-bottom: 17px;
+}
+.dt-row {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr) auto 55px;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.dt-label {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 620;
+}
+.dt-amount {
+  font-size: 13px;
+  color: var(--tag-secondary);
+  overflow-wrap: anywhere;
+}
+.dt-share {
+  color: var(--tag-accent);
+  font-size: 15px;
+  font-weight: 690;
+  text-align: right;
+}
+.dt-track {
+  grid-column: 1/-1;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 6px;
+  background: var(--tag-track);
+}
+.dt-track i {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--tag-accent);
+}
+.dt-row[data-empty] :is(.dt-label, .dt-share) {
+  color: var(--tag-secondary);
+  font-weight: 400;
+}
+.damage-types details {
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.damage-types details summary {
+  padding: 10px 0 5px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: revert;
+}
+.damage-types details small {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--tag-secondary);
+}
+.damage-types .dt-pairs {
+  padding-bottom: 5px;
+}
+.dt-pairs .dt-grid {
+  margin: 7px 0 11px;
+}
+.damage-types .enc-legend small {
+  margin-left: 13px;
+}
+@container (min-width:1040px) {
+  .dt-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:668px) {
+  .dt-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+  .dt-period {
+    margin-left: auto;
+  }
+  .dt-period button {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .dt-total {
+    margin-left: 0;
+  }
+}
+@container (max-width:490px) {
+  .dt-top {
+    gap: 7px 4px;
+  }
+  .dt-top h3 {
+    font-size: 15px;
+  }
+  .dt-top h3 > svg {
+    display: none;
+  }
+  .dt-total {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .dt-total b {
+    font-size: 17px;
+  }
+  .dt-caption {
+    margin-top: 3px;
+  }
+  .dt-label,
+  .dt-amount {
+    font-size: 12px;
+  }
+  .dt-row {
+    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) 50px;
+  }
+  .dt-share {
+    font-size: 14px;
+  }
+  .dt-period button {
+    padding-inline: 8px;
+  }
+  .damage-types details summary small {
+    font-size: 11px;
+  }
+}

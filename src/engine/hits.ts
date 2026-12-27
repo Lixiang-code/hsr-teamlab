@@ -1,3 +1,4 @@
+import { tag } from './damageTags'
 // 一次动作可以包含多段。分段只更新损伤与韧性，不创建新的行动时点。
 import { asDamageTaken } from './challengeAS'
 import { damageHitStar, star } from './damageStars'
@@ -38,6 +39,7 @@ export type ObserveCrit = (
   av: number,
 ) => void
 export type HitInput = {
+  damageMask?: number
   weaken?: number
   exoRatio?: number
   breakAmp?: number
@@ -275,7 +277,9 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
             broken: fight ? fight.gauge.broken : a.fixedBroken,
           })
     if (fight?.king) fight.kingBasic = fight.king.countsBasicAsElation && kingKind === 'basic'
-    const dealt = fight ? fight.deal(damageType, calc * output, a.av) : calc
+    const dealt = fight
+      ? fight.deal(damageType, calc * output, a.av, false, a.damageMask ?? tag[action])
+      : calc
     if (fight?.king) fight.kingBasic = false
     damage += dealt
     const exoBefore = rows ? (fight?.gauge.exo ?? 0) : 0
@@ -391,6 +395,8 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
               bonus: 0,
             }),
             a.av,
+            false,
+            tag.superBreak,
           )
           if (superDamage > 0) a.onSuperBreak?.()
           if (superDamage > 0 && !hit.broke) a.equipment?.breakDamage?.(slot)
@@ -432,7 +438,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
     // 赛飞儿先对主目标结算账本的四分之一。真实伤害不触发暴击、削韧、命中或新的攻击点。
     if (a.cash3 && fight && k === 0) {
       for (let t = 0; t < 5 && !fight.done && !fight.targetGone; t++) {
-        const part = fight.deal('direct', a.cash3 / 5, a.av)
+        const part = fight.deal('direct', a.cash3 / 5, a.av, false, tag.trueDamage)
         damage += part
         rows?.push({
           step: '清账 · ' + (t + 1) + '/5',

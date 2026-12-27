@@ -1,3 +1,4 @@
+import { DamageComposition } from './DamageComposition'
 import { getStage } from '../engine/stages'
 import { resourceName } from '../engine/capacity'
 import { bossCatalog } from '../engine/bossCatalog'
@@ -501,15 +502,6 @@ const pct = (v: number) => stat(v * 100) + '%'
 // 进度条按原始占比绘制，避免把显示时的舍入带回图形。
 const width = (v: number, cap: number) => frac(v, cap) * 100 + '%'
 const av = (n: number | null) => (n == null ? '—' : fmt(n, 2))
-const damageTypes = [
-  ['direct', '直伤（含附加）', '#198168'],
-  ['breakDamage', '击破', '#d08746'],
-  ['follow', '追击', '#7364bb'],
-  ['dot', '持续伤害', '#427fc0'],
-  ['chain', '敌方连锁', '#975344'],
-  ['turbulence', '记忆紊流', '#7a81a4'],
-] as const
-
 export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) {
   const report = data.report.combat
   if (!cfg.encounter || !report) return null
@@ -539,8 +531,6 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
     metrics[0] = [one ? '击杀数' : '场均击杀', stat(report.kills)]
     metrics[3] = ['评分窗口', '300 AV']
   }
-  const categories = damageTypes.filter(([k]) => report[k] > 0 || !['chain', 'turbulence'].includes(k))
-  const total = categories.reduce((sum, [key]) => sum + report[key], 0)
   const avg = one ? '' : '场均'
   return (
     <section className="card enc-report">
@@ -646,30 +636,7 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
           </table>
         </div>
       )}
-      <div className="enc-distribution">
-        <div className="row between wrap">
-          <strong>伤害构成</strong>
-          <small>
-            {avg}合计 {fmt(total)}
-          </small>
-        </div>
-        <div className="enc-bar" aria-hidden>
-          {categories.map(([key, , color]) => (
-            <span key={key} style={{ background: color, width: width(report[key], total) }} />
-          ))}
-        </div>
-        <div className="enc-legend">
-          {categories.map(([key, label, color]) => (
-            <div key={key} title={avg + label + ' ' + fmt(report[key], 2)}>
-              <span>
-                <i style={{ background: color }} />
-                {label}
-              </span>
-              <b>{total ? pct(frac(report[key], total)) : '—'}</b>
-            </div>
-          ))}
-        </div>
-      </div>
+      <DamageComposition report={data.report} />
       <div className="enc-health">
         <span>
           <Shield aria-hidden size={15} />

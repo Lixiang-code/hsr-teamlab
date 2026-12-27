@@ -57,6 +57,7 @@ type Timer =
   | 'bonus'
 export type ExtraHit = { mult: number; name: string; bonus?: number }
 export type Choice = {
+  ultimateDamage?: boolean
   mult?: number
   toughness?: number
   hits?: number[]

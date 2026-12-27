@@ -233,6 +233,10 @@ test('云璃格挡在下一个队友离场时补斩，不拖到下一次敌人�
   const r = play(c),
     x = r.events.find((e) => e.action === '追加攻击')!
   assert.equal(x.reason, '勘破·斩')
+  assert.ok(x.damage>0)
+  near(r.combat!.damageTags.ult,x.damage)
+  near(r.combat!.damageTags.follow,x.damage)
+  near(r.combat!.damageTags.ultOrFollow,x.damage)
   near(x.av, 62.5)
   assert.equal(r.combat!.enemyTurns, 0)
 })
