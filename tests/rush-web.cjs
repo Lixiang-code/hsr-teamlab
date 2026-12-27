@@ -3,6 +3,13 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const { manualRuns } = require('./web.cjs')
 const scores = require('../public/team-scores.json')
+require('tsx/cjs/api').register()
+const { teamOutfits } = require('../src/engine/benchKits.ts')
+const { lineups } = require('../src/engine/lineups.ts')
+const { buildParty } = require('../src/engine/teamBench.ts')
+const { fitStages } = require('../src/engine/benchWinners.ts')
+const snapshot = require('../src/engine/benchPicks.json')
+const example = require('../examples/rush-luna-lower.json')
 const base = (process.env.TEST_URL || 'http://127.0.0.1:8942').replace(/\/$/, '')
 async function check(b, width) {
   const p = await b.newPage({
@@ -124,8 +131,17 @@ async function check(b, width) {
     await quiet('换位对照直达链接')
     const battle = await launch('.battle-start .primary')
     const params = battle.request().postDataJSON()
-    assert.deepEqual(params.config, require('../examples/rush-luna-lower.json').config)
-    assert.deepEqual(params.baseline, require('../examples/rush-luna-lower.json').baseline)
+    // 分享链接使用当前关卡胜出配装。示例保留当时的装备，其余战斗设置和换位规则仍应逐项一致。
+    const line = lineups.find((l) => l.id === 'rush-luna-fox')
+    const stage = 'hall-1037-lower'
+    assert.equal(snapshot.stamp, scores.stamp)
+    const best = snapshot.picks[line.id][1][fitStages.indexOf(stage)]
+    const roles = teamOutfits(line, '高')[best]
+    assert.ok(roles)
+    const team = JSON.parse(JSON.stringify(buildParty({ ...line, roles }, stage, '高').team))
+    assert.deepEqual(params.config, { ...example.config, team })
+    const replacement = [...team.slice(0, 3), example.baseline.team[3]]
+    assert.deepEqual(params.baseline, { ...example.baseline, team: replacement })
     assert.deepEqual(errors, [])
     console.log(width, '三拐一、多核、实关只换第四位、速通靶出招和圆图通过')
   } finally {
@@ -135,7 +151,7 @@ async function check(b, width) {
 ;(async () => {
   assert.equal(scores.rows.length, 303)
   const b = await chromium.launch({
-    executablePath: '/usr/bin/chromium-browser',
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   })
   try {
