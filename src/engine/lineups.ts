@@ -1125,9 +1125,13 @@ export const referenceLineups: Lineup[] = [
   ),
 ]
 
+import { auditedEarly } from './lineupAuditEarly'
+import { auditedLate } from './lineupAuditLate'
 import { rushEarly } from './rushEarly'
 import { rushLate } from './rushLate'
 export const lineups: Lineup[] = [
   ...referenceLineups,
   ...[...rushEarly, ...rushLate].map((l) => ({ ...l, style: l.style ?? ('rush' as const) })),
+  ...auditedEarly,
+  ...auditedLate,
 ]

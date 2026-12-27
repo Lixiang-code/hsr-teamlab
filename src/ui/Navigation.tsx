@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
+  CalendarDays,
   Trophy,
   UserRound,
   UsersRound,
@@ -34,6 +35,7 @@ export const clientViews = [
   'challenge',
   'report',
   'rank',
+  'season',
 ]
 const steps = [
   ['角色', UserRound],
@@ -43,6 +45,7 @@ const steps = [
   ['战报', ChartNoAxesCombined],
 ] as const
 const tools = [
+  [13, '本期攻略', '按上半、下半和星启节点查通关阵容', CalendarDays],
   [12, '排行榜', '队伍榜、角色榜与派生阵容', Trophy],
   [6, '取舍求解', '配队、装备、关卡与多队分配', GitCompareArrows],
   [5, '配装对照', '查看已运行的固定实验', TableProperties],

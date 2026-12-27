@@ -13,6 +13,13 @@ export const sprintModes = ['sprint-moc', 'sprint-pf', 'sprint-as', 'sprint-king
 export const pressureStages = ['hall-1037-upper', 'hall-1037-lower'] as const
 export const pressureNames = ['漆黑残响 · 上半', '漆黑残响 · 下半']
 export type Trial = {
+  samples?: number
+  bestTurn?: number | null
+  turnAV?: number | null
+  sample?: number
+  bestDamage?: number
+  damage300?: number
+  meanCycles?: number | null
   clear: number
   flawless: number
   wipe: number
@@ -24,6 +31,8 @@ export const benchNames = ['混沌', '虚构', '末日', '王棋']
 export const benchSamples = 6
 export const benchSeed = 2026
 export type RecordMode = {
+  samples?: number
+  baseFront?: number
   front: number
   low: number
   high: number
@@ -31,12 +40,21 @@ export type RecordMode = {
   alive: number
   sprint: Trial
 }
-export type TierMark = { score: number; marks: number[]; modes: RecordMode[]; pressure: Trial[] }
+export type TierMark = {
+  tested?: number
+  candidates?: number
+  pending?: boolean
+  score: number
+  marks: number[]
+  modes: RecordMode[]
+  pressure: Trial[]
+}
 export type BenchRow = { id: string; tiers: TierMark[]; specialties: number[] }
 export type BenchData = {
   version: string
   seed: number
   samples: number
+  stamp?: string
   anchors: number[]
   referenceCount: number
   rows: BenchRow[]
@@ -86,7 +104,7 @@ export function scoreTeams(input: { id: string; results: RecordMode[][]; pressur
   const anchors = benchModes.map((_, i) =>
     Math.max(
       1,
-      reference.map((r) => r.results[1][i].front).sort((a, b) => a - b)[
+      reference.map((r) => r.results[1][i].baseFront ?? r.results[1][i].front).sort((a, b) => a - b)[
         Math.ceil(0.9 * reference.length) - 1
       ],
     ),

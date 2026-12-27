@@ -72,7 +72,10 @@ function stageRoster(stage: Stage, j: number) {
 const byMode = (m: Mode) => stageList.filter((s) => s.mode === m)
 // 同模式等权抽取最高档节点。怪物位置与波数选最接近样本均值的真实结构，不复制特定关卡的加成、控制和召唤技能。
 export function neutralSources(mode: Mode) {
-  const all = byMode(mode)
+  // 评分靶沿用 4.8 首发时的通用参照，追加的赛期只进入本期榜，避免更新改变历史标尺。
+  const all = byMode(mode).filter(
+    (s) => mode !== 'as' || s.id.startsWith('as-3022-') || s.id.startsWith('as-3001-'),
+  )
   const top = all.filter((s) => s.level === Math.max(...all.map((i) => i.level)))
   if (mode === 'moc')
     return all.filter(

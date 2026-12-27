@@ -1,6 +1,6 @@
 {
   "name": "hsr-teamlab",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "private": true,
   "description": "星轨推演室 · 星穹铁道非官方全仿真战斗引擎，支持逐段回放、配速、队伍排行与阵容投入对比",
   "license": "MIT",
@@ -21,7 +21,14 @@
     "test:rank": "node tests/leaderboard-web.cjs",
     "test:web": "node tests/web.cjs",
     "test:manual": "node tests/manual-web.cjs",
+    "boards": "node --import tsx scripts/board-control.ts",
+    "boards:publish": "node --import tsx scripts/board-publish.ts",
+    "boards:watch": "node --import tsx scripts/board-watch.ts",
+    "test:live": "node tests/live-board-web.cjs",
     "teams:update": "tsx scripts/team-scores.ts",
+    "season:update": "tsx scripts/season-scores.ts && tsx scripts/season-index.ts",
+    "season:check": "tsx scripts/season-scores.ts --check && tsx scripts/season-index.ts --check",
+    "test:season": "node tests/season-web.cjs",
     "teams:check": "tsx scripts/team-scores.ts --check",
     "evidence:update": "tsx scripts/evidence.ts",
     "evidence:check": "tsx scripts/evidence.ts --check"

@@ -637,7 +637,9 @@ export class EncounterState {
       parent.target.enemyId === '5014010' &&
       parent.brain instanceof BossBrain &&
       parent.brain.fourth?.active &&
-      (spec.enemyId === '5014011' || spec.enemyId === '5012031') &&
+      (spec.enemyId === '5014011' ||
+        spec.enemyId === '5012031' ||
+        (this.asId === 'as-3023-4-3' && spec.enemyId === '5013010')) &&
       this.foes.every((x) => x.hp <= 0 || x === parent || x.owner === owner)
     const maxSlots =
       this.fiction?.summonLimit(parent.target.autoId, spec.enemyId) ?? (streaming ? 6 : 5)
@@ -775,13 +777,13 @@ export class EncounterState {
     const foes = this.foes,
       ids: number[] = []
     for (let j = 0; j < foes.length; j++) if (foes[j].hp > 0) ids.push(j)
-    return ids
+    return this.boss?.siege?.formation(ids) ?? ids
   }
   selectable() {
     const foes = this.foes,
       ids: number[] = []
     for (let j = 0; j < foes.length; j++) if (foes[j].hp > 0 && !this.boss.immune(j)) ids.push(j)
-    return ids
+    return this.boss.siege?.formation(ids) ?? ids
   }
   get targetGone() {
     return this.hp <= 0
@@ -1108,6 +1110,8 @@ export class EncounterState {
         : this.target.enemyId
           ? enemyStatusRes(this.target.enemyId, name)
           : 0
+    // 兵锋仙客的实例面板已经包含控制抵抗，避免再次乘同型图鉴值。
+    if (this.boss.siege && control && this.target.controlRes) return 1 - this.target.controlRes / 100
     const extra = control ? (this.target.controlRes ?? 0) : 0
     return (
       (1 - own / 100) *
@@ -1321,7 +1325,8 @@ export class EncounterState {
       const target = { phase: this.bossPhase, instance: this.foe.instance }
       value *= this.king.armorMultiplier(target) * this.king.lateDamageMultiplier(av)
     }
-    if (this.stage && this.guardTarget) {
+    // 兵锋仙客的鹿群与两个输出端随本体持有守备。只由首领本体的破韧发放一次奖励。
+    if (this.stage && (this.guardTarget || this.boss.siege?.sharesGuard(this.index))) {
       const source = this.foes[this.bossSlot]
       const phase = this.bossPhase
       if (phase !== this.guardPhase) {
@@ -1329,9 +1334,14 @@ export class EncounterState {
         this.guardBroken = false
         this.guardMemory = 0
       }
-      if (source.gauge.broken && !this.guardBroken) {
+      if (
+        this.guardTarget &&
+        source.gauge.broken &&
+        (!this.guardBroken || this.boss.siege?.awaitingBreak)
+      ) {
         this.guardBroken = true
         this.pendingGuard = true
+        this.boss.siege?.breached(av)
         this.guardStored = this.guardMemory
         this.guardMemory = 0
       }

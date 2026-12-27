@@ -3,7 +3,7 @@ const { chromium } = require('playwright-core')
 const url = process.env.TEST_URL || 'http://127.0.0.1:8955'
 ;(async () => {
   const b = await chromium.launch({
-    executablePath: '/usr/bin/chromium-browser',
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-gpu'],
   })
   try {
@@ -37,7 +37,7 @@ const url = process.env.TEST_URL || 'http://127.0.0.1:8955'
       await p.goto(url + '/?view=challenge&lineup=cast-poem')
       for (const [name, count, old] of [
         ['虚构叙事', 28, '2003'],
-        ['末日幻影', 22, '3002'],
+        ['末日幻影', 23, '3002'],
         ['混沌回忆', 46, '117'],
       ]) {
         await btn(name).click()
@@ -55,7 +55,7 @@ const url = process.env.TEST_URL || 'http://127.0.0.1:8955'
       assert.deepEqual(errors, [])
       assert.deepEqual(worker, [])
       await p.close()
-      console.log(width, '遐蝶、长夜月换鞋、翁瓦克、历史资料 96 期与被动加载检查通过')
+      console.log(width, '遐蝶、长夜月换鞋、翁瓦克、历史资料 97 期与被动加载检查通过')
     }
   } finally {
     await b.close()

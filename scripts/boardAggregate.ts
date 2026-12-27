@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict'
+import type { KitResult } from '../src/engine/benchWinners'
+import type { SeasonRow, StageRecord } from '../src/engine/seasonRanking'
+import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
+import { benchModes, benchSamples, pressureStages, type Trial } from '../src/engine/teamBench'
+import { baseStages, chooseNode, shot, type Log, type Shot, type Spec } from './boardRound'
+
+// 仅中途统计附带分母，跑满后保持与原先六场文件完全相同的字段和顺序。
+function sampleCount(n: number) {
+  return n < benchSamples ? { samples: n } : {}
+}
+
+function race(records: Shot[], official: boolean): Trial {
+  const times: number[] = []
+  let best: Shot | undefined
+  let max = records[0]
+  let damage = 0,
+    cycles = 0,
+    flawless = 0,
+    wipe = 0,
+    zero = 0
+  for (const r of records) {
+    damage += r.damage300
+    if (r.damage300 > max.damage300) max = r
+    if (r.bestAV === null) {
+      if (r.wipe) wipe++
+      continue
+    }
+    times.push(r.bestAV)
+    if (r.intact) flawless++
+    if (official) {
+      assert.notEqual(r.bestTurn, null)
+      cycles += r.bestTurn!
+      if (r.bestTurn === 0) zero++
+      if (
+        !best ||
+        r.bestTurn! < best.bestTurn! ||
+        (r.bestTurn === best.bestTurn && r.bestAV < best.bestAV!)
+      )
+        best = r
+    }
+  }
+  return {
+    ...(official
+      ? {
+          bestTurn: best?.bestTurn ?? null,
+          turnAV: best?.bestAV ?? null,
+          sample: (best ?? max).sample,
+          bestDamage: max.damage300,
+          damage300: damage / records.length,
+          meanCycles: times.length ? cycles / times.length : null,
+        }
+      : {}),
+    clear: times.length,
+    flawless,
+    wipe,
+    zero,
+    meanAV: times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : null,
+    bestAV: times.length ? Math.min(...times) : null,
+    ...sampleCount(records.length),
+  }
+}
+
+export function coreResult(spec: Spec, log: Log, k: number): KitResult | undefined {
+  if (log.ready[k]) return log.ready[k]
+  const rounds = log.core[k]
+  if (!rounds?.length) return
+  const n = rounds.length
+  const stages = baseStages.map((_, i) => rounds.map((row) => row[i]))
+  const modes = benchModes.map((_, i) => {
+    const records = stages[i]
+    const damages = records.map((r) => r.damage300)
+    return {
+      front: damages.reduce((sum, d) => sum + d, 0) / n,
+      low: Math.min(...damages),
+      high: Math.max(...damages),
+      kills: records.reduce((sum, r) => sum + r.kills, 0) / n,
+      alive: records.filter((r) => r.intact).length,
+      sprint: race(stages[benchModes.length + i], false),
+      ...sampleCount(n),
+    }
+  })
+  const pressure = pressureStages.map((id) => race(stages[baseStages.indexOf(id)], true))
+  return { roles: spec.options[k], modes, pressure }
+}
+
+function recordOf({ sample, bestAV, bestTurn, score, damage300 }: Shot): StageRecord {
+  return { sample, bestAV, bestTurn, score, damage300 }
+}
+
+function progress(n: number, tested: number, candidates: number) {
+  return n < benchSamples || tested < candidates ? { samples: n, tested } : {}
+}
+
+export function nodeResult(target: SeasonTarget, spec: Spec, log: Log): SeasonRow | undefined {
+  const node = log.nodes[target.id]
+  if (!node || node.complete) return node?.complete
+  // 只把实际到达的方案交给初筛，同时保留配装在原候选表中的编号。
+  const active = node.sets.flatMap((s, i) => (s?.length ? [i] : []))
+  if (!active.length) return
+  const { k, option, records, record } = chooseNode(target, {
+    sets: active.map((i) => node.sets[i]),
+    extras: node.extras,
+  })
+  const roles = spec.options[active[k]]
+  const choice = seasonChoices(target, spec.line)[option]
+  const passed = records.filter((r) => r.bestAV !== null)
+  const candidates = spec.options.length
+  return {
+    ...recordOf(record),
+    id: spec.line.id,
+    roles,
+    ...(choice ? { choice } : {}),
+    candidates,
+    clear: passed.length,
+    zero: passed.filter((r) => r.bestTurn === 0).length,
+    flawless: passed.filter((r) => r.intact).length,
+    ...progress(records.length, active.length, candidates),
+  }
+}
+
+export function halfResult(
+  target: SeasonTarget,
+  spec: Spec,
+  log: Log,
+  k: number,
+  trial: Trial,
+): SeasonRow {
+  assert.ok(pressureStages.some((id) => target.id === id))
+  const roles = spec.options[k]
+  const sample = trial.sample
+  assert.ok(sample !== undefined && sample >= 0 && sample < (trial.samples ?? benchSamples))
+  // 老缓存中只有聚合值，最佳通关场的伤害可能和最高伤害不同。
+  const best = log.ready[k]
+    ? shot(spec.line, spec.g, roles, target.id, sample)
+    : log.core[k][sample][baseStages.indexOf(target.id)]
+  assert.equal(best.sample, sample)
+  assert.equal(best.bestAV, trial.turnAV)
+  assert.equal(best.bestTurn, trial.bestTurn)
+  const counts = spec.options.map((_, i) => (log.ready[i] ? benchSamples : (log.core[i]?.length ?? 0)))
+  const tested = counts.filter((n) => n > 0).length
+  const candidates = spec.options.length
+  return {
+    ...recordOf(best),
+    id: spec.line.id,
+    roles,
+    candidates,
+    clear: trial.clear,
+    zero: trial.zero,
+    flawless: trial.flawless,
+    ...(counts.some((n) => n < benchSamples) ? { samples: trial.samples ?? benchSamples, tested } : {}),
+  }
+}

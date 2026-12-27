@@ -9,6 +9,8 @@ export type StudySample = {
   score: number | null
   alive: number
   clear: number | null
+  spentCycles?: number
+  remainingHP?: number
   turns: number
   ults: number
   breakAV: number | null
@@ -25,6 +27,7 @@ export type StudyPart = {
   count: number
   until: number
   collectTeam?: boolean
+  collectOutfit?: boolean
 }
 export type StudyClock = {
   startTime?: number
@@ -70,6 +73,12 @@ export function studyBlock(part: StudyPart, now = () => performance.timeOrigin +
       personal: x.damage,
       score: f?.stageScore ?? null,
       clear: f?.clearAV ?? null,
+      ...(part.collectOutfit && f
+        ? {
+            remainingHP: f.remainingHP,
+            ...(config.encounter?.moc ? { spentCycles: f.spentCycles } : {}),
+          }
+        : {}),
       alive: Number(f?.alive ?? true),
       turns: x.turns,
       ults: x.ults,

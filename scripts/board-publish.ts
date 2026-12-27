@@ -1,0 +1,332 @@
+// 读各队原子日志构造同一代排行榜。只有整代文件都已落盘，读者才看得到新的清单。
+import { createHash, randomUUID } from 'node:crypto'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import assert from 'node:assert/strict'
+import { version } from '../src/engine/model'
+import { lineups } from '../src/engine/lineups'
+import {
+  benchGrades,
+  benchSamples,
+  benchSeed,
+  pressureStages,
+  scoreTeams,
+  type BenchData,
+  type TierMark,
+} from '../src/engine/teamBench'
+import {
+  type KitResult,
+  optimalKits,
+  compactResults,
+  type BenchIndex,
+  type SeasonIndex,
+} from '../src/engine/benchWinners'
+import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
+import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
+import { type BoardManifest } from '../src/engine/liveBoard'
+import { coreResult, halfResult, nodeResult } from './boardAggregate'
+import { specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
+import type { Selector } from './boardPlan'
+
+const dir = process.env.BOARD_CACHE,
+  destination = process.env.HSR_BOARD_DIR
+if (!dir || !destination || resolve(dir) === resolve(destination))
+  throw Error('设置独立的 BOARD_CACHE 和 HSR_BOARD_DIR 目录')
+const root = resolve(destination)
+const read = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8'))
+const optional = <T>(p: string): T | undefined => (existsSync(p) ? read<T>(p) : undefined)
+const write = (p: string, data: unknown) => writeFileSync(p, JSON.stringify(data) + '\n')
+const digest = (data: unknown) =>
+  createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 12)
+const id = Date.now() + '-' + randomUUID().slice(0, 8)
+const stage = join(root, '.prepare-' + id)
+const manifestPath = join(root, 'manifest.json')
+const old = optional<BoardManifest>(manifestPath)
+const previous =
+  old && /^[A-Za-z0-9_-]{1,64}$/.test(old.revision) && old.version === version
+    ? join(root, old.revision)
+    : undefined
+const status = optional<{
+  state: BoardManifest['state']
+  kind: BoardManifest['kind']
+  round: number
+  kit: number
+  updatedAt: number
+  selector?: Selector
+  jobId?: string
+  errorCount?: number
+  completed?: number
+  total?: number
+}>(join(dir, 'status.json'))
+const ids = lineups.map((l) => l.id)
+const list = specs()
+const oldBoard = previous ? optional<BenchData>(join(previous, 'team-scores.json')) : undefined
+const oldPicks = previous ? optional<BenchIndex>(join(previous, 'benchPicks.json')) : undefined
+const oldScores = previous
+  ? optional<{ scores: Record<string, Values[]> }>(join(previous, 'outfit-scores.json'))?.scores
+  : undefined
+const oldTiers = new Map(oldBoard?.rows.map((row) => [row.id, row.tiers]))
+const memoryFile = join(dir, 'half-replays.cache')
+const memory = optional<Record<string, SeasonRow>>(memoryFile) ?? {}
+let completed = 0,
+  total = 0,
+  covered = 0,
+  baseCompleted = 0,
+  readErrors = 0
+const targets = publishedTargets().map((t) => {
+  const d = previous ? optional<SeasonSnapshot>(join(previous, 'season', t.id + '.json')) : undefined
+  return {
+    t,
+    runs: 0,
+    rows: benchGrades.map(() => [] as SeasonRow[]),
+    old: d?.rows.map((arr) => new Map(arr.map((r) => [r.id, r]))),
+  }
+})
+type Values = ((number | null)[] | null)[]
+type BoardPart = {
+  modes: TierMark['modes']
+  pressure: TierMark['pressure']
+  picks: number[]
+  values: Values
+  tested: number
+  candidates: number
+  pending: boolean
+}
+const parts = new Map<string, BoardPart[]>()
+function prior(s: Spec): BoardPart | undefined {
+  const k = s.line.id,
+    g = s.g,
+    t = oldTiers.get(k)?.[g]
+  const p = oldPicks?.picks[k]?.[g],
+    v = oldScores?.[k]?.[g]
+  if (!t || !p || !v || p.some((x) => !s.options[x])) return
+  return {
+    modes: t.modes,
+    pressure: t.pressure,
+    picks: p,
+    values: v,
+    tested: 0,
+    candidates: s.options.length,
+    pending: true,
+  }
+}
+function waiting(s: Spec, log: Log, node: string) {
+  if (
+    status?.kind !== 'incremental' ||
+    !status.jobId ||
+    (log as Log & { boardJob?: string }).boardJob === status.jobId
+  )
+    return false
+  const sel = status.selector ?? {}
+  return (
+    (!sel.teams || sel.teams.includes(s.line.id)) &&
+    (!sel.heroes || sel.heroes.some((id) => s.line.team.includes(id))) &&
+    (!sel.tiers || sel.tiers.includes(s.g)) &&
+    (!sel.nodes ||
+      sel.nodes.includes(node) ||
+      (baseStages.includes(node) && sel.nodes.includes('bench')) ||
+      (node === 'bench' && sel.nodes.some((k) => baseStages.includes(k))))
+  )
+}
+function collect(s: Spec) {
+  const l = s.line,
+    g = s.g,
+    n = s.options.length
+  let log: Log
+  try {
+    log = loadLog(dir!, s)
+    if (log.id !== l.id || log.tier !== g || !log.nodes || !log.ready || !Array.isArray(log.core))
+      throw Error('原始记录不匹配')
+  } catch {
+    console.error('等待重新计算', l.id, g)
+    readErrors++
+    log = { id: l.id, tier: g, core: [], ready: {}, nodes: {} }
+  }
+  const options: KitResult[] = [],
+    indices: number[] = []
+  const values: Values = Array.from({ length: n }, () => null)
+  let runs = 0
+  for (let k = 0; k < n; k++) {
+    const result = coreResult(s, log, k)
+    if (!result) continue
+    runs += (result.modes[0].samples ?? benchSamples) * baseStages.length
+    indices.push(k)
+    options.push(result)
+    values[k] = compactResults(result)
+  }
+  const max = n * benchSamples * baseStages.length
+  const stale = waiting(s, log, 'bench')
+  const full = runs === max && !stale
+  total += max
+  if (!stale) {
+    completed += runs
+    baseCompleted += runs
+  }
+  const best = options.length && indices[0] === 0 ? optimalKits(options) : undefined
+  const part: BoardPart | undefined = best
+    ? {
+        ...best,
+        picks: best.picks.map((k) => indices[k]),
+        values,
+        tested: stale ? 0 : options.length,
+        candidates: n,
+        pending: !full,
+      }
+    : prior(s)
+  if (part) {
+    if (!parts.has(l.id)) parts.set(l.id, [])
+    parts.get(l.id)![g] = part
+  }
+  let present = !!best && !stale
+  for (const target of targets) {
+    const { t } = target
+    const half = pressureStages.findIndex((x) => x === t.id)
+    let row: SeasonRow | undefined
+    const delayed = waiting(s, log, t.id)
+    if (half >= 0) {
+      total++
+      if (best) {
+        const k = indices[best.picks[8 + half]],
+          trial = best.pressure[half]
+        const token = l.id + '-' + g + '-' + half + '-' + k + '-' + digest([trial, s.options[k]])
+        if (log.ready[k] && memory[token]) {
+          row = { ...memory[token] }
+          if (!full) {
+            row.samples = benchSamples
+            row.tested = options.length
+          } else {
+            delete row.samples
+            delete row.tested
+          }
+        } else {
+          row = halfResult(t, s, log, k, trial)
+          if (log.ready[k]) memory[token] = row
+        }
+        if (!delayed) {
+          completed++
+          target.runs++
+        }
+      }
+    } else {
+      const node = log.nodes[t.id]
+      const required = pilotCount * (n + seasonChoices(t, l).length - 1) + benchSamples - pilotCount
+      const count = node?.complete
+        ? required
+        : node
+          ? [...node.sets, ...node.extras].reduce((a, x) => a + (x?.length ?? 0), 0)
+          : 0
+      total += required
+      if (!delayed) {
+        completed += count
+        target.runs += count
+      }
+      row = nodeResult(t, s, log)
+    }
+    if (!row || delayed) {
+      present = false
+      const prior = target.old?.[g]?.get(l.id)
+      if (prior) row = { ...prior, pending: true }
+      else if (row) row = { ...row, pending: true }
+    }
+    if (row) target.rows[g].push(row)
+  }
+  if (present) covered++
+}
+for (const s of list) collect(s)
+const picks: BenchIndex['picks'] = {},
+  scores: Record<string, Values[]> = {}
+const input = lineups.flatMap((l) => {
+  const arr = parts.get(l.id)
+  if (!arr || benchGrades.some((_, i) => !arr[i])) return []
+  picks[l.id] = arr.map((x) => x.picks)
+  scores[l.id] = arr.map((x) => x.values)
+  return [{ id: l.id, results: arr.map((x) => x.modes), pressure: arr.map((x) => x.pressure) }]
+})
+if (!input.length) throw Error('首批榜单尚无四档齐备的阵容，保持上一版')
+const stamp = digest([version, scores, picks])
+const board: BenchData = {
+  version,
+  stamp,
+  seed: benchSeed,
+  samples: benchSamples,
+  ...scoreTeams(input),
+}
+for (const row of board.rows)
+  row.tiers.forEach((t, g) => {
+    const q = parts.get(row.id)![g]
+    if (q.pending) Object.assign(t, { tested: q.tested, candidates: q.candidates, pending: true })
+  })
+const builds = list.reduce((a, s) => a + s.options.length, 0)
+const index: SeasonIndex = { ids, targets: {}, stamps: {} }
+const dataCount = baseStages.length * benchSamples * builds
+assert.ok(completed <= total && baseCompleted <= dataCount)
+const state = readErrors
+  ? 'failed'
+  : completed === total
+    ? 'done'
+    : status?.state === 'running' && Date.now() - status.updatedAt > 300000
+      ? 'paused'
+      : status?.state === 'done'
+        ? 'ready'
+        : (status?.state ?? 'ready')
+const manifest: BoardManifest = {
+  active: true,
+  version,
+  revision: id,
+  stamp,
+  publishedAt: Date.now(),
+  state,
+  kind: status?.kind ?? 'full',
+  completed,
+  total,
+  covered,
+  expected: list.length,
+  round: status?.round ?? 0,
+  kit: status?.kit ?? 0,
+  errors: Math.max(readErrors, status?.errorCount ?? 0),
+  jobDone: status?.completed,
+  jobTarget: status?.total,
+}
+try {
+  mkdirSync(join(stage, 'season'), { recursive: true })
+  write(join(stage, 'team-scores.json'), board)
+  write(join(stage, 'benchPicks.json'), { version, stamp, builds, picks })
+  write(join(stage, 'outfit-scores.json'), { version, stamp, scores })
+  for (const { t, rows, runs } of targets) {
+    if (!rows.some((r) => r.length)) continue
+    const stamp = digest([version, t.id, rows])
+    index.stamps![t.id] = stamp
+    index.targets[t.id] = rows.map((rs, g) => {
+      const map = new Map(rs.map((r) => [r.id, r]))
+      return ids.map((key, i) => {
+        const r = map.get(key)
+        if (!r) return [0, null]
+        const s = list[i * benchGrades.length + g]
+        assert.equal(s.line.id, key)
+        const k = s.options.findIndex((o) =>
+          s.line.team.every((x) => (o[x] ?? 'main') === (r.roles[x] ?? 'main')),
+        )
+        assert.ok(k >= 0, '本期配装无法匹配 ' + key + ' ' + g)
+        return [k, r.choice ?? null]
+      })
+    })
+    write(join(stage, 'season', t.id + '.json'), {
+      stamp,
+      version,
+      id: t.id,
+      samples: benchSamples,
+      runs,
+      rows,
+    })
+  }
+  write(join(stage, 'seasonPicks.json'), index)
+  write(memoryFile + '.tmp', memory)
+  renameSync(memoryFile + '.tmp', memoryFile)
+  renameSync(stage, join(root, id))
+  write(manifestPath + '.' + id, manifest)
+  renameSync(manifestPath + '.' + id, manifestPath)
+  console.log(JSON.stringify(manifest))
+} catch (e) {
+  rmSync(stage, { recursive: true, force: true })
+  throw e
+}

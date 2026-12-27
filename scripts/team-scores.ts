@@ -1,108 +1,52 @@
-// 离线生成，运行时只读快照。允许分片并行，汇总按原始队列顺序执行。
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
-import { lineups } from '../src/engine/lineups'
-import {
-  benchSamples,
-  benchSeed,
-  sprintModes,
-  pressureStages,
-  type Trial,
-  benchGrades,
-  benchModes,
-  buildParty,
-  scoreTeams,
-  type RecordMode,
-} from '../src/engine/teamBench'
-import { run, optimize } from '../src/engine/rotation'
-import { version, resolve, type Config } from '../src/engine/model'
+// TEAM_CACHE 是单次重建的工作目录。更换模拟器代码必须改用空目录。
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-const path = new URL('../public/team-scores.json', import.meta.url)
-const cache = process.env.TEAM_CACHE
-if (cache) mkdirSync(cache, { recursive: true })
+import { version } from '../src/engine/model'
+import { lineups } from '../src/engine/lineups'
+import { scoreTeams, benchSeed, benchSamples, benchGrades } from '../src/engine/teamBench'
+import { compactResults, optimalKits, fitStages } from '../src/engine/benchWinners'
+import { evaluate, tasks } from './benchRuns'
+
 const part = Number(process.env.PART ?? 0),
   total = Number(process.env.PARTS ?? 1)
-function race(c: Config, official = false): Trial {
-  const t = c.team.map(resolve),
-    p = optimize(c, t)
-  const times: number[] = []
-  let flawless = 0,
-    wipe = 0,
-    zero = 0
-  for (let j = 0; j < benchSamples; j++) {
-    const r = run(c, t, p, j, false),
-      fight = r.combat!
-    if (fight.clearAV !== null) {
-      if (!official) assert.ok(fight.clearAV < 300)
-      times.push(fight.clearAV)
-      if (official && fight.spentCycles === 0) zero++
-      if (fight.alive) flawless++
-    } else if (fight.defeat) wipe++
-  }
-  return {
-    clear: times.length,
-    flawless,
-    wipe,
-    zero,
-    meanAV: times.length ? times.reduce((s, x) => s + x, 0) / times.length : null,
-    bestAV: times.length ? Math.min(...times) : null,
-  }
-}
-const input = lineups.flatMap((l, i) => {
-  if (i % total !== part) return []
-  const file = cache + '/' + l.id + '.json'
-  const configs = benchGrades.map((grade) => benchModes.map((mode) => buildParty(l, mode, grade)))
-  const fingerprint = JSON.stringify(['dual-300-v1', version, configs, pressureStages, benchSamples])
-  if (cache && existsSync(file)) {
-    const prev = JSON.parse(readFileSync(file, 'utf8'))
-    if (prev.fingerprint === fingerprint)
-      return [prev.row as { id: string; results: RecordMode[][]; pressure: Trial[][] }]
-  }
-  const results = configs.map((group, g) =>
-    group.map((c, i) => {
-      const t = c.team.map(resolve),
-        p = optimize(c, t)
-      const damage: number[] = []
-      let alive = 0,
-        kills = 0
-      for (let j = 0; j < benchSamples; j++) {
-        const r = run(c, t, p, j, false)
-        assert.ok(Number.isFinite(r.damage300))
-        assert.equal(r.total, r.damage300)
-        assert.equal(r.combat?.clearAV, null)
-        kills += r.combat!.kills
-        damage.push(r.damage300)
-        alive += Number(r.combat?.alive)
-      }
-      return {
-        front: damage.reduce((a, b) => a + b, 0) / benchSamples,
-        low: Math.min(...damage),
-        high: Math.max(...damage),
-        kills: kills / benchSamples,
-        alive,
-        sprint: race(buildParty(l, sprintModes[i], benchGrades[g])),
-      }
-    }),
-  )
-  const pressure = benchGrades.map((grade) =>
-    pressureStages.map((k) => race(buildParty(l, k, grade), true)),
-  )
-  const row = { id: l.id, results, pressure }
-  if (cache) writeFileSync(file, JSON.stringify({ fingerprint, row }))
-  console.log('复算', i + 1, l.id)
-  return [row]
+assert.ok(Number.isInteger(total) && Number.isInteger(part) && part >= 0 && part < total)
+const picks: Record<string, number[][]> = {}
+const scores: Record<string, (number | null)[][][]> = {}
+let builds = 0
+const rows = lineups.flatMap((line, i) => {
+  const work = tasks(line)
+  const raw = work.filter((_, j) => (builds + j) % total === part).map(evaluate)
+  builds += work.length
+  if (total > 1) return []
+  const tiers = benchGrades.map((_, g) => raw.filter((_, j) => work[j].g === g))
+  const best = tiers.map(optimalKits)
+  picks[line.id] = best.map((t) => t.picks)
+  scores[line.id] = tiers.map((group) => group.map(compactResults))
+  console.log('完成', i + 1, line.id, builds)
+  return [{ id: line.id, results: best.map((t) => t.modes), pressure: best.map((t) => t.pressure) }]
 })
+function publish(file: string, obj: unknown) {
+  const url = new URL('../' + file, import.meta.url)
+  if (process.argv.includes('--check')) assert.deepEqual(obj, JSON.parse(readFileSync(url, 'utf8')))
+  else writeFileSync(url, JSON.stringify(obj) + '\n')
+}
 if (total === 1) {
-  const data = { version, seed: benchSeed, samples: benchSamples, ...scoreTeams(input) }
-  if (process.argv.includes('--check')) assert.deepEqual(data, JSON.parse(readFileSync(path, 'utf8')))
-  else writeFileSync(path, JSON.stringify(data) + '\n')
+  const stamp = createHash('sha256')
+    .update(JSON.stringify([version, scores, picks]))
+    .digest('hex')
+    .slice(0, 12)
+  const data = { version, stamp, seed: benchSeed, samples: benchSamples, ...scoreTeams(rows) }
+  publish('public/team-scores.json', data)
+  publish('public/outfit-scores.json', { version, stamp, scores })
+  publish('src/engine/benchPicks.json', { version, stamp, builds, picks })
   console.log(
     '通过',
-    data.rows.length,
-    '套队伍',
-    data.rows.length *
-      benchGrades.length *
-      (benchModes.length * 2 + pressureStages.length) *
-      benchSamples,
+    rows.length,
+    '队',
+    builds,
+    '套分档配装',
+    builds * fitStages.length * benchSamples,
     '场',
   )
 }

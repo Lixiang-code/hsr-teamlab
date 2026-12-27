@@ -140,7 +140,7 @@ async function check(browser, width) {
   }
 }
 ;(async () => {
-  assert.equal(scores.rows.length, 239)
+  assert.equal(scores.rows.length, 303)
   const b = await chromium.launch({
     executablePath: '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

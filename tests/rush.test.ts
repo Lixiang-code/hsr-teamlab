@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { configSchema, resolve, character } from '../src/engine/model'
+import { rankedParty } from '../src/engine/benchWinners'
 import { lineups, referenceLineups } from '../src/engine/lineups'
 import {
   buildParty,
@@ -66,9 +67,9 @@ test('卡芙卡首领获得出手机会后正常使用言灵、扩散及群攻',
 test('无专职生存的三拐一和多核分别标记，带生存对照保留原前三位的实际配装和星魂', () => {
   const rush = lineups.filter((l) => !!l.style)
   assert.equal(referenceLineups.length, 164)
-  assert.equal(rush.filter((l) => l.style === 'rush').length, 65)
-  assert.equal(rush.filter((l) => l.style === 'duo').length, 12)
-  assert.equal(rush.filter((l) => l.vs).length, 75)
+  assert.equal(rush.filter((l) => l.style === 'rush').length, 70)
+  assert.equal(rush.filter((l) => l.style === 'duo').length, 17)
+  assert.equal(rush.filter((l) => l.vs).length, 85)
   const sustain = (id: string) =>
     ['丰饶', '存护'].includes(character(id).path) || ['1409', '1503'].includes(id)
   for (const l of lineups) assert.equal(l.team.some(sustain), !l.style, l.id)
@@ -91,13 +92,18 @@ test('无专职生存的三拐一和多核分别标记，带生存对照保留�
     }
   }
 })
-test('速通按完成次数再按通关均耗比较，混沌按实际轮数，不能把锁血存活率当通关率', () => {
+test('速通按最快单场比较，成功率仅供参考，混沌按实际轮数，不能把锁血存活率当通关率', () => {
   const byId = new Map(d.rows.map((r) => [r.id, r]))
   assert.equal(d.referenceCount, 164)
   const ordered = recommendFor('1308', byId, 1, -1, 'sprint', 'all').all
   for (const l of ordered) {
     const metric = sprintSummary(byId.get(l.id)!.tiers[1], -1)
-    assert.equal(metric.count, 24)
+    const tier = byId.get(l.id)!.tiers[1]
+    assert.equal(
+      metric.count,
+      tier.modes.reduce((n, m) => n + (m.sprint.samples ?? benchSamples), 0),
+    )
+    if (!tier.pending) assert.equal(metric.count, 24)
   }
   for (const g of groupTeams('1308', ordered))
     assert.ok(g.options.every((l) => styleOf(l) === styleOf(g.options[0])))
@@ -107,7 +113,8 @@ test('速通按完成次数再按通关均耗比较，混沌按实际轮数，�
       assert.ok(
         trial.zero <= trial.clear &&
           trial.flawless <= trial.clear &&
-          trial.clear + trial.wipe <= benchSamples,
+          trial.clear + trial.wipe <= (trial.samples ?? benchSamples) &&
+          (trial.samples ?? benchSamples) <= benchSamples,
       )
       assert.equal(trial.meanAV === null, trial.clear === 0)
     }
@@ -116,20 +123,24 @@ test('速通按完成次数再按通关均耗比较，混沌按实际轮数，�
   const other = structuredClone(test)
   test.modes[0].sprint = { clear: 5, meanAV: 120, bestAV: 100, zero: 0, wipe: 0, flawless: 5 }
   other.modes[0].sprint = { clear: 6, meanAV: 240, bestAV: 200, zero: 0, wipe: 0, flawless: 3 }
-  assert.ok(ranking(other, 0, 'sprint')[0] > ranking(test, 0, 'sprint')[0])
-  test.modes[0].sprint.clear = 6
-  assert.ok(ranking(other, 0, 'sprint')[1] < ranking(test, 0, 'sprint')[1])
+  assert.ok(ranking(other, 0, 'sprint')[2] < ranking(test, 0, 'sprint')[2])
+  test.modes[0].sprint.clear = 1
+  assert.ok(ranking(other, 0, 'sprint')[2] < ranking(test, 0, 'sprint')[2])
+  test.modes[0].sprint = { ...other.modes[0].sprint, clear: 1, zero: 0, meanAV: 100 }
+  assert.deepEqual(ranking(other, 0, 'sprint'), ranking(test, 0, 'sprint'))
 })
 test('四档抽查，有限血、锁血与混沌实关的网页统计逐场可复算', () => {
   for (const [j, key] of ['rush-red-tribbie', 'phainon-song', 'fire-race', 'wolf-aha'].entries()) {
     const l = lineups.find((x) => x.id === key)!,
       item = d.rows.find((x) => x.id === key)!.tiers[j]
     for (const env of [sprintModes[j], pressureStages[j % 2]]) {
-      const c = buildParty(l, env, benchGrades[j]),
+      const c = rankedParty(l, j, env),
         t = c.team.map(resolve),
         p = optimize(c, t)
-      const result = Array.from({ length: 6 }, (_, i) => run(c, t, p, i, true).combat!)
       const x = env === sprintModes[j] ? item.modes[j].sprint : item.pressure[j % 2]
+      const n = x.samples ?? benchSamples
+      assert.ok(n > 0 && n <= benchSamples)
+      const result = Array.from({ length: n }, (_, i) => run(c, t, p, i, true).combat!)
       const success = result.filter((r) => r.clearAV !== null)
       assert.equal(x.clear, success.length)
       assert.equal(x.flawless, success.filter((r) => r.alive).length)

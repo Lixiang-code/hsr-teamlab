@@ -1,4 +1,4 @@
-import { alignStars } from './gradeStars'
+import { alignStars, buildGrade } from './gradeStars'
 import { exRanks } from './exRank'
 import { getStage } from './stages'
 import {
@@ -370,8 +370,8 @@ export function gradedPresets(): Decision[] {
     options: d.options.map((o) => ({
       ...o,
       team: o.team.map((m) => {
-        const g = m.relicFit?.grade
-        return g && g !== '自定义' ? alignStars(m, g) : m
+        const g = buildGrade(m)
+        return g ? alignStars(m, g) : m
       }),
     })),
   }))
@@ -428,7 +428,7 @@ export function currentOptions(
         add(changeEquipment(m, { cone, rank }), coneLabel(cone) + ' 叠' + rank, p.note)
       }
     } else {
-      if ((m.eidolon ?? 0) !== 0 || m.cone === p.high || m.relicFit?.grade === '作弊')
+      if ((m.eidolon ?? 0) !== 0 || m.cone === p.high || buildGrade(m) === '作弊')
         throw Error('一魂与高配光锥需要零魂、未装备高配光锥的常规配置。')
       add(changeEquipment(m, { eidolon: 1 }), '一魂 · 保留光锥', '只增加一个星魂。')
       add(

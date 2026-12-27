@@ -1,0 +1,222 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { RefreshCw } from 'lucide-react'
+import {
+  activate,
+  boardUrl,
+  getBoardStatus,
+  getRevision,
+  subscribeBoards,
+  type BoardManifest,
+} from '../engine/liveBoard'
+import { installIndexes, picks, type BenchIndex, type SeasonIndex } from '../engine/benchWinners'
+import { benchGrades, benchSamples, type BenchData } from '../engine/teamBench'
+import { version } from '../engine/model'
+import { lineups } from '../engine/lineups'
+import { Hint } from './Symbols'
+import './live-board.css'
+
+const known = new Set(lineups.map((l) => l.id))
+export const useBoardRevision = () => useSyncExternalStore(subscribeBoards, getRevision)
+let loaded: BenchData | undefined
+let fetching: Promise<BenchData> | undefined
+const refreshMs = 180000
+const number = (n: number) => n.toLocaleString('zh-CN')
+
+async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const r = await fetch(url, { signal, cache: 'no-store' })
+  if (!r.ok) throw Error('未能读取本期成绩')
+  return r.json()
+}
+function validate(data: BenchData, stamp: string) {
+  const ids = new Set(data.rows.map((r) => r.id))
+  if (
+    data.version !== version ||
+    data.stamp !== stamp ||
+    data.samples !== benchSamples ||
+    data.anchors.length !== 4 ||
+    data.anchors.some((v) => !Number.isFinite(v) || v <= 0) ||
+    !ids.size ||
+    ids.size !== data.rows.length ||
+    data.rows.some(
+      (r) =>
+        !known.has(r.id) ||
+        r.tiers.length !== benchGrades.length ||
+        r.tiers.some(
+          (t) =>
+            t.pressure?.length !== 2 ||
+            t.modes?.length !== 4 ||
+            t.modes.some((m) => !m.sprint || !Number.isFinite(m.front)),
+        ),
+    )
+  )
+    throw Error('需要匹配的成绩和装配版本')
+  return data
+}
+export function currentScores() {
+  return loaded
+}
+let lastCheck = 0
+export function requestScores() {
+  // 从角色入口或队伍页直接查看分数时也检查公告，不重复触发同一轮请求。
+  if (Date.now() - lastCheck >= refreshMs) void update().catch(() => undefined)
+  if (loaded) return Promise.resolve(loaded)
+  const revision = getRevision()
+  const stamp = picks.stamp
+  return (fetching ??= json<BenchData>(boardUrl('/team-scores.json', revision) + '?v=' + stamp)
+    .then((data) => {
+      if (getRevision() !== revision && loaded) return loaded
+      loaded = validate(data, stamp)
+      return loaded
+    })
+    .finally(() => {
+      fetching = undefined
+    }))
+}
+let updating: Promise<void> | undefined
+function update() {
+  if (updating) return updating
+  lastCheck = Date.now()
+  const signal = AbortSignal.timeout(30000)
+  updating = (async () => {
+    const info = await json<BoardManifest | { active: false }>('/api/boards', signal)
+    if (!info.active) return
+    const rev = info.revision
+    if (rev === getRevision()) return
+    if (
+      info.version !== version ||
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(rev) ||
+      !(info.total > 0) ||
+      !(info.completed >= 0 && info.completed <= info.total)
+    )
+      throw Error('排行榜清单尚未就绪')
+    const [team, bench, season] = await Promise.all([
+      json<BenchData>(boardUrl('/team-scores.json', rev), signal),
+      json<BenchIndex>(boardUrl('/benchPicks.json', rev), signal),
+      json<SeasonIndex>(boardUrl('/seasonPicks.json', rev), signal),
+    ])
+    validate(team, info.stamp)
+    if (
+      bench.version !== version ||
+      bench.stamp !== team.stamp ||
+      season.ids.length !== lineups.length ||
+      season.ids.some((v, i) => v !== lineups[i].id) ||
+      !season.stamps ||
+      team.rows.some(
+        (row) =>
+          bench.picks[row.id]?.length !== benchGrades.length ||
+          bench.picks[row.id].some(
+            (ks, i) =>
+              ks.length !== 10 ||
+              ks.some((k) => !Number.isInteger(k) || k < 0 || k >= (row.tiers[i].candidates ?? 100)),
+          ),
+      )
+    )
+      throw Error('本轮成绩和配装尚未同步')
+    installIndexes(bench, season)
+    loaded = team
+    activate(info)
+  })().finally(() => {
+    updating = undefined
+  })
+  return updating
+}
+
+export function LiveBoard() {
+  const status = useSyncExternalStore(subscribeBoards, getBoardStatus)
+  const [busy, setBusy] = useState(false)
+  const [failed, fail] = useState(false)
+  const [checked, setChecked] = useState(0)
+  useEffect(() => {
+    let active = true
+    function refresh() {
+      if (document.hidden) return
+      setBusy(true)
+      update()
+        .then(
+          () => {
+            if (active) fail(false)
+          },
+          () => {
+            if (active) fail(true)
+          },
+        )
+        .finally(() => {
+          if (active) setBusy(false)
+        })
+    }
+    refresh()
+    const id = window.setInterval(refresh, refreshMs)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      active = false
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [checked])
+  if (!status && !failed) return null
+  const fmtTime = (n: number) =>
+    new Date(n).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const percent = status ? Math.floor((status.completed * 1000) / status.total) / 10 : 0
+  const label =
+    status?.state === 'done'
+      ? '已完成'
+      : status?.state === 'failed'
+        ? '部分待重试'
+        : status?.state === 'paused'
+          ? '计算暂停'
+          : status?.state === 'ready'
+            ? '部分已发布'
+            : status?.kind === 'incremental'
+              ? '增量更新'
+              : '全量更新'
+  return (
+    <aside className="live-board">
+      {status && (
+        <>
+          <b>
+            {label} · {percent.toFixed(1)}%
+          </b>
+          <progress max={status.total} value={status.completed} aria-label="榜单重算进度" />
+          <span>
+            {number(status.completed)} / {number(status.total)} 场
+          </span>
+          <span>
+            覆盖 {number(status.covered)} / {number(status.expected)} 个队伍档位
+          </span>
+          {status.state === 'running' && (
+            <span>
+              第 {status.round + 1} 轮 · 配装 {status.kit + 1}
+            </span>
+          )}
+          {status.kind === 'incremental' && status.jobTarget ? (
+            <span>
+              本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
+            </span>
+          ) : null}
+          <span>{fmtTime(status.publishedAt)} 发布</span>
+        </>
+      )}
+      {failed && <span role="status">更新暂不可用，保留上次成绩</span>}
+      <span className="live-actions">
+        <small>每 3 分钟刷新</small>
+        <button
+          type="button"
+          aria-label="刷新榜单"
+          disabled={busy}
+          onClick={() => setChecked((v) => v + 1)}
+        >
+          <RefreshCw size={15} className={busy ? 'spin' : ''} />
+        </button>
+        <Hint title="榜单更新进度">
+          <p>
+            服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
+          </p>
+          <p>
+            进度按当前完整榜单的有效场次计算。覆盖表示一个队伍档位在所有节点都已经有成绩。「待更新」表示部分样本还未完成，旧成绩暂时保留。配装和分数按同一批次发布。
+          </p>
+          {status?.errors ? <p>有 {status.errors} 个队伍档位等待复核。其他队伍继续更新。</p> : null}
+        </Hint>
+      </span>
+    </aside>
+  )
+}

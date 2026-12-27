@@ -606,3 +606,242 @@
     margin: 0;
   }
 }
+
+.hero-title .rank-open + .rank-open {
+  margin-left: 0;
+}
+.hero-title .season-open,
+.rk-season {
+  background: var(--brand);
+  color: var(--onbrand);
+  border-color: var(--brand);
+}
+.rk-actions,
+.rk-season {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rk-season {
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 12px;
+  font-size: 14px;
+  gap: 7px;
+  padding: 12px 17px;
+  font-weight: 650;
+}
+.rk-time strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.rk-time strong b {
+  color: var(--accent);
+  font-size: 14px;
+}
+.rk-time strong small {
+  margin-left: 0;
+}
+.rk-time > span {
+  white-space: nowrap;
+}
+.rk-time > span:first-child {
+  font-weight: 660;
+}
+.bf {
+  background: var(--subtle);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.bf > button,
+.bf-controls,
+.bf-rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bf > button {
+  font-size: 13px;
+  width: 100%;
+  color: var(--brand);
+  font-weight: 650;
+  text-align: left;
+}
+.bf > button > span {
+  flex: 1;
+}
+.bf > button small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.bf > button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.bf-controls {
+  margin: 9px 0;
+}
+.bf-controls select {
+  height: 32px;
+  padding: 4px 9px;
+  width: 45%;
+  font-size: 12px;
+}
+.bf-rows {
+  max-height: min(235px, 36dvh);
+  overflow: auto;
+}
+.bf-rows > div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bf-rows b {
+  margin-right: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--light);
+  color: var(--brand);
+  font-size: 11px;
+}
+.bf-rows strong {
+  text-align: right;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .rk-actions {
+    gap: 6px;
+  }
+  .rk-actions .rk-switch {
+    flex: 1;
+  }
+  .rk-actions .rk-switch button {
+    padding: 9px 4px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .rk-season {
+    font-size: 12px;
+    padding: 13px 9px;
+  }
+  .rk-time strong {
+    font-size: 15px;
+  }
+  .hero-title {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+}
+@media (max-width: 550px) {
+  .hero-title > div:first-child {
+    width: 100%;
+    margin-bottom: 3px;
+  }
+  .hero-title .rank-open {
+    margin-left: 0;
+  }
+  .hero-title .return-team {
+    margin-left: auto;
+  }
+  .bf {
+    padding: 8px;
+  }
+  .bf-controls .link {
+    font-size: 12px;
+  }
+  .bf-rows strong {
+    font-size: 11px;
+  }
+}
+@media (max-width: 359px) {
+  .rk-season > svg {
+    display: none;
+  }
+  .rk .rk-hero > .rk-time {
+    grid-column: 3/5;
+  }
+  .rk .rk-hero:has(.rk-time) .rk-person {
+    grid-column: 2/3;
+  }
+  .rk .rk-person .hsr-traits {
+    display: none;
+  }
+}
+
+/* 搜索时直接列出命中成员的完整阵容，省去派生列。 */
+.rk .rk-absolute {
+  margin: 0 0 0 auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  line-height: 1.4;
+  padding: 5px 10px;
+  min-height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rk .rk-absolute:hover,
+.rk .rk-absolute:has(:checked) {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  background: var(--light);
+  color: var(--brand);
+}
+.rk .rk-absolute input[type='checkbox'] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  cursor: pointer;
+  accent-color: var(--brand);
+}
+.rk-absolute + small {
+  margin-left: 8px;
+}
+.rk-results .rk-line {
+  grid-template-columns: 50px minmax(0, 1fr) minmax(152px, 22%) 76px;
+}
+@media (max-width: 920px) {
+  .rk-absolute + small {
+    margin-left: 0;
+  }
+  .rk .rk-absolute {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+}
+@media (max-width: 760px) {
+  .rk-results .rk-line {
+    grid-template-columns: 27px minmax(0, 1fr) auto;
+  }
+  .rk-results .rk-identity {
+    grid-column: 2/-1;
+  }
+  .rk .rk-summary {
+    row-gap: 6px;
+  }
+  .rk-summary:has(.rk-absolute) small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px) {
+  .rk .rk-summary:has(.rk-absolute) {
+    column-gap: 4px;
+  }
+  .rk .rk-absolute {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}

@@ -63,6 +63,7 @@ export type Move3 = Choice &
     reading?: number
     aim?: number
     offField?: boolean
+    renewBody?: boolean
     forceCrit?: boolean
   }
 export type Extra3 = Follow & { third: Move3 }
@@ -145,6 +146,7 @@ export class Amphoreus {
   private power = 0
   private bodyTimer = Infinity
   private bodyTurns = 0
+  private extraPillarTurn = false
   private bodySpeed = 0
   private counter = 0
 
@@ -886,6 +888,7 @@ export class Amphoreus {
     return this.transform && this.e('1414') && this.companion === this.owner('1408')
   }
   get time() {
+    if (this.transform && this.extraPillarTurn) return 0
     if (this.transform) return Math.min(this.bodyTimer, this.drakeInDomain ? this.drakeTimer : Infinity)
     return Math.min(
       this.memo.next().dt,
@@ -905,22 +908,25 @@ export class Amphoreus {
   }
   get clockName() {
     const t = this.time
-    if (this.transform) return t === this.bodyTimer ? '卡厄斯兰那' : '龙灵'
-    if (t === this.countDown) return '至高之姿结束'
-    if (t === this.drakeTimer) return '龙灵'
+    if (this.transform) return this.extraPillarTurn || t === this.bodyTimer ? '卡厄斯兰那' : '龙灵'
+    if (Number.isFinite(t) && this.e('1402') && t === this.countDown) return '至高之姿结束'
+    if (Number.isFinite(t) && this.e('1414') && this.alive(this.companion) && t === this.drakeTimer)
+      return '龙灵'
     return this.memo.get(this.memo.next().index)?.name ?? '忆灵'
   }
   fire(music?: (m: Spirit) => Move3) {
     const t = this.time
-    if (this.transform && t === this.bodyTimer) {
+    if (this.transform && (this.extraPillarTurn || t === this.bodyTimer)) {
       this.flameTurn()
       return
     }
-    if (t === this.countDown) {
+    // 前一个同刻事件可能已移除召唤者。失效时钟不能因相同剩余时间抢走忆灵的行动。
+    if (!Number.isFinite(t)) return
+    if (!this.transform && this.e('1402') && t === this.countDown) {
       this.memo.exit(this.slots['1402'])
       return
     }
-    if (t === this.drakeTimer) {
+    if (t === this.drakeTimer && this.e('1414') && this.alive(this.companion)) {
       const i = this.owner('1414')
       this.drakeTimer = 10000 / 165
       this.drakeShield(i, true)
@@ -1044,41 +1050,27 @@ export class Amphoreus {
   private flameTurn() {
     const i = this.slots['1408'],
       u = this.team[i]
-    this.bodyTimer = 10000 / this.bodySpeed
+    const extra = this.extraPillarTurn
+    this.extraPillarTurn = false
     if (this.counter) this.retaliate()
-    if (this.poetry.has(i) && this.bodyTurns === 1) {
-      this.bodyTurns = 8
-      this.power = Math.min(7, this.power + 4)
+    // 八个倒计时铺在同一条行动距离的两端和中间六点。二魂额外回合不消耗倒计时。
+    const poet = this.poetry.has(i) ? this.unit('1415') : undefined
+    if (extra) this.h.note?.('白厄 · 二魂', '支柱追加回合，不消耗倒计时')
+    else {
+      const count = val(u, 'ult', 3)
+      this.bodyTimer = 10000 / (this.bodySpeed * (count - 1))
+      if (this.bodyTurns === 1) {
+        // 赠诗保留末击。等该次攻击及附伤结算后，才在同一个 AV 开始下一组。
+        this.finalStrike(i, true)
+        return
+      }
+      this.bodyTurns--
     }
-    if (this.poetry.has(i)) this.life?.lose(i, this.life.hp[i] * 0.15)
-    this.bodyTurns--
-    if (!this.bodyTurns) {
-      this.bodyTurns = 1
-      this.finalStrike(i)
-      return
-    }
+    if (poet) this.life?.lose(i, this.life.hp[i] * val(poet, 'm21', 1))
     if (this.power >= 4) {
       // 爵位第一发保留毁伤，第二发才支付。二魂只在实际消耗四点时追加回合。
       if (!(this.vow && i === this.merit)) this.payPillar(i)
-      const aoe = pct(u, '11') / this.n,
-        part = pct(u, '11', 1),
-        mult = aoe + part * 16
-      this.queue(i, '支柱 · 死星天裁', {
-        mult,
-        tag: '支柱',
-        pattern: {
-          ...wide,
-          bounce: 16,
-          extra: part / mult,
-          extraLoss: 10 / 3,
-          loss: 20,
-          firstBounce: true,
-        },
-        hits: [...Array(16).fill(part / mult), aoe / mult],
-        toughness: 220 / 3,
-        lossSplit: [...Array(16).fill(1 / 22), 6 / 22],
-        universal: 1,
-      })
+      this.queue(i, '支柱 · 死星天裁', this.pillar(i))
       this.h.clear(i)
     } else if (this.f && this.n >= (this.smart ? 2 : 3)) {
       this.counter = 1 + (has(u, 4) ? 4 : 0)
@@ -1096,9 +1088,31 @@ export class Amphoreus {
       })
     }
   }
+  private pillar(i: number): Move3 {
+    const u = this.team[i],
+      aoe = pct(u, '11') / this.n,
+      part = pct(u, '11', 1),
+      mult = aoe + part * 16
+    return {
+      mult,
+      tag: '支柱',
+      pattern: {
+        ...wide,
+        bounce: 16,
+        extra: part / mult,
+        extraLoss: 10 / 3,
+        loss: 20,
+        firstBounce: true,
+      },
+      hits: [...Array(16).fill(part / mult), aoe / mult],
+      toughness: 220 / 3,
+      lossSplit: [...Array(16).fill(1 / 22), 6 / 22],
+      universal: 1,
+    }
+  }
   private payPillar(i: number) {
     this.power = Math.max(0, this.power - 4)
-    if (has(this.team[i], 2)) this.bodyTurns++
+    if (has(this.team[i], 2)) this.extraPillarTurn = true
     this.h.note?.('毁伤结算', '消耗 4 点' + (has(this.team[i], 2) ? ' · 额外回合 +1' : ''))
   }
   private retaliate() {
@@ -1115,17 +1129,22 @@ export class Amphoreus {
     })
     this.counter = 0
   }
-  private finalStrike(i: number) {
+  private finalStrike(i: number, natural = false) {
+    const u = this.team[i]
+    // 自然末击已用完最后一个倒计时。若提前濒死，则所有尚未到来的倒计时都要扣减倍率。
+    const scale = natural ? 1 : Math.max(0, 1 - this.bodyTurns * val(u, '05', 2))
     this.queue(i, '卡厄斯兰那 · 最后一击', {
       actual: 'ult',
       tag: '最后一击',
-      mult: (pct(this.team[i], 'ult') * Math.max(0.125, 1 - (this.bodyTurns - 1) * 0.125)) / this.n,
+      renewBody: natural && this.poetry.has(i),
+      mult: (pct(u, 'ult') * scale) / this.n,
       pattern: wide,
       toughness: 20,
     })
   }
   private endTransform() {
     this.bodyTurns = 0
+    this.extraPillarTurn = false
     this.bodyTimer = Infinity
     this.counter = 0
     this.resize()
@@ -1191,7 +1210,7 @@ export class Amphoreus {
         b.set('诡计', 999, { bonus: pct(u, 'm20') })
         break
       case '1408':
-        this.addFire(6)
+        this.addFire(val(u, 'm21', 7))
         break
       case '1410':
         b.set('海洋', 999, { bonus: pct(u, 'm22') })
@@ -1684,8 +1703,9 @@ export class Amphoreus {
           atkPct += pct(u, '05', 3)
           if (has(u, 2)) pen += 20
           if (this.poetry.has(i)) {
-            crit += 16
-            cd += Math.min(72, this.fires * 12)
+            const poet = this.unit('1415')
+            crit += pct(poet, 'm21')
+            cd += Math.min(pct(poet, 'm21', 6), this.fires * pct(poet, 'm21', 5))
           }
         }
         break
@@ -1933,8 +1953,8 @@ export class Amphoreus {
   private startBody(i: number) {
     const u = this.team[i]
     this.fires = Math.max(0, this.fires - 12)
-    this.bodyTurns = 8
-    this.power = Math.min(7, this.power + 4)
+    this.bodyTurns = val(u, 'ult', 3)
+    this.power = Math.min(7, this.power + val(u, '05'))
     this.bodyTimer = 0
     this.bodySpeed = this.baseExtraSpeed(i)
     if (has(u, 1)) this.at(i).set('负世', 3, { cd: 50 })
@@ -2015,7 +2035,11 @@ export class Amphoreus {
         )
       }
       if (t.copy) {
-        if (t.tag === '支柱') this.payPillar(i)
+        if (t.tag === '支柱') {
+          this.payPillar(i)
+          // 首发可能清掉部分目标，甚至换波。复制动作按当前人数重算均分段。
+          Object.assign(t, this.pillar(i))
+        }
         if (id === '1401' || id === '1405') {
           // 第二次施放重新读取当前解读与质性揭露。不能沿用前一次的主目标快照。
           const next = this.before(i, 'skill', sp, undefined, true)
@@ -2539,7 +2563,11 @@ export class Amphoreus {
       this.e('1408') &&
       (allied === this.slots['1408'] || (allied === -1 && !['1309', '1403', '1415'].includes(id)))
     ) {
-      this.addFire(1 + Number(actorUlt && ['1202', '1217', '1313'].includes(id)))
+      // 回能技能还会触发行迹。特殊能量角色在通用 charge 入口不直接增加能量。
+      const grantsEnergy =
+        (actorUlt && ['1202', '1217', '1313', '1512'].includes(id)) ||
+        (skill && id === '1412' && has(u, 1))
+      this.addFire(1 + Number(grantsEnergy))
       this.at(this.slots['1408']).set('受援', 3, { cd: pct(this.unit('1408'), 'talent') })
     }
     if (this.e('1415') && (!job || (m && r?.turn) || a === 'follow')) this.chargeStory(i, a, m)
@@ -2931,7 +2959,14 @@ export class Amphoreus {
       else this.empowered = Math.max(0, this.empowered - 1)
       if (this.earth > 0) this.earth--
     }
-    if (r?.tag === '最后一击') this.endTransform()
+    if (r?.tag === '最后一击') {
+      if (r.renewBody) {
+        this.bodyTimer = 0
+        this.bodyTurns = val(u, 'ult', 3)
+        this.power = Math.min(7, this.power + val(this.unit('1415'), 'm21', 8))
+        this.h.note?.('永续的燃烧', '刷新额外回合，获得 4 点毁伤')
+      } else this.endTransform()
+    }
     if (r?.tag === '龙息终结')
       this.healAll(i, this.max(i) * val(u, 'm06', 2) + val(u, 'm06', 3), 'talent')
     const m = r?.memo

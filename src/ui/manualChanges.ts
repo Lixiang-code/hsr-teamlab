@@ -1,12 +1,21 @@
 import { type Config, type Member, character, configSchema, resolve } from '../engine/model'
 import { mainEdits, numericEdits, type MemberEdit, type SettingEdit } from '../engine/editKeys'
 import { pointLimit } from '../engine/capacity'
-import { alignStars, gradeStars, gradeLabel } from '../engine/gradeStars'
-import { recommendedCone } from '../engine/conePlans'
-import { itemName } from '../engine/gearChoices'
+import { alignStars, buildGrade, forRelicGrade, gradeStars, gradeLabel } from '../engine/gradeStars'
+import { recommendedCone, withGradeCone } from '../engine/conePlans'
+import { itemName, relicGradeBase } from '../engine/gearChoices'
+import { startingSkills } from '../engine/teamBench'
+import { techniques } from '../engine/techniques'
 import { planFor } from '../engine/relicPlans'
 import { type Budget, type Packed, type RelicPlan, statNames, slots } from '../engine/relicTypes'
-import { budgetOf, changeEquipment, equipGrade, equipRecommended, relicKit } from '../engine/relics'
+import {
+  budgetOf,
+  changeEquipment,
+  equipGrade,
+  equipRecommended,
+  hasRelicPreset,
+  relicKit,
+} from '../engine/relics'
 import { stat, fmt } from './numbers'
 import { assumptions } from '../engine/assumptions'
 
@@ -21,6 +30,8 @@ const sideNames = ['上半', '下半', '第三队']
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   const copy = { ...m }
+  if (!m.relicFit || m.relicFit.grade === '自定义' || m.relicFit.grade === buildGrade(m))
+    tags.delete('relicGrade')
   if (tags.size) copy.manualFields = [...tags]
   else delete copy.manualFields
   return copy
@@ -41,10 +52,15 @@ function mainKeys(m: Member) {
 export function recordMains(m: Member): Member {
   const tags = new Set(m.manualFields)
   for (const k of mainEdits) tags.delete(k)
-  for (const k of mainKeys(m)) tags.add(k)
+  const keys = mainKeys(m)
+  for (const k of keys) tags.add(k)
+  if (m.relicFit?.manualMains && !keys.length) {
+    m = { ...m, relicFit: { ...m.relicFit } }
+    delete m.relicFit!.manualMains
+  }
   if (m.relicFit?.grade === '自定义') {
     tags.add('budget')
-    tags.delete('grade')
+    if (!buildGrade(m)) tags.delete('grade')
   } else tags.delete('budget')
   return withTags(m, tags)
 }
@@ -59,7 +75,8 @@ function fields(m: Member) {
 }
 function value(m: Member, k: MemberEdit) {
   if (main(k)) return m.relicFit?.mains[mainEdits.indexOf(k)]
-  if (k === 'grade') return m.relicFit?.grade
+  if (k === 'grade') return buildGrade(m)
+  if (k === 'relicGrade') return m.relicFit?.grade
   if (k === 'role') return m.relicRole ?? 'main'
   if (k === 'budget') return m.relicFit?.budget
   if (k === 'cone') return [m.cone, m.rank, !!m.conePinned]
@@ -69,10 +86,14 @@ function value(m: Member, k: MemberEdit) {
   return m[k] ?? 0
 }
 
-export function recordChoice(old: Member, next: Member, k: 'grade' | 'role') {
+export function recordChoice(old: Member, next: Member, k: 'grade' | 'relicGrade' | 'role') {
   const tags = fields(next)
   if (!equal(value(old, k), value(next, k)) || fields(old).has(k)) tags.add(k)
-  if (k === 'grade' && (!next.relicFit || next.relicFit.grade === '自定义')) tags.delete(k)
+  if (k === 'grade') {
+    tags.delete('relicGrade')
+    if (!buildGrade(next)) tags.delete('grade')
+  }
+  if (next.relicFit?.grade !== '自定义') tags.delete('budget')
   return withTags(next, tags)
 }
 // 明确编辑只标记改动的字段。星魂或光锥触发的作弊档自动重排不属于手填属性。
@@ -81,9 +102,9 @@ export function recordMember(before: Member, next: Member, keys: readonly Member
   for (const k of keys) {
     if (equal(value(before, k), value(next, k))) continue
     tags.add(k)
-    const grade = next.relicFit?.grade
+    const grade = buildGrade(next)
     if (k === 'eidolon' && !next.eidolonPinned) tags.delete(k)
-    if (k === 'cone' && !next.conePinned && grade && grade !== '自定义') {
+    if (k === 'cone' && !next.conePinned && grade) {
       const standard = recommendedCone(next.id, grade, next.relicRole)
       if (next.cone === standard.cone && next.rank === standard.rank) tags.delete(k)
     }
@@ -114,10 +135,12 @@ export function recoverConfig(c: Config): Config {
     if (m.mode === 'panel') tags.add('panel')
     else {
       const fit = m.relicFit
-      if (fit && fit.grade !== '自定义') {
-        const cone = recommendedCone(m.id, fit.grade, m.relicRole)
+      const build = buildGrade(m)
+      if (fit && build) {
+        if (fit.grade !== '自定义' && fit.grade !== build) tags.add('relicGrade')
+        const cone = recommendedCone(m.id, build, m.relicRole)
         if (m.cone !== cone.cone || m.rank !== cone.rank) tags.add('cone')
-        if ((m.eidolon ?? 0) !== gradeStars(m.id, fit.grade)) tags.add('eidolon')
+        if ((m.eidolon ?? 0) !== gradeStars(m.id, build)) tags.add('eidolon')
       }
       const set = planFor(m.id, m.relicRole).sets
       if (m.set1 !== set[0]) tags.add('set1')
@@ -135,7 +158,8 @@ export function recoverConfig(c: Config): Config {
     }
     return tags.size ? withTags(m, tags) : m
   })
-  return { ...c, team }
+  const result = { ...c, team }
+  return c.manualSettings?.includes('techniques') ? techniqueTags(result, techniqueEdits(c)) : result
 }
 
 const settings: SettingEdit[] = [
@@ -150,6 +174,58 @@ const settings: SettingEdit[] = [
   'target',
 ]
 const ids = (c: Config) => c.team.map((m) => m.id)
+const times = (list: string[], id: string) => list.filter((t) => t === id).length
+const uses = (c: Config, id: string) => times(c.encounter?.techniques ?? [], id)
+function exclusive(id: string) {
+  const kind = techniques[id]?.kind
+  return kind === 'attack' || kind === 'field' ? kind : undefined
+}
+function displaced(c: Config, id: string) {
+  const kind = exclusive(id)
+  return !!kind && !!c.encounter?.techniques?.some((other) => other !== id && exclusive(other) === kind)
+}
+
+// 旧存档只有队级标记。与该队的推荐开场逐人比较，互斥导致的自动取消不算一次手动关闭。
+function techniqueEdits(c: Config) {
+  if (!c.manualSettings?.includes('techniques') || !c.encounter) return []
+  if (!c.manualTechniques && !c.encounter.techniques) return []
+  const members = ids(c)
+  const defaults = startingSkills(members)
+  return members.filter(
+    (id) =>
+      techniques[id] &&
+      (c.manualTechniques
+        ? c.manualTechniques.includes(id)
+        : uses(c, id) !== times(defaults, id) && !displaced(c, id)),
+  )
+}
+
+function techniqueTags(c: Config, edited: string[]) {
+  const tags = new Set(c.manualSettings)
+  const out = { ...c }
+  const current = ids(c).filter((id) => edited.includes(id))
+  if (current.length && c.encounter) {
+    tags.add('techniques')
+    out.manualTechniques = current
+  } else {
+    tags.delete('techniques')
+    delete out.manualTechniques
+  }
+  if (tags.size) out.manualSettings = [...tags]
+  else delete out.manualSettings
+  return out
+}
+
+function mergeTechniques(old: Config, next: Config, changed: string[]) {
+  let selected = [...(next.encounter?.techniques ?? [])]
+  for (const id of changed) {
+    const count = uses(old, id)
+    const kind = count ? exclusive(id) : undefined
+    selected = selected.filter((other) => other !== id && (!kind || exclusive(other) !== kind))
+    selected.push(...Array<string>(count).fill(id))
+  }
+  return selected
+}
 function setting(c: Config, key: SettingEdit) {
   if (key === 'formation') return ids(c)
   if (key === 'target') {
@@ -172,8 +248,27 @@ function setting(c: Config, key: SettingEdit) {
 }
 export function recordSettings(before: Config, next: Config, keys: SettingEdit[] = settings): Config {
   const tags = new Set(before.manualSettings)
-  for (const key of keys) if (!equal(setting(before, key), setting(next, key))) tags.add(key)
-  return tags.size ? { ...next, manualSettings: [...tags] } : next
+  const sameRoster = ids(next).every((id) => ids(before).includes(id))
+  for (const key of keys) {
+    if (key === 'techniques' || (key === 'formation' && !sameRoster)) continue
+    if (!equal(setting(before, key), setting(next, key))) tags.add(key)
+  }
+  const out = tags.size ? { ...next, manualSettings: [...tags] } : next
+  if (!keys.includes('techniques')) return out
+  const edits = new Set(techniqueEdits(before))
+  // 换队、换模式和单纯重排均不能把新队的推荐秘技变成玩家手改。
+  if (before.encounter && next.encounter && equal(ids(before), ids(next))) {
+    const members = ids(next)
+    const defaults = startingSkills(members)
+    const reset = members.every((id) => uses(next, id) === times(defaults, id))
+    for (const id of members) {
+      if (!techniques[id] || uses(before, id) === uses(next, id)) continue
+      if (reset || displaced(next, id) || (edits.has(id) && uses(next, id) === times(defaults, id)))
+        edits.delete(id)
+      else edits.add(id)
+    }
+  }
+  return techniqueTags(out, [...edits])
 }
 const priorityName = {
   auto: '自动',
@@ -230,10 +325,14 @@ function describe(c: Config, k: SettingEdit) {
   }
 }
 const custom = (c: Config) => !c.encounter?.moc && !c.encounter?.challenge
-function retainSetting(old: Config, next: Config, k: SettingEdit): Config | undefined {
+function retainSetting(
+  old: Config,
+  next: Config,
+  k: Exclude<SettingEdit, 'techniques'>,
+): Config | undefined {
   const tags = [...new Set([...(next.manualSettings ?? []), k])]
   const c = { ...next, manualSettings: tags }
-  if (k === 'techniques' || k === 'priority' || k === 'rules') {
+  if (k === 'priority' || k === 'rules') {
     if (!c.encounter || !old.encounter) return
     if (
       k === 'rules' &&
@@ -244,7 +343,6 @@ function retainSetting(old: Config, next: Config, k: SettingEdit): Config | unde
       )
     )
       return
-    if (k === 'techniques' && old.encounter.techniques?.some((id) => !ids(c).includes(id))) return
     c.encounter = { ...c.encounter, [k]: old.encounter[k] }
   } else if (k === 'formation') {
     if (ids(old).some((id) => !ids(c).includes(id))) return
@@ -275,6 +373,7 @@ function retainSetting(old: Config, next: Config, k: SettingEdit): Config | unde
 const labels: Record<MemberEdit, string> = {
   ...statNames,
   grade: '个人配装档位',
+  relicGrade: '遗器档位',
   role: '角色定位',
   spd: '固定速度',
   spdPct: '速度加成',
@@ -296,7 +395,8 @@ const labels: Record<MemberEdit, string> = {
 function display(m: Member | undefined, k: MemberEdit) {
   if (!m) return '不在新队伍'
   const f = m.relicFit
-  if (k === 'grade') return gradeLabel(f?.grade ?? '手填')
+  if (k === 'grade') return gradeLabel(buildGrade(m) ?? '手填')
+  if (k === 'relicGrade') return gradeLabel(f?.grade ?? '手填')
   if (k === 'role') return planFor(m.id, m.relicRole).title
   if (main(k)) {
     const v = f?.mains[mainEdits.indexOf(k)]
@@ -358,7 +458,10 @@ async function retainMember(old: Member, next: Member, compute: CalculateKit) {
   if (
     tags.has('panel') ||
     (old.mode !== next.mode &&
-      (numbers.length || mainEdits.some((k) => tags.has(k)) || tags.has('budget')))
+      (numbers.length ||
+        mainEdits.some((k) => tags.has(k)) ||
+        tags.has('budget') ||
+        tags.has('relicGrade')))
   ) {
     return {
       ...old,
@@ -377,18 +480,29 @@ async function retainMember(old: Member, next: Member, compute: CalculateKit) {
       Object.assign(patch, { [k]: old[k as keyof Member] })
   }
   const role = tags.has('role') ? old.relicRole : next.relicRole
-  const grade = tags.has('grade') ? old.relicFit?.grade : next.relicFit?.grade
-  const source = { ...next, relicRole: role }
-  const regear =
-    (tags.has('role') && role !== next.relicRole) ||
-    (tags.has('grade') && grade !== next.relicFit?.grade)
-  const prepared =
-    regear && grade && grade !== '自定义'
-      ? equipRecommended(tags.has('grade') ? alignStars(source, grade) : source, grade)
-      : source
+  const build = tags.has('grade') ? buildGrade(old) : buildGrade(next)
+  const relic = tags.has('relicGrade')
+    ? old.relicFit?.grade
+    : tags.has('grade')
+      ? build
+      : next.relicFit?.grade
+  const regear = role !== next.relicRole || build !== buildGrade(next)
+  let prepared: Member = { ...next, relicRole: role }
+  if (regear && build) {
+    if (tags.has('grade')) prepared = alignStars(prepared, build)
+    prepared = withGradeCone(prepared, build)
+    if (relic && relic !== '自定义') {
+      prepared = equipRecommended(prepared, relic, true)
+      if (build !== relic) prepared.buildGrade = build
+      else delete prepared.buildGrade
+    }
+  } else if (relic && relic !== '自定义' && relic !== next.relicFit?.grade) {
+    // 仅迁移遗器时，新队里的光锥、叠影、星魂、套装和站位照常生效。
+    prepared = relicGradeBase(prepared, relic)
+  }
   let out = changeEquipment(prepared, patch)
   const mains = mainEdits.some((k) => tags.has(k))
-  const rerollBudget = regear && grade === '自定义' && out.relicFit?.budget
+  const rerollBudget = regear && relic === '自定义' && out.relicFit?.budget
   if ((tags.has('budget') || mains || rerollBudget) && old.relicFit) {
     const grade = tags.has('budget') ? '自定义' : (out.relicFit?.grade ?? old.relicFit.grade)
     const plan = planFor(out.id, out.relicRole, grade)
@@ -407,9 +521,15 @@ async function retainMember(old: Member, next: Member, compute: CalculateKit) {
       equal(old.relicFit.budget, grade === '自定义' ? budget : undefined)
     )
       packed = old.relicFit.packed
-    if (budget && !packed && (grade === '自定义' || !equal(pick, plan.mains)))
+    if (budget && !packed && !hasRelicPreset(out, grade, pick))
       packed = await compute(pick, plan.weights, budget)
-    out = relicKit(out, grade, pick, grade === '自定义' ? budget : undefined, packed).member
+    out = relicKit(
+      forRelicGrade(out, grade),
+      grade,
+      pick,
+      grade === '自定义' ? budget : undefined,
+      packed,
+    ).member
     if (mains) out.relicFit!.manualMains = true
   }
   for (const k of numbers) out[k] = old[k]
@@ -457,6 +577,7 @@ export function reviewSwitch(before: Config[], after: Config[]) {
     let skipped = false
     const shared = new Set(next?.manualSettings)
     for (const key of c.manualSettings ?? []) {
+      if (key === 'techniques') continue
       if (next && equal(setting(c, key), setting(next, key))) {
         shared.add(key)
         continue
@@ -467,7 +588,7 @@ export function reviewSwitch(before: Config[], after: Config[]) {
       replace[index].manualSettings = keep[index].manualSettings = shared.size ? [...shared] : undefined
     }
     for (const key of c.manualSettings ?? []) {
-      if (next && equal(setting(c, key), setting(next, key))) continue
+      if (key === 'techniques' || (next && equal(setting(c, key), setting(next, key)))) continue
       const merged = keep[index] && retainSetting(c, keep[index], key)
       if (merged) keep[index] = merged
       else {
@@ -479,6 +600,33 @@ export function reviewSwitch(before: Config[], after: Config[]) {
         old: describe(c, key),
         next: (next ? describe(next, key) : '未启用') + (!merged ? ' · 仅备份' : ''),
       })
+    }
+    if (next && c.manualSettings?.includes('techniques')) {
+      const carry = techniqueEdits(c).filter((id) => next.encounter && ids(next).includes(id))
+      const changed = carry.filter((id) => uses(c, id) !== uses(next, id))
+      const retained = carry.filter((id) => !changed.includes(id))
+      const incoming =
+        next.manualSettings === c.manualSettings ||
+        (c.manualTechniques && c.manualTechniques === next.manualTechniques)
+          ? []
+          : techniqueEdits(next)
+      replace[index] = techniqueTags(replace[index], [...incoming, ...retained])
+      const result = keep[index]
+      if (changed.length && result.encounter) {
+        result.encounter = { ...result.encounter, techniques: mergeTechniques(c, result, changed) }
+        for (const id of changed) {
+          const describeCount = (n: number) => (n ? '开启 ×' + n : '关闭')
+          choices.push({
+            name: '战前秘技 · ' + character(id).name,
+            old: describeCount(uses(c, id)),
+            next: describeCount(uses(next, id)),
+          })
+        }
+      }
+      keep[index] = techniqueTags(result, [
+        ...incoming.filter((id) => uses(result, id) === uses(next, id)),
+        ...carry,
+      ])
     }
     if (choices.length)
       groups.push({

@@ -53,7 +53,7 @@ async function check(b, width) {
       await row
         .locator('.race-live .race-head')
         .innerText()
-        .then((s) => s.includes('0T') && s.includes('通关')),
+        .then((s) => s.includes('最佳轮次') && s.includes('通关')),
       true,
     )
     await snap('real')
@@ -133,7 +133,7 @@ async function check(b, width) {
   }
 }
 ;(async () => {
-  assert.equal(scores.rows.length, 239)
+  assert.equal(scores.rows.length, 303)
   const b = await chromium.launch({
     executablePath: '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

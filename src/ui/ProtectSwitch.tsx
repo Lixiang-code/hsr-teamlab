@@ -19,7 +19,7 @@ export type GearSwitch = (
   before: Member,
   next: Member,
   apply: (m: Member) => void,
-  choice?: 'role' | 'grade',
+  choice?: 'role' | 'grade' | 'relicGrade',
 ) => void
 export function useGearSwitch(config: Config, index: number): GearSwitch {
   const review = useSwitchGuard()
@@ -38,7 +38,12 @@ export function useGearSwitch(config: Config, index: number): GearSwitch {
   return (title, before, next, apply, choice) => {
     // 主动点选档位或定位只确认它将连带覆盖的项目。其他方案覆盖此选择时仍需确认。
     const from = choice
-      ? { ...before, manualFields: before.manualFields?.filter((k) => k !== choice) }
+      ? {
+          ...before,
+          manualFields: before.manualFields?.filter(
+            (k) => k !== choice && !(choice === 'grade' && k === 'relicGrade'),
+          ),
+        }
       : before
     const to =
       choice && next.manualFields === before.manualFields

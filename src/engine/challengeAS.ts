@@ -1,4 +1,5 @@
 import data from './challengeASData.json'
+import added from './challengeAS3023Data.json'
 import type { EnemySpec } from './model'
 import type { Stage } from './stageTypes'
 
@@ -8,6 +9,12 @@ export const asAxioms = {
   3111010: '终结之刻',
   3111011: '持续腐化',
   3111012: '末日追击',
+  3111019: '牵丝攀藤',
+  3111041: '博弈战场',
+  3111068: '披坚执锐',
+  3111080: '前尘影事',
+  3111083: '以柔克刚',
+  3111084: '气涌如山',
   3111065: '攻无不克',
   3111066: '生机焕发',
   3111067: '破竹之势',
@@ -38,6 +45,13 @@ type AsAxiomEffects = {
   breakEffect?: number
   superSpeed?: number
   basicSkill?: number
+  basic?: number
+  physical?: number
+  breakPerKill?: number
+  memoTeamBonus?: number
+  elationPen?: number
+  armorPunch?: number
+  ultSkillCD?: number
   ultBonus?: number
   killAdvance?: number
   dotStored?: number
@@ -63,6 +77,30 @@ const activeAxioms: Partial<Record<AxiomId, { note: string; effects: AsAxiomEffe
   3111012: {
     note: '坚防守备首次击破时，对该目标造成破韧前累计追加攻击伤害的 200% 附加伤害。',
     effects: { followStored: 200 },
+  },
+  3111019: {
+    note: '每消灭一个敌人，全体敌人击破易伤提高 5%，最多 5 层，新敌人继承。',
+    effects: { breakPerKill: 5 },
+  },
+  3111041: {
+    note: '普攻伤害提高 50%，消灭敌人后击杀者行动提前 10%。',
+    effects: { basic: 50, killAdvance: 10 },
+  },
+  3111068: {
+    note: '物理属性伤害提高 50%，敌方物理抗性降低 20%。',
+    effects: { physical: 50, enemyRes: { 物理: -20 } },
+  },
+  3111080: {
+    note: '我方在场忆灵至少 3 个时，全队增伤 60%。',
+    effects: { memoTeamBonus: 60 },
+  },
+  3111083: {
+    note: '欢愉伤害获得 15% 全属性抗性穿透，每次破坏战甲或百炼战甲获得 3 笑点。',
+    effects: { elationPen: 15, armorPunch: 3 },
+  },
+  3111084: {
+    note: '角色施放终结技后，自身战技暴击伤害提高 50%，持续 2 回合。',
+    effects: { ultSkillCD: 50 },
   },
   3111065: { note: '忆灵造成伤害时无视 20% 防御力。', effects: { memospriteIgnore: 20 } },
   3111066: {
@@ -108,6 +146,24 @@ export type AsStage = Stage & {
 
 const aliases: Record<string, string> = {
   '1004014': '1005010',
+  '4014013': '4014010',
+  '4014021': '4014020',
+  '4012061': '4012060',
+  '2024016': '2024010',
+  '2022072': '2022070',
+  '2022082': '2022080',
+  '2022092': '2022090',
+  '2022102': '2022100',
+  '2022010': '2022010',
+  '2022060': '2022060',
+  '2023012': '2023010',
+  '2023032': '2023030',
+  '5014014': '5014010',
+  '5012071': '5012070',
+  '5012081': '5012080',
+  '5012031': '5012031',
+  '5013010': '5013010',
+  '5014011': '5014011',
   '1005014': '1005010',
   '1004026': '1004020',
   '1002015': '1002013',
@@ -148,7 +204,7 @@ type Row = Omit<(typeof data.stages)[number], 'waves' | 'summons'> & {
   waves: Enemy[][]
   summons: Enemy[]
 }
-const stageRows: Row[] = data.stages
+const stageRows: Row[] = [...data.stages, ...added.stages]
 const limit = 2000
 const bossPoints = 2000
 
@@ -159,7 +215,8 @@ function enemySpec(enemy: Enemy, firstBar?: number): EnemySpec {
   return {
     enemyId: aliases[template],
     hp: initialHP,
-    toughness,
+    // 3023 不老仙有三条独立韧性。每条 240，阶段内一次性削完 720 才进入击破。
+    toughness: template === '2024016' ? toughness * 3 : toughness,
     spd,
     rawDamage,
     effectRes,
@@ -179,17 +236,25 @@ const rows = new Map(stageRows.map((row) => [stageKey(row), row]))
 export const asStages: AsStage[] = stageRows.map((row) => {
   const boss = row.waves[0][0]
   const modern = row.season === '3022'
+  const siege = row.season === '3023'
   const node = row.node === 3 ? '星启节点三' : '节点' + (row.node === 1 ? '一' : '二')
   const waves = row.waves.map((wave) => wave.map((enemy) => enemySpec(enemy)))
   if (boss.template === '1004014') {
     const next = row.summons.find((enemy) => enemy.template === '1005014')
     if (next) waves[0][0].phase2Speed = next.spd
   }
-  const note = modern
-    ? '击破坚防守备时解除我方控制并激活终结技，战技易伤 25%、欢愉易伤 15%。'
-    : '击破坚防守备时回满战技点并激活终结技，击破易伤 15%、超击破再加 25%。'
-  const caveat =
-    boss.template === '5014024'
+  const note = siege
+    ? '击破坚防守备时解除我方控制并使全队行动提前，普攻易伤 25%、欢愉易伤 15%。'
+    : modern
+      ? '击破坚防守备时解除我方控制并激活终结技，战技易伤 25%、欢愉易伤 15%。'
+      : '击破坚防守备时回满战技点并激活终结技，击破易伤 15%、超击破再加 25%。'
+  const caveat = siege
+    ? [
+        '战甲按攻击结算，荣耀随战技点消耗提高。天谴之矛按后台行动处理，召唤时序与复合攻击待核。',
+        '召唤物阵亡时削减首领生命和韧性，二阶段由精英转移弱点。补位顺序和仙光叠加仍需实战复核。',
+        '连麦期间欢愉技仅打副战场。倒计时、主副场联动和人气极限结算仍需实战复核。',
+      ][row.node - 1]
+    : boss.template === '5014024'
       ? '已接破晓力场、阶段召唤和污染。战队合击、站位及合金保姆的实战伤害仍有缺口。'
       : boss.template === '4014036'
         ? '双臂共享阶段血池，追加弱点、难度四受伤与角色负载生命已实现。随从负载生命和独立动作的精确时点仍待核。'
@@ -260,7 +325,7 @@ export function asCanSummon(stageId: string, enemyId: string) {
 
 // 破晓战队中存在贪饕污染的节点。跨难度助阵等级仍为三级。
 export function assistanceAs(id?: string) {
-  return id === 'as-3022-3-1' || id === 'as-3022-4-1'
+  return id === 'as-3022-3-1' || id === 'as-3022-4-1' || id === 'as-3023-4-3'
 }
 export function asAxiomEffects(stageId: string, choice?: string): AsAxiomEffects {
   const id = Number(choice) as AxiomId
@@ -286,15 +351,20 @@ export function asGuardDamage(stageId: string, broken: boolean, breached = broke
 export function asBreakEffects(stageId: string) {
   const row = rows.get(stageId)
   return {
-    readyUltimates: !!row,
-    cleanseControl: row?.season === '3022',
+    readyUltimates: !!row && row.season !== '3023',
+    ...(row?.season === '3023' ? { advanceAll: 100 } : {}),
+    cleanseControl: row?.season === '3022' || row?.season === '3023',
     restoreSkillPoints: row?.season === '3001',
-    bossActionValue: row?.season === '3022' ? 150 : null,
+    bossActionValue: row?.season === '3022' || row?.season === '3023' ? 150 : null,
   }
 }
 
-export function asDamageTaken(stageId: string, kind: 'skill' | 'elation' | 'break' | 'superBreak') {
+export function asDamageTaken(
+  stageId: string,
+  kind: 'basic' | 'skill' | 'elation' | 'break' | 'superBreak',
+) {
   const season = rows.get(stageId)?.season
+  if (season === '3023') return kind === 'basic' ? 25 : kind === 'elation' ? 15 : 0
   if (season === '3022') return kind === 'skill' ? 25 : kind === 'elation' ? 15 : 0
   if (season === '3001') return kind === 'break' ? 15 : kind === 'superBreak' ? 40 : 0
   return 0

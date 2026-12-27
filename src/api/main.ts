@@ -1,5 +1,6 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { SimulationPool, defaultThreads } from './runner'
+import { serveBoards } from './boardFiles'
 import { gzip } from 'node:zlib'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -55,6 +56,7 @@ const server = createServer(async (req, r) => {
     "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:",
   )
   const path = req.url?.split('?')[0] ?? '/'
+  if (path === '/api/boards' || path.startsWith('/api/boards/')) return serveBoards(req, r, path)
   if (req.method === 'GET' || req.method === 'HEAD') {
     if (path === '/api/health') return send(r, 200, { ok: true, version })
     const file = path === '/' ? '/index.html' : path

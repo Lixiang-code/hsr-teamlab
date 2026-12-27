@@ -259,6 +259,7 @@ export function Hall({
             team: c.team,
             encounter: squad(c).encounter,
             manualSettings: c.manualSettings,
+            manualTechniques: c.manualTechniques,
           },
         }))
       : s === 'lower'
@@ -267,7 +268,8 @@ export function Hall({
   function saveMember(m: Member) {
     if (!edit) return
     const c = side(edit.s)
-    setParty(edit.s, { ...c, team: c.team.map((u, i) => (i === edit.i ? m : u)) })
+    const next = squad({ ...c, team: c.team.map((u, i) => (i === edit.i ? m : u)) })
+    setParty(edit.s, recordSettings(c, next, ['techniques']))
     member(null)
   }
   function setSeason(id: MocSeasonId) {
@@ -610,6 +612,7 @@ export function Hall({
                             ...upper,
                             team: source.team,
                             encounter: source.encounter,
+                            manualTechniques: source.manualTechniques,
                             manualSettings: [
                               ...new Set([
                                 ...(upper.manualSettings ?? []).filter(

@@ -1,0 +1,35 @@
+// 客户端仅切换已完整发布的版本。无动态源时沿用随安装包发布的快照。
+export type BoardManifest = {
+  active: true
+  revision: string
+  version: string
+  stamp: string
+  publishedAt: number
+  state: 'running' | 'done' | 'failed' | 'ready' | 'paused'
+  kind: 'full' | 'incremental'
+  completed: number
+  total: number
+  covered: number
+  expected: number
+  round: number
+  kit: number
+  errors: number
+  jobDone?: number
+  jobTarget?: number
+}
+let current: BoardManifest | undefined
+const watchers = new Set<() => void>()
+export const getBoardStatus = () => current
+export const getRevision = () => current?.revision ?? ''
+export function subscribeBoards(fn: () => void) {
+  watchers.add(fn)
+  return () => {
+    watchers.delete(fn)
+  }
+}
+export function activate(manifest: BoardManifest) {
+  current = manifest
+  for (const fn of watchers) fn()
+}
+export const boardUrl = (path: string, revision = getRevision()) =>
+  revision ? '/api/boards/' + revision + path : path

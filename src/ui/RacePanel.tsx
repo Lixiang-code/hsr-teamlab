@@ -10,7 +10,8 @@ import {
   type BenchRow,
   type TierMark,
 } from '../engine/teamBench'
-import { styleNames, sprintSummary, summarize, type SortKind } from '../engine/rush'
+import { styleNames, bestRace, type SortKind } from '../engine/rush'
+import { BenchFits } from './BenchFits'
 import type { Lineup } from '../engine/lineups'
 import { character } from '../engine/model'
 import { fmt, stat } from './common'
@@ -25,40 +26,35 @@ export function TeamStyle({ line }: { line: Lineup }) {
 }
 export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number; kind: SortKind }) {
   const live = kind === 'pressure'
-  const now = live
-    ? summarize(mode < 0 ? data.pressure : [data.pressure[mode]])
-    : sprintSummary(data, mode)
-  const env = live ? '实关' : mode < 0 ? '四靶' : benchNames[mode]
+  const { index, trial } = bestRace(data, mode, kind)
+  const env = live ? (index ? '混沌下半' : '混沌上半') : benchNames[index] + '速通'
+  const fastest = live ? trial.turnAV : trial.bestAV
   return (
     <div className="race-strip">
       <span>
         <Timer size={13} />
-        {env}
-        {live ? ' 0T' : '速通'}{' '}
-        <b>
-          {live ? now.zero : now.clear}/{now.count}
-        </b>
-      </span>
-      {live && (
-        <span>
-          通关{' '}
+        {kind === 'output' ? '单独选装 · ' : ''}
+        {env}{' '}
+        {fastest == null ? (
+          '未通过'
+        ) : (
           <b>
-            {now.clear}/{now.count}
+            {live && trial.bestTurn + 'T · '}
+            {stat(fastest)} AV
           </b>
-        </span>
-      )}
-      {now.meanAV !== null ? (
+        )}
+      </span>
+      {trial.clear > 0 && (
         <span>
-          通关均耗 <b>{stat(now.meanAV)} AV</b>
+          通关 {trial.clear}/{trial.samples ?? benchSamples}
         </span>
-      ) : (
-        <span>{live ? '未通关' : '未在 300 AV 内打完'}</span>
       )}
-      {live && (
+      {live && trial.zero > 0 && (
         <span>
-          团灭 <b>{now.wipe}</b>
+          0T {trial.zero}/{trial.samples ?? benchSamples}
         </span>
       )}
+      {live && !trial.clear && <span>最高 300 AV 伤害 {fmt(trial.bestDamage ?? 0)}</span>}
     </div>
   )
 }
@@ -90,11 +86,17 @@ export function RacePanel({
   const other = vs && rival ? rival.tiers[tier] : undefined
   const modes = isLive ? pressureNames : benchNames,
     stageIds = isLive ? pressureStages : selected === 'sprint' ? sprintModes : benchModes
-  const [target, choose] = useState(Math.max(0, initialMode))
+  const startMode = (type: SortKind) =>
+    initialMode >= 0 && (type === 'pressure') === (kind === 'pressure')
+      ? initialMode
+      : type === 'output'
+        ? 0
+        : bestRace(data, -1, type).index
+  const [target, choose] = useState(() => startMode(kind))
   const rowIndex = target >= modes.length ? 0 : target
   const trial = (t: TierMark, i: number) => (isLive ? t.pressure[i] : t.modes[i].sprint)
   const time = (v: number | null) => (v == null ? '—' : stat(v))
-  const rate = (v: number) => v + ' / ' + benchSamples
+  const rate = (v: number, samples = benchSamples) => v + ' / ' + samples
   function metric(t: TierMark, i: number) {
     const tt = trial(t, i)
     if (selected === 'output')
@@ -106,8 +108,8 @@ export function RacePanel({
       )
     return (
       <>
-        <span>{rate(tt.clear)}</span>
-        <span>{time(tt.meanAV)}</span>
+        <span>{rate(tt.clear, tt.samples)}</span>
+        <span>{time(tt.bestAV)}</span>
       </>
     )
   }
@@ -122,7 +124,7 @@ export function RacePanel({
             aria-pressed={selected === type}
             onClick={() => {
               view(type)
-              choose((type === 'pressure') === (kind === 'pressure') ? Math.max(0, initialMode) : 0)
+              choose(startMode(type))
             }}
           >
             {['输出分', '速通靶', '混沌实关'][i]}
@@ -141,9 +143,9 @@ export function RacePanel({
         <section className="race-table race-live">
           <div className="race-head">
             <b>漆黑残响</b>
-            <b>0T</b>
+            <b>最佳轮次</b>
             <b>通关</b>
-            <b>均耗 AV</b>
+            <b>最快 AV</b>
             <b>团灭</b>
           </div>
           {pressureNames.map((m, i) =>
@@ -168,13 +170,16 @@ export function RacePanel({
                     )}
                     {other && <small>{n ? theirs : ours}</small>}
                   </span>
-                  <span>{rate(t.zero)}</span>
                   <span>
-                    {rate(t.clear)}
+                    {t.bestTurn == null ? '—' : t.bestTurn + 'T'}
+                    {t.zero > 0 && <small>0T {rate(t.zero, t.samples)}</small>}
+                  </span>
+                  <span>
+                    {rate(t.clear, t.samples)}
                     {t.clear !== t.flawless && <small>无减员 {t.flawless}</small>}
                   </span>
-                  <span>{time(t.meanAV)}</span>
-                  <span>{rate(t.wipe)}</span>
+                  <span>{time(t.turnAV ?? null)}</span>
+                  <span>{rate(t.wipe, t.samples)}</span>
                 </div>
               )
             }),
@@ -190,12 +195,12 @@ export function RacePanel({
                   {ours}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 AV' : '均耗 AV'}</b>
+                <b>{selected === 'output' ? '前 300 AV' : '最快 AV'}</b>
                 <b>
                   {theirs}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 AV' : '均耗 AV'}</b>
+                <b>{selected === 'output' ? '前 300 AV' : '最快 AV'}</b>
               </>
             ) : selected === 'output' ? (
               <>
@@ -207,7 +212,7 @@ export function RacePanel({
             ) : (
               <>
                 <b>通关</b>
-                <b>通关均耗 AV</b>
+                <b>最快 AV</b>
                 <b>无减员通关</b>
                 <b>团灭</b>
               </>
@@ -235,12 +240,12 @@ export function RacePanel({
                 ) : selected === 'output' ? (
                   <>
                     <span>{stat(data.modes[i].kills)}</span>
-                    <span>{rate(data.modes[i].alive)}</span>
+                    <span>{rate(data.modes[i].alive, data.modes[i].samples)}</span>
                   </>
                 ) : (
                   <>
-                    <span>{rate(t.flawless)}</span>
-                    <span>{rate(t.wipe)}</span>
+                    <span>{rate(t.flawless, t.samples)}</span>
+                    <span>{rate(t.wipe, t.samples)}</span>
                   </>
                 )}
               </div>
@@ -252,16 +257,24 @@ export function RacePanel({
         {selected === 'output'
           ? '卡芙卡评分靶，末波最后一敌锁血。只按前 300 AV 均伤计分。'
           : selected === 'sprint'
-            ? '卡芙卡速通靶，300 AV 内正常清场。均耗只统计成功场次。'
-            : '混沌「漆黑残响」12 层。0T 按关卡轮次统计，计入通关。均耗只计通关场次。'}{' '}
-        各 {benchSamples} 场。
+            ? '卡芙卡速通靶，300 AV 内正常清场。显示最快通关单场。'
+            : '混沌「漆黑残响」12 层。先看最低耗轮，再看该轮数里的最快通关。'}{' '}
+        各项最多 {benchSamples} 场。
       </small>
+      {line && !other && (
+        <BenchFits
+          key={selected + line.id + tier}
+          line={line}
+          tier={tier}
+          kind={selected}
+          initialMode={startMode(selected)}
+          apply={action}
+        />
+      )}
       {other && (
         <small>
           {isLive ? '按第四位分行对照。' : '第四位按列名对照。'}
-          {line?.id === 'phainon-song'
-            ? '原预设的白厄定位也不同。带去复核时会统一为当前队伍的定位。'
-            : ''}
+          上榜方案分别选装。只换第四位复核时，前三人保留当前实际配装。
         </small>
       )}
       {other && compare && (

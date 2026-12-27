@@ -1,0 +1,161 @@
+.outfit-study {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.outfit-intro,
+.outfit-heading,
+.outfit-metrics,
+.outfit-delta {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.outfit-intro {
+  font-size: 15px;
+  gap: 6px;
+}
+.outfit-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.outfit-slots button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+  align-items: center;
+  text-align: left;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.outfit-slots button[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
+  background: var(--light);
+}
+.outfit-slots button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.outfit-slots b,
+.outfit-slots small {
+  display: block;
+}
+.outfit-controls {
+  display: grid;
+  align-items: end;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr auto;
+}
+.outfit-controls fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.outfit-study .secondary,
+.outfit-study .primary {
+  justify-content: center;
+  margin: 0;
+  width: auto;
+}
+.outfit-study .outfit-caution {
+  color: var(--accent);
+}
+.outfit-working,
+.outfit-change {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.outfit-working progress {
+  width: 100%;
+  accent-color: var(--brand);
+}
+.outfit-results {
+  display: grid;
+  max-height: min(42dvh, 460px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 8px;
+  padding: 1px 4px 1px 1px;
+}
+.outfit-results article {
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.outfit-results article:first-child {
+  border-color: var(--brand);
+}
+.outfit-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.outfit-heading .secondary {
+  font-size: 12px;
+  padding: 6px 10px;
+  min-height: 30px;
+}
+.outfit-metrics,
+.outfit-delta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.outfit-metrics b,
+.outfit-change b {
+  color: var(--ink);
+}
+.outfit-delta {
+  justify-content: space-between;
+  color: var(--brand);
+}
+.outfit-delta details[open] {
+  width: 100%;
+}
+.outfit-delta summary {
+  cursor: pointer;
+}
+@media (max-width: 570px) {
+  .outfit-study {
+    gap: 9px;
+  }
+  .outfit-slots button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px;
+    padding: 7px;
+  }
+  .outfit-slots .hsr-face {
+    display: none;
+  }
+  .outfit-slots b,
+  .outfit-slots small {
+    font-size: 12px;
+  }
+  .outfit-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .outfit-controls > button {
+    grid-column: 1/-1;
+  }
+  .outfit-controls select {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .outfit-results article {
+    padding: 9px;
+  }
+}

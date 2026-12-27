@@ -22,7 +22,7 @@ test('注册关卡、时间轴和实际阵容相符，导入拒绝偷换生命�
   assert.equal(new Set(allStages.map((x) => x.id)).size, allStages.length)
   assert.deepEqual(
     ['pf', 'as', 'king'].map((m) => stageList.filter((s) => s.mode === m).length),
-    [7, 17, 60],
+    [7, 26, 60],
   )
   for (const stage of allStages) {
     const c = stageSetup(newLineup(), stage.id)

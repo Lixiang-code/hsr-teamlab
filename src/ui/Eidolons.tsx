@@ -119,12 +119,20 @@ export function EidolonEffects({
   const version = enhancedVersions[id]
   useLayoutEffect(() => {
     const box = list.current
-    const row = box?.children[compact ? 0 : Math.max(0, level - 1)] as HTMLElement | undefined
-    if (box && row) box.scrollTop = row.offsetTop
+    if (!box) return
+    const row = box.children[Math.max(0, level - 1)] as HTMLElement | undefined
+    if (row)
+      box.scrollTop = compact
+        ? Math.max(0, row.offsetTop + row.offsetHeight - box.clientHeight)
+        : row.offsetTop
   }, [level, id, compact])
   if (!rows) return null
+  const visible = compact ? rows.slice(0, level) : rows
   return (
-    <section className={compact ? 'eid-details eid-card' : 'eid-details'} aria-label="六阶星魂说明">
+    <section
+      className={compact ? 'eid-details eid-card' : 'eid-details'}
+      aria-label={compact ? '当前星魂效果' : '六阶星魂说明'}
+    >
       <div className="eid-overview">
         <span>
           {level
@@ -138,48 +146,47 @@ export function EidolonEffects({
           </button>
         )}
       </div>
-      <ol
-        className="eid-list"
-        ref={list}
-        tabIndex={compact ? undefined : 0}
-        aria-label="星魂效果"
-        aria-live="polite"
-      >
-        {rows.map((row, i) => {
-          const on = i < level,
-            selected = i === level - 1
-          if (compact && i !== Math.max(0, level - 1)) return null
-          const status = starNotes[id]?.[i]
-          return (
-            <li
-              key={i}
-              className={on ? 'eid-enabled' : ''}
-              aria-current={selected ? 'true' : undefined}
-            >
-              <div className="eid-heading">
-                <span className="eid-number">E{i + 1}</span>
-                <strong>{row.name}</strong>
-                <span className="eid-state">
-                  {on && <Check size={12} aria-hidden />}
-                  {on ? (preview ? '已选择' : '已启用') : '未启用'}
-                </span>
-              </div>
-              <p className="eid-effect">{formatInlinePercent(row.summary)}</p>
-              {status && (
-                <p
-                  className={
-                    'eid-coverage' +
-                    (/待核|部分|未接入|尚未|暂按|待实测/.test(status) ? ' eid-caveat' : '')
-                  }
-                >
-                  <b>推演</b>
-                  {formatInlinePercent(status)}
-                </p>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+      {compact && !level ? (
+        <p className="eid-empty">选择 E1 至 E6 查看累加效果，也可以先打开六阶对照。</p>
+      ) : (
+        <ol className="eid-list" ref={list} tabIndex={0} aria-label="星魂效果" aria-live="polite">
+          {visible.map((row, i) => {
+            const on = i < level,
+              selected = i === level - 1
+            const status = !compact && starNotes[id]?.[i]
+            return (
+              <li
+                key={i}
+                className={on ? 'eid-enabled' : ''}
+                aria-current={selected ? 'true' : undefined}
+              >
+                <div className="eid-heading">
+                  <span className="eid-number">E{i + 1}</span>
+                  <strong>{row.name}</strong>
+                  {!compact && (
+                    <span className="eid-state">
+                      {on && <Check size={12} aria-hidden />}
+                      {on ? (preview ? '已选择' : '已启用') : '未启用'}
+                    </span>
+                  )}
+                </div>
+                <p className="eid-effect">{formatInlinePercent(row.summary)}</p>
+                {status && (
+                  <p
+                    className={
+                      'eid-coverage' +
+                      (/待核|部分|未接入|尚未|暂按|待实测/.test(status) ? ' eid-caveat' : '')
+                    }
+                  >
+                    <b>推演</b>
+                    {formatInlinePercent(status)}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
       {compact && all && (
         <Modal title="六阶星魂对照" wide close={() => show(false)}>
           <EidolonEffects id={id} level={level} />

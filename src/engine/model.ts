@@ -25,7 +25,7 @@ import raw from './catalog.json'
 import { profiles } from './profiles'
 import { baseSpeedBonus, equipmentEffects, applies, type Effect } from './equipment'
 
-export const version = '0.27.0'
+export const version = '0.28.0'
 export const catalog = raw
 export function identity(id: string) {
   return id.startsWith('80') ? 'trailblazer' : id === '1224' ? '1001' : id
@@ -92,6 +92,7 @@ export const memberSchema = z
     exRank: z.boolean().optional(),
     mode: z.enum(['panel', 'gear']),
     relicFit: relicFitSchema.optional(),
+    buildGrade: z.enum(grades).optional(),
     conePinned: z.boolean().optional(),
     eidolonPinned: z.boolean().optional(),
     relicRole: z.string().min(1).max(48).optional(),
@@ -278,6 +279,7 @@ export function defaultEncounter(): Encounter {
 export const configSchema = z
   .strictObject({
     manualSettings: z.array(z.enum(settingEdits)).max(settingEdits.length).optional(),
+    manualTechniques: z.array(id).max(4).optional(),
     encounter: encounterSchema.optional(),
     team: z
       .array(memberSchema)

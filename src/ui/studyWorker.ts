@@ -1,3 +1,9 @@
+import {
+  searchOutfits,
+  type OutfitPreview,
+  type OutfitRequest,
+  type OutfitResult,
+} from '../engine/outfitStudy'
 import { searchJoint } from '../engine/joint'
 import type { JointPreview, JointReport } from '../engine/jointRanking'
 import type { JointRequest } from '../engine/poolInvestment'
@@ -21,15 +27,25 @@ export type StudyRequest =
   | { gold: GoldRequest }
   | { pool: PoolRequest }
   | { joint: JointRequest }
+  | { outfit: OutfitRequest }
 type StudyJob = StudyRequest & { started: number; budget: RunBudget; threads: number }
-export type StudyResult =
-  | { result: SearchResult; assignment?: never; gold?: never; pool?: never; joint?: never }
-  | { assignment: AssignmentResult; result?: never; gold?: never; pool?: never; joint?: never }
-  | { gold: GoldResult; result?: never; assignment?: never; pool?: never; joint?: never }
-  | { pool: PoolResult; result?: never; assignment?: never; gold?: never; joint?: never }
-  | { joint: JointReport; result?: never; assignment?: never; gold?: never; pool?: never }
+type Reports = {
+  result: SearchResult
+  assignment: AssignmentResult
+  gold: GoldResult
+  pool: PoolResult
+  joint: JointReport
+  outfit: OutfitResult
+}
+export type StudyResult = {
+  [K in keyof Reports]: Pick<Reports, K> & Partial<Record<Exclude<keyof Reports, K>, never>>
+}[keyof Reports]
 export type StudyResponse =
-  StudyResult | { preview: JointPreview } | { progress: string } | { error: string }
+  | StudyResult
+  | { preview: JointPreview }
+  | { outfitPreview: OutfitPreview }
+  | { progress: string }
+  | { error: string }
 
 let pool: LocalPool<StudyPart, ReturnType<typeof studyBlock>> | undefined
 
@@ -61,6 +77,12 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) 
         preview: (preview) => self.postMessage({ preview }),
       })
       self.postMessage({ joint })
+    } else if ('outfit' in data) {
+      const outfit = await searchOutfits(data.outfit, budget, {
+        ...clock,
+        preview: (outfitPreview) => self.postMessage({ outfitPreview }),
+      })
+      self.postMessage({ outfit })
     } else if ('pool' in data) {
       self.postMessage({ pool: await searchPool(data.pool, budget, clock) })
     } else if ('gold' in data) {

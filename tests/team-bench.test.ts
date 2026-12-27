@@ -14,6 +14,7 @@ import {
 } from '../src/engine/gradeStars'
 import { newMember, equipRecommended } from '../src/engine/relics'
 import { grades } from '../src/engine/relicTypes'
+import { rankedParty } from '../src/engine/benchWinners'
 import { lineups } from '../src/engine/lineups'
 import {
   scoreTeams,
@@ -57,7 +58,7 @@ test('96 形态五档普通星魂按获取方式固定，换档不改变独立�
 })
 test('推荐队伍覆盖全部入口，变体只合并共享成员，二级列表无重复或丢失', () => {
   assert.equal(new Set(lineups.map((l) => [...l.team].sort().join('/'))).size, lineups.length)
-  assert.equal(lineups.length, 239)
+  assert.equal(lineups.length, 303)
   for (const c of chars) {
     const choices = lineups.filter((l) => (l.focus ?? l.team).includes(c.id))
     assert.ok(choices.length, c.name)
@@ -109,7 +110,25 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
     })),
   )
   assert.deepEqual(recomputed.anchors, data.anchors)
-  assert.deepEqual(recomputed.rows, data.rows)
+  assert.equal(recomputed.rows.length, data.rows.length)
+  for (const [i, row] of recomputed.rows.entries()) {
+    const saved = data.rows[i]
+    const tiers = saved.tiers.map(({ pending, tested, candidates, ...tier }) => {
+      if (pending) {
+        assert.ok(
+          Number.isInteger(tested) &&
+            Number.isInteger(candidates) &&
+            tested! > 0 &&
+            tested! <= candidates!,
+        )
+      } else {
+        assert.equal(tested, undefined)
+        assert.equal(candidates, undefined)
+      }
+      return tier
+    })
+    assert.deepEqual(row, { ...saved, tiers }, row.id)
+  }
   for (const row of data.rows) {
     assert.equal(row.tiers.length, benchGrades.length)
     for (const tier of row.tiers) {
@@ -122,7 +141,9 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
             m.front >= m.low - 1e-4 &&
             m.front <= m.high + 1e-4 &&
             m.kills >= 0 &&
-            m.alive <= benchSamples,
+            m.alive <= (m.samples ?? benchSamples) &&
+            (tier.pending || !m.samples) &&
+            (m.samples ?? benchSamples) <= benchSamples,
         ),
       )
     }
@@ -130,19 +151,21 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
 })
 test('从推荐直接载入，四档各复跑同号样本，与页面可见的前 300 AV 均伤和击杀一致', () => {
   for (const [j, key] of ['wolf-aha', 'red-forge', 'ellen-breeze', 'wolf-aha'].entries()) {
-    const c = buildParty(
+    const c = rankedParty(
       lineups.find((v) => v.id === key)!,
+      j,
       benchModes[j],
-      benchGrades[j],
     )
     const t = c.team.map(resolve),
       p = optimize(c, t)
     const a = data.rows.find((v) => v.id === key)!.tiers[j].modes[j]
-    const r = Array.from({ length: benchSamples }, (_, i) => run(c, t, p, i, true))
-    assert.equal(a.front, r.reduce((s, v) => s + v.damage300, 0) / benchSamples)
-    assert.equal(a.front, r.reduce((s, v) => s + v.total, 0) / benchSamples)
+    const n = a.samples ?? benchSamples
+    assert.ok(n > 0 && n <= benchSamples)
+    const r = Array.from({ length: n }, (_, i) => run(c, t, p, i, true))
+    assert.equal(a.front, r.reduce((s, v) => s + v.damage300, 0) / n)
+    assert.equal(a.front, r.reduce((s, v) => s + v.total, 0) / n)
     assert.ok(r.every((x) => x.combat?.clearAV === null && x.events.every((e) => e.av < 300)))
-    assert.equal(a.kills, r.reduce((s, v) => s + v.combat!.kills, 0) / benchSamples)
+    assert.equal(a.kills, r.reduce((s, v) => s + v.combat!.kills, 0) / n)
     assert.equal(a.low, Math.min(...r.map((v) => v.total)))
     assert.equal(a.high, Math.max(...r.map((v) => v.total)))
   }

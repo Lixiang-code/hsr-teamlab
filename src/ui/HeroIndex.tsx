@@ -7,11 +7,14 @@ import {
   type SortKind,
 } from '../engine/rush'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
+import { currentScores, requestScores, useBoardRevision } from './LiveBoard'
+import { kitIndex } from '../engine/benchWinners'
 import { gradeStars, gradeLabel } from '../engine/gradeStars'
 import { useEffect, useRef, useState } from 'react'
 import {
   Search,
   Trophy,
+  CalendarDays,
   ChevronRight,
   ChevronLeft,
   Heart,
@@ -37,63 +40,28 @@ import { Avatar, ElementIcon, PathIcon, Hint, Traits, paths, elements } from './
 import { Modal } from './common'
 import './hero.css'
 
-let pending: Promise<BenchData> | undefined
 export function useScores(need: boolean) {
-  const [scores, set] = useState<BenchData>()
+  const revision = useBoardRevision()
+  const [scores, set] = useState<BenchData | undefined>(currentScores)
   const [error, fail] = useState(false)
   const [again, retry] = useState(0)
   useEffect(() => {
-    if (!need || scores) return
+    if (!need) return
     let alive = true
-    pending ??= fetch('/team-scores.json?v=' + version + '-4')
-      .then(async (res) => {
-        const data: BenchData = await res.json()
-        const ids = new Set(data.rows.map((row) => row.id))
-        if (
-          !res.ok ||
-          data.samples !== benchSamples ||
-          data.anchors?.length !== benchModes.length ||
-          data.anchors.some((a) => !Number.isFinite(a) || a <= 0) ||
-          lineups.some((line) => !ids.has(line.id)) ||
-          data.version !== version ||
-          data.rows.length !== lineups.length ||
-          data.rows.some(
-            (x) =>
-              x.tiers?.length !== benchGrades.length ||
-              !x.tiers.every(
-                (t) =>
-                  t.pressure?.length === 2 &&
-                  t.modes?.length === benchModes.length &&
-                  t.modes.every((m) => !!m.sprint && Number.isFinite(m.front)),
-              ),
-          )
-        )
-          throw Error()
-        return data
-      })
-      .catch((e) => {
-        pending = undefined
-        throw e
-      })
-    pending
-      .then((data) => {
+    fail(false)
+    requestScores().then(
+      (data) => {
         if (alive) set(data)
-      })
-      .catch(() => {
+      },
+      () => {
         if (alive) fail(true)
-      })
+      },
+    )
     return () => {
       alive = false
     }
-  }, [need, again, scores])
-  return {
-    scores,
-    error,
-    retry: () => {
-      fail(false)
-      retry((x) => x + 1)
-    },
-  }
+  }, [need, revision, again])
+  return { scores: currentScores() ?? scores, error, retry: () => retry((n) => n + 1) }
 }
 export function TeamFaces({
   ids,
@@ -121,9 +89,7 @@ export function ScoreHelp() {
         无专职生存队分为三拐一和多核。角色自疗、自保或推迟敌人行动都保留。预设分数始终表示输出，速通和实关有独立排序。
       </p>
       <p>
-        速通优先比较 300 AV 内的清场次数，同次数看通关平均用时。都未通关时按输出分排序。四靶合计按 24
-        场统计。混沌实关使用「漆黑残响」12 层，优先看不消耗轮次的通关次数，其次看总通关次数和通关平均
-        AV。选合计时默认载入混沌速通靶或实关上半。
+        速通按六场中最快的成功记录排序，混沌实关先看最低耗轮、再看该轮数内最快的通关。通关率仅供参考。选择最佳半场或最快单靶时，展示并载入成绩最好的那个节点。
       </p>
       <p>
         通用环境由普通卡芙卡领队，保留言灵支配、触电、群攻和 50%
@@ -248,6 +214,7 @@ export function RecommendationRow({
         <div className="row wrap rs-info">
           <Scores row={score} tier={tier} four={details} />
           <Specialties row={score} />
+          {score.tiers[tier].pending && <small className="pending-kit">待更新</small>}
           {kind !== 'pressure' && mode >= 0 && (
             <small>
               {benchNames[mode]} {score.tiers[tier].marks[mode]} 分
@@ -270,8 +237,14 @@ export function RecommendationRow({
           <ArrowRight size={18} />
         </span>
       </button>
+      {!score && <small className="pending-kit">待更新 · 仅载入原配</small>}
       {score && <RaceSummary data={score.tiers[tier]} mode={mode} kind={kind} />}
-      <p>{line.why}</p>
+      <p>
+        {score && kitIndex(line.id, tier, trialStage(kind, mode, score.tiers[tier])) !== 0
+          ? '原始配队思路 · '
+          : ''}
+        {line.why}
+      </p>
       {more && score && (
         <RacePanel
           key={kind}
@@ -336,7 +309,7 @@ function Recommendations({
           }}
         >
           <option value="-1">
-            {kind === 'pressure' ? '上下半合计' : kind === 'sprint' ? '四靶合计' : '综合强度'}
+            {kind === 'pressure' ? '最佳半场' : kind === 'sprint' ? '最快单靶' : '综合强度'}
           </option>
           {kind === 'pressure' ? (
             <>
@@ -421,7 +394,15 @@ function Recommendations({
                 mode={mode}
                 kind={kind}
                 rival={v.vs ? byId.get(v.vs) : undefined}
-                apply={(stage, compare) => apply(v, tier, stage ?? trialStage(kind, mode), id, compare)}
+                apply={(stage, compare) =>
+                  apply(
+                    v,
+                    tier,
+                    stage ?? trialStage(kind, mode, byId.get(v.id)?.tiers[tier]),
+                    id,
+                    compare,
+                  )
+                }
               />
             )
             return (
@@ -487,6 +468,7 @@ export function HeroIndex({
   apply,
   resume,
   ranking,
+  season,
   replace,
   slot,
   disabled = false,
@@ -495,6 +477,7 @@ export function HeroIndex({
   apply?: (v: Lineup, tier: number, stage: string, hero: string, compare?: boolean) => void
   resume?: () => void
   ranking?: () => void
+  season?: () => void
   replace?: (id: string) => void
   slot?: number
   disabled?: boolean
@@ -583,6 +566,12 @@ export function HeroIndex({
             </h1>
             <p>选择一名角色，查看推荐阵容与强度评分。</p>
           </div>
+          {season && (
+            <button type="button" className="rank-open season-open" onClick={season}>
+              <CalendarDays size={17} />
+              本期攻略
+            </button>
+          )}
           {ranking && (
             <button type="button" className="rank-open" onClick={ranking}>
               <Trophy size={17} />

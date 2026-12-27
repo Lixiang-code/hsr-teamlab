@@ -1,0 +1,123 @@
+import { benchGrades, benchSamples } from '../src/engine/teamBench'
+import { baseStages, pilotCount, real, runRound, shot, type Log, type Spec } from './boardRound'
+
+export type Selector = { teams?: string[]; heroes?: string[]; tiers?: number[]; nodes?: string[] }
+export type Control = {
+  schema: string
+  kind: 'full' | 'incremental'
+  selector: Selector
+  startedAt: number
+  jobId: string
+}
+type ScopeArgs = Partial<Record<keyof Selector, string>>
+export type Job = { index: number; round: number; kit: number }
+export type Reply = { runs: number; error?: string; rebuiltBench?: boolean }
+export type WorkLog = Log & {
+  // 与入选器共用原子日志。只有同一次增量任务的恢复才允许跳过失效处理。
+  boardJob?: string
+  preservedCore?: Log['core']
+}
+
+export function parseSelector(args: ScopeArgs): Selector {
+  const filters: Selector = {}
+  for (const key of ['teams', 'heroes', 'nodes', 'tiers'] as const) {
+    const value = args[key]
+    if (value == null) continue
+    const ids = [...new Set(value.split(',').map((id) => id.trim()))]
+    if (ids.includes('')) throw Error('--' + key + ' 不能包含空值')
+    if (key === 'tiers') {
+      if (ids.some((id) => !benchGrades.some((_, i) => String(i) === id)))
+        throw Error('档位编号为 0 低配、3 中配、1 高配、2 顶配')
+      filters.tiers = ids.map(Number)
+    } else filters[key] = ids
+  }
+  return filters
+}
+
+export function selectSpecs(list: Spec[], control: Control) {
+  const { teams, heroes, tiers, nodes } = control.selector
+  if (control.kind === 'incremental' && ![teams, heroes, tiers, nodes].some((ids) => ids?.length))
+    throw Error('增量任务需要 --teams、--heroes、--tiers 或 --nodes 指定范围')
+  const allowed = new Set(['bench', ...baseStages, ...real.map((t) => t.id)])
+  for (const id of nodes ?? []) if (!allowed.has(id)) throw Error('当前未登记节点 ' + id)
+  for (const id of teams ?? [])
+    if (!list.some(({ line }) => line.id === id)) throw Error('未登记队伍 ' + id)
+  for (const id of heroes ?? [])
+    if (!list.some(({ line }) => line.team.includes(id))) throw Error('未登记角色 ' + id)
+  const selected = list.filter(
+    ({ line, g }) =>
+      (!teams || teams.includes(line.id)) &&
+      (!heroes || line.team.some((id) => heroes.includes(id))) &&
+      (!tiers || tiers.includes(g)),
+  )
+  if (!selected.length) throw Error('没有同时满足条件的队伍和档位')
+  return selected
+}
+
+export function* waves(selected: Spec[], nodes?: string[]) {
+  const bench = !nodes || nodes.some((id) => id === 'bench' || baseStages.includes(id))
+  const width = Math.max(...selected.map((s) => s.options.length))
+  for (let round = 0; round < benchSamples; round++) {
+    // 本期节点在初筛后只跑选中的配装，runRound 将这个操作放在 k=0。
+    const end = bench || round < pilotCount ? width : 1
+    for (let kit = 0; kit < end; kit++)
+      yield { round, kit, jobs: selected.filter((s) => s.options.length > kit) }
+  }
+}
+
+function failAt(label: string, fn: () => number) {
+  try {
+    return fn()
+  } catch (e) {
+    throw Error(label + ' · ' + (e instanceof Error ? e.message : String(e)))
+  }
+}
+
+export function boardTask(control: Control) {
+  const { nodes } = control.selector
+  const allBench = !nodes || nodes.includes('bench')
+  const partial = new Set(allBench ? [] : nodes!.filter((id) => baseStages.includes(id)))
+  const selected = real.filter((t) => !nodes || nodes.includes(t.id)).map((t) => t.id)
+  const include = ['bench', ...selected].map((id) => ({ id, filter: new Set([id]) }))
+  if (!allBench) include.shift()
+  function reset(log: WorkLog) {
+    if (control.kind === 'full' || log.boardJob === control.jobId) return false
+    const fallback = partial.size > 0 && Object.keys(log.ready).length > 0
+    if (allBench || partial.size) {
+      // 仅有老聚合值的配装无法分解。缺少逐场记录的列按原编号补跑，其余列直接复用。
+      const old = log.core
+      if (partial.size && old.length) log.preservedCore = old
+      else delete log.preservedCore
+      log.core = []
+      log.ready = {}
+    }
+    for (const id of selected) delete log.nodes[id]
+    log.boardJob = control.jobId
+    return fallback
+  }
+
+  return (s: Spec, log: WorkLog, round: number, kit: number): Reply => {
+    if (log.id !== s.line.id || log.tier !== s.g) throw Error('队伍或档位与原始文件不符')
+    const rebuiltBench = reset(log)
+    let runs = 0
+    if (partial.size) {
+      const rows = (log.core[kit] ??= [])
+      if (rows.length === round) {
+        const before = log.preservedCore?.[kit]?.[round]
+        rows.push(
+          baseStages.map((stage, j) => {
+            if (!partial.has(stage) && before?.[j]) return before[j]
+            runs++
+            return shot(s.line, s.g, s.options[kit], stage, round)
+          }),
+        )
+        if (round === benchSamples - 1 && kit === s.options.length - 1) delete log.preservedCore
+      }
+    }
+    for (const { id, filter } of include) {
+      if (id !== 'bench' && round >= pilotCount && kit !== 0) continue
+      runs += failAt(id, () => runRound(s, log, round, kit, filter))
+    }
+    return { runs, rebuiltBench }
+  }
+}

@@ -25,7 +25,7 @@ import {
 import { roleFor, planFor, planAddress } from './relicPlans'
 import expected from './relicExpected.json'
 
-import { gradeStars } from './gradeStars'
+import { buildGrade, gradeStars } from './gradeStars'
 export const defaultGrade: Grade = '中'
 export type Mains = RelicPlan['mains']
 type Values = Partial<Record<SubKey, number>>
@@ -49,6 +49,12 @@ function gridKey(base: Member, grade: BudgetGrade, mains: Mains) {
     mains.slice(1).every((k, j) => k === plan.mains[j + 1])
   )
     return index + ':cd'
+}
+// 允许精确命中预制的备用暴伤衣。自定义预算与作弊算法均不从普通四档表读取。
+export function hasRelicPreset(base: Member, grade: BudgetGrade, mains: Mains): boolean {
+  if (grade === '自定义' || grade === '作弊') return false
+  const key = gridKey(base, grade, mains)
+  return !!key && !!expected.rows[address[key]]?.[grades.indexOf(grade)]
 }
 export function budgetOf(grade: BudgetGrade, custom?: Budget): Budget | undefined {
   if (grade === '作弊') return
@@ -275,8 +281,9 @@ export function newMember(
 // 手选角色定位时换用对应的整套配置，已固定的光锥由 withGradeCone 保留。
 export function changeRole(base: Member, key: string): Member {
   const grade = base.relicFit?.grade
+  const relic = grade && grade !== '自定义' ? grade : defaultGrade
   const next = { ...base, relicRole: key === 'main' ? undefined : key }
-  return equipRecommended(next, grade && grade !== '自定义' ? grade : defaultGrade)
+  return equipRecommended(withGradeCone(next, buildGrade(base) ?? relic), relic, true)
 }
 export function newLineup(): Config {
   const config = defaultConfig()

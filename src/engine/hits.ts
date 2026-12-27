@@ -239,7 +239,9 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
         ? asDamageTaken(guard, 'elation')
         : !fight!.boss.sprite4 && gearAction === 'skill'
           ? asDamageTaken(guard, 'skill')
-          : 0
+          : !fight!.boss.sprite4 && (a.damageTag ?? gearAction) === 'basic'
+            ? asDamageTaken(guard, 'basic')
+            : 0
       : 0
     // 普攻指令可能转成纯欢愉伤害。王棋穿透和饕噬使用本次实际伤害类型。
     const kingKind =
@@ -266,6 +268,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
             shred: shred + (fight?.peak?.ignore(slot, kingKind) ?? 0),
             resistance:
               a.resistance -
+              (fight?.boss?.elation4 ? (fight.axiom?.elationPen ?? 0) : 0) -
               (fight?.king?.penetration(slot, kingKind) ?? 0) -
               (fight?.peak ? fight.peak.penetration(slot, kingKind) - fight.peak.penetration(slot) : 0),
             vulnerability: vulnerability + specialAmp,
@@ -315,7 +318,10 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
           (a.id === '1214' && a.action === 'ult') ||
           fight.gauge.weak(a.element)
         const actual = amount * (can ? 1 : (a.universal ?? 0))
-        const amp = (update?.amp ?? a.breakAmp ?? 0) + (a.equipment?.breakVulnerability?.(slot) ?? 0)
+        const amp =
+          (update?.amp ?? a.breakAmp ?? 0) +
+          (a.equipment?.breakVulnerability?.(slot) ?? 0) +
+          (fight.boss?.siege?.breakBonus ?? 0)
         const efficiency =
           a.efficiency -
           (struggling ? 50 : 0) -

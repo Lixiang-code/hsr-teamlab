@@ -108,6 +108,7 @@ type Buff = {
 }
 type BuffKey =
   | 'axiomUlt'
+  | 'axiomSkill'
   | 'axiomSpeed'
   | 'exRank'
   | 'redeploy'
@@ -146,6 +147,7 @@ type BuffKey =
   | 'pass3'
 const durationNames: Record<BuffKey, string> = {
   axiomUlt: '破竹之势',
+  axiomSkill: '气涌如山',
   axiomSpeed: '破碎乐土',
   exRank: '奇缘星魂 · 伤害提高 240%',
   redeploy: '布洛妮娅战技',
@@ -592,7 +594,7 @@ function simulate(
     (s, u) => s + Number(u.mode === 'gear' && u.planar === '310' && u.res >= 30) * 10,
     0,
   )
-  const maxSP = pointLimit(team)
+  const maxSP = fight?.boss.siege?.war ? 999 : pointLimit(team)
   const availableSP = () => Math.max(0, maxSP - load.spLoss4() - (fight?.boss.spLoss3?.() ?? 0))
   // 仅在将要跨出 300 AV 时读一次全队累计值。独立开战的后半组沿用前半组用时。
   // 不插入行动点，也不改动原有随机流、轮次、换波和队列。
@@ -874,6 +876,7 @@ function simulate(
     !!fight?.fiction?.hasAha ||
     fight?.peak?.choice === 43 ||
     !!axiom?.ultimatePunchline ||
+    !!axiom?.armorPunch ||
     team.some((u) => u.c.release.startsWith('4.')) ||
     !!fight?.boss.fourthActive ||
     Number(cfg.encounter?.moc?.season) >= 1030
@@ -1139,7 +1142,7 @@ function simulate(
             level: 80,
             enemy: cfg.enemyLevel,
             shred: shred(i) + x.ignore + (g?.ignore ?? 0),
-            resistance: effectiveRes(i) - borrowed.pen,
+            resistance: effectiveRes(i) - borrowed.pen - (joy ? (axiom?.elationPen ?? 0) : 0),
             vulnerability:
               vuln(team[i].c.element) +
               (g?.vulnerability ?? 0) +
@@ -1176,6 +1179,7 @@ function simulate(
   function spend(i: number, n: number) {
     if (n > 0) {
       fight?.peak?.spend(n)
+      fight?.boss.siege?.spend(i, n)
       rankSpend(n)
       district?.spent(i, n)
       load.spent(i, n)
@@ -1615,7 +1619,8 @@ function simulate(
       (role?.cd ?? 0) +
       cdAura +
       value(i, 'cd') +
-      (fight?.cdBonus(i) ?? 0)
+      (fight?.cdBonus(i) ?? 0) +
+      (fight?.boss.siege?.critDamage(i) ?? 0)
     const tier = hasCone(u, '23001')
       ? Math.min(6, Math.max(0, Math.floor((speed(i) - 100 + EPS) / 10)))
       : 0
@@ -1645,6 +1650,8 @@ function simulate(
       (i === yukong && has(u, 4) && states[i].buffs.yukong ? 30 : 0) +
       affinity +
       (fight?.boss.bonus3(i) ?? 0) +
+      (axiom?.memoTeamBonus && (era?.memo.count ?? 0) >= 3 ? axiom.memoTeamBonus : 0) +
+      (axiom?.physical && u.c.element === '物理' ? axiom.physical : 0) +
       (legacy?.bonus(i, action) ?? 0) +
       gear.bonus +
       (sustain?.bonus ?? 0) +
@@ -2334,6 +2341,7 @@ function simulate(
               : (era?.ultSpend(i) ?? u.cap)
       : 0
     if (ult && axiom?.onUltEfficiency) buff(i, 'axiomUlt', { turns: 3, cd: axiom.onUltCD })
+    if (ult && axiom?.ultSkillCD) buff(i, 'axiomSkill', { turns: 2 })
     if (ult && axiom?.ultimatePunchline) district?.punch(axiom.ultimatePunchline)
     if (ult) fight?.boss.useUlt3(i)
     const earlyCost = ult && /^[34]\./.test(u.c.release)
@@ -2566,6 +2574,7 @@ function simulate(
           (skill && hasCone(u, '23004') ? (u.baseAtk * (20 + 4 * u.rank)) / 100 : 0)
     const cd =
       current.cd +
+      (!joy && !sprite && gearAction === 'skill' && s.buffs.axiomSkill ? (axiom?.ultSkillCD ?? 0) : 0) +
       (climate?.critBonus(attack) ?? 0) +
       (destructive?.cd ?? 0) +
       (style.cd ?? 0) +
@@ -2773,7 +2782,8 @@ function simulate(
             ? (axiom?.basicSkill ?? 0)
             : 0) +
           (!joy && !sprite && (gearAction === 'ult' || ultTagged) ? (axiom?.ultBonus ?? 0) : 0) +
-          (!joy && !sprite && gearAction === 'skill' ? (axiom?.skill ?? 0) : 0),
+          (!joy && !sprite && gearAction === 'skill' ? (axiom?.skill ?? 0) : 0) +
+          (!joy && !sprite && (gearAction === 'basic' || dragonRank) ? (axiom?.basic ?? 0) : 0),
         onSuperBreak:
           axiom?.superSpeed && !sprite
             ? () => {
@@ -3770,12 +3780,20 @@ function simulate(
     const b = asBreakEffects(fight.asId),
       prev = fight.index
     focus(fight.bossSlot)
-    if (b.bossActionValue != null) fight.foe.gap = b.bossActionValue * enemySpeed()
+    if (b.bossActionValue != null) {
+      const minimum = b.bossActionValue * enemySpeed()
+      fight.foe.gap = fight.boss.siege ? Math.max(fight.foe.gap, minimum) : minimum
+    }
     for (let i = 0; i < team.length; i++)
       if (alive(i)) {
         if (b.cleanseControl) conditions?.releaseControls(i)
         if (b.readyUltimates) bossHooks().readyUlt?.(i)
       }
+    if (b.advanceAll) {
+      initiative.advanceAll(b.advanceAll)
+      if (!guestCasting())
+        for (const m of era?.memo.all() ?? []) era?.memo.advance(m.owner, b.advanceAll)
+    }
     if (b.restoreSkillPoints) point(availableSP() - sp)
     const stored = fight.guardStored
     fight.guardStored = 0
@@ -3793,7 +3811,11 @@ function simulate(
     log(
       4,
       '坚防守备击破',
-      b.restoreSkillPoints ? '激活终结技并恢复战技点' : '解除控制并激活终结技',
+      b.advanceAll
+        ? '解除控制并全队行动提前'
+        : b.restoreSkillPoints
+          ? '激活终结技并恢复战技点'
+          : '解除控制并激活终结技',
       '我方全体',
     )
     focus(prev)
@@ -3805,6 +3827,7 @@ function simulate(
       fight.settleClear(av)
       return
     }
+    if (fight.boss.siege?.hasReserves) fight.boss.siege.refill(bossHooks())
     if (fight.fiction?.waveCleared(fight.wave)) {
       fight.finishPack()
       fight.settleClear(av)
@@ -4355,7 +4378,7 @@ function simulate(
       if (x.brain instanceof BossBrain) {
         focus(j)
         if (!x.profileBoss?.boss) fight.boss.spawned(j)
-        for (const move of x.brain.opening()) useBrain(move)
+        for (const move of fight.boss.siege?.opening(j) ?? x.brain.opening()) useBrain(move)
       }
     focus(old)
   }
@@ -4408,7 +4431,7 @@ function simulate(
         splitSting(j)
         if (fight.foe.splitPending) note?.('分裂等待', '场上无空位，等待空位后再召唤')
       }
-      for (const m of moves) useBrain(m)
+      for (const m of fight.boss.siege?.opening(j) ?? moves) useBrain(m)
     }
     focus(fight.foes[prior]?.hp ? prior : (fight.livingEnemies()[0] ?? 0))
   }

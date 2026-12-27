@@ -1,0 +1,58 @@
+.live-board,
+.live-actions,
+.live-board button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.live-board {
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  font-size: 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.live-board b {
+  color: var(--brand);
+  font-size: 13px;
+}
+.live-board progress {
+  accent-color: var(--brand);
+  height: 8px;
+  flex: 1;
+  min-width: 95px;
+}
+.live-board [role='status'] {
+  color: var(--accent);
+}
+.live-board .live-actions {
+  margin-left: auto;
+}
+.live-actions button {
+  color: var(--brand);
+  padding: 4px;
+}
+.pending-kit {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 550;
+  white-space: nowrap;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .live-board {
+    padding: 10px 12px;
+    font-size: 11px;
+    gap: 3px 9px;
+  }
+  .live-actions small {
+    font-size: 11px;
+  }
+  .live-board progress {
+    min-width: 80px;
+  }
+}

@@ -1,5 +1,7 @@
 # 参与 HSR TeamLab
 
+[分轮更新、进度与增量重算](docs/rolling-boards.md)
+
 欢迎提供实战对照、纠正角色机制、补充配装分支或改进界面。一个能稳定复现的回合差异就很有用。
 
 ## 报告问题
@@ -36,9 +38,30 @@ npm run typecheck
 | --- | --- | --- |
 | [遗器期望](docs/relic-expectation.md) | `npm run relics:update` | `npm run relics:check` |
 | [队伍评分](docs/lineups.md) | `npm run teams:update` | `npm run teams:check` |
+| [本期攻略](docs/season-board.md) | `npm run season:update` | `npm run season:check` |
 | [配装对照](docs/loadouts.md) | `npm run evidence:update` | `npm run evidence:check` |
 
 同定位新增方案时，在 [属性分支](docs/attribute-plans.md) 对应的版本文件中指定参照、变化和适用条件。重建遗器表后可用 `node --import tsx --test tests/role-audit.test.ts` 检查各档成品。若改动影响默认配装或战斗数值，再复核关联的评分和固定对照。固定对照的检查会用已保存的输入复算，更新则会根据当前方案重新生成。
+
+先更新遗器，再更新队伍，最后生成本期榜。完整离线复算耗时较长。普通页面开发可使用现有数据。只验证快照互相匹配时，运行 `node --import tsx --test tests/season-rank.test.ts tests/leaderboard.test.ts`。启动本地服务后用 `npm run test:rank` 和 `npm run test:season` 核对交互。
+
+### 分片复算
+
+同次更新可以用两个或更多进程分担工作。下面以两个进程为例。使用仓库外的新工作目录。原始计数、队伍、档位、关卡与配装一致时才能复用结果。变更模拟逻辑后要换空目录。
+
+```bash
+export TEAM_CACHE="$(mktemp -d)"
+export SEASON_CACHE="$(mktemp -d)"
+PARTS=2 PART=0 node --import tsx scripts/team-scores.ts & first=$!
+PARTS=2 PART=1 node --import tsx scripts/team-scores.ts & second=$!
+wait "$first" && wait "$second" && TEAM_REQUIRE_CACHE=1 npm run teams:update
+
+PARTS=2 PART=0 node --import tsx scripts/season-scores.ts & first=$!
+PARTS=2 PART=1 node --import tsx scripts/season-scores.ts & second=$!
+wait "$first" && wait "$second" && SEASON_REQUIRE_CACHE=1 npm run season:update
+```
+
+若只替换已验证的新节点，可用 `SEASON_NODES` 指定以逗号分隔的节点编号。确认其余节点与本次版本和阵容完全一致后再生成索引。队伍成绩、逐套对照、配装索引、本期节点成绩及其索引要一起提交。
 
 ## 提交变更
 

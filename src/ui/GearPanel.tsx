@@ -1,4 +1,4 @@
-import { recordMember, recordMains } from './manualChanges'
+import { recordMember } from './manualChanges'
 import type { GearSwitch } from './ProtectSwitch'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, Pin, Search, Settings2, Star } from 'lucide-react'
@@ -11,44 +11,26 @@ import {
   sameGear,
   worn,
   applyGear,
-  gradeBase,
   chooseStars,
   toggleStarPin,
   type GearChoice,
   type GearKind,
 } from '../engine/gearChoices'
-import { alignStars, gradeLabel, gradeStars } from '../engine/gradeStars'
-import { conesFor, withGradeCone } from '../engine/conePlans'
+import { buildGrade, gradeLabel, gradeStars } from '../engine/gradeStars'
+import { conesFor } from '../engine/conePlans'
 import { rolePlans, planFor } from '../engine/relicPlans'
-import {
-  changeRole,
-  changeEquipment,
-  equipRecommended,
-  relicKit,
-  defaultGrade,
-  budgetOf,
-  isRecommended,
-  type Mains,
-} from '../engine/relics'
-import {
-  grades,
-  budgets,
-  statNames,
-  mainChances,
-  mainStats,
-  subKeys,
-  slots,
-  type BudgetGrade,
-  type Packed,
-  type MainKey,
-} from '../engine/relicTypes'
+import { changeRole, changeEquipment, equipRecommended } from '../engine/relics'
+import { grades, budgets, statNames, subKeys } from '../engine/relicTypes'
 import { exRanks } from '../engine/exRank'
 import { EidolonEffects } from './Eidolons'
+import { useRelicEditor } from './useRelicEditor'
+import { GearValue, emphasis } from './GearValue'
 import { RelicBoard } from './RelicBoard'
 import { loadoutNotes } from '../engine/loadout'
 import { Modal, stat, fmt } from './common'
 import { Avatar, ConeIcon, SetIcon, StatIcon, Hint, PathIcon, Traits } from './Symbols'
 import './gear-panel.css'
+import './cone-ranks.css'
 
 type Props = {
   review: GearSwitch
@@ -57,7 +39,6 @@ type Props = {
   openAdvanced: () => void
 }
 type Tab = GearKind
-type Adjustment = { base: Member; grade: BudgetGrade; mains: Mains }
 const sections = { cone: '光锥', cavern: '隧洞遗器', planar: '位面饰品' }
 const stats = {
   hp: '生命',
@@ -77,12 +58,6 @@ const stats = {
 const itemMap = new Map(cones.map((c) => [c.id, c]))
 const allPaths = [...new Set(cones.map((c) => c.path))]
 const unit = (k: string) => (['atk', 'hp', 'def', 'spd'].includes(k) ? '' : '%')
-const mainName = (k: MainKey, element: string) =>
-  k === 'bonus'
-    ? element + '属性增伤'
-    : k === 'err'
-      ? '充能效率'
-      : statNames[k] + (k.endsWith('Pct') ? '%' : '')
 function Attributes({ member: m, full = false }: { member: Member; full?: boolean }) {
   const u = resolve(m)
   // 窄屏保留速度和三项定位重点。治疗、命中、击破或防御角色无需固定展示双暴。
@@ -106,16 +81,17 @@ function Attributes({ member: m, full = false }: { member: Member; full?: boolea
           key={k}
           data-stat={k}
           data-priority={priorities.has(k) || undefined}
+          data-emphasis={emphasis(plan, k, true)}
           title={stats[k] + ' ' + (u[k] ?? 0) + unit(k)}
         >
           <dt>
             <StatIcon name={k === 'bonus' ? u.c.element : k} />
             {stats[k]}
           </dt>
-          <dd>
+          <GearValue value={u[k] ?? 0} title={String(u[k] ?? 0)}>
             {stat(u[k] ?? 0)}
             {unit(k)}
-          </dd>
+          </GearValue>
         </div>
       ))}
     </dl>
@@ -162,27 +138,33 @@ function Option({
   selected,
   pick,
   order,
+  rank,
 }: {
   item: GearChoice
   kind: GearKind
   selected: boolean
-  pick: () => void
+  pick: (rank?: number) => void
   order?: number
+  rank?: number
 }) {
   const c = itemMap.get(x.id)
+  const equipped = kind === 'cone' && selected ? rank : undefined
+  const name = gearName(x)
   const pcs = x.other !== undefined && x.other !== x.id ? '2 + 2' : kind === 'cavern' ? '4 件' : '2 件'
   return (
-    <div className={'gp-option' + (selected ? ' is-on' : '')}>
+    <div
+      className={'gp-option' + (kind === 'cone' ? ' gp-cone-option' : '') + (selected ? ' is-on' : '')}
+    >
       <button
         type="button"
-        onClick={pick}
+        onClick={() => pick()}
         aria-pressed={selected}
-        aria-label={'选择' + sections[kind] + ' · ' + gearName(x)}
+        aria-label={'选择' + sections[kind] + ' · ' + name}
       >
         {order !== undefined && <span className="gp-order">{String(order + 1).padStart(2, '0')}</span>}
         <ItemArt item={x} kind={kind} size={order === undefined ? 34 : 43} />
         <span className="gp-line">
-          <b>{gearName(x)}</b>
+          <b>{name}</b>
           <small>
             {c ? (
               <>
@@ -200,8 +182,35 @@ function Option({
             {x.reason}
           </small>
         </span>
-        {selected ? <Check size={17} strokeWidth={2.8} /> : null}
+        {selected && kind !== 'cone' && <Check size={17} strokeWidth={2.8} />}
       </button>
+      {kind === 'cone' && (
+        <div className="gp-cone-ranks" role="group" aria-label={name + ' · 叠影等级'}>
+          <span className="gp-cone-caption">
+            {equipped ? (
+              <>
+                <Check size={13} strokeWidth={2.8} />
+                叠影 {equipped}
+              </>
+            ) : (
+              '叠影'
+            )}
+          </span>
+          {[1, 2, 3, 4, 5].map((r) => (
+            <button
+              key={r}
+              type="button"
+              title={name + ' · 叠影 ' + r}
+              aria-label={(selected ? '' : name + ' · ') + '叠影 ' + r}
+              aria-pressed={equipped === r}
+              data-filled={r <= (equipped ?? 0) || undefined}
+              onClick={() => pick(r)}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
       <ItemInfo item={x} />
     </div>
   )
@@ -216,7 +225,7 @@ function Inventory({
   member: Member
   kind: GearKind
   close: () => void
-  choose: (x: GearChoice) => void
+  choose: (x: GearChoice, rank?: number) => void
 }) {
   const [query, search] = useState('')
   const [path, filter] = useState('')
@@ -274,6 +283,7 @@ function Inventory({
             {kind === 'cavern' && piece
               ? '保留 ' + itemName(piece === 1 ? m.set2 : m.set1)
               : '当前 ' + gearName(current)}
+            {kind === 'cone' && m.cone && ' · 叠影 ' + m.rank}
           </small>
           <button
             className="gp-link"
@@ -292,123 +302,11 @@ function Inventory({
               selected={
                 piece ? x.id === (piece === 1 ? m.set1 : m.set2) : sameGear(combined(x), current)
               }
-              pick={() => choose(combined(x))}
+              rank={m.rank}
+              pick={(rank) => choose(combined(x), rank)}
             />
           ))}
           {!choices.length && <p>没有找到匹配的{sections[kind]}。</p>}
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-function EditMains({
-  draft,
-  apply,
-  close,
-}: {
-  draft: Adjustment
-  apply: (m: Member) => void
-  close: () => void
-}) {
-  const { base, grade } = draft
-  const [mains, set] = useState<Mains>(draft.mains)
-  const [busy, wait] = useState(false)
-  const [error, fail] = useState('')
-  const current = useRef<Worker | null>(null)
-  const plan = planFor(base.id, base.relicRole, grade)
-  const budget = budgetOf(grade, base.relicFit?.budget)
-  const manual = !isRecommended(base.id, mains, base.relicRole, grade)
-  useEffect(
-    () => () => {
-      current.current?.terminate()
-      current.current = null
-    },
-    [],
-  )
-  function done(data?: Packed) {
-    const m = relicKit(base, grade, mains, grade === '自定义' ? budget : undefined, data).member
-    if (manual) m.relicFit!.manualMains = true
-    apply(m)
-  }
-  function stop() {
-    current.current?.terminate()
-    current.current = null
-    wait(false)
-  }
-  function calculate() {
-    if (busy) return
-    if ((!manual && grade !== '自定义') || !budget) {
-      done()
-      return
-    }
-    wait(true)
-    fail('')
-    try {
-      const worker = (current.current = new Worker(new URL('./relicWorker.ts', import.meta.url), {
-        type: 'module',
-      }))
-      worker.onmessage = (e: MessageEvent<{ value?: Packed; error?: string }>) => {
-        if (worker !== current.current) return
-        stop()
-        if (e.data.value) done(e.data.value)
-        else fail(e.data.error ?? '未完成计算，可重试。')
-      }
-      worker.onerror = () => {
-        if (worker === current.current) {
-          stop()
-          fail('计算失败，请重试或选择默认主属性。')
-        }
-      }
-      worker.postMessage({ mains, weights: plan.weights, budget })
-    } catch {
-      stop()
-      fail('当前浏览器无法启用配装计算。')
-    }
-  }
-  return (
-    <Modal title="调整主属性" close={close}>
-      <div className="gp-mains-dialog">
-        <div className="gp-between">
-          <b>
-            {plan.title} · {gradeLabel(grade)}
-          </b>
-          <button className="gp-link" type="button" disabled={busy} onClick={() => set(plan.mains)}>
-            恢复推荐
-          </button>
-        </div>
-        {mains.map((k, i) => (
-          <label key={i}>
-            {slots[i + 2]}
-            <StatIcon name={k === 'bonus' ? character(base.id).element : k} />
-            <select
-              disabled={busy}
-              value={k}
-              aria-label={'主属性 · ' + slots[i + 2]}
-              onChange={(e) => {
-                const values: Mains = [...mains]
-                values[i] = e.target.value as MainKey
-                set(values)
-              }}
-            >
-              {(Object.keys(mainChances[i + 2]) as MainKey[]).map((v) => (
-                <option key={v} value={v}>
-                  {mainName(v, character(base.id).element)}　{stat(mainStats[v])}
-                  {unit(v)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <p>头部固定生命，手部固定攻击。应用后按所选档位重新计算副属性。</p>
-        {error && <p role="alert">{error}</p>}
-        <div className="gp-between">
-          <button type="button" className="gp-link" onClick={close}>
-            取消
-          </button>
-          <button type="button" className="gp-apply" disabled={busy} onClick={calculate}>
-            {busy ? '计算中…' : '计算并应用'}
-          </button>
         </div>
       </div>
     </Modal>
@@ -439,6 +337,10 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
           <Attributes member={m} full />
           <b>{roles.length > 1 ? plan.title : '副属性评分'}</b>
           <p>{plan.note}</p>
+          <p>
+            评分 9–10 的重点属性用青色，6–8
+            分与推荐的充能效率或治疗量加粗。短暂的箭头表示这次调整的增减。
+          </p>
           <div className="gp-weights">
             {subKeys
               .filter((k) => w[k])
@@ -463,7 +365,8 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
 function Body({ member: m, change, openAdvanced, review }: Props) {
   const [tab, select] = useState<Tab>('cone')
   const [inventory, show] = useState<GearKind | null>(null)
-  const [edit, adjust] = useState<Adjustment | null>(null)
+  const relic = useRelicEditor(m, change, review)
+  const overall = buildGrade(m)
   const grade = m.relicFit?.grade
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? grade)
   const roles = rolePlans[m.id]
@@ -474,90 +377,29 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
   const list = gearChoices(m, tab)
   const inactive = m.cone && itemMap.get(m.cone)?.path !== who.path
   const inList = current && list.some((x) => sameGear(x, current))
-  function choose(kind: GearKind, x: GearChoice) {
-    const next = applyGear(m, kind, x)
+  function choose(kind: GearKind, x: GearChoice, coneRank?: number) {
+    // 点击名称保留既有推荐规则，点击叠影则一次写入光锥和指定等级，包括同锥调级。
+    const next =
+      kind === 'cone' && coneRank !== undefined
+        ? changeEquipment(m, { cone: x.id, rank: coneRank })
+        : applyGear(m, kind, x)
     change(recordMember(m, next, kind === 'cavern' ? ['set1', 'set2'] : [kind]))
     show(null)
   }
   function setRole(key: string) {
     if (key === plan.key) return
+    relic.cancel()
     if (grade === '自定义') {
       const target = planFor(m.id, key, grade),
         [set1, set2, planar] = target.sets
-      adjust({
-        base: { ...m, relicRole: key === 'main' ? undefined : key, set1, set2, planar },
-        grade,
-        mains: target.mains,
-      })
+      relic.customRole(
+        { ...m, relicRole: key === 'main' ? undefined : key, set1, set2, planar },
+        target.mains,
+      )
     } else review('切换配装定位', m, changeRole(m, key), change, 'role')
   }
   return (
     <section className="gp-root" aria-label="角色配装">
-      <div className="gp-person-panel gp-card">
-        <Details member={m} openAdvanced={openAdvanced} />
-      </div>
-      <div className="gp-controls gp-stars gp-card">
-        <div className="gp-labeled">
-          <span>
-            星魂{' '}
-            <Hint title={who.name + ' · 星魂'}>
-              <p>
-                手选 E0 至 E6
-                后自动固定。解除固定会恢复当前档位的默认星魂，手填和自定义预算保留原值。奇缘星魂独立选择。
-              </p>
-            </Hint>
-          </span>
-          <div className="gp-star-row">
-            <div className="gp-choices" role="group" aria-label="星魂等级">
-              {Array.from({ length: 7 }, (_, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  aria-pressed={rank === i}
-                  onClick={() => change(recordMember(m, chooseStars(m, i), ['eidolon']))}
-                >
-                  E{i}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="gp-pin gp-star-pin"
-              aria-label="固定星魂"
-              title={m.eidolonPinned ? '解除固定星魂' : '固定星魂，换档保留'}
-              aria-pressed={!!m.eidolonPinned}
-              onClick={() => change(recordMember(m, toggleStarPin(m), ['eidolon']))}
-            >
-              <Pin size={15} fill={m.eidolonPinned ? 'currentColor' : 'none'} />
-            </button>
-            {ex && (
-              <div className="gp-extra">
-                <button
-                  type="button"
-                  aria-pressed={!!m.exRank}
-                  aria-label="启用奇缘星魂"
-                  onClick={() =>
-                    change(recordMember(m, { ...m, exRank: !m.exRank || undefined }, ['exRank']))
-                  }
-                >
-                  {m.exRank && <Check size={13} />}奇缘
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-        <EidolonEffects id={m.id} level={rank} compact />
-        {ex && (
-          <section className="gp-extra-effect" aria-label="奇缘星魂说明">
-            <strong>奇缘 · {ex.title}</strong>
-            <small>{m.exRank ? '已启用' : '未启用'}</small>
-            <p>{ex.effect}</p>
-            <a href={ex.source} target="_blank" rel="noreferrer">
-              资料 ↗
-            </a>
-          </section>
-        )}
-      </div>
       <div className="gp-controls gp-tier gp-card">
         {m.mode === 'gear' ? (
           <>
@@ -598,14 +440,14 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
             </div>
             <div className="gp-labeled">
               <span>
-                档位{' '}
+                整体档位{' '}
                 <Hint title="配装档位">
                   <p>
                     基础、中配、高配、顶配分别对应 {budgets.map((x) => fmt(x)).join('、')}{' '}
                     件目标遗器，另投入 2、6、20、60 个自塑尘脂，按整套预算计算期望。作弊档使用满档词条。
                   </p>
                   <p>
-                    档名下方是切换后采用的星魂。切换档位会更新未固定的星魂、光锥与叠影，保留当前套装。高级编辑可设置自定义预算。
+                    档名下方是切换后采用的星魂。切换档位会更新未固定的星魂、光锥与叠影，并同步遗器档位。遗器区的单独换档不会改变光锥或星魂。
                   </p>
                 </Hint>
               </span>
@@ -622,17 +464,8 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                       (m.eidolonPinned ? rank : gradeStars(m.id, g))
                     }
                     aria-label={'配装档位 · ' + g}
-                    aria-pressed={grade === g}
-                    onClick={() => {
-                      if (grade === g && (m.eidolonPinned || rank === gradeStars(m.id, g))) return
-                      if (m.relicFit?.manualMains)
-                        adjust({
-                          base: withGradeCone(alignStars(m, g), g),
-                          grade: g,
-                          mains: m.relicFit.mains,
-                        })
-                      else review('切换配装档位', m, gradeBase(m, g), change, 'grade')
-                    }}
+                    aria-pressed={overall === g}
+                    onClick={() => relic.setGrade(g, false)}
                   >
                     {gradeLabel(g)}
                     <small>E{m.eidolonPinned ? rank : gradeStars(m.id, g)}</small>
@@ -660,18 +493,77 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
           </div>
         )}
       </div>
+      <div className="gp-left">
+        <div className="gp-person-panel gp-card">
+          <Details member={m} openAdvanced={openAdvanced} />
+        </div>
+        <div className="gp-controls gp-stars gp-card">
+          <div className="gp-labeled">
+            <span>
+              星魂{' '}
+              <Hint title={who.name + ' · 星魂'}>
+                <p>
+                  手选 E0 至 E6
+                  后自动固定。解除固定会恢复当前档位的默认星魂，手填和自定义预算保留原值。奇缘星魂独立选择。
+                </p>
+              </Hint>
+            </span>
+            <div className="gp-star-row">
+              <div className="gp-choices" role="group" aria-label="星魂等级">
+                {Array.from({ length: 7 }, (_, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    aria-pressed={rank === i}
+                    data-filled={(i > 0 && i <= rank) || undefined}
+                    onClick={() => change(recordMember(m, chooseStars(m, i), ['eidolon']))}
+                  >
+                    E{i}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="gp-pin gp-star-pin"
+                aria-label="固定星魂"
+                title={m.eidolonPinned ? '解除固定星魂' : '固定星魂，换档保留'}
+                aria-pressed={!!m.eidolonPinned}
+                onClick={() => change(recordMember(m, toggleStarPin(m), ['eidolon']))}
+              >
+                <Pin size={15} fill={m.eidolonPinned ? 'currentColor' : 'none'} />
+              </button>
+              {ex && (
+                <div className="gp-extra">
+                  <button
+                    type="button"
+                    aria-pressed={!!m.exRank}
+                    aria-label="启用奇缘星魂"
+                    onClick={() =>
+                      change(recordMember(m, { ...m, exRank: !m.exRank || undefined }, ['exRank']))
+                    }
+                  >
+                    {m.exRank && <Check size={13} />}奇缘
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <EidolonEffects id={m.id} level={rank} compact />
+          {ex && (
+            <section className="gp-extra-effect" aria-label="奇缘星魂说明">
+              <strong>奇缘 · {ex.title}</strong>
+              <small>{m.exRank ? '已启用' : '未启用'}</small>
+              <p>{ex.effect}</p>
+              <a href={ex.source} target="_blank" rel="noreferrer">
+                资料 ↗
+              </a>
+            </section>
+          )}
+        </div>
+      </div>
       {m.mode === 'gear' && (
         <>
-          <RelicBoard
-            member={m}
-            open={() =>
-              adjust({
-                base: m,
-                grade: grade ?? defaultGrade,
-                mains: m.relicFit?.mains ?? plan.mains,
-              })
-            }
-          />
+          <RelicBoard member={m} editor={relic} />
           <div className="gp-picker gp-card">
             <div className="gp-tabs" role="group" aria-label="装备类型">
               {(Object.keys(sections) as Tab[]).map((t) => {
@@ -691,14 +583,14 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
               })}
             </div>
 
-            <div className="gp-between">
+            <div className="gp-between gp-picker-heading">
               <span className="gp-inline">
                 <b>推荐{sections[tab]}</b>
                 <Hint title={'推荐' + sections[tab]}>
                   <p>{tab === 'cone' ? conesFor(m.id, m.relicRole).note : plan.note}</p>
                   <p>
                     {tab === 'cone'
-                      ? '按当前定位的高、中、低配依次列出，其他定位的候选列在后面。固定后切换档位或定位会保留当前光锥与叠影。'
+                      ? '按当前定位的高、中、低配依次列出，其他定位的候选列在后面。点光锥名称按推荐叠影装备，点数字直接装备该光锥并指定叠影。固定后切换档位或定位会保留当前光锥与叠影。'
                       : '首选使用当前定位的配置。备选按触发条件和使用场景排列。更换套装保留主属性与当前预算。'}
                   </p>
                   <a
@@ -710,42 +602,8 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                   </a>
                 </Hint>
               </span>
-              <button
-                type="button"
-                className="gp-link"
-                aria-label={'全部' + sections[tab]}
-                onClick={() => show(tab)}
-              >
-                全部 <ChevronRight size={14} />
-              </button>
-            </div>
-            {current && !inList && (
-              <div className="gp-custom">
-                <ItemArt kind={tab} item={current} size={28} />
-                <span>{gearName(current)} · 当前自选</span>
-                {(current.id || current.other) && <ItemInfo item={current} />}
-              </div>
-            )}
-            {tab === 'cone' && (
-              <>
-                <div className="gp-rank">
-                  <span>叠影</span>
-                  <div className="gp-choices" role="group" aria-label="叠影等级">
-                    {[1, 2, 3, 4, 5].map((r) => (
-                      <button
-                        type="button"
-                        key={r}
-                        disabled={!m.cone}
-                        aria-pressed={m.rank === r}
-                        aria-label={'叠影 ' + r}
-                        onClick={() =>
-                          change(recordMember(m, changeEquipment(m, { rank: r }), ['cone']))
-                        }
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
+              <span className="gp-inline">
+                {tab === 'cone' && (
                   <button
                     type="button"
                     className="gp-pin"
@@ -760,10 +618,37 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                     <Pin size={14} />
                     {m.conePinned ? '已固定' : '固定光锥'}
                   </button>
-                </div>
-                {inactive && <small className="gp-warning">命途不符，只计入基础属性。</small>}
-              </>
+                )}
+                <button
+                  type="button"
+                  className="gp-link"
+                  aria-label={'全部' + sections[tab]}
+                  onClick={() => show(tab)}
+                >
+                  全部 <ChevronRight size={14} />
+                </button>
+              </span>
+            </div>
+            {tab === 'cone' && inactive && (
+              <small className="gp-warning">命途不符，只计入基础属性。</small>
             )}
+            {current &&
+              !inList &&
+              (tab === 'cone' && current.id ? (
+                <Option
+                  item={{ ...current, reason: '当前自选' }}
+                  kind="cone"
+                  selected
+                  rank={m.rank}
+                  pick={(rank) => choose('cone', current, rank)}
+                />
+              ) : (
+                <div className="gp-custom">
+                  <ItemArt kind={tab} item={current} size={28} />
+                  <span>{tab === 'cone' ? '未装备光锥' : gearName(current) + ' · 当前自选'}</span>
+                  {(current.id || current.other) && <ItemInfo item={current} />}
+                </div>
+              ))}
             <div className="gp-recs">
               {list.map((x, i) => (
                 <Option
@@ -772,7 +657,8 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                   kind={tab}
                   order={i}
                   selected={sameGear(current!, x)}
-                  pick={() => choose(tab, x)}
+                  rank={m.rank}
+                  pick={(rank) => choose(tab, x, rank)}
                 />
               ))}
             </div>
@@ -784,28 +670,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
           member={m}
           kind={inventory}
           close={() => show(null)}
-          choose={(x) => choose(inventory, x)}
-        />
-      )}
-      {edit && (
-        <EditMains
-          draft={edit}
-          close={() => adjust(null)}
-          apply={(next) => {
-            const finish = (value: Member) => {
-              adjust(null)
-              change(value)
-            }
-            if (m.relicRole !== next.relicRole || m.relicFit?.grade !== next.relicFit?.grade)
-              review(
-                m.relicRole !== next.relicRole ? '切换配装定位' : '切换配装档位',
-                m,
-                next,
-                finish,
-                m.relicRole !== next.relicRole ? 'role' : 'grade',
-              )
-            else finish(recordMains(next))
-          }}
+          choose={(x, rank) => choose(inventory, x, rank)}
         />
       )}
     </section>

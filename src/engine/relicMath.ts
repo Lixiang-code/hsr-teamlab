@@ -52,12 +52,20 @@ export function lines(main: MainKey, forced: readonly SubKey[] = []) {
 type Grid = Map<number, Float64Array>
 const rawCache = new Map<string, Grid[]>()
 const shapeCache = new Map<string, Grid>()
+// 标准权重最高 10，四条初始值加五次强化。两份工作区共约 1.65 MiB，按需建一次。
+const maxRollScore = 130 * 10
+function workspace() {
+  const size = 9 * maxRollScore + 1
+  return { scores: new Uint16Array(size), rows: new Float64Array(size * 9) }
+}
+let buffers: ReturnType<typeof workspace>[] | undefined
 function code(weights: Weights, keys: SubKey[]) {
   return keys.map((k) => (k === 'spd' && weights[k] ? 's' : '') + (weights[k] ?? 0)).join(',')
 }
 export function clearMathCache() {
   rawCache.clear()
   shapeCache.clear()
+  buffers = undefined
 }
 function raw(weights: Weights, keys: SubKey[], block: boolean) {
   const codes = code(weights, keys) + '|' + Number(block)
@@ -66,8 +74,68 @@ function raw(weights: Weights, keys: SubKey[], block: boolean) {
   const points = keys.map((k) =>
     (k === 'spd' ? [100, 115, 130] : [104, 117, 130]).map((n) => n * (weights[k] ?? 0)),
   )
-  // 前四次分别生成四条数值。初始三词条的 +3 只补齐，后面共四次强化。初始四词条有五次强化。
-  // 每个格子依次存概率、四个累计次数矩、四个累计档位矩、初始四词条的概率质量。
+  const dense = points.every((r) => r.every((v) => Number.isInteger(v) && v >= 0 && v <= maxRollScore))
+  const result = dense ? denseGrid(points, block) : sparseGrid(points, block)
+  rawCache.set(codes, result)
+  return result
+}
+
+// 前四次分别生成四条数值。初始三词条的 +3 只补齐，后面共四次强化。初始四词条有五次强化。
+// 每格存概率、四个累计次数矩、四个累计档位矩。初始四词条的概率质量在 shape 合并时补入。
+function denseGrid(points: number[][], block: boolean) {
+  const pair = (buffers ??= [workspace(), workspace()])
+  const scaled = new Float64Array(9)
+  const result: Grid[] = []
+  pair[0].scores[0] = 0
+  pair[0].rows[0] = 1
+  let count = 1
+  for (let t = 0; t < 9; t++) {
+    const src = pair[t % 2],
+      dest = pair[1 - (t % 2)]
+    const scale = t < 4 ? 1 / 3 : block ? 1 / 9 : 1 / 12
+    const first = t < 4 ? t : block ? 1 : 0
+    const end = t < 4 ? t + 1 : 4
+    let size = 0
+    for (let i = 0; i < count; i++) {
+      const score = src.scores[i]
+      for (let k = 0; k < 9; k++) {
+        scaled[k] = src.rows[9 * score + k] * scale
+        src.rows[9 * score + k] = 0
+      }
+      for (let j = first; j < end; j++) {
+        for (let rank = 0; rank < 3; rank++) {
+          const z = score + points[j][rank],
+            offset = 9 * z
+          // 所有转移的概率都为正。按首次到达的顺序写入，保持与 Map 相同的浮点累加顺序。
+          if (dest.rows[offset] === 0) dest.scores[size++] = z
+          for (let k = 0; k < 9; k++) dest.rows[offset + k] += scaled[k]
+          dest.rows[offset + j + 1] += scaled[0]
+          dest.rows[offset + j + 5] += scaled[0] * rank
+        }
+      }
+    }
+    count = size
+    if (t < 7) continue
+    // 只排序快照，不能改变第九次转移的输入次序。末轮没有下一步读取，随复制清空。
+    const grid: Grid = new Map()
+    const packed = new Float64Array(size * 9)
+    let at = 0
+    for (const score of dest.scores.slice(0, size).sort().reverse()) {
+      const pos = score * 9
+      for (let k = 0; k < 9; k++) {
+        packed[at + k] = dest.rows[pos + k]
+        if (t === 8) dest.rows[pos + k] = 0
+      }
+      grid.set(score, packed.subarray(at, at + 9))
+      at += 9
+    }
+    result.push(grid)
+  }
+  return result
+}
+
+// 保留非整数分数及标准范围外的精确键，避免截断或按外部输入分配超大数组。
+function sparseGrid(points: number[][], block: boolean) {
   const first = new Float64Array(10)
   first[0] = 1
   let state = new Map<number, Float64Array>([[0, first]])
@@ -91,7 +159,6 @@ function raw(weights: Weights, keys: SubKey[], block: boolean) {
     if (t < 7) continue
     result.push(new Map([...state.entries()].sort((x, y) => y[0] - x[0])))
   }
-  rawCache.set(codes, result)
   return result
 }
 

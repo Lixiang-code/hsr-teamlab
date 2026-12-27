@@ -20,6 +20,7 @@ export const numericEdits = [
 export const mainEdits = ['body', 'boots', 'sphere', 'rope'] as const
 export const memberEdits = [
   'grade',
+  'relicGrade',
   'role',
   'eidolon',
   'exRank',

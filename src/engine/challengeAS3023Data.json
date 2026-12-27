@@ -1,0 +1,1538 @@
+{
+  "revision": "dde48a7383175f4f12782d145f57c3054d3a5c93",
+  "stages": [
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 4,
+      "node": 1,
+      "stageId": 420594,
+      "level": 90,
+      "eliteGroup": 94,
+      "waves": [
+        [
+          {
+            "instance": "401401304",
+            "template": "4014013",
+            "name": "兵戈扰攘的常胜军",
+            "hp": [
+              18478092,
+              18478092
+            ],
+            "spd": 158.4,
+            "toughness": 480.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "冰",
+              "雷",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401402104",
+          "template": "4014021",
+          "name": "颁赐者，千军首，天谴之矛",
+          "hp": [
+            3167673
+          ],
+          "spd": 79.2,
+          "toughness": 0.0,
+          "rawDamage": 662.784912,
+          "rank": "elite",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "401206104",
+          "template": "4012061",
+          "name": "被征服者",
+          "hp": [
+            1055891
+          ],
+          "spd": 132.0,
+          "toughness": 80.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111083,
+        3111084,
+        3111080
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 4,
+      "node": 2,
+      "stageId": 420604,
+      "level": 90,
+      "eliteGroup": 94,
+      "waves": [
+        [
+          {
+            "instance": "202401604",
+            "template": "2024016",
+            "name": "弗有垂暮的不老仙",
+            "hp": [
+              14782473,
+              14782473
+            ],
+            "spd": 158.4,
+            "toughness": 240.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "量子"
+            ],
+            "resistance": {
+              "雷": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 0.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "202207204",
+          "template": "2022072",
+          "name": "肃风之杪",
+          "hp": [
+            290370
+          ],
+          "spd": 158.4,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202208204",
+          "template": "2022082",
+          "name": "缃叶之杪",
+          "hp": [
+            290370
+          ],
+          "spd": 190.08,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202209204",
+          "template": "2022092",
+          "name": "繁花之杪",
+          "hp": [
+            290370
+          ],
+          "spd": 158.4,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202210204",
+          "template": "2022102",
+          "name": "嘉实之杪",
+          "hp": [
+            475151
+          ],
+          "spd": 109.56,
+          "toughness": 60.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202201020",
+          "template": "2022010",
+          "name": "魔阴身士卒",
+          "hp": [
+            395959
+          ],
+          "spd": 132.0,
+          "toughness": 60.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "雷": 20.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 20.0
+        },
+        {
+          "instance": "202206018",
+          "template": "2022060",
+          "name": "「药王秘传」器元士",
+          "hp": [
+            527946
+          ],
+          "spd": 109.56,
+          "toughness": 40.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "冰",
+            "风"
+          ],
+          "resistance": {
+            "火": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 20.0
+        },
+        {
+          "instance": "202301204",
+          "template": "2023012",
+          "name": "仙人童子",
+          "hp": [
+            2639728
+          ],
+          "spd": 158.4,
+          "toughness": 240.0,
+          "rawDamage": 662.784912,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "202303204",
+          "template": "2023032",
+          "name": "仙人天女",
+          "hp": [
+            3167673
+          ],
+          "spd": 132.0,
+          "toughness": 200.0,
+          "rawDamage": 662.784912,
+          "rank": "elite",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111092,
+        3111019,
+        3111041
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 3,
+      "node": 1,
+      "stageId": 420593,
+      "level": 80,
+      "eliteGroup": 943,
+      "waves": [
+        [
+          {
+            "instance": "401401303",
+            "template": "4014013",
+            "name": "兵戈扰攘的常胜军",
+            "hp": [
+              2649767,
+              2649767
+            ],
+            "spd": 144.0,
+            "toughness": 480.0,
+            "rawDamage": 497.0887056,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "冰",
+              "雷",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401402103",
+          "template": "4014021",
+          "name": "颁赐者，千军首，天谴之矛",
+          "hp": [
+            454246
+          ],
+          "spd": 72.0,
+          "toughness": 0.0,
+          "rawDamage": 497.0887056,
+          "rank": "elite",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "401206103",
+          "template": "4012061",
+          "name": "被征服者",
+          "hp": [
+            151415
+          ],
+          "spd": 120.0,
+          "toughness": 80.0,
+          "rawDamage": 497.0887056,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111083,
+        3111084,
+        3111080
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 3,
+      "node": 2,
+      "stageId": 420603,
+      "level": 80,
+      "eliteGroup": 906,
+      "waves": [
+        [
+          {
+            "instance": "202401603",
+            "template": "2024016",
+            "name": "弗有垂暮的不老仙",
+            "hp": [
+              5395890,
+              5395890
+            ],
+            "spd": 144.0,
+            "toughness": 240.0,
+            "rawDamage": 469.4726664,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "量子"
+            ],
+            "resistance": {
+              "雷": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 0.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "202207203",
+          "template": "2022072",
+          "name": "肃风之杪",
+          "hp": [
+            77084
+          ],
+          "spd": 144.0,
+          "toughness": 30.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202208203",
+          "template": "2022082",
+          "name": "缃叶之杪",
+          "hp": [
+            67449
+          ],
+          "spd": 172.8,
+          "toughness": 30.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202209203",
+          "template": "2022092",
+          "name": "繁花之杪",
+          "hp": [
+            67449
+          ],
+          "spd": 144.0,
+          "toughness": 30.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202210203",
+          "template": "2022102",
+          "name": "嘉实之杪",
+          "hp": [
+            115626
+          ],
+          "spd": 99.6,
+          "toughness": 60.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "202201019",
+          "template": "2022010",
+          "name": "魔阴身士卒",
+          "hp": [
+            96355
+          ],
+          "spd": 120.0,
+          "toughness": 60.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "雷": 20.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 20.0
+        },
+        {
+          "instance": "202206017",
+          "template": "2022060",
+          "name": "「药王秘传」器元士",
+          "hp": [
+            115626
+          ],
+          "spd": 99.6,
+          "toughness": 40.0,
+          "rawDamage": 469.4726664,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "冰",
+            "风"
+          ],
+          "resistance": {
+            "火": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 20.0
+        },
+        {
+          "instance": "202301203",
+          "template": "2023012",
+          "name": "仙人童子",
+          "hp": [
+            626309
+          ],
+          "spd": 144.0,
+          "toughness": 240.0,
+          "rawDamage": 469.4726664,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "202303203",
+          "template": "2023032",
+          "name": "仙人天女",
+          "hp": [
+            770841
+          ],
+          "spd": 120.0,
+          "toughness": 200.0,
+          "rawDamage": 469.4726664,
+          "rank": "elite",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111092,
+        3111019,
+        3111041
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 2,
+      "node": 1,
+      "stageId": 420592,
+      "level": 70,
+      "eliteGroup": 897,
+      "waves": [
+        [
+          {
+            "instance": "401401302",
+            "template": "4014013",
+            "name": "兵戈扰攘的常胜军",
+            "hp": [
+              1236733,
+              1236733
+            ],
+            "spd": 132.0,
+            "toughness": 480.0,
+            "rawDamage": 392.2244856,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "冰",
+              "雷",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 38.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401402102",
+          "template": "4014021",
+          "name": "颁赐者，千军首，天谴之矛",
+          "hp": [
+            212011
+          ],
+          "spd": 66.0,
+          "toughness": 0.0,
+          "rawDamage": 392.2244856,
+          "rank": "elite",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 38.0
+        },
+        {
+          "instance": "401206102",
+          "template": "4012061",
+          "name": "被征服者",
+          "hp": [
+            70670
+          ],
+          "spd": 110.0,
+          "toughness": 80.0,
+          "rawDamage": 392.2244856,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 38.0
+        }
+      ],
+      "axioms": [
+        3111083,
+        3111084,
+        3111080
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 2,
+      "node": 2,
+      "stageId": 420602,
+      "level": 70,
+      "eliteGroup": 905,
+      "waves": [
+        [
+          {
+            "instance": "202401602",
+            "template": "2024016",
+            "name": "弗有垂暮的不老仙",
+            "hp": [
+              1978773,
+              1978773
+            ],
+            "spd": 132.0,
+            "toughness": 240.0,
+            "rawDamage": 370.4342364,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "量子"
+            ],
+            "resistance": {
+              "雷": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 0.0,
+            "effectRes": 38.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "202207202",
+          "template": "2022072",
+          "name": "肃风之杪",
+          "hp": [
+            28268
+          ],
+          "spd": 132.0,
+          "toughness": 30.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 8.0
+        },
+        {
+          "instance": "202208202",
+          "template": "2022082",
+          "name": "缃叶之杪",
+          "hp": [
+            24735
+          ],
+          "spd": 158.4,
+          "toughness": 30.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 8.0
+        },
+        {
+          "instance": "202209202",
+          "template": "2022092",
+          "name": "繁花之杪",
+          "hp": [
+            24735
+          ],
+          "spd": 132.0,
+          "toughness": 30.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 8.0
+        },
+        {
+          "instance": "202210202",
+          "template": "2022102",
+          "name": "嘉实之杪",
+          "hp": [
+            42402
+          ],
+          "spd": 91.3,
+          "toughness": 60.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 8.0
+        },
+        {
+          "instance": "202201018",
+          "template": "2022010",
+          "name": "魔阴身士卒",
+          "hp": [
+            35335
+          ],
+          "spd": 110.0,
+          "toughness": 60.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "雷": 20.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 18.0
+        },
+        {
+          "instance": "202206016",
+          "template": "2022060",
+          "name": "「药王秘传」器元士",
+          "hp": [
+            42402
+          ],
+          "spd": 91.3,
+          "toughness": 40.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "冰",
+            "风"
+          ],
+          "resistance": {
+            "火": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 18.0
+        },
+        {
+          "instance": "202301202",
+          "template": "2023012",
+          "name": "仙人童子",
+          "hp": [
+            229679
+          ],
+          "spd": 132.0,
+          "toughness": 240.0,
+          "rawDamage": 370.4342364,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "202303202",
+          "template": "2023032",
+          "name": "仙人天女",
+          "hp": [
+            282682
+          ],
+          "spd": 110.0,
+          "toughness": 200.0,
+          "rawDamage": 370.4342364,
+          "rank": "elite",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        }
+      ],
+      "axioms": [
+        3111092,
+        3111019,
+        3111041
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 1,
+      "node": 1,
+      "stageId": 420591,
+      "level": 60,
+      "eliteGroup": 896,
+      "waves": [
+        [
+          {
+            "instance": "401401301",
+            "template": "4014013",
+            "name": "兵戈扰攘的常胜军",
+            "hp": [
+              343234,
+              343234
+            ],
+            "spd": 120.0,
+            "toughness": 480.0,
+            "rawDamage": 270.642312,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "冰",
+              "雷",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 34.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401402101",
+          "template": "4014021",
+          "name": "颁赐者，千军首，天谴之矛",
+          "hp": [
+            58840
+          ],
+          "spd": 60.0,
+          "toughness": 0.0,
+          "rawDamage": 270.642312,
+          "rank": "elite",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 34.0
+        },
+        {
+          "instance": "401206101",
+          "template": "4012061",
+          "name": "被征服者",
+          "hp": [
+            19613
+          ],
+          "spd": 100.0,
+          "toughness": 80.0,
+          "rawDamage": 270.642312,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 34.0
+        }
+      ],
+      "axioms": [
+        3111083,
+        3111084,
+        3111080
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 1,
+      "node": 2,
+      "stageId": 420601,
+      "level": 60,
+      "eliteGroup": 904,
+      "waves": [
+        [
+          {
+            "instance": "202401601",
+            "template": "2024016",
+            "name": "弗有垂暮的不老仙",
+            "hp": [
+              549175,
+              549175
+            ],
+            "spd": 120.0,
+            "toughness": 240.0,
+            "rawDamage": 253.7271675,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "量子"
+            ],
+            "resistance": {
+              "雷": 40.0,
+              "风": 40.0,
+              "虚数": 40.0
+            },
+            "controlRes": 0.0,
+            "effectRes": 34.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "202207201",
+          "template": "2022072",
+          "name": "肃风之杪",
+          "hp": [
+            7845
+          ],
+          "spd": 120.0,
+          "toughness": 30.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 4.0
+        },
+        {
+          "instance": "202208201",
+          "template": "2022082",
+          "name": "缃叶之杪",
+          "hp": [
+            6865
+          ],
+          "spd": 144.0,
+          "toughness": 30.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 4.0
+        },
+        {
+          "instance": "202209201",
+          "template": "2022092",
+          "name": "繁花之杪",
+          "hp": [
+            6865
+          ],
+          "spd": 120.0,
+          "toughness": 30.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 4.0
+        },
+        {
+          "instance": "202210201",
+          "template": "2022102",
+          "name": "嘉实之杪",
+          "hp": [
+            11768
+          ],
+          "spd": 83.0,
+          "toughness": 60.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 4.0
+        },
+        {
+          "instance": "202201017",
+          "template": "2022010",
+          "name": "魔阴身士卒",
+          "hp": [
+            9807
+          ],
+          "spd": 100.0,
+          "toughness": 60.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "雷": 20.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 14.0
+        },
+        {
+          "instance": "202206015",
+          "template": "2022060",
+          "name": "「药王秘传」器元士",
+          "hp": [
+            11768
+          ],
+          "spd": 83.0,
+          "toughness": 40.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "冰",
+            "风"
+          ],
+          "resistance": {
+            "火": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 14.0
+        },
+        {
+          "instance": "202301201",
+          "template": "2023012",
+          "name": "仙人童子",
+          "hp": [
+            63743
+          ],
+          "spd": 120.0,
+          "toughness": 240.0,
+          "rawDamage": 253.7271675,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "202303201",
+          "template": "2023032",
+          "name": "仙人天女",
+          "hp": [
+            78454
+          ],
+          "spd": 100.0,
+          "toughness": 200.0,
+          "rawDamage": 253.7271675,
+          "rank": "elite",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 40.0,
+            "风": 40.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        }
+      ],
+      "axioms": [
+        3111092,
+        3111019,
+        3111041
+      ]
+    },
+    {
+      "season": "3023",
+      "name": "兵锋仙客",
+      "floor": 4,
+      "node": 3,
+      "stageId": 420614,
+      "level": 90,
+      "eliteGroup": 171,
+      "waves": [
+        [
+          {
+            "instance": "501401404",
+            "template": "5014014",
+            "name": "万众瞩目的超偶像",
+            "hp": [
+              42587601,
+              42587601
+            ],
+            "spd": 158.4,
+            "toughness": 440.0,
+            "pollution": 3,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "冰": 40.0,
+              "雷": 40.0,
+              "风": 40.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "501207104",
+          "template": "5012071",
+          "name": "1号输出端",
+          "hp": [],
+          "spd": 158.4,
+          "toughness": 100.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "501208104",
+          "template": "5012081",
+          "name": "2号输出端",
+          "hp": [],
+          "spd": 158.4,
+          "toughness": 100.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "501203110",
+          "template": "5012031",
+          "name": "攻击性阅读物",
+          "hp": [
+            3484440
+          ],
+          "spd": 132.0,
+          "toughness": 60.0,
+          "rawDamage": 509.834700642672,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "雷"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 20.0
+        },
+        {
+          "instance": "501301003",
+          "template": "5013010",
+          "name": "摇滚狂徒",
+          "pollution": 3,
+          "hp": [
+            4645919
+          ],
+          "spd": 174.24,
+          "toughness": 120.0,
+          "rawDamage": 441.856828928304,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "风",
+            "虚数"
+          ],
+          "resistance": {
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "501401106",
+          "template": "5014011",
+          "name": "直播小助手",
+          "hp": [
+            7743199
+          ],
+          "spd": 190.08,
+          "toughness": 150.0,
+          "rawDamage": 662.784912,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111089,
+        3111093,
+        3111068
+      ]
+    }
+  ]
+}

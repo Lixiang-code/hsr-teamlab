@@ -4,6 +4,7 @@
   <p>
     <a href="#本地运行"><strong>本地运行</strong></a>　·　
     <a href="src/engine/rotation.ts">战斗引擎</a>　·　
+    <a href="docs/season-board.md">本期攻略</a>　·　
     <a href="docs/leaderboard.md">排行榜</a>　·　
     <a href="docs/pool-teams.md">队伍对比</a>　·　
     <a href="docs/speed.md">配速助手</a>　·　
@@ -11,9 +12,9 @@
     <a href="CONTRIBUTING.md">参与改进</a>
   </p>
   <p>
-    <a href="docs/history.md"><img alt="版本 0.27.0" src="https://img.shields.io/badge/version-0.27.0-167b70?style=flat-square" /></a>
+    <a href="docs/history.md"><img alt="版本 0.28.0" src="https://img.shields.io/badge/version-0.28.0-167b70?style=flat-square" /></a>
     <a href="https://nodejs.org/"><img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-397e50?style=flat-square" /></a>
-    <a href="docs/test-output.txt"><img alt="1320 项程序测试通过" src="https://img.shields.io/badge/tests-1320%20passed-167b70?style=flat-square" /></a>
+    <a href="docs/test-output.txt"><img alt="1375 项程序测试通过" src="https://img.shields.io/badge/tests-1375%20passed-167b70?style=flat-square" /></a>
     <a href="LICENSE"><img alt="原创代码 MIT" src="https://img.shields.io/badge/code-MIT-315c83?style=flat-square" /></a>
   </p>
 </div>
@@ -73,6 +74,7 @@ npm run --silent simulate -- examples/dance-after.json
 
 | 你在做的决定 | 去哪里试 | 建议先看 |
 | --- | --- | --- |
+| 本期上半、下半和星启第三队怎么分？ | [本期攻略](docs/season-board.md) | 挑一个节点，按最佳成绩选定队伍，再看剩余人选 |
 | 这个投入档位，哪些队伍和角色表现靠前？ | [四档排行榜](docs/leaderboard.md) | 展开同一代表队的派生，核对换人前后的成绩 |
 | 六人里选谁，换掉谁？ | [队伍对比](docs/pool-teams.md) | 固定主 C，比较保留三人时的最佳替换 |
 | 补星魂、抽光锥，还是先换装备？ | [阵容加金](docs/gold.md) | 原装、零金换装、只加金、加金后换装四组结果 |
@@ -83,15 +85,21 @@ npm run --silent simulate -- examples/dance-after.json
 
 比较时，各方案使用相同的随机种子和样本编号。浏览器在你点击运行后才启动工作线程，切换排名指标直接读取已有结果。默认预算为 2 秒，也可选 1 至 10 秒或固定千场。联合求解会自动完成所有配置的首两场，大名单可能超出预算。进度与暂时领先方案每秒最多更新三次。[时间预算](docs/time-budget.md)
 
+## 动态榜单
+
+[本期攻略](docs/season-board.md)按四个玩法的真实节点选队，在一个节点选定四人后，其他共享阵容的节点会排除他们。看最低耗轮、最快通关或最高得分时，旁边仍有通关次数帮助判断风险。
+
+[动态计算与发布](docs/rolling-boards.md)支持分轮计算、按角色或关卡增量更新和断点恢复。第一轮先覆盖各队，再逐步增加配装和样本。浏览器每三分钟检查更新。随仓库发布的快照已覆盖全部 8,871 个配装候选，仍在补样本的条目会显示「待更新」和实际样本数。独立使用静态版时，更新需要重新生成或导入快照。
+
 ## 当前覆盖
 
-| 内容 | 0.27.0 收录范围 |
+| 内容 | 0.28.0 收录范围 |
 | --- | --- |
 | 角色和装备 | [96 个角色形态、174 张光锥、34 套隧洞遗器、30 套位面饰品](scripts/catalog/README.md) |
-| [四档排行榜](docs/leaderboard.md) | 239 套预设，57,360 场模拟。队伍按共同成员合并，角色按最佳成绩或强队数排序 |
+| [四档排行榜](docs/leaderboard.md) | 303 套预设，通用榜全量计划 532,260 场。搜索列出全部匹配阵容，可切换绝对排名。角色同名次按实装时间从新到旧展示 |
 | 配装与比较 | 238 套配装，含 98 个同定位分支、27 组输出位翁瓦克对照。[遗器期望算法](docs/relic-expectation.md) |
 | 异相仲裁 | [第 001 至 012 期](docs/challenge-king.md)，含 36 关骑士、12 关普通王棋、12 关绝境 |
-| 其他挑战 | [混沌回忆 46 期，虚构叙事 7 个节点，末日幻影 17 个节点](docs/challenge-index.md)。其余历史赛期标明资料覆盖情况 |
+| 其他挑战 | [混沌回忆 46 期，虚构叙事 7 个节点，末日幻影 26 个节点](docs/challenge-index.md)。其余历史赛期标明资料覆盖情况 |
 
 自动战斗依据公开资料与实战观察拟合。精确度仍受技能分段、敌方变体、自动选人和部分效果时序影响。程序测试验证实现的一致性，不能代替游戏实测。发现偏差时，最有帮助的是提供**第一处不一致**的回合、输入面板和可复现配置。[模型局限](docs/validation.md) · [实战校验](docs/field.md) · [报告问题](https://github.com/Lixiang-code/hsr-teamlab/issues/new/choose)
 

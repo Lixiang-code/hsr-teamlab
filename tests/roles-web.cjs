@@ -53,6 +53,10 @@ async function layout(page, stage) {
       '.relic-fit',
       '.relic-main',
       '.speed-conversion',
+      '.gp-root',
+      '.gp-plan-choices',
+      '.gp-cone-option',
+      '.rb-values',
     ]
     for (const el of document.querySelectorAll(selectors.join(','))) {
       if (!el.getClientRects().length) continue
@@ -68,6 +72,10 @@ async function layout(page, stage) {
 async function verify(browser, width) {
   const page = await browser.newPage({ viewport: { width, height: 940 }, locale: 'zh-CN' })
   page.setDefaultTimeout(22000)
+  await page.route(
+    (u) => u.pathname === '/api/boards',
+    (route) => route.fulfill({ json: { active: false } }),
+  )
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   const { open, launch, quiet } = manualRuns(page)
@@ -119,7 +127,35 @@ async function verify(browser, width) {
     await selected(dialog, 'support')
     await gear(dialog, ['110', '110', '308'], ['hpPct', 'spd', 'defPct', 'err'])
     assert.equal(await grade('中').getAttribute('aria-pressed'), 'true')
+    // 高级编辑的档位现在只改遗器。中配的星魂和光锥在独立降档时必须保留。
+    assert.equal(await cone.inputValue(), '23016')
+    const initialRank = await rank.inputValue()
     await grade('低').click()
+    assert.equal(await grade('低').getAttribute('aria-pressed'), 'true')
+    assert.deepEqual([await cone.inputValue(), await rank.inputValue()], ['23016', initialRank])
+    await apply('只下调不死途的遗器预算')
+    await open(root + '/?view=gear', '.gp-root')
+    const current = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')).team[0])
+    const mixed = await current()
+    assert.equal(mixed.id, '1504')
+    assert.equal(mixed.relicRole, 'support')
+    assert.equal(mixed.eidolon, 1)
+    assert.equal(mixed.buildGrade, '中')
+    assert.equal(mixed.relicFit.grade, '低')
+    assert.equal(await button('配装档位 · 中').getAttribute('aria-pressed'), 'true')
+    assert.equal(await button('遗器档位 · 低').getAttribute('aria-pressed'), 'true')
+    await button('配装档位 · 低').click()
+    const low = await current()
+    assert.equal(low.eidolon ?? 0, 0)
+    assert.equal(low.cone, '21047')
+    assert.equal(low.rank, 5)
+    assert.equal(low.buildGrade, undefined)
+    assert.equal(low.relicFit.grade, '低')
+    await layout(page, width + ' 像素不死途独立遗器及整体档位')
+    await quiet('切换整体档位')
+    await open(root + '/?view=bench')
+    await openMember(0)
+    await selected(dialog, 'support')
     assert.equal(await cone.inputValue(), '21047')
     await role(dialog, 'main').click()
     await selected(dialog, 'main')
@@ -227,6 +263,8 @@ async function verify(browser, width) {
         ['1506', 'rush', '中', 'defPct', '21065', 5, false],
       ],
     )
+    assert.equal(config.team[0].eidolon ?? 0, 0)
+    assert.equal(config.team[0].buildGrade, undefined)
     assert.ok((await answer.json()).report.first.events.length > 0)
 
     await openMember(1)
@@ -254,7 +292,8 @@ async function verify(browser, width) {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
   })
   try {
-    for (const width of [1360, 390]) await verify(browser, width)
+    for (const width of (process.env.W || '1360,390').split(',').map(Number))
+      await verify(browser, width)
   } finally {
     await browser.close()
   }

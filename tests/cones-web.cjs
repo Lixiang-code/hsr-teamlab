@@ -9,6 +9,10 @@ const levels = ['低', '中', '高', '极高', '作弊']
 async function verify(browser, width) {
   const page = await browser.newPage({ viewport: { width, height: 940 }, locale: 'zh-CN' })
   page.setDefaultTimeout(22000)
+  await page.route(
+    (u) => u.pathname === '/api/boards',
+    (route) => route.fulfill({ json: { active: false } }),
+  )
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   const { open, quiet, launch } = manualRuns(page)
@@ -35,7 +39,7 @@ async function verify(browser, width) {
       const bad = []
       if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('整页')
       for (const el of document.querySelectorAll(
-        'dialog[open],.cone-fit,.cone-current,.cone-line,.cone-ranks,.cone-source,.relic-preview,.party-cone,.relic-keep',
+        'dialog[open],.gp-root,.gp-cone-option,.gp-cone-ranks,.cone-fit,.cone-current,.cone-line,.cone-ranks,.cone-source,.relic-preview,.party-cone,.relic-keep',
       )) {
         if (!el.getClientRects().length) continue
         const rect = el.getBoundingClientRect()
@@ -103,28 +107,87 @@ async function verify(browser, width) {
     assert.match(await panel.locator('[data-tier=mid]').innerText(), /黑塔商店/)
     await panel.scrollIntoViewIfNeeded()
     await capture('three')
-    for (const [i, g] of levels.entries()) {
+    // 高级编辑只改遗器档位，光锥与叠影继续跟随原来的整体档位。
+    for (const g of [...levels, '中']) {
       await grade(g).click()
-      await verifyCone(g, ['21010', '24001', '23001', '23001', '23001'][i], [5, 5, 1, 5, 5][i])
-      if (g === '极高') {
-        assert.equal(await body.inputValue(), 'cd', '丹恒的极高档应避开暴击溢出')
-        assert.match(await panel.innerText(), /暴伤衣/)
-      }
+      await verifyCone(g, '24001', 5)
     }
-    // 点单张推荐不应切换当前遗器等级，自选主属性应优先于自动换衣。
-    await grade('中').click()
+    await apply()
+    // 整体档位仍需要同步更新推荐光锥，并对过量暴击自动调整躯干。
+    await open(root + '/?view=gear', '.gp-root')
+    const current = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')).team[0])
+    for (const [i, g] of levels.entries()) {
+      await button('配装档位 · ' + g).click()
+      const m = await current()
+      assert.equal(m.id, '1002')
+      assert.equal(m.buildGrade, undefined)
+      assert.equal(m.relicFit.grade, g)
+      assert.equal(m.cone, ['21010', '24001', '23001', '23001', '23001'][i])
+      assert.equal(m.rank, [5, 5, 1, 5, 5][i])
+      const ranks = page.locator('.gp-cone-option.is-on .gp-cone-ranks button')
+      assert.equal(await ranks.count(), 5)
+      assert.equal(await ranks.nth(m.rank - 1).getAttribute('aria-pressed'), 'true')
+      assert.equal(await page.locator('.gp-cone-option.is-on [data-filled]').count(), m.rank)
+      assert.equal(await button('遗器档位 · ' + g).getAttribute('aria-pressed'), 'true')
+      if (g === '极高') {
+        assert.equal(
+          await page.getByLabel('主属性 · 躯干', { exact: true }).inputValue(),
+          'cd',
+          '丹恒的极高档应避开暴击溢出',
+        )
+        await button('高级编辑').click()
+        await verifyCone('极高', '23001', 5)
+        assert.match(await panel.innerText(), /暴伤衣/)
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached' })
+      }
+      await check('整体切档 ' + g)
+    }
+    await button('配装档位 · 中').click()
+    await open(root + '/?view=bench')
+    await edit(0)
+    await verifyCone('中', '24001', 5)
+
+    // 手选光锥不改遗器。随后只换遗器仍保留它，整体切换才需要确认替换。
     await showRows()
     await button('仅更换光锥 · 高配 · 叠影 1').click()
     await verifyCone('中', '23001', 1)
     await grade('极高').click()
+    await verifyCone('极高', '23001', 1)
+    await grade('中').click()
+    await verifyCone('中', '23001', 1)
+    await apply()
+    await open(root + '/?view=gear', '.gp-root')
+    await button('配装档位 · 极高').click()
+    const guard = page.locator('.switch-review')
+    await guard.waitFor()
+    assert.match(await guard.innerText(), /光锥与叠影/)
     await button('直接替换').click()
+    await guard.waitFor({ state: 'detached' })
+    await open(root + '/?view=bench')
+    await edit(0)
+    await verifyCone('极高', '23001', 5)
     await body.selectOption('crit')
     await button('计算并填入').click()
     await verifyCone('极高', '23001', 5)
     assert.equal(await body.inputValue(), 'crit')
     assert.equal(await panel.locator('.cone-warning').count(), 1)
     await grade('低').click()
+    await verifyCone('低', '23001', 5)
+    assert.equal(await body.inputValue(), 'crit')
     await grade('极高').click()
+    // 若中间一档与自选主属性重合，仍须能保留之前手选的暴击衣。
+    await page
+      .locator(
+        '.switch-review,.relic-fit .relic-grades [aria-label="遗器档位 · 极高"][aria-pressed=true]',
+      )
+      .first()
+      .waitFor()
+    if (await guard.isVisible()) {
+      assert.match(await guard.innerText(), /躯干/)
+      await button('保留手动修改').click()
+      await guard.waitFor({ state: 'detached' })
+    }
     await verifyCone('极高', '23001', 5)
     assert.equal(await body.inputValue(), 'crit', '切档覆盖了指定的暴击躯干')
     await rope.selectOption('break')
@@ -203,7 +266,8 @@ async function verify(browser, width) {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
   })
   try {
-    for (const width of [1360, 390]) await verify(browser, width)
+    for (const width of (process.env.W || '1360,390').split(',').map(Number))
+      await verify(browser, width)
   } finally {
     await browser.close()
   }

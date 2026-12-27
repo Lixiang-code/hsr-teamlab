@@ -51,6 +51,13 @@ export const assumed4 = {
 }
 export class FourthField {
   actor = -1
+  private readonly shadowStream: boolean
+  private isGuest(id: string) {
+    return sub.has(id) || (this.shadowStream && id === '5013010')
+  }
+  private audienceCap() {
+    return this.shadowStream && this.f.bossPhase > 1 ? 5 : 4
+  }
   private food = new Pollution()
   readonly week: FourWeekly
   readonly king: ReturnType<typeof kingStage>
@@ -106,6 +113,7 @@ export class FourthField {
     this.cheer,
   ]
   constructor(readonly f: EncounterState) {
+    this.shadowStream = f.asId === 'as-3023-4-3'
     this.king = kingStage(f.cfg.encounter?.challenge)
     this.week = new FourWeekly(this)
   }
@@ -203,7 +211,11 @@ export class FourthField {
                   effect: { type: 'entangle', chance: 100, turns: 1, value: 0.5 },
                 }),
               )
-          } else this.f.boss.queue(j, all('弹幕满载！', '量子', 12 * s.stored, 10))
+          } else
+            this.f.boss.queue(
+              j,
+              all('弹幕满载！', '量子', 12 * s.stored, 10, this.shadowStream ? { hits: 4 } : {}),
+            )
         }
       } else if (c.label === '维护会场秩序') {
         for (let k = 0; k < 2; k++) this.spawn(x, '5012120', h)
@@ -350,7 +362,10 @@ export class FourthField {
   }
   pen(i: number) {
     const l = this.get(live)
-    return this.week.pen(i) + (l?.active && l.watch === i ? l.stacks * 5 : 0)
+    return (
+      this.week.pen(i) +
+      (l?.active && l.watch === i ? l.stacks * (this.shadowStream ? 30 / this.audienceCap() : 5) : 0)
+    )
   }
   crit(i: number) {
     return this.week.crit()
@@ -424,7 +439,7 @@ export class FourthField {
     if (!s) return a
     if (s.id === live && s.active) a.push('连麦对决', '涨粉 ' + s.stacks + ' · 掉粉 ' + s.counter)
     if (s.id === live && s.stored) a.push('粉丝的狂欢 · 减伤 ' + Math.round(75 * s.stored) + '%')
-    if (sub.has(s.id) && s.shielded.turns) a.push('观众涌入')
+    if (this.isGuest(s.id) && s.shielded.turns) a.push('观众涌入')
     if (s.id === pom) a.push('长效抗菌 ×' + s.stacks, '保姆笑点 ' + this.earnings + '/20')
     if (this.conductor(x)) {
       for (const ally of this.f.foes) {
@@ -495,6 +510,7 @@ export class FourthField {
     const x = this.f.foes[j],
       s = brain4(x)
     this.refreshSources()
+    if (this.shadowStream && s?.id === live && (!s.force || s.active)) return true
     if (this.canCharge && this.get(tower)?.charged) return true
     if (
       this.conductor(x) &&
@@ -517,7 +533,7 @@ export class FourthField {
   }
   sideFoe(j: number) {
     const x = this.f.foes[j]
-    if (!x || !sub.has(id4(x))) return false
+    if (!x || !this.isGuest(id4(x))) return false
     const host = this.find(live)
     return !!host && !!brain4(host)?.active && x.owner === host.instance
   }
@@ -527,12 +543,12 @@ export class FourthField {
     if (!s) return false
     if (
       this.actor >= 0 &&
-      (sub.has(s.id) || s.id === live || s.id === '5012070' || s.id === '5012080')
+      (this.isGuest(s.id) || s.id === live || s.id === '5012070' || s.id === '5012080')
     ) {
       const l = this.get(live)
       if (l?.active) {
         const other = this.f.boss.elation4 || this.actor === l.watch
-        return sub.has(s.id) ? !other : other
+        return this.isGuest(s.id) ? !other : other
       }
     }
     return this.week.immune(s)
@@ -544,6 +560,13 @@ export class FourthField {
     const field = this.forcefield(x)
     if (f.boss.elation4 && (n > 0 || field)) this.elated.add(x.instance)
     if (kind === 'chain' || kind === 'turbulence') return n
+    if (this.shadowStream) {
+      const host = this.get(live)
+      if (host?.active) {
+        const unfinished = Number(host.stacks < this.audienceCap()) + Number(host.counter > 0)
+        n *= 1 - 0.1 * unfinished
+      }
+    }
     if (field) n *= field.damageFactor
     n *= this.week.factor(x)
     this.refreshSources()
@@ -580,6 +603,10 @@ export class FourthField {
     this.spray.get(this.f.foe.instance)?.forEach((t) => t.enter())
     const s = brain4(this.f.foe)
     if (!s) return
+    if (this.shadowStream && s.id === live && s.active) {
+      s.stacks = 0
+      s.counter = this.audienceCap()
+    }
     for (const counter of [s.sleep, s.weakness, s.shielded]) counter.enter()
   }
   end() {
@@ -601,7 +628,7 @@ export class FourthField {
     if (!s) return
     s.moc = !!this.f.cfg.encounter?.moc
     if (s.id === moon) s.kingMoon = !!this.king
-    if (s.id === '5014011' || s.id === book) s.watch = this.get(live)?.watch ?? -1
+    if (this.isGuest(s.id)) s.watch = this.get(live)?.watch ?? -1
   }
   spawned(j: number) {
     const x = this.f.foes[j],
@@ -764,17 +791,27 @@ export class FourthField {
     h.collateral(this.f.foes.indexOf(x), x.target.hp * 0.3, '血脑屏障破裂')
   }
   private finishStream(x: Foe4, s: FourthBrain, h: Hooks, won: boolean) {
-    const children = this.allies(x).filter((j) => sub.has(id4(this.f.foes[j])))
+    const children = this.allies(x).filter((j) => this.isGuest(id4(this.f.foes[j])))
     s.stored = won ? 0 : children.reduce((sum, j) => sum + this.f.foes[j].hp, 0) / Math.max(1, s.tally)
     s.active = false
     s.watch = -1
     this.cancel(x, '连麦倒计时')
-    for (const j of this.allies(x)) if (sub.has(id4(this.f.foes[j]))) this.f.withdraw(j)
+    for (const j of this.allies(x)) if (this.isGuest(id4(this.f.foes[j]))) this.f.withdraw(j)
     if (won) {
       x.gap = shift(x.gap, -50)
       s.weakness.set(2)
       h.point(2)
       h.extraAha?.(20)
+      if (this.shadowStream && x.hp > 0) {
+        if (!x.gauge.broken) {
+          x.gauge.value = Math.max(0, x.gauge.value - 200)
+          if (x.gauge.broken) {
+            x.breakAV ??= h.av
+            x.brain?.interrupt()
+          }
+        }
+        h.collateral(this.f.foes.indexOf(x), x.target.hp * 0.1, '超人气偶像 · 副战场清空', true)
+      }
     }
   }
   private hitIllusion(x: Foe4, root: Foe4, i: number, m: BossMove, h: Hooks) {
@@ -893,13 +930,22 @@ export class FourthField {
     if (s.id === '5012070' || s.id === '5012080') {
       const b = this.get(live)
       if (b?.active) {
-        if (s.id === '5012070' && b.stacks < 4) {
-          b.stacks++
+        let reached = false
+        if (s.id === '5012070' && b.stacks < this.audienceCap()) {
+          reached = ++b.stacks === this.audienceCap()
           x.gap = 0
         }
         if (s.id === '5012080' && b.counter > 0) {
-          b.counter--
+          reached = --b.counter === 0
           x.gap = 0
+        }
+        if (this.shadowStream && reached) {
+          this.gain(5, h)
+          h.note('超人气偶像', '人气达到极限，获得 5 笑点')
+          for (const k of f.livingEnemies()) {
+            if (!this.sideFoe(k)) continue
+            h.collateral(k, f.foes[k].target.hp * 0.15, '人气爆发 · 副战场损失生命', true)
+          }
         }
       }
     }
@@ -936,11 +982,11 @@ export class FourthField {
       h.note('创新漂白液', '破晓战队退场，合金保姆施放强化普攻')
     }
     if (
-      sub.has(s.id) &&
+      this.isGuest(s.id) &&
       owner &&
       b?.id === live &&
       b.active &&
-      !this.allies(owner).some((k) => sub.has(id4(f.foes[k])))
+      !this.allies(owner).some((k) => this.isGuest(id4(f.foes[k])))
     )
       this.finishStream(owner, b, h, true)
     if (s.id === '5012100') {
@@ -1021,7 +1067,8 @@ export class FourthField {
     if (!s) return
     const name = m.name,
       alive = this.heroes()
-    if (rock.has(s.id) && m.route3)
+    if (this.shadowStream && m.name === '节奏带起来！') m.hits = 4
+    if (rock.has(s.id) && m.route3 && !this.shadowStream)
       this.group(m, m.route3 === 'left' ? alive.slice(0, 3) : alive.slice(-3))
     if (
       name === '演出彩排' &&
@@ -1033,12 +1080,12 @@ export class FourthField {
       m.energy = 10
       m.mult = 2.8
       m.element = '虚数'
-      this.group(m, alive.slice(0, 3))
+      if (!this.shadowStream) this.group(m, alive.slice(0, 3))
     }
     if (books.has(s.id) && s.active) m.mult *= s.id === book ? 1.3 : 1.5
-    if (sub.has(s.id) && this.get(live)?.active) {
+    if (this.isGuest(s.id) && this.get(live)?.active) {
       const b = this.get(live)!
-      m.mult *= 1 + 0.1 * b.counter
+      m.mult *= 1 + (this.shadowStream ? 0.6 / this.audienceCap() : 0.1) * b.counter
       if (s.shielded.turns && s.random(229) < 0.25) m.mult *= 1.2
       if (b.watch >= 0 && alive.includes(b.watch)) this.group(m, [b.watch])
     }
@@ -1258,23 +1305,47 @@ export class FourthField {
       case '抬你上麦！': {
         const people = this.heroes()
         if (!people.length) break
+        if (this.shadowStream) {
+          // 开播前两个输出端清掉旧状态、重新填满韧性。此时副战场尚未召唤。
+          for (const j of this.allies(x)) {
+            const port = f.foes[j]
+            if (!['5012070', '5012080'].includes(id4(port))) continue
+            h.cleanse?.(j)
+            h.clearControl?.(j)
+            port.gauge.clearControlAndBreak()
+            port.gauge.value = port.gauge.max
+          }
+        }
         s.watch = people.reduce((a, b) => (f.team[a].atk >= f.team[b].atk ? a : b))
         s.active = true
         s.stacks = 0
-        s.counter = 4
+        s.counter = this.audienceCap()
         s.stored = 1
         s.force = true
         const page = f.cfg.encounter?.moc ? (phase4(x) > 1 ? '501203103' : '501203102') : book
-        for (const id of [page, phase4(x) > 1 ? helper : page, page]) this.spawn(x, id, h)
+        const side = this.shadowStream && phase4(x) > 1 ? '5013010' : page
+        const guests = [phase4(x) > 1 ? helper : page, side, side]
+        // 常规场沿用旧队列。末日的中位先于两侧召唤，二阶段两只狂徒里只有第一只带污染。
+        const order = this.shadowStream ? guests : [page, phase4(x) > 1 ? helper : page, page]
+        for (const [index, id] of order.entries()) {
+          const k = this.spawn(x, id, h)
+          if (!this.shadowStream || k < 0) continue
+          const child = f.foes[k]
+          child.gap = index ? 6000 : 3000
+          if (index === 2 && id === '5013010') delete child.target.pollution
+        }
         s.tally = this.allies(x)
-          .filter((j) => sub.has(id4(f.foes[j])))
+          .filter((j) => this.isGuest(id4(f.foes[j])))
           .reduce((sum, j) => sum + f.foes[j].target.hp, 0)
         if (!s.tally) {
           s.active = false
           s.stored = 0
           break
         }
-        this.timer(x, '连麦倒计时', assumed4.stream)
+        // 末日的 20039 是随等级成长的独立倒计时，基础速度 40。用基础速度 120 的
+        // 本体静态面板取本场等级系数，不继承实战的减速与行动延后。
+        const levelScale = (x.target.spd ?? f.cfg.enemySpd) / 120
+        this.timer(x, '连麦倒计时', this.shadowStream ? 10000 / (40 * levelScale) : assumed4.stream)
         h.advance(s.watch, 100)
         break
       }
@@ -1300,7 +1371,7 @@ export class FourthField {
       }
       case '推流':
         for (const j of this.allies(x))
-          if (sub.has(id4(f.foes[j]))) {
+          if (this.isGuest(id4(f.foes[j]))) {
             const child = f.foes[j]
             child.gap = shift(child.gap, 25)
             brain4(child)!.shielded.set(2)

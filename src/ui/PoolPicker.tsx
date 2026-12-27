@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, Search } from 'lucide-react'
 import { chars, identity, type Config, type Member } from '../engine/model'
-import { gradeLabel, gradeStars } from '../engine/gradeStars'
+import { buildGrade, gradeLabel, gradeStars } from '../engine/gradeStars'
 import { recommendedCone } from '../engine/conePlans'
 import { gearName, itemName } from '../engine/gearChoices'
 import { grades, statNames, type Grade } from '../engine/relicTypes'
@@ -44,8 +44,8 @@ export function PoolPicker({ current, excluded, saved, grade, pick, close }: Pro
   const [source, setSource] = useState<Source>(current ? 'keep' : 'preset')
   const [slot, setSlot] = useState(0)
   const [tier, setTier] = useState<Grade>(() => {
-    const g = current?.relicFit?.grade
-    return g && g !== '自定义' ? g : grade
+    const g = current && buildGrade(current)
+    return g ?? grade
   })
   const [role, setRole] = useState(current?.relicRole ?? 'main')
   const [failure, warn] = useState('')
@@ -259,7 +259,7 @@ export function PoolPicker({ current, excluded, saved, grade, pick, close }: Pro
                 <b>
                   E{plan ? gradeStars(id, tier) : (reused?.eidolon ?? 0)}
                   {reused?.exRank && ' · 奇缘'}
-                  {reused?.relicFit && ' · ' + gradeLabel(reused.relicFit.grade)}
+                  {reused?.relicFit && ' · ' + gradeLabel(buildGrade(reused) ?? reused.relicFit.grade)}
                   {reused?.mode === 'panel'
                     ? ' · 手填面板'
                     : ' · ' + itemName(light.cone) + (light.cone ? ' S' + light.rank : '')}

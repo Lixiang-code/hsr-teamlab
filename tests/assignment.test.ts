@@ -76,7 +76,7 @@ test('跨队按角色身份而非形态查重，无合法分队及不合法节�
     () => solveAssignment({ group: 'as-3022-4', teams: [march, remembrance], choices: [null] }),
     /每个节点/,
   )
-  assert.throws(() => solveAssignment({ group: 'as-3023-4', teams: [march, remembrance] }), /没有对应/)
+  assert.throws(() => solveAssignment({ group: 'as-9999-4', teams: [march, remembrance] }), /没有对应/)
 })
 
 test('星启按复用矩阵选到最高合法先导总分，独立复核输入能直接重跑', () => {

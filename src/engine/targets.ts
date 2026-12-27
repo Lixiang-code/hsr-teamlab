@@ -577,8 +577,18 @@ export function resolveGroup(
     } else if (a.pattern.firstBounce && bounce) {
       for (let k = 0; k < bounce && !f.done; k++)
         hit(pick(k), extra, a.pattern.extraLoss ?? 5, true, false, k)
-      for (const j of f.livingEnemies())
-        hit(j, 1 - extra * bounce, loss ?? (a.toughness ?? 30) - 5 * bounce, true, false, bounce)
+      const survivors = f.livingEnemies()
+      // 支柱先做十六次独立弹射，最后一段的总倍率由此时仍在场的目标均分。
+      const share = id === '1408' ? live.length / Math.max(1, survivors.length) : 1
+      for (const j of survivors)
+        hit(
+          j,
+          (1 - extra * bounce) * share,
+          loss ?? (a.toughness ?? 30) - 5 * bounce,
+          true,
+          false,
+          bounce,
+        )
     } else if (a.pattern.rabbit) {
       // 浮元的第一段命中全场，第二段优先选有火弱且仍可削韧的目标。
       const extraHits = e >= 6 ? 4 : 0

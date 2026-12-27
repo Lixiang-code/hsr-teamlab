@@ -1,5 +1,5 @@
 // 推荐顺序取决于当前定位。备选只展示有明确用途的套装，不从全图鉴按稀有度补位。
-import { alignStars } from './gradeStars'
+import { alignStars, buildGrade, forRelicGrade } from './gradeStars'
 import { roleFor, rolePlans } from './relicPlans'
 import { recommendedCone, tierNames } from './conePlans'
 import { middleSource } from './coneTypes'
@@ -41,9 +41,13 @@ export function chooseStars(m: Member, eidolon: number) {
 export function toggleStarPin(m: Member) {
   if (!m.eidolonPinned) return { ...m, eidolonPinned: true }
   const base = { ...m, eidolonPinned: undefined }
-  const g = m.relicFit?.grade
-  if (m.mode !== 'gear' || !g || g === '自定义') return base
+  const g = buildGrade(m)
+  if (!g) return base
   return changeEquipment(base, { eidolon: alignStars(base, g).eidolon })
+}
+// 单独换遗器不指定星魂和光锥，也不改变套装。自选主属性由编辑器携带原值重算。
+export function relicGradeBase(m: Member, grade: Grade): Member {
+  return equipGrade(forRelicGrade(m, grade), grade, true)
 }
 export function gradeBase(member: Member, grade: Grade) {
   const m = alignStars(member, grade)

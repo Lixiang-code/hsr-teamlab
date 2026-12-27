@@ -26,7 +26,7 @@ export const referenceFor = (l: Lineup) => (l.vs ? lineups.find((s) => s.id === 
 export function summarize(trials: Trial[]) {
   const clear = trials.reduce((s, t) => s + t.clear, 0)
   return {
-    count: trials.length * benchSamples,
+    count: trials.reduce((n, t) => n + (t.samples ?? benchSamples), 0),
     clear,
     meanAV: clear ? trials.reduce((s, v) => s + v.clear * (v.meanAV ?? 0), 0) / clear : null,
     flawless: trials.reduce((s, v) => s + v.flawless, 0),
@@ -37,15 +37,38 @@ export function summarize(trials: Trial[]) {
 export function sprintSummary(tier: TierMark, mode: number) {
   return summarize((mode < 0 ? tier.modes : [tier.modes[mode]]).map((m) => m.sprint))
 }
+// 只比较各场的实际最佳记录。零轮是游戏的轮次判定，不从显示 AV 反推。
+export function racePriority(t: Trial, live: boolean) {
+  const cleared = t.clear > 0
+  const turns = live ? (t.bestTurn ?? (t.zero ? 0 : 1)) : 0
+  const time = live ? (t.turnAV ?? t.bestAV) : t.bestAV
+  return [
+    Number(cleared),
+    cleared ? -turns : 0,
+    cleared ? -(time ?? Infinity) : 0,
+    cleared ? 0 : (t.bestDamage ?? 0),
+  ]
+}
+export function comparePriority(a: readonly number[], b: readonly number[]) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return b[i] - a[i]
+  return 0
+}
+// 合看时选一条能直接载入的记录，绝不把不同关的最快时间和最低耗轮拼在一起。
+export function bestRace(tier: TierMark, mode: number, kind: SortKind) {
+  const live = kind === 'pressure'
+  const trials = live ? tier.pressure : tier.modes.map((m) => m.sprint)
+  const key = (i: number) => racePriority(trials[i], live)
+  const index =
+    mode >= 0
+      ? mode
+      : trials.reduce((best, _, i) => (comparePriority(key(i), key(best)) < 0 ? i : best), 0)
+  return { index, trial: trials[index], priority: key(index) }
+}
 export function ranking(tier: TierMark, mode: number, kind: SortKind) {
-  const mark = mode < 0 ? tier.score : tier.marks[mode]
+  const mark = mode < 0 || kind === 'pressure' ? tier.score : tier.marks[mode]
   if (kind === 'output') return [mark]
-  if (kind === 'pressure') {
-    const t = summarize(mode < 0 ? tier.pressure : [tier.pressure[mode]])
-    return [t.zero, t.clear, -(t.meanAV ?? Infinity), tier.score]
-  }
-  const r = sprintSummary(tier, mode)
-  return [r.clear, -(r.meanAV ?? Infinity), mark]
+  const best = bestRace(tier, mode, kind)
+  return kind === 'sprint' && !best.trial.clear ? [...best.priority, mark] : best.priority
 }
 export function recommendFor(
   id: string,
@@ -84,7 +107,8 @@ export function recommendFor(
     .map((x) => x.line)
   return { all, shortlist, available }
 }
-export function trialStage(kind: SortKind, mode: number) {
+export function trialStage(kind: SortKind, mode: number, mark?: TierMark) {
+  if (mark && kind !== 'output' && mode < 0) mode = bestRace(mark, mode, kind).index
   return (kind === 'pressure' ? pressureStages : kind === 'sprint' ? sprintModes : benchModes)[
     Math.max(0, mode)
   ]

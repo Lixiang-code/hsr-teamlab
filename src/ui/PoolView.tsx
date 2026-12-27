@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useState } from 'react'
 import { ArrowLeftRight, Check, ChevronRight, Lock, Play, Plus, Square, Undo2, X } from 'lucide-react'
 import { character, identity, type Config, type Member } from '../engine/model'
-import { gradeLabel } from '../engine/gradeStars'
+import { buildGrade, gradeLabel } from '../engine/gradeStars'
 import { roleFor } from '../engine/relicPlans'
 import { type Grade } from '../engine/relicTypes'
 import { battleLimit } from '../engine/stages'
@@ -54,8 +54,8 @@ type Draft = { members: Member[]; required: string[] }
 function usualGrade(members: Member[]): Grade {
   const levels: Grade[] = []
   for (const m of members) {
-    const g = m.relicFit?.grade
-    if (g && g !== '自定义') levels.push(g)
+    const g = buildGrade(m)
+    if (g) levels.push(g)
   }
   const count = (g: Grade) => levels.filter((x) => x === g).length
   return [...levels].sort((a, b) => count(b) - count(a))[0] ?? '中'
@@ -256,7 +256,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
                         {m.mode === 'panel'
                           ? '手填面板'
                           : m.relicFit
-                            ? gradeLabel(m.relicFit.grade)
+                            ? gradeLabel(buildGrade(m) ?? m.relicFit.grade)
                             : '自选'}
                       </small>
                     </span>

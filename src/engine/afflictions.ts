@@ -94,6 +94,16 @@ export class Afflictions {
   clearMaskDoom() {
     for (const list of this.effects) list.delete('爆梗·噬命')
   }
+  // 仙人天女只更新已经施加的定时噬命。旧状态被净化时不会因下一击重新挂上。
+  extendDoom(i: number, lostRatio: number) {
+    const mark = this.effects[i].get('doom')
+    if (!mark) return
+    mark.value = Math.min(99, mark.value + 100 * Math.max(0, lostRatio))
+    mark.timer.set(2)
+  }
+  timedDoom(i: number) {
+    return this.effects[i].get('doom')?.value ?? 0
+  }
   defenseLoss(i: number) {
     return this.sum(i, 'defDown')
   }

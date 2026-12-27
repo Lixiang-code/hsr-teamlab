@@ -2,6 +2,31 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const url = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const scores = require('../public/team-scores.json')
+require('tsx/cjs/api').register()
+const { buildLeaderboard } = require('../src/engine/leaderboard.ts')
+const { lineups } = require('../src/engine/lineups.ts')
+const { character } = require('../src/engine/model.ts')
+const scored = new Set(scores.rows.map((row) => row.id))
+const board = buildLeaderboard(
+  scores,
+  { tier: 1, mode: -1, style: 'all', kind: 'output' },
+  lineups.filter((line) => scored.has(line.id)),
+)
+const withMembers = (...ids) =>
+  board.ordered.filter(({ line }) => ids.every((id) => line.team.includes(id)))
+
+// 预期结果直接按角色编号取交集，不复用页面的分词和匹配逻辑。
+async function checkPositions(rows, teams, absolute = false, page = 1) {
+  const actual = await rows.evaluateAll((nodes) =>
+    nodes.map((row) => [row.dataset.lineup, row.querySelector('.rk-position').innerText]),
+  )
+  let rank = 0
+  const expected = teams.map(({ line, score }, i) => {
+    if (!i || score !== teams[i - 1].score) rank = i + 1
+    return [line.id, String(absolute ? board.absoluteRanks.get(line.id) : rank)]
+  })
+  assert.deepEqual(actual, page ? expected.slice((page - 1) * 10, page * 10) : expected)
+}
 
 async function check(browser, width) {
   const p = await browser.newPage({
@@ -21,12 +46,33 @@ async function check(browser, width) {
     if (r.status() >= 400) errors.push(r.status() + ' ' + r.url())
   })
   const button = (name) => p.getByRole('button', { name, exact: true })
-  const group = p.locator('.rk-list > .rk-group').first()
+  const groups = p.locator('.rk-list > .rk-group')
+  const group = groups.first()
+  const rows = p.locator('.rk-list > .rk-group > .rk-line')
+  const absolute = p.getByRole('checkbox', { name: '绝对排名' })
+  const query = p.getByLabel('搜索阵容或队员')
+  const style = p.getByLabel('队伍类型')
+  const leads = board.teams.map((g) => g.lead)
+  async function checkHits(teams, page = 1) {
+    const slice = teams.slice((page - 1) * 10, page * 10)
+    assert.equal(await groups.count(), slice.length)
+    assert.equal(await groups.locator('.rk-expand,.rk-derived').count(), 0)
+    assert.equal(await p.locator('.rk-summary b').innerText(), String(teams.length))
+    await checkPositions(rows, teams, await absolute.isChecked(), page)
+    assert.deepEqual(
+      await rows.locator('.rk-names b').allTextContents(),
+      slice.map(({ line }) => line.name),
+    )
+    assert.deepEqual(
+      await rows.locator('.rk-names small').allTextContents(),
+      slice.map(({ line }) => line.team.map((id) => character(id).name).join(' / ')),
+    )
+  }
   async function layout(name) {
     const overflow = await p.evaluate(() =>
       [
         ...document.querySelectorAll(
-          'html,.rk-line,.rk-list,.rk-filters,.rk-summary,.rk-title,dialog[open],.rs-triplet,.hero-title,.client-inner,.team-rating',
+          'html,.rk-line,.rk-list,.rk-filters,.rk-summary,.rk-title,.rk-absolute,.rk-position,.rk-pages,.rk-derived,dialog[open],.rs-triplet,.hero-title,.client-inner,.team-rating',
         ),
       ]
         .filter((x) => x.scrollWidth > x.clientWidth + 1)
@@ -39,25 +85,97 @@ async function check(browser, width) {
     }
   }
   try {
+    // 动态换榜另由 live-board-web 覆盖，固定本次跨页操作的成绩快照。
+    await p.route('**/api/boards', (route) => route.fulfill({ json: { active: false } }))
     await p.goto(url + '/')
     await button('排行榜').click()
     await group.waitFor()
     await layout('team')
     assert.ok((await p.locator('.rk-summary').innerText()).includes(String(scores.rows.length)))
     assert.equal(await p.locator('.rk-derived').count(), 0)
+    assert.equal(await absolute.isChecked(), false)
+    await checkPositions(rows, leads)
     const toggle = group.locator('.rk-expand')
     await toggle.click()
     const n = Number((await toggle.innerText()).match(/\d+/)[0])
     assert.ok(n > 0)
     assert.equal(await group.locator('.rk-derived .rk-line').count(), n)
     await layout('derived')
+    await absolute.check()
+    await p.waitForURL((u) => u.searchParams.get('absolute') === '1')
+    await checkPositions(rows, leads, true)
+    await checkPositions(group.locator('.rk-derived .rk-line'), board.teams[0].variants, true, 0)
+    await layout('derived-absolute')
+    await absolute.uncheck()
+    await p.waitForURL((u) => !u.searchParams.has('absolute'))
     await group.locator('.rk-derived .rk-identity').first().click()
     await p.locator('dialog .race-table').waitFor()
     assert.equal(await p.locator('.rs-triplet b').count(), 4)
     await layout('details')
     await p.keyboard.press('Escape')
     await button('下一页').click()
-    assert.equal(await group.locator('.rk-position').first().innerText(), '11')
+    await checkPositions(rows, leads, false, 2)
+    await absolute.check()
+    await checkPositions(rows, leads, true, 2)
+    await absolute.uncheck()
+    // 九套白厄预设全部共享刻律德菈。按成员命中后要解开派生，逐行显示完整队员。
+    const phainon = withMembers('1408')
+    assert.ok(phainon.length > 1 && phainon.some((t) => !leads.includes(t)))
+    await query.fill('白厄')
+    await checkHits(phainon)
+    await layout('phainon')
+    await query.fill('白厄 刻律德菈')
+    await checkHits(withMembers('1408', '1412'))
+    const sunday = withMembers('1408', '1313')
+    assert.ok(sunday.some(({ line }) => !line.name.includes('星期日')))
+    await query.fill('白厄，星期日')
+    await checkHits(sunday)
+    await query.fill('Phainon / 盾丹')
+    await checkHits(withMembers('1408', '1414'))
+    await query.fill('军功 星期日')
+    await checkHits(withMembers('1313').filter(({ line }) => line.name.includes('军功')))
+    await query.fill('白厄')
+    await style.selectOption('rush')
+    const rush = phainon.filter(({ line }) => line.style === 'rush')
+    assert.ok(rush.length && rush.length < phainon.length)
+    await checkHits(rush)
+    await absolute.check()
+    await checkHits(rush)
+    await p.waitForURL((u) => u.searchParams.get('absolute') === '1')
+    await p.reload()
+    await group.waitFor()
+    assert.equal(await absolute.isChecked(), true)
+    assert.equal(await query.inputValue(), '白厄')
+    assert.equal(await style.inputValue(), 'rush')
+    await checkHits(rush)
+    await layout('phainon-absolute')
+    await style.selectOption('all')
+    await checkHits(phainon)
+    // 搜索后的次页在切换两种名次时应留在原页，且相对名次从第一页延续。
+    const cyrene = withMembers('1415')
+    assert.ok(cyrene.length > 10)
+    await query.fill('1415')
+    await checkHits(cyrene)
+    await button('下一页').click()
+    await checkHits(cyrene, 2)
+    await layout('search-next')
+    await absolute.uncheck()
+    await checkHits(cyrene, 2)
+    await query.fill('')
+    await checkPositions(rows, leads)
+    await button('角色榜').click()
+    const first = rows.filter({ has: p.locator('.rk-position[data-pos="1"]') })
+    const names = await first.locator('.rk-person b').allTextContents()
+    const top = board.ordered[0].line.team.map(character)
+    assert.deepEqual([...names].sort(), top.map((hero) => hero.name).sort())
+    const versions = names.map((name) => Number(top.find((hero) => hero.name === name).release))
+    assert.ok(new Set(versions).size > 1)
+    assert.deepEqual(
+      versions,
+      [...versions].sort((a, b) => b - a),
+    )
+    await layout('hero-ties')
+    await button('队伍榜').click()
     for (const [label, index] of [
       ['低配', 0],
       ['顶配', 2],
@@ -75,9 +193,9 @@ async function check(browser, width) {
     await p.getByLabel('队伍类型').selectOption('rush')
     assert.equal(await group.locator('.race-tag').innerText(), '三拐一')
     await button('速通').click()
-    assert.match(await group.locator('.rk-value strong').innerText(), /\/ 6/)
+    assert.match(await group.locator('.rk-time').innerText(), /AV|输出分/)
     await button('混沌实关').click()
-    assert.match(await group.locator('.rk-value strong').innerText(), /\/ 12/)
+    assert.match(await group.locator('.rk-time').innerText(), /T|300 AV/)
     await p.getByLabel('排行环境').selectOption('1')
     await layout('live')
     await button('输出分').click()
@@ -120,7 +238,7 @@ async function check(browser, width) {
     assert.equal(await p.locator('.party-heading h1').innerText(), expected)
     assert.deepEqual(errors, [])
     assert.deepEqual(runs, [])
-    console.log(width, '四档双榜、筛选、展开、载入与返回通过，无自动推演')
+    console.log(width, '四档双榜、队员搜索、绝对名次、并列顺序、分页、展开与载入通过，无自动推演')
   } finally {
     await p.close()
   }
@@ -131,7 +249,8 @@ async function check(browser, width) {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
   })
   try {
-    for (const width of (process.env.W || '1360,390').split(',').map(Number)) await check(b, width)
+    for (const width of (process.env.W || '1360,768,390,320').split(',').map(Number))
+      await check(b, width)
   } finally {
     await b.close()
   }

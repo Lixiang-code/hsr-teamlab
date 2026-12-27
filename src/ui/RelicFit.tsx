@@ -2,11 +2,11 @@ import { recordMember, recordMains } from './manualChanges'
 import type { GearSwitch } from './ProtectSwitch'
 import { SetIcon, StatIcon } from './Symbols'
 import './legacy-icons.css'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, Gem, ArrowRight } from 'lucide-react'
 import { type Member, character, sets, resolve } from '../engine/model'
 import { ConeFit } from './ConeFit'
-import { alignStars, gradeLabel, gradeStars } from '../engine/gradeStars'
+import { alignStars, buildGrade, forRelicGrade, gradeLabel } from '../engine/gradeStars'
 import { withGradeCone } from '../engine/conePlans'
 import { planFor, rolePlans } from '../engine/relicPlans'
 import { RoleSelect, SpeedConversion } from './RoleSelect'
@@ -18,7 +18,7 @@ import {
   budgetOf,
   relicKit,
   savedKit,
-  isRecommended,
+  hasRelicPreset,
   type Mains,
 } from '../engine/relics'
 import {
@@ -85,8 +85,8 @@ export function RelicFit({
   lock: (blocked: boolean) => void
 }) {
   const element = character(member.id).element
-  const installed = savedKit(member),
-    unit = resolve(member)
+  const installed = useMemo(() => savedKit(member), [member])
+  const unit = useMemo(() => resolve(member), [member])
   const fit = installed && member.relicFit
   const plan = planFor(member.id, member.relicRole, fit?.profileGrade ?? fit?.grade)
   const [mains, setMains] = useState<Mains>(() => fit?.mains ?? plan.mains)
@@ -144,11 +144,10 @@ export function RelicFit({
     const target = planFor(member.id, nextRole ?? member.relicRole, grade)
     const desired = nextRole ? target.mains : mains
     const automatic = changeTier && grade !== '自定义' && !changed && !fit?.manualMains
-    const std =
-      (automatic || isRecommended(member.id, desired, member.relicRole, grade)) && grade !== '自定义'
+    const std = automatic || (!nextRole && hasRelicPreset(member, grade, desired))
     const done = (data?: Packed) => {
       const current = latest.current
-      const base = changeTier && !nextRole && grade !== '自定义' ? alignStars(current, grade) : current
+      const base = forRelicGrade(current, grade)
       const [set1, set2, planar] = target.sets
       const m = nextRole
         ? { ...base, relicRole: nextRole === 'main' ? undefined : nextRole, set1, set2, planar }
@@ -157,9 +156,10 @@ export function RelicFit({
           : base
       let next: Member
       if (automatic) {
-        next = equipGrade(m, grade)
+        next = equipGrade(m, grade, true)
       } else {
-        const prepared = changeTier ? withGradeCone(m, grade) : m
+        const build = buildGrade(m)
+        const prepared = nextRole && build ? withGradeCone(m, build) : m
         next = relicKit(prepared, grade, desired, grade === '自定义' ? budget : undefined, data).member
         if (!nextRole && next.relicFit && (changed || fit?.manualMains))
           next.relicFit.manualMains = true
@@ -177,7 +177,7 @@ export function RelicFit({
           current,
           next,
           finish,
-          nextRole ? 'role' : changeTier && grade !== '自定义' ? 'grade' : undefined,
+          nextRole ? 'role' : changeTier ? 'relicGrade' : undefined,
         )
       else finish(recordMains(next))
     }
@@ -252,18 +252,13 @@ export function RelicFit({
       {rolePlans[member.id].length > 1 && (
         <p>切换定位将换用该路线的遗器和评分，保留当前档位及已固定的光锥。</p>
       )}
+      <p>只调整遗器预算，保留整体档位、星魂、光锥和叠影。</p>
       <div className="relic-grades" role="group" aria-label="遗器档位">
         {grades.map((g, j) => (
           <button
             key={g}
             type="button"
-            title={
-              gradeLabel(g) +
-              ' · ' +
-              (member.eidolonPinned ? '固定 ' : '默认 ') +
-              'E' +
-              (member.eidolonPinned ? (member.eidolon ?? 0) : gradeStars(member.id, g))
-            }
+            title={gradeLabel(g) + ' · 只更换遗器，保留星魂、光锥和叠影'}
             aria-label={'遗器档位 · ' + g}
             aria-pressed={fit?.grade === g}
             onClick={() => select(g)}

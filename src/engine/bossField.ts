@@ -13,6 +13,7 @@ import { roll, shift } from './math'
 import { Toughness } from './break'
 import { cocoliaMove, cocoliaSpear, EngineWeaknesses } from './bossVariants'
 import { ShadowField } from './bossAS'
+import { Siege3023 } from './bossAS3023'
 type Reaction = { j: number; instance: number; move: BossMove }
 export type Hooks = {
   sp?: () => number
@@ -58,6 +59,7 @@ const statues = new Set(['3021020', '3021030', '3021040'])
 export class BossField {
   private readonly engineWeaknesses = new EngineWeaknesses()
   private readonly shadow?: ShadowField
+  readonly siege?: Siege3023
   private reactions: Reaction[] = []
   private primary = new Map<number, number>()
   private offspring = new Set<number>()
@@ -180,6 +182,7 @@ export class BossField {
     return this.three?.weekly.rain.hpBonus(i) ?? 0
   }
   turn3() {
+    this.siege?.enter()
     this.three?.natural()
     this.four?.natural()
   }
@@ -199,7 +202,12 @@ export class BossField {
     return this.three?.weekly.isPart(j) ?? false
   }
   bonus3(i: number) {
-    return (this.three?.bonus(i) ?? 0) + (this.four?.bonus(i) ?? 0) + (this.shadow?.bonus() ?? 0)
+    return (
+      (this.three?.bonus(i) ?? 0) +
+      (this.four?.bonus(i) ?? 0) +
+      (this.shadow?.bonus() ?? 0) +
+      (this.siege?.bonus(i) ?? 0)
+    )
   }
   silverTaunt(i: number) {
     return this.shadow?.taunt(i) ?? -1
@@ -217,6 +225,7 @@ export class BossField {
     return this.three?.canCrit(i) ?? true
   }
   actor3(i: number) {
+    this.siege?.actor(i)
     if (this.three) this.three.actor = i
     if (this.four) this.four.actor = i
   }
@@ -237,12 +246,14 @@ export class BossField {
     this.three?.heal(i, n)
   }
   finish3(j: number) {
+    this.siege?.finish(j)
     this.three?.finish(j)
   }
   private two?: SecondField
   constructor(private f: EncounterState) {
     if (f.peak && f.foes.some((x) => x.target.enemyId === '3025010')) this.train = new PeakTrain(f)
-    if (f.asId) this.shadow = new ShadowField(f)
+    if (f.asId?.startsWith('as-3023-')) this.siege = new Siege3023(f)
+    else if (f.asId) this.shadow = new ShadowField(f)
     for (let j = 0; j < f.foes.length; j++) this.configureChoir(j)
     const scene = f.cfg.encounter
     const use4 = (x: { enemyId?: string; pollution?: number }) =>
@@ -254,9 +265,10 @@ export class BossField {
     )
       this.four = new FourthField(f)
     if (
-      scene?.waves?.some((w) => w.some((x) => thirdEnemy(x.enemyId ?? ''))) ||
-      scene?.enemies?.some((x) => thirdEnemy(x.enemyId ?? '')) ||
-      f.foes.some((x) => thirdEnemy(x.target.enemyId ?? ''))
+      !this.siege?.war &&
+      (scene?.waves?.some((w) => w.some((x) => thirdEnemy(x.enemyId ?? ''))) ||
+        scene?.enemies?.some((x) => thirdEnemy(x.enemyId ?? '')) ||
+        f.foes.some((x) => thirdEnemy(x.target.enemyId ?? '')))
     )
       this.three = new ThirdField(f)
     if (
@@ -274,6 +286,7 @@ export class BossField {
     )
   }
   step(delta: number) {
+    this.siege?.step(delta)
     this.two?.timers.step(delta)
     this.three?.step(delta)
     this.four?.step(delta)
@@ -357,7 +370,8 @@ export class BossField {
       (this.two?.vulnerable(j) ?? 0) +
       (this.three?.vulnerable(j) ?? 0) +
       (this.four?.vulnerable(j) ?? 0) +
-      (this.shadow?.vulnerability(j) ?? 0)
+      (this.shadow?.vulnerability(j) ?? 0) +
+      (this.siege?.fatigue ?? 0)
     )
   }
   get active() {
@@ -426,6 +440,7 @@ export class BossField {
     return (
       (id === '3025010' && x.shield.value > 0) ||
       !!this.shadow?.locked(j) ||
+      !!this.siege?.locked(j) ||
       !!this.two?.locked(j) ||
       !!this.three?.locked(j) ||
       !!this.four?.locked(j) ||
@@ -465,6 +480,7 @@ export class BossField {
     if (this.two) damage = this.two.receive(kind, damage)
     if (this.three) damage = this.three.receive(kind, damage)
     if (this.four) damage = this.four.receive(kind, damage)
+    if (this.siege && kind !== 'chain') damage = this.siege.defense(this.f.index, damage)
     if (this.shadow && kind !== 'chain') damage = this.shadow.defense(this.f.index, damage)
     if (x.shell) damage *= 0.7
     if (x.shield.value > 0) {
@@ -491,6 +507,8 @@ export class BossField {
       ...(this.three?.status(j) ?? []),
       ...(this.four?.status(j) ?? []),
       ...(this.shadow?.status(j) ?? []),
+      ...(this.siege?.status(j) ?? []),
+      ...(this.siege?.fatigue ? ['末日易伤 +' + this.siege.fatigue + '%'] : []),
       ...(fissure ? [fissure] : []),
       ...(this.id(j) === '1005010' && x.target.cocoliaVariant === '1005012'
         ? ['历战余响 1005012']
@@ -642,6 +660,7 @@ export class BossField {
     const state = this.ban.get(i)
     return [
       ...(state ? [state.effect] : []),
+      ...(this.siege?.heroStatus(i) ?? []),
       ...(this.three?.heroStatus(i) ?? []),
       ...(this.four?.heroStatus(i) ?? []),
     ]
@@ -653,6 +672,7 @@ export class BossField {
   }
   recovered() {
     this.shadow?.recover()
+    this.siege?.recover()
     this.two?.recover()
     this.three?.recover()
     if (this.id() === '3025010' && this.f.foe.brain instanceof BossBrain)
@@ -664,7 +684,8 @@ export class BossField {
     if (!this.two && secondEnemy(this.id(j))) this.two = new SecondField(this.f)
     this.configureChoir(j)
     this.two?.spawned(j)
-    if (!this.three && thirdEnemy(this.id(j))) this.three = new ThirdField(this.f)
+    this.siege?.spawned(j)
+    if (!this.siege?.war && !this.three && thirdEnemy(this.id(j))) this.three = new ThirdField(this.f)
     this.three?.spawned(j)
     this.four?.spawned(j)
     const x = this.f.foes[j]
@@ -727,6 +748,7 @@ export class BossField {
     const f = this.f,
       x = f.foe
     if (this.id() === '1005010' && !f.asId) cocoliaMove(x, m)
+    this.siege?.before(m, h)
     this.shadow?.before(m, h)
     this.primary.set(x.instance, target)
     if (this.id() === '3025010') {
@@ -852,6 +874,7 @@ export class BossField {
       const shield = { value: (x.target.hp * m.shield.hpPct) / 100 }
       for (const k of scope(m.shield.scope)) f.foes[k].shield = m.shield.shared ? shield : { ...shield }
     }
+    this.siege?.after(m, h, frame)
     this.shadow?.after(m, h, this.primary.get(x.instance))
     if (m.teamHealPct)
       for (const t of f.foes)
@@ -892,7 +915,7 @@ export class BossField {
         }
       }
     }
-    if (m.name.includes('斑龙触')) {
+    if (m.name.includes('斑龙触') && !this.siege?.wood) {
       x.rooted = false
       for (const k of this.others(j, branches)) if (f.foes[k].owner === x.instance) f.withdraw(k)
     }
@@ -929,6 +952,7 @@ export class BossField {
     }
   }
   struck(i: number, h: Hooks) {
+    this.siege?.struck(i, h)
     this.shadow?.finishHit(h)
     this.two?.struck(i, h)
     this.three?.struck(i, h)
@@ -961,6 +985,7 @@ export class BossField {
     const x = this.f.foes[j]
     if (this.handled.has(x.instance) || x.retired) return
     this.handled.add(x.instance)
+    this.siege?.defeated(j, h, killer)
     this.shadow?.defeated(j, h, killer)
     this.two?.defeated(j, h, action)
     this.three?.defeated(j, h, killer)

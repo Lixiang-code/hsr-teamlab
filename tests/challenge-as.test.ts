@@ -24,10 +24,10 @@ const conductor = 'as-3022-4-1',
   silver = 'as-3022-4-3',
   cocolia = 'as-3001-4-1'
 
-test('末日幻影两期常规各有四档双节点，星启节点单列且生命条、波次与正式服明确区分', () => {
-  assert.equal(asStages.length, 17)
-  assert.equal(new Set(asStages.map((stage) => stage.id)).size, 17)
-  for (const season of ['3022', '3001'])
+test('末日幻影三期常规各有四档双节点，星启节点单列且生命条、波次与正式服明确区分', () => {
+  assert.equal(asStages.length, 26)
+  assert.equal(new Set(asStages.map((stage) => stage.id)).size, 26)
+  for (const season of ['3022', '3001', '3023'])
     for (const [floor, level] of [60, 70, 80, 90].entries())
       for (const node of [1, 2]) {
         const stage = asStages.find((row) => row.id === 'as-' + season + '-' + (floor + 1) + '-' + node)

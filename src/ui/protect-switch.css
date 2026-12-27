@@ -82,10 +82,14 @@
   align-items: center;
   justify-content: flex-end;
 }
-.switch-actions button {
+.modalInner .switch-actions > button {
   margin: 0;
+  min-height: 40px;
+  height: auto;
+  align-self: stretch;
+  line-height: 1.4;
 }
-.switch-actions button:first-child {
+.modalInner .switch-actions > button:first-child {
   margin-right: auto;
 }
 @media (max-width: 520px) {
@@ -100,7 +104,7 @@
   .switch-actions {
     gap: 4px;
   }
-  .switch-actions button {
+  .modalInner .switch-actions > button {
     font-size: 12px;
     min-height: 38px;
     padding: 5px 8px;

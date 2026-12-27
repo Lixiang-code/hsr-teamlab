@@ -61,6 +61,7 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
       alliedIds.push(id === '2022010' && !x.rebirth ? 'spent' : (id ?? ''))
     }
     moves =
+      f.boss.siege?.turn(actor) ??
       f.fiction?.enemyMoves(foe.target.autoId, foe.turns) ??
       brain.next({
         hpRatio: f.hp / foe.target.hp,
@@ -162,7 +163,12 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
             j,
             {
               ...e,
-              value: e.type === 'taunt' ? foe.instance : e.value,
+              value:
+                e.type === 'taunt'
+                  ? foe.instance
+                  : e.type === 'doom' && f.boss.siege?.wood
+                    ? Math.min(99, h.state.timedDoom(j) + e.value)
+                    : e.value,
               chance: e.chance * (1 + enemyAccuracy(brain.id, f.cfg.enemyLevel) / 100),
             },
             foe.instance + '-' + e.type,
@@ -222,8 +228,14 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
         for (let i = 0; i < f.team.length; i++)
           if (life.alive(i) && !life.hooks.absent?.(i) && !exclude?.(i)) chosen.push(i)
         targets = [target]
-        for (let k = 1; k < segments; k++)
-          targets.push(chosen[Math.floor(roll(f.cfg.seed, f.sample, -781, ordinal, k) * chosen.length)])
+        for (let k = 1; k < segments; k++) {
+          // 兵锋的普通、强化矛雨都排除上一段目标。仅剩一人时连续命中该人。
+          const pool =
+            f.boss.siege?.war && chosen.length > 1
+              ? chosen.filter((j) => j !== targets![k - 1])
+              : chosen
+          targets.push(pool[Math.floor(roll(f.cfg.seed, f.sample, -781, ordinal, k) * pool.length)])
+        }
       }
       const before = [...life.shield],
         heal = life.healed

@@ -5,6 +5,7 @@ import { cones, resolve, type Member } from '../engine/model'
 import { conesFor, recommendedCone, tierNames, tiers } from '../engine/conePlans'
 import { middleSource } from '../engine/coneTypes'
 import { planFor } from '../engine/relicPlans'
+import { buildGrade } from '../engine/gradeStars'
 import { changeEquipment } from '../engine/relics'
 import './cone.css'
 
@@ -90,7 +91,8 @@ export function ConeFit({ member, apply }: { member: Member; apply: (m: Member) 
   const { id, cone, rank, relicFit, conePinned } = member
   const plan = conesFor(id, member.relicRole)
   const grade = relicFit?.grade
-  const match = grade && grade !== '自定义' ? recommendedCone(id, grade, member.relicRole) : undefined
+  const build = buildGrade(member)
+  const match = build ? recommendedCone(id, build, member.relicRole) : undefined
   const slot = match?.cone === cone && match.rank === rank ? match.tier : undefined
   const swapped =
     (planFor(id, member.relicRole, grade).mains[0] === 'crit' ||

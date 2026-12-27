@@ -2,10 +2,13 @@ import { BudgetSelect, useBudget, budgetLabel } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import { withSustain } from '../engine/rush'
 import './theme'
-import { alignStars, gradeLabel } from '../engine/gradeStars'
+import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
 import { ClientHeader, clientViews } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
 import { HeroIndex } from './HeroIndex'
+import { SeasonBoard } from './SeasonBoard'
+import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
+import { LiveBoard } from './LiveBoard'
 import { Leaderboard } from './Leaderboard'
 import { Avatar, Traits, StatIcon, Hint } from './Symbols'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
@@ -17,7 +20,7 @@ import { availableGoals, openingMode } from '../engine/poolTeams'
 import { PoolView, type PoolCache } from './PoolView'
 import { GoldView } from './GoldView'
 import { Laboratory } from './Laboratory'
-import { StageModal, StageInfo, CurrentRules } from './Stages'
+import { StageModal, StageInfo, CurrentRules, activeStage } from './Stages'
 import { getStage, stageTag } from '../engine/stages'
 import { stageSetup } from '../engine/stageSetup'
 import { roleFor } from '../engine/relicPlans'
@@ -34,7 +37,7 @@ import { scenarios } from '../engine/presets'
 import { kitNotes } from '../engine/coverage'
 import { loadoutNotes } from '../engine/loadout'
 import { SwitchProvider, useSwitchModal } from './ProtectSwitch'
-import { recoverConfig, recordSettings, recordMember } from './manualChanges'
+import { recoverConfig, recordSettings, recordMember, recordChoice } from './manualChanges'
 import { createRoot } from 'react-dom/client'
 import { useState, useSyncExternalStore } from 'react'
 import { numberSnapshot, subscribeNumbers, setNumberMode, type NumberMode } from './numbers'
@@ -117,7 +120,7 @@ const evidenceMode = query.get('view') === 'evidence'
 const studyMode = query.get('view') === 'lab'
 const openPair = query.get('view') === 'pair'
 const directLineup = lineups.find((l) => l.id === query.get('lineup'))
-const directGrade = benchGrades[Number(query.get('tier') ?? 1)] ?? benchGrades[1]
+const directTier = benchGrades.findIndex((_, i) => String(i) === (query.get('tier') ?? '1'))
 const compareSustain = !!directLineup?.vs && query.get('compare') === 'sustain'
 function initialPage() {
   if (studyMode) return 6
@@ -133,8 +136,8 @@ function initial(): Config {
   if (directLineup) {
     const stage = getStage(query.get('target') ?? undefined)
     const choice = stage?.choices?.find((o) => o.key === query.get('choice'))?.key
-    const party = buildParty(directLineup, benchModes[0], directGrade)
-    return stage ? stageSetup(party, stage.id, choice) : party
+    const party = rankedParty(directLineup, directTier < 0 ? 1 : directTier, stage?.id ?? benchModes[0])
+    return stage && choice ? stageSetup(party, stage.id, choice) : party
   }
 
   if (demo) return demo.config
@@ -167,7 +170,9 @@ function App() {
   const [saved, setSaved] = useState(loadSaved),
     [name, rename] = useState(''),
     [baseline, pin] = useState<Preset | null>(() =>
-      compareSustain && directLineup ? (withSustain(cfg, directLineup, directGrade) ?? null) : null,
+      compareSustain && directLineup
+        ? (withSustain(cfg, directLineup, benchGrades[directTier] ?? benchGrades[1]) ?? null)
+        : null,
     )
   const [precision, setPrecision] = useState(() =>
     query.get('audit') === 'auto' || compareSustain ? 0 : initialPrecision(),
@@ -244,7 +249,7 @@ function App() {
     return ok
   })
   function applyLineup(l: Lineup, tier: number, stage: string, hero: string, compare?: boolean) {
-    const party = buildParty(l, stage, benchGrades[tier])
+    const party = rankedParty(l, tier, stage)
     review('切换推荐阵容', [cfg], [party], ([active]) => {
       ephemeral.current = false
       editor(
@@ -258,6 +263,16 @@ function App() {
       update(active, reference ?? null, reference ? 10 : 8)
     })
   }
+  function applySeason(l: Lineup, tier: number, stage: string, choice?: string) {
+    const candidate = buildParty(l, stage, benchGrades[tier])
+    const party = choice ? stageSetup(candidate, stage, choice) : candidate
+    review('载入本期挑战阵容', [cfg], [party], ([active]) => {
+      ephemeral.current = false
+      editor(0)
+      setPrecision(0)
+      update(active, null, 10)
+    })
+  }
   function loadPlan(title: string, c: Config, b: Preset | null = null, to = 0) {
     review(title, [cfg], [activeParty(c)], ([selected]) => {
       setPrecision(0)
@@ -267,8 +282,11 @@ function App() {
   }
   // 关卡构造器会克隆配置。显式恢复手改来源，使直接换关时能清除被关卡锁定的标记。
   function changeChallenge(c: Config, b: Preset | null, to = page) {
-    review('切换挑战环境', [cfg], [{ ...c, manualSettings: cfg.manualSettings }], ([next]) =>
-      update(next, b, to),
+    review(
+      '切换挑战环境',
+      [cfg],
+      [{ ...c, manualSettings: cfg.manualSettings, manualTechniques: cfg.manualTechniques }],
+      ([next]) => update(next, b, to),
     )
   }
   // 导航、载入、模式切换和配置编辑只更新草稿。推演只从明确的操作按钮进入。
@@ -379,7 +397,7 @@ function App() {
   // 显式导航才入历史记录。装备和筛选留在当前页，返回不会重新发起旧的计算。
   function navigate(next: number) {
     const url = new URL(location.href)
-    if (page === 5 || page === 6 || page === 12) pages.current.set(page, url.search)
+    if (page === 5 || page === 6 || page === 12 || page === 13) pages.current.set(page, url.search)
     url.search = pages.current.get(next) ?? ''
     if (next !== 7) url.searchParams.set('view', clientViews[next])
     if (next === 6) {
@@ -496,13 +514,32 @@ function App() {
       setPrecision(0)
       update(next, reference, 10)
     },
+    autoEquip: (next) =>
+      loadPlan(
+        '应用本关配装',
+        { ...next, team: next.team.map((m, i) => recordChoice(cfg.team[i], m, 'role')) },
+        baseline,
+        10,
+      ),
+    ranked: (l, tier, key) => loadPlan('载入本关上榜配装', rankedParty(l, tier, key), null, 10),
     stage: (key, choice) => {
       const changeStage = (c: Config) => ({
         ...stageSetup(c, key, choice),
         seed: cfg.seed,
       })
+      const next = changeStage(cfg)
+      if (!baseline && knownStage(key) && key !== activeStage(cfg)?.id) {
+        const l = lineups.find((l) => l.team.every((id, i) => cfg.team[i].id === id))
+        const tier = benchGrades.findIndex((g) => cfg.team.every((m) => buildGrade(m) === g))
+        if (l && followsPreset(cfg, l, tier)) {
+          const winner = rankedParty(l, tier, key)
+          next.team = winner.team
+          if (!choice && next.encounter && winner.encounter?.challengeChoice)
+            next.encounter.challengeChoice = winner.encounter.challengeChoice
+        }
+      }
       changeChallenge(
-        changeStage(cfg),
+        next,
         baseline ? { name: baseline.name, config: changeStage(baseline.config) } : null,
       )
     },
@@ -559,13 +596,17 @@ function App() {
                 {error}
               </div>
             )}
-            {page === 12 ? (
-              <Leaderboard apply={applyLineup} />
+            {(page === 12 || page === 13) && <LiveBoard />}
+            {page === 13 ? (
+              <SeasonBoard apply={applySeason} ranking={() => route(12)} />
+            ) : page === 12 ? (
+              <Leaderboard apply={applyLineup} season={() => route(13)} />
             ) : page === 7 ? (
               <HeroIndex
                 cfg={cfg}
                 apply={applyLineup}
                 ranking={() => route(12)}
+                season={() => route(13)}
                 resume={() => route(8)}
               />
             ) : page === 8 ? (

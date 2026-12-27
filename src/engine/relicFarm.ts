@@ -26,10 +26,18 @@ type Profile = {
 }
 const family = (slot: number) => (slot < 4 ? 0 : 1)
 const baseValue = 130 * 100
-function profile(k: MainKey, slot: number, weights: Weights, resin: boolean): Profile {
+function profile(
+  k: MainKey,
+  slot: number,
+  weights: Weights,
+  resin: number,
+  dist: typeof distribution,
+): Profile {
   const forced = [[] as ReturnType<typeof chosenSubs>]
-  if (resin && slot > 1) for (const count of [1, 2]) forced.push(chosenSubs(weights, k, count))
-  const grids = forced.map((x) => distribution(k, weights, x))
+  if (slot > 1)
+    for (const count of [1, 2])
+      if (resin >= resinCosts[count]) forced.push(chosenSubs(weights, k, count))
+  const grids = forced.map((x) => dist(k, weights, x))
   return { main: k, probability: chances(slot, k) / (slot < 4 ? 4 : 2), forced, grids }
 }
 // 分配时先计算“再合成一件”带来的期望边际收益。主属性合格按约十个满档词条计入，缺件计零。
@@ -46,13 +54,16 @@ function offer(p: Profile, n: number, spend: Spending) {
     })
   })
   const pending = Float64Array.from(scores, (gap, j) => gap * pow0((1 - cdfs[0][j]) * p.probability, n))
+  const gains: number[] = []
   return {
     costEffect(k: number) {
+      if (gains[k] !== undefined) return gains[k]
       let gain = 0
       for (let i = 0; i < pending.length; i++) gain += pending[i] * (1 - cdfs[k][i])
-      return gain / resinCosts[k]
+      return (gains[k] = gain / resinCosts[k])
     },
     take(k: number) {
+      gains.length = 0
       spend.crafts[k]++
       for (let i = 0; i < pending.length; i++) pending[i] *= cdfs[k][i]
     },
@@ -105,7 +116,14 @@ function choose(profiles: Profile[], counts: readonly number[], budget: Budget) 
 
 // 分数从高至低。不同获取方式同分时保留旧件，组内同分按各自原概率分配。
 // 先依原始分数选出一件，再用该分数对应的重掷后一阶矩。所有骰子共享此件的词条类型、初始条数。
-function winner(p: Profile, weights: Weights, n: number, spend: Spending, required: number[]) {
+function winner(
+  p: Profile,
+  weights: Weights,
+  n: number,
+  spend: Spending,
+  required: number[],
+  dist: typeof distribution,
+) {
   const natural = inclusion(required, n)
   const group = [n, ...spend.crafts]
   const kernels = new Map<number, Point[]>()
@@ -115,9 +133,7 @@ function winner(p: Profile, weights: Weights, n: number, spend: Spending, requir
     if (!kernels.has(type))
       kernels.set(
         type,
-        spend.dice
-          ? distribution(p.main, weights, p.forced[type], spend.dice, spend.keys)
-          : p.grids[type],
+        spend.dice ? dist(p.main, weights, p.forced[type], spend.dice, spend.keys) : p.grids[type],
       )
     return [
       {
@@ -154,15 +170,11 @@ export function solveBudgets(
   mains: RelicPlan['mains'],
   weights: Weights,
   budgets: readonly Budget[],
+  dist: typeof distribution = distribution,
 ): Packed[] {
-  clearMathCache()
+  if (dist === distribution) clearMathCache()
   const profiles = mainKeyList(mains).map((k, j) =>
-    profile(
-      k,
-      j,
-      weights,
-      budgets.some((b) => b.resin > 0),
-    ),
+    profile(k, j, weights, Math.max(0, ...budgets.map((b) => b.resin)), dist),
   )
   const result = budgets.map((budget) => {
     const counts = poolCounts(mains, budget)
@@ -172,10 +184,36 @@ export function solveBudgets(
       const required = profiles.flatMap((r, k) =>
         family(k) === g && k !== j && !spend[k].crafts.some(Boolean) ? [r.probability] : [],
       )
-      return winner(p, weights, counts[g], spend[j], required)
+      return winner(p, weights, counts[g], spend[j], required, dist)
     })
     return { spend, values }
   })
-  clearMathCache()
+  if (dist === distribution) clearMathCache()
   return result
+}
+
+// 每个编辑线程只保留最近一套权重。完整概率分布可复用，套装预算分摊和边际收益仍逐次计算。
+export function createRelicSession() {
+  const grids = new Map<string, Point[]>()
+  let profile = ''
+  const dist: typeof distribution = (main, weights, forced = [], dice = 0, locked = 0) => {
+    // 充能、治疗和增伤不与副属性重名，对应同一副属性池。主属性概率由部位单独处理。
+    const excluded = subKeys.find((k) => k === main) ?? ''
+    const key = [excluded, forced.join('/'), dice, locked].join('|')
+    const old = grids.get(key)
+    if (old) return old
+    if (grids.size >= 32) grids.delete(grids.keys().next().value!)
+    const data = distribution(main, weights, forced, dice, locked)
+    grids.set(key, data)
+    return data
+  }
+  return (mains: RelicPlan['mains'], weights: Weights, budget: Budget) => {
+    const stamp = subKeys.map((k) => weights[k] ?? 0).join('/')
+    if (stamp !== profile) {
+      clearMathCache()
+      grids.clear()
+      profile = stamp
+    }
+    return solveBudgets(mains, weights, [budget], dist)[0]
+  }
 }

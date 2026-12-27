@@ -2,12 +2,14 @@ import { BudgetSelect, useBudget } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import type { BattleProgress } from './manual'
 import { useSwitchGuard, useGearSwitch } from './ProtectSwitch'
+import { OutfitStudy } from './OutfitStudy'
+import { rankedParty } from '../engine/benchWinners'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
 import type { Lineup } from '../engine/lineups'
 import { KingHP } from './KingHealth'
-import { gradeLabel } from '../engine/gradeStars'
+import { gradeLabel, buildGrade } from '../engine/gradeStars'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -63,6 +65,8 @@ export type PartyActions = {
   toGold: () => void
   toPool: () => void
   open: (name: string) => void
+  autoEquip: (c: Config) => void
+  ranked: (l: Lineup, tier: number, key: string) => void
   stage: (name: string, choice?: string) => void
   edit: number
   select: (i: number) => void
@@ -83,7 +87,13 @@ function Tier({ m }: { m: Member }) {
       E{m.eidolon ?? 0}
       {m.exRank ? ' · 奇缘' : ''}
       {' · '}
-      {m.mode === 'panel' ? '手填' : m.relicFit?.grade ? gradeLabel(m.relicFit.grade) : '自选'}
+      {m.mode === 'panel'
+        ? '手填'
+        : buildGrade(m)
+          ? gradeLabel(buildGrade(m)!)
+          : m.relicFit?.grade === '自定义'
+            ? '自定义'
+            : '自选'}
     </small>
   )
 }
@@ -114,9 +124,10 @@ export function Party({ a }: { a: PartyActions }) {
   const lineup = lineups.find((l) => ids.every((id, i) => id === l.team[i]))
   const { scores } = useScores(!!lineup)
   const data = scores?.rows.find((r) => r.id === lineup?.id)
-  const tier = benchGrades.findIndex((g) => cfg.team.every((m) => m.relicFit?.grade === g))
+  const tier = benchGrades.findIndex((g) => cfg.team.every((m) => buildGrade(m) === g))
   const [peek, showTier] = useState(1)
-  const original = lineup && tier !== -1 && buildParty(lineup, benchModes[0], benchGrades[tier])
+  const original =
+    lineup && tier !== -1 && rankedParty(lineup, tier, activeStage(cfg)?.id ?? benchModes[0])
   const pristine =
     original &&
     cfg.team.every((m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])))
@@ -133,9 +144,7 @@ export function Party({ a }: { a: PartyActions }) {
   }
   function substitute(id: string) {
     const team = cfg.team.map((m, i) =>
-      i !== pick || m.id === id
-        ? m
-        : newMember(id, m.relicFit && m.relicFit.grade !== '自定义' ? m.relicFit.grade : '高'),
+      i !== pick || m.id === id ? m : newMember(id, buildGrade(m) ?? '高'),
     )
     const old = cfg.team[pick].id
     const techniques = cfg.encounter?.techniques?.filter((k) => k !== old)
@@ -317,12 +326,11 @@ export function Party({ a }: { a: PartyActions }) {
             row={data}
             action={(i) => {
               inspect(false)
-              a.stage(i)
-              go(10)
+              a.ranked(lineup, peek, i)
             }}
           />
           <p className="hint">
-            选择环境名称可带当前队伍前往挑战。复核时保留前三人实际配装，第四位生存角色取所选档位。
+            选择环境名称会载入该档位在对应关卡的上榜配装。复核时保留前三人实际配装，第四位生存角色取所选档位。
           </p>
         </Modal>
       )}
@@ -585,6 +593,7 @@ export function Challenge({ a, control }: { a: PartyActions; control: RunActions
               </button>
             </div>
           )}
+          <OutfitStudy cfg={cfg} disabled={busy} apply={a.autoEquip} />
           <div className="battle-start">
             <OperationStatus budget={budget} active={busy} progress={progress}>
               {'seconds' in budget
