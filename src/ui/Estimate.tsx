@@ -1,7 +1,7 @@
 import { budgetLabel } from './Budget'
 import type { RunBudget } from '../engine/budget'
 import { getStage } from '../engine/stages'
-import { StageScore } from './Stages'
+import { BattleOutcome } from './BattleOutcome'
 import { ArrowRight, Calculator, Download } from 'lucide-react'
 import type { Estimate } from '../engine/estimate'
 import { colors, fmt, download, stat } from './common'
@@ -67,6 +67,14 @@ function EstimateSide({ value: v, name }: { value: Side; name: string }) {
   const max = Math.max(1, ...v.by.map((u) => u.mean))
   return (
     <div className="forecast-side stack">
+      {v.outcome && (
+        <BattleOutcome
+          name={name}
+          result={v.outcome}
+          stage={getStage(v.stageId)}
+          score={v.stageScore}
+        />
+      )}
       <section className="card forecast-main">
         <div className="row between wrap">
           <span>
@@ -87,15 +95,6 @@ function EstimateSide({ value: v, name }: { value: Side; name: string }) {
             </>
           )}
         </p>
-        {v.stageScore && (
-          <StageScore
-            stage={getStage(v.stageId)}
-            mean={v.stageScore.mean}
-            samples={v.runs}
-            zeroClears={v.zeroClears}
-            label="样本均值"
-          />
-        )}
         {v.damage300 && (
           <div className="damage300-forecast">
             <div className="damage300-value">
@@ -145,7 +144,9 @@ function EstimateSide({ value: v, name }: { value: Side; name: string }) {
               : '总伤害扣除溢出，单列的敌间连锁与记忆紊流计入总量。'}
           </p>
         )}
-        {v.clears && <div className="row between wrap forecast-metric">通关率{band(v.clears)}</div>}
+        {v.outcome && v.clears && (
+          <div className="row between wrap forecast-metric">通关率{band(v.clears)}</div>
+        )}
         {direct && v.lower != null && v.upper != null && (
           <div className="row between wrap forecast-metric">
             理论伤害范围

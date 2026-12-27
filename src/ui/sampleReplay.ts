@@ -15,8 +15,8 @@ export function useSampleReplay(cfg: Config, report?: Report) {
     save(null)
   }, [report])
   const saved = last?.report === report ? last : null
-  const trace = report?.first ?? saved?.trace
-  const index = report?.first ? 0 : (saved?.index ?? -1)
+  const trace = saved?.trace ?? report?.first
+  const index = saved?.index ?? (report?.first ? 0 : -1)
   function replay(sample: number) {
     if (!report || busy || sample === index) return
     if (!Number.isSafeInteger(sample) || sample < 0 || sample >= report.n) {
@@ -24,6 +24,7 @@ export function useSampleReplay(cfg: Config, report?: Report) {
       return
     }
     save(null)
+    if (sample === 0 && report.first) return
     void start(
       (signal) =>
         runLocal<BattleTrace>({ config: { ...cfg, samples: report.n } }, 0, signal, undefined, {

@@ -1,3 +1,4 @@
+import { bossState, pendingBoss, type BossProgress } from './battleProgress'
 import { ExRankState } from './exRank'
 import { elationBase, pureFictionElation } from './elation'
 import { assistancePF, PureFiction, pfStage } from './challengePF'
@@ -242,8 +243,12 @@ export function run(
     guard,
   )
   const first = a.combat!
-  if (first.clearAV == null) {
+  if (first.clearAV == null || first.defeat) {
     first.remainingHP += scene.waves[1].reduce((v, x) => v + totalHealth(x), 0)
+    // 第一组局部首领不是整场的最终目标。
+    const pending = pendingBoss(cfg)
+    if (pending) first.bossProgress = pending
+    else delete first.bossProgress
     return a
   }
   const offset = first.clearAV
@@ -298,6 +303,7 @@ export function run(
     })) ?? []
   const combat = {
     ...second,
+    endAV: offset + second.endAV,
     spentCycles: first.spentCycles + second.spentCycles,
     alive: first.alive && second.alive,
     clearAV: shiftTime(second.clearAV),
@@ -599,6 +605,7 @@ function simulate(
   // 仅在将要跨出 300 AV 时读一次全队累计值。独立开战的后半组沿用前半组用时。
   // 不插入行动点，也不改动原有随机流、轮次、换波和队列。
   let damage300: number | undefined = inDamageWindow(offsetAV) ? undefined : 0
+  let bossAtZero: BossProgress | undefined
   let av = 0,
     total = 0,
     sp = Math.min(maxSP, cfg.sp + team.filter((u, i) => alive(i) && four(u, '101')).length)
@@ -5677,7 +5684,11 @@ function simulate(
     const crossing = !expire && nextCycle < end - EPS && av + next.delta >= nextCycle - EPS
     const dt = expire ? Math.max(0, surgeEnd - av) : crossing ? Math.max(0, nextCycle - av) : next.delta
     if (av + dt >= end - EPS) break
-    if (damage300 === undefined && !inDamageWindow(offsetAV + av + dt)) damage300 = total
+    if (damage300 === undefined && !inDamageWindow(offsetAV + av + dt)) {
+      damage300 = total
+      // 与前 300 AV 输出共用边界，先取血量快照再处理恰好 300 的技能或轮次效果。
+      if (fight?.stage?.peak) bossAtZero = bossState(fight).bossProgress
+    }
     av += dt
     for (let j = 0; j < states.length; j++)
       if (!district?.blocked(j) && !era?.blocked(j) && !modern?.blocked(j) && !fight?.boss.gripped(j))
@@ -5802,12 +5813,21 @@ function simulate(
   }
   if (fight?.done) endAV = av
   clock?.open('beforeEnd', '战斗', endAV)
-  const reason = fight?.clearAV != null ? '目标已击杀' : fight?.done ? '我方全员倒下' : '统计窗口结束'
+  const reason =
+    clock && fight?.boss.partyGone()
+      ? fight.life.anyAlive()
+        ? '机制判负'
+        : '我方全员倒下'
+      : fight?.clearAV != null
+        ? '目标已击杀'
+        : '统计窗口结束'
   clock?.add('战斗即将结束', reason + ' · 已检查濒死和复活结果')
   closePoint()
   clock?.open('end', '战斗', endAV)
   clock?.add('战斗结束', reason + ' · 确认最终统计')
   closePoint()
+  const settled = fight?.result()
+  if (fight?.stage?.peak && damage300 === undefined) bossAtZero = settled?.bossProgress
   return {
     total,
     damage300: damage300 ?? total,
@@ -5816,16 +5836,19 @@ function simulate(
         ? { hp: [...life.hp], energy: states.map((t) => t.energy) }
         : undefined,
     timeline: clock?.records ?? [],
-    combat: fight
-      ? {
-          ...fight.result(),
-          spentCycles: fight.stage?.peak
-            ? kingRounds(fight.clearAV ?? Math.min(fight.stage.limit - 1e-6, endAV))
-            : cfg.encounter?.waveRule === 'continuous'
-              ? Math.max(0, Math.floor((endAV - 50 + EPS) / 100))
-              : spentCycles + Math.max(0, Math.floor((endAV - fight.waveStart - 50 + EPS) / 100)),
-        }
-      : null,
+    combat:
+      fight && settled
+        ? {
+            ...settled,
+            endAV,
+            ...(bossAtZero ? { bossAtZero } : {}),
+            spentCycles: fight.stage?.peak
+              ? kingRounds(fight.clearAV ?? Math.min(fight.stage.limit - 1e-6, endAV))
+              : cfg.encounter?.waveRule === 'continuous'
+                ? Math.max(0, Math.floor((endAV - 50 + EPS) / 100))
+                : spentCycles + Math.max(0, Math.floor((endAV - fight.waveStart - 50 + EPS) / 100)),
+          }
+        : null,
     events,
     units: states.map((s) => ({
       damage: s.damage,

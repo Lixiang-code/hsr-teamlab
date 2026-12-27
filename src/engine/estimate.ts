@@ -1,5 +1,4 @@
-import { getStage } from './stages'
-import { kingRounds } from './challengeKing'
+import { createOutcome, type Outcome } from './outcome'
 import { stats } from './analysis'
 import { damageExpectation, expectationPlan, type DamageExpectation } from './damageExpectation'
 import { autoVersion } from './auto'
@@ -19,6 +18,7 @@ type Round = { cycles: number; won: boolean; alive: boolean }
 type Result = Omit<DamageExpectation, 'mode'> & {
   stageScore?: ReturnType<typeof stats>
   zeroClears?: number
+  outcome?: Outcome
   mode: DamageExpectation['mode'] | 'sample'
 }
 function prepare(c: Config, policy?: ChosenPolicy) {
@@ -33,8 +33,7 @@ function sample(
   rounds?: Round[],
   rows?: Float64Array,
 ): Result {
-  const peak = getStage(c.encounter?.challenge)?.peak
-  let zeroClears = 0
+  const results = start === 0 ? createOutcome(c) : undefined
   const stageScores: number[] = [],
     totals: number[] = [],
     totals300: number[] = [],
@@ -43,7 +42,7 @@ function sample(
     const r = rows ? unpack(c, rows, k) : run(c, team, policy, k + start)
     totals.push(r.total)
     totals300.push(r.damage300)
-    if (peak && r.combat?.clearAV != null && kingRounds(r.combat.clearAV) === 0) zeroClears++
+    if (r.combat) results?.add(k, r.combat)
     if (r.combat?.stageScore != null) stageScores.push(r.combat.stageScore)
     for (let j = 0; j < 4; j++) owners[j].push(r.units[j].damage)
     if (r.combat)
@@ -55,8 +54,10 @@ function sample(
   }
   const { mean, sd } = stats(totals)
   const window = stats(totals300)
+  const outcome = results?.finish()
   return {
-    ...(peak ? { zeroClears } : {}),
+    ...(outcome ? { outcome } : {}),
+    ...(outcome?.zero?.rule === 'peak' ? { zeroClears: outcome.zero.clears } : {}),
     ...(stageScores.length ? { stageScore: stats(stageScores) } : {}),
     mode: 'sample',
     mean,

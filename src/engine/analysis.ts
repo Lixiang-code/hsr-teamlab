@@ -1,5 +1,5 @@
-import { getStage } from './stages'
-import { emptyKingBalance, kingStage, kingFields, kingRounds } from './challengeKing'
+import { createOutcome } from './outcome'
+import { emptyKingBalance, kingStage, kingFields } from './challengeKing'
 import { unpack, width, type PreparedBatch, type ChosenPolicy } from './samples'
 import { analysisConfigs, scoreHall } from './hall'
 import { resolve, version, type Config, type Query, type Unit } from './model'
@@ -46,8 +46,7 @@ function aggregate(
     totals300: number[] = [],
     by = team.map(() => ({ turns: 0, ults: 0, damage: 0 }))
   const kingBalance = kingStage(cfg.encounter?.challenge) ? emptyKingBalance() : undefined
-  const arbitration = !!getStage(cfg.encounter?.challenge)?.peak
-  let zeroClears = 0
+  const results = createOutcome(cfg)
   const combat = {
     winRate: 0,
     aliveRate: 0,
@@ -95,7 +94,7 @@ function aggregate(
       const c = v.combat
       if (c.stageScore !== undefined) points.push(c.stageScore)
       outcomes.push(c.clearAV)
-      if (arbitration && c.clearAV !== null && kingRounds(c.clearAV) === 0) zeroClears++
+      results?.add(sample, c)
       if (kingBalance && c.kingBalance) {
         for (const k of kingFields) kingBalance[k] += c.kingBalance[k] / cfg.samples
       }
@@ -157,6 +156,7 @@ function aggregate(
       by[i].damage += u.damage
     })
   }
+  const outcome = results?.finish()
   const summary = stats(totals)
   // 相同有效伤害很常见，尤其在击杀上限。相同分数再按用时从长到短排列。
   const ordered = totals
@@ -199,7 +199,8 @@ function aggregate(
         ? {
             ...combat,
             ...(kingBalance ? { kingBalance } : {}),
-            ...(arbitration ? { zeroClears } : {}),
+            ...(outcome ? { outcome } : {}),
+            ...(outcome?.zero?.rule === 'peak' ? { zeroClears: outcome.zero.clears } : {}),
             meanCycles: combat.winRate ? combat.meanCycles / combat.winRate : null,
             ...(waves
               ? {

@@ -2,6 +2,8 @@
 // 每个样本占一行。跨线程后按全局样本号还原，避免改变浮点加法顺序。
 import { kingFields, kingStage, emptyKingBalance } from './challengeKing'
 import { resolve, type Config } from './model'
+import { getStage } from './stages'
+import type { BossProgress } from './battleProgress'
 import { run, type optimize } from './rotation'
 export type ChosenPolicy = ReturnType<typeof optimize>
 export type PreparedBatch = { policy: ChosenPolicy; rows: Float64Array }
@@ -18,16 +20,39 @@ const sums = [
   'turbulence',
 ] as const
 const TEAM = 2 + 4 * 3
-const COMBAT = sums.length + 7
+const COMBAT = sums.length + 9
 const WAVE = 5,
   TARGET = 4
-export function width(c: Config) {
+// 无主位时以 phases=0 标识空记录。phase=0 是末波尚未入场的有效记录。
+const HEALTH = 4
+function healthColumns(c: Config) {
+  const f = c.encounter
+  if (!f?.waves && !f?.enemies) return 0
+  const stage = getStage(f.challenge)
+  if (stage?.peak) return HEALTH * 2
+  return stage?.neutral || stage?.mode === 'pf' ? 0 : HEALTH
+}
+function writeHealth(rows: Float64Array, off: number, value: BossProgress) {
+  rows[off] = value.remaining
+  rows[off + 1] = value.total
+  rows[off + 2] = value.phase
+  rows[off + 3] = value.phases
+}
+function readHealth(rows: Float64Array, off: number): BossProgress | undefined {
+  const phases = rows[off + 3]
+  if (!phases) return
+  return { remaining: rows[off], total: rows[off + 1], phase: rows[off + 2], phases }
+}
+function strideFor(c: Config, health: number) {
   const f = c.encounter
   return (
     TEAM +
     (kingStage(f?.challenge) ? kingFields.length : 0) +
-    (f ? COMBAT + (f.waves?.length ?? 0) * WAVE + (f.enemies?.length ?? 0) * TARGET : 0)
+    (f ? COMBAT + health + (f.waves?.length ?? 0) * WAVE + (f.enemies?.length ?? 0) * TARGET : 0)
   )
+}
+export function width(c: Config) {
+  return strideFor(c, healthColumns(c))
 }
 const nullable = (x: number) => (Number.isNaN(x) ? null : x)
 export function sampleBlock(
@@ -38,7 +63,9 @@ export function sampleBlock(
   options?: { speed?: boolean; guard?: () => void },
 ) {
   const t = c.team.map(resolve),
-    stride = width(c),
+    health = healthColumns(c),
+    stride = strideFor(c, health),
+    withKing = !!kingStage(c.encounter?.challenge),
     rows = new Float64Array(count * (stride + (options?.speed ? 4 : 0)))
   for (let j = 0; j < count; j++) {
     options?.guard?.()
@@ -65,14 +92,19 @@ export function sampleBlock(
     }
     const f = r.combat
     if (!f) continue
-    if (f.kingBalance) for (const k of kingFields) rows[off++] = f.kingBalance[k]
+    if (withKing) for (const k of kingFields) rows[off++] = f.kingBalance?.[k] ?? 0
     for (const k of sums) rows[off++] = f[k]
     rows[off++] = f.stageScore ?? NaN
     rows[off++] = f.clearAV ?? NaN
     rows[off++] = f.breakAV ?? NaN
     rows[off++] = Number(f.alive)
-    rows[off++] = Number(f.defeat)
+    rows[off++] = f.mechanicLoss ? 2 : Number(f.defeat)
     rows[off++] = f.spentCycles
+    rows[off++] = f.endAV
+    rows[off++] = f.remainingHP
+    if (health && f.bossProgress) writeHealth(rows, off, f.bossProgress)
+    if (health > HEALTH && f.bossAtZero) writeHealth(rows, off + HEALTH, f.bossAtZero)
+    off += health
     rows[off++] = c.encounter?.waves ? f.waves!.length : 0
     if (c.encounter?.waves) {
       for (const w of f.waves!) {
@@ -94,7 +126,8 @@ export function sampleBlock(
   return rows
 }
 export function unpack(c: Config, rows: Float64Array, index: number) {
-  let off = width(c) * index
+  const health = healthColumns(c)
+  let off = strideFor(c, health) * index
   const total = rows[off++]
   const damage300 = rows[off++]
   const units = Array.from({ length: 4 }, () => ({
@@ -111,8 +144,13 @@ export function unpack(c: Config, rows: Float64Array, index: number) {
     clearAV = nullable(rows[off++]),
     breakAV = nullable(rows[off++]),
     alive = !!rows[off++],
-    defeat = !!rows[off++],
-    spentCycles = rows[off++]
+    loss = rows[off++],
+    spentCycles = rows[off++],
+    endAV = rows[off++],
+    remainingHP = rows[off++]
+  const bossProgress = health ? readHealth(rows, off) : undefined
+  const bossAtZero = health > HEALTH ? readHealth(rows, off + HEALTH) : undefined
+  off += health
   const reached = rows[off++]
   const waves = c.encounter.waves
     ? Array.from({ length: reached }, (_, j) => ({
@@ -143,8 +181,13 @@ export function unpack(c: Config, rows: Float64Array, index: number) {
       clearAV,
       breakAV,
       alive,
-      defeat,
+      defeat: !!loss,
+      ...(loss === 2 ? { mechanicLoss: true } : {}),
       spentCycles,
+      endAV,
+      remainingHP,
+      ...(bossProgress ? { bossProgress } : {}),
+      ...(bossAtZero ? { bossAtZero } : {}),
       waves,
       enemies,
     },

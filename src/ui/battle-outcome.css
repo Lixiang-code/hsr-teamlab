@@ -1,0 +1,411 @@
+.summary.battle-outcome {
+  --bo-muted: #b9cfcf;
+  --bo-rule: #e8fbff26;
+  --bo-mark: #86f2dc;
+  container: outcome / inline-size;
+  display: block;
+  border-radius: 17px;
+  background: radial-gradient(ellipse at top left, #1c5654 0%, transparent 72%), #113436;
+  color: #f6ffff;
+  padding: 18px clamp(14px, 2vw, 26px);
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.summary.battle-outcome[data-tone='failure'] {
+  --bo-mark: #ffca86;
+  --bo-muted: #c7cfdd;
+  background: radial-gradient(ellipse at top left, #413742 0%, transparent 82%), #1b2b40;
+}
+.summary.battle-outcome[data-tone='zero'] {
+  --bo-mark: #9cdeff;
+  --bo-muted: #bed2e6;
+  background: radial-gradient(ellipse at top left, #1e5063 0%, transparent 84%), #162d4a;
+}
+.summary.battle-outcome:before {
+  opacity: 0.065;
+}
+.bo-head,
+.bo-stage,
+.bo-tabs,
+.bo-line,
+.bo-damage,
+.bo-hp-label,
+.bo-nearest,
+.bo-filter,
+.bo-replay,
+.bo-main > span,
+.bo-health,
+.bo-compare,
+.bo-compare > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.battle-outcome .bo-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--bo-rule);
+  padding-bottom: 14px;
+  gap: 10px;
+}
+.bo-stage {
+  color: #e8f7fd;
+  font-size: 14px;
+  font-weight: 600;
+}
+.bo-stage svg,
+.bo-main svg {
+  color: var(--bo-mark);
+  flex: none;
+}
+.bo-tabs {
+  background: #03191e5c;
+  border-radius: 10px;
+  padding: 3px;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.battle-outcome .bo-tabs button {
+  background: transparent;
+  border: 0;
+  color: #d5e3e8;
+  font-size: 13px;
+  font-weight: 620;
+  padding: 6px 16px;
+  min-height: 32px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.battle-outcome .bo-tabs button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.battle-outcome .bo-tabs button[aria-pressed='false']:not(:disabled):hover {
+  background: #ffffff13;
+}
+.battle-outcome .bo-tabs button[aria-pressed='true'] {
+  background: var(--bo-mark);
+  color: #142932;
+}
+.bo-body {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(165px, 26%) minmax(0, 1fr);
+  gap: 16px 20px;
+  padding-block: 19px;
+}
+.bo-main > span {
+  color: var(--bo-muted);
+  gap: 6px;
+  font-size: 13px;
+}
+.bo-main > span:first-child {
+  color: #ecf7fa;
+  font-size: 14px;
+  font-weight: 580;
+}
+.battle-outcome .bo-main .big {
+  display: block;
+  font-size: clamp(27px, 4cqi, 44px);
+  letter-spacing: -0.6px;
+  color: var(--bo-mark);
+  margin: 3px 0;
+  line-height: 1.26;
+}
+.bo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 134px), 1fr));
+  gap: 14px 0;
+}
+.bo-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 1px clamp(10px, 2cqi, 25px);
+  border-left: 1px solid var(--bo-rule);
+  min-width: 0;
+}
+.bo-stat > span,
+.bo-line,
+.bo-damage,
+.summary.battle-outcome small {
+  color: var(--bo-muted);
+}
+.bo-stat > b {
+  font-weight: 650;
+  color: white;
+  font-size: clamp(18px, 2.3cqi, 26px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.bo-stat:first-child > b {
+  color: var(--bo-mark);
+}
+.bo-more {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+.bo-filter {
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.battle-outcome .bo-filter button,
+.battle-outcome .bo-replay {
+  border: 1px solid #d6eff331;
+  background: #f1ffff09;
+  color: #e1eff9;
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 30px;
+  border-radius: 7px;
+}
+.battle-outcome .bo-filter button:hover,
+.battle-outcome .bo-filter button[aria-pressed='true'],
+.battle-outcome .bo-replay:hover {
+  background: #ffffff13;
+  border-color: var(--bo-mark);
+  color: var(--bo-mark);
+}
+.battle-outcome button:focus-visible,
+.battle-outcome summary:focus-visible {
+  outline: 2px solid var(--bo-mark);
+  outline-offset: 2px;
+}
+.bo-health {
+  gap: 12px 22px;
+  padding: 13px 16px;
+  border-radius: 11px;
+  background: #06172652;
+  justify-content: space-between;
+}
+.bo-hp {
+  flex: 1 1 310px;
+  min-width: 0;
+}
+.bo-hp-label {
+  gap: 3px 9px;
+}
+.bo-hp-label > b {
+  font-size: 17px;
+  color: var(--bo-mark);
+}
+.bo-hp-label .hsr-hint {
+  color: var(--bo-muted);
+}
+.bo-track {
+  height: 7px;
+  margin-top: 8px;
+  background: #c0e1fa24;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.bo-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--bo-mark);
+}
+.bo-nearest:empty {
+  display: none;
+}
+.bo-nearest {
+  justify-content: flex-end;
+  gap: 6px 12px;
+}
+.bo-nearest b {
+  white-space: nowrap;
+}
+.bo-line {
+  gap: 9px 22px;
+  border-top: 1px solid var(--bo-rule);
+  padding-top: 12px;
+}
+.bo-line:empty {
+  display: none;
+}
+.bo-line b,
+.bo-damage b,
+.bo-line .stage-score b {
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff;
+}
+.bo-line .stage-score {
+  display: inline-flex;
+  flex-wrap: wrap;
+  color: inherit;
+  padding: 0;
+  gap: 6px;
+}
+.bo-line > .bo-replay {
+  margin-left: auto;
+  color: var(--bo-mark);
+}
+.bo-damage.damage300-summary {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--bo-rule);
+  padding-top: 12px;
+  gap: 6px 24px;
+  align-items: baseline;
+}
+.bo-damage > div > b {
+  margin-inline-start: 5px;
+  font-size: 16px;
+}
+.bo-damage details {
+  margin-left: auto;
+}
+.bo-damage details[open] {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.bo-damage summary {
+  cursor: pointer;
+  color: var(--bo-mark);
+  list-style: revert;
+}
+.bo-damage details[open] summary {
+  margin: 5px 0;
+}
+.bo-dist {
+  display: flex;
+  align-items: center;
+  gap: 12px 26px;
+  flex-wrap: wrap;
+}
+.bo-dist .hist {
+  margin: 0;
+  display: block;
+}
+.bo-dist > div:last-child {
+  display: grid;
+  gap: 7px;
+}
+.bo-compare {
+  background: var(--subtle);
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  gap: 12px 28px;
+  justify-content: space-between;
+}
+.bo-compare > div {
+  color: var(--muted);
+  font-size: 13px;
+}
+.bo-compare b {
+  color: var(--ink);
+  font-size: 14px;
+}
+@container outcome (max-width:815px) {
+  .bo-body {
+    grid-template-columns: minmax(132px, 26%) minmax(0, 1fr);
+    gap: 14px 10px;
+  }
+  .bo-stat {
+    padding: 0 8px;
+  }
+  .bo-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 107px), 1fr));
+  }
+  .bo-stat > b {
+    font-size: 17px;
+  }
+  .bo-line,
+  .bo-damage.damage300-summary {
+    gap: 7px 16px;
+  }
+  .bo-nearest {
+    justify-content: flex-start;
+  }
+}
+@container outcome (max-width:610px) {
+  .bo-body {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 13px 0;
+  }
+  .bo-main {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .bo-main > span:first-child {
+    flex-basis: 100%;
+  }
+  .battle-outcome .bo-main .big {
+    margin: 0;
+    font-size: 29px;
+  }
+  .bo-main > span,
+  .bo-stat > span,
+  .bo-line,
+  .bo-damage {
+    font-size: 12px;
+  }
+  .bo-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 103px), 1fr));
+    gap: 8px 9px;
+  }
+  .bo-stat {
+    border: 0;
+    gap: 1px;
+    padding: 0;
+  }
+  .bo-stat > b {
+    font-size: 16px;
+  }
+  .bo-line > .bo-replay,
+  .bo-damage details {
+    margin-left: 0;
+  }
+  .bo-health {
+    padding: 10px;
+  }
+  .bo-hp-label > b {
+    font-size: 15px;
+  }
+  .bo-nearest {
+    font-size: 12px;
+  }
+  .bo-stage {
+    font-size: 13px;
+  }
+  .bo-head > .bo-tabs {
+    flex: 1 0 min(100%, 230px);
+  }
+  .battle-outcome .bo-tabs button {
+    flex: 1;
+    padding: 5px 10px;
+  }
+}
+@container outcome (max-width:380px) {
+  .bo-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bo-stats .bo-stat:only-child {
+    grid-column: 1/-1;
+  }
+  .bo-stats .bo-stat:nth-child(3):last-child {
+    grid-column: 1/-1;
+    align-items: baseline;
+    flex-direction: row;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+  }
+  .bo-damage > div {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .bo-line {
+    row-gap: 6px;
+  }
+  .bo-main > span:last-child {
+    font-size: 12px;
+  }
+}

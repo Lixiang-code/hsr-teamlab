@@ -25,18 +25,101 @@ import {
 import type { BrowserAnalysis as Analysis, Analysis as FullAnalysis } from '../engine/analysis'
 import { resolve, character, type Config } from '../engine/model'
 import { battleLimit, getStage } from '../engine/stages'
-import { scoreUnit, Points, StageScore } from './Stages'
+import { scoreUnit, Points, activeStage } from './Stages'
+import { BattleOutcome, OutcomeCompare } from './BattleOutcome'
 import { colors, download, fmt, stat } from './common'
 import './damage300.css'
 type Context = { data: Analysis; cfg: Config }
 type Trace = FullAnalysis['report']['first']
 type Replay = { trace: Trace; index: number }
-function Count({ data, cfg }: Context) {
+function Distribution({ r }: { r: Analysis['report'] }) {
+  const max = Math.max(...r.buckets)
+  return (
+    <div className="hist">
+      <div className="row between">
+        <span>伤害分布</span>
+        <span>{fmt(r.n)} 次</span>
+      </div>
+      <div className="bars">
+        {r.buckets.map((v, i) => (
+          <div
+            key={i}
+            title={
+              fmt(r.min + ((r.max - r.min) * i) / r.buckets.length) +
+              ' 至 ' +
+              fmt(r.min + ((r.max - r.min) * (i + 1)) / r.buckets.length) +
+              ' · ' +
+              v +
+              ' 次'
+            }
+            style={{ height: Math.max(3, (100 * v) / max) + '%', opacity: 0.43 + (0.57 * v) / max }}
+          />
+        ))}
+      </div>
+      <div className="row between">
+        <small>{fmt(r.min)}</small>
+        <small>{fmt(r.max)}</small>
+      </div>
+    </div>
+  )
+}
+function Count({ data, cfg, play }: Context & { play?: (index: number) => void }) {
+  const r = data.report
+  const outcome = r.combat?.outcome
+  if (!outcome) return <DamageCount cfg={cfg} data={data} />
+  const single = r.n === 1
+  return (
+    <BattleOutcome result={outcome} stage={activeStage(cfg)} score={r.stageScore} play={play}>
+      <div className="damage300-summary bo-damage">
+        <div>
+          <span>{single ? '前 300 AV 总伤' : '前 300 AV 平均总伤'}</span> <b>{fmt(r.damage300.mean)}</b>
+        </div>
+        <div>
+          <span>{single ? '单次有效伤害' : '平均有效伤害'}</span> <b>{fmt(r.mean)}</b>
+        </div>
+        {single ? (
+          <div>
+            剩余战技点{' '}
+            <b>
+              {r.first?.sp ?? '—'} / {pointLimit(cfg.team)}
+            </b>
+          </div>
+        ) : (
+          <details>
+            <summary>全部样本 · 伤害分布</summary>
+            <div className="bo-dist">
+              <Distribution r={r} />
+              <div>
+                <span>
+                  有效伤害中位数 <b>{fmt(r.median)}</b>
+                </span>
+                <span>
+                  P05 – P95{' '}
+                  <b>
+                    {fmt(r.p05)} – {fmt(r.p95)}
+                  </b>
+                </span>
+                <span>
+                  均值 95% 置信区间 <b>± {fmt(r.ci ?? 0, 1)}</b>
+                </span>
+                {cfg.manualSettings?.includes('threshold') && (
+                  <span>
+                    手动目标 {fmt(cfg.threshold)} · 达成 <b>{stat(100 * r.rate)}%</b>
+                  </span>
+                )}
+              </div>
+            </div>
+          </details>
+        )}
+      </div>
+    </BattleOutcome>
+  )
+}
+function DamageCount({ data, cfg }: Context) {
   const stage = getStage(cfg.encounter?.challenge)
   const r = data.report,
     policy = r.policy,
     single = r.n === 1
-  const max = Math.max(...r.buckets)
   return (
     <section className={stage?.ratingTarget ? 'summary score-summary' : 'summary'}>
       <div className="sumLeft">
@@ -70,41 +153,7 @@ function Count({ data, cfg }: Context) {
           </div>
         </div>
       ) : (
-        <div className="hist">
-          <div className="row between">
-            <span>伤害分布</span>
-            <span>{fmt(r.n)} 次</span>
-          </div>
-          <div className="bars">
-            {r.buckets.map((v, i) => (
-              <div
-                key={i}
-                title={
-                  fmt(r.min + ((r.max - r.min) * i) / r.buckets.length) +
-                  ' 至 ' +
-                  fmt(r.min + ((r.max - r.min) * (i + 1)) / r.buckets.length) +
-                  ' · ' +
-                  v +
-                  ' 次'
-                }
-                style={{ height: Math.max(3, (100 * v) / max) + '%', opacity: 0.43 + (0.57 * v) / max }}
-              />
-            ))}
-          </div>
-          <div className="row between">
-            <small>{fmt(r.min)}</small>
-            <small>{fmt(r.max)}</small>
-          </div>
-        </div>
-      )}
-      {stage && r.stageScore && (
-        <StageScore
-          stage={stage}
-          mean={r.stageScore.mean}
-          samples={r.n}
-          zeroClears={r.combat?.zeroClears}
-          label={single ? '本场' : '均值'}
-        />
+        <Distribution r={r} />
       )}
       {r.damage300 && !stage?.ratingTarget && (
         <div className="damage300-summary">
@@ -139,9 +188,11 @@ function Count({ data, cfg }: Context) {
                 {fmt(r.p05)} – {fmt(r.p95)}
               </b>
             </div>
-            <div>
-              ≥ {fmt(cfg.threshold)} <b>{stat(100 * r.rate)}%</b>
-            </div>
+            {cfg.manualSettings?.includes('threshold') && (
+              <div>
+                手动目标 {fmt(cfg.threshold)} · 达成 <b>{stat(100 * r.rate)}%</b>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -532,6 +583,9 @@ function ComparePanel({ data, cfg }: Context) {
           两组环境或初始战技点不同，不能把差值单独归因于配装。
         </div>
       )}
+      {report.combat?.outcome && reference.combat?.outcome && (
+        <OutcomeCompare current={report.combat.outcome} reference={reference.combat.outcome} />
+      )}
       <div className="row splitData">
         <div>
           <small>基准均值</small>
@@ -617,12 +671,10 @@ function ComparePanel({ data, cfg }: Context) {
       )}
       {report.combat && reference.combat && (
         <div className="tip" style={{ marginTop: 12 }}>
-          击杀率　{stat(reference.combat.winRate * 100)}% → {stat(report.combat.winRate * 100)}
-          %　·　全员存活　{stat(reference.combat.aliveRate * 100)}% →{' '}
-          {stat(report.combat.aliveRate * 100)}%
+          全员存活　{stat(reference.combat.aliveRate * 100)}% → {stat(report.combat.aliveRate * 100)}%
         </div>
       )}
-      {paired && (
+      {paired && report.combat?.outcome && reference.combat?.outcome && (
         <div className="pair-report">
           <div>
             <small>仅当前击杀</small>
@@ -833,7 +885,13 @@ export function Results(props: Context & { compact?: boolean }) {
         </div>
         {tab === 0 && (
           <>
-            <Count {...props} />
+            <Count
+              {...props}
+              play={(index) => {
+                choice.openSample(index)
+                choose(1)
+              }}
+            />
             <KingReport id={props.cfg.encounter?.challenge} data={props.data} />
             <ComparePanel {...props} />
             <section className="card dmg-card">

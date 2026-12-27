@@ -1,3 +1,4 @@
+import { bossState } from './battleProgress'
 import { PeakRules } from './peakRules'
 import { peakScore } from './challengePeak'
 import { kingStage, kingSummon, KingRules, scoreKing, type KingQuadrant } from './challengeKing'
@@ -261,20 +262,23 @@ export class EncounterState {
     return brain instanceof BossBrain ? brain.phase : 1
   }
   get score() {
+    return this.scoreAt(this.life.anyAlive() && !this.boss.partyGone() ? this.clearAV : null)
+  }
+  private scoreAt(clearAV: number | null) {
     if (this.asId)
       return scoreAs(this.asId, {
-        clearAV: this.life.anyAlive() ? this.clearAV : null,
+        clearAV,
         bossHp: this.foes[this.bossSlot].hp,
         bossPhase: this.bossPhase,
       })
     if (this.king) {
-      const rating = scoreKing(this.king.stage, this.life.anyAlive() ? this.clearAV : null)
+      const rating = scoreKing(this.king.stage, clearAV)
       return rating.stars ?? Number(rating.hardClear)
     }
     if (this.peak && this.stage)
       return peakScore(
         this.stage,
-        this.life.anyAlive() ? this.clearAV : null,
+        clearAV,
         this.life.hp.every((n) => n > 0),
       )
     return this.fiction?.summary().score
@@ -1382,17 +1386,14 @@ export class EncounterState {
     return amount
   }
   result() {
-    // 未进入的阶段保留初始生命，不预先把尚未触发的回血当作实际扣血。
-    const body = this.king && this.foes[this.bossSlot]
-    const balance =
-      body &&
-      this.king?.healthBalance(
-        body.hp + body.phaseHealth.slice(this.bossPhase).reduce((s, hp) => s + hp, 0),
-      )
+    const defeat = this.boss.partyGone()
+    const alive = this.life.anyAlive()
+    const clearAV = alive && !defeat ? this.clearAV : null
     return {
       ...this.parts,
-      ...(balance ? { kingBalance: balance } : {}),
-      stageScore: this.score,
+      ...bossState(this),
+      ...(defeat && alive ? { mechanicLoss: true } : {}),
+      stageScore: this.scoreAt(clearAV),
       ...(this.phaseLog.length ? { phases: this.phaseLog } : {}),
       ...(this.detailed ? { waves: [...this.archive, this.waveResult(this.clearAV)] } : {}),
       ...(this.multiple && !this.detailed
@@ -1405,10 +1406,10 @@ export class EncounterState {
             })),
           }
         : {}),
-      clearAV: !this.life.anyAlive() ? null : this.clearAV,
+      clearAV,
       breakAV: this.breakAV,
       alive: this.aliveRate,
-      defeat: this.boss.partyGone(),
+      defeat,
       taken: this.life.taken,
       healed: this.life.healed,
       enemyTurns: this.enemyTurns,

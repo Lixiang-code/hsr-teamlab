@@ -19,6 +19,11 @@ export function useReplayChoice(cfg: Config, report?: BrowserReport) {
     valid,
     count: report?.n ?? 0,
     trace: valid && !replay.busy && replay.index === requested ? replay.trace : undefined,
+    openSample(index: number) {
+      if (replay.busy || !report || index < 0 || index >= report.n) return
+      set({ preset: choices.findIndex((c) => c.index === index), value: String(index + 1) })
+      replay.replay(index)
+    },
     select(preset: number) {
       set({ preset, value: choices[preset] ? String(choices[preset].index + 1) : choice.value })
     },
