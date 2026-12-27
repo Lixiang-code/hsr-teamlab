@@ -16,7 +16,13 @@ const spec: Spec = {
 const upper = seasonTargets.find((t) => t.id === pressureStages[0])!
 const lower = seasonTargets.find((t) => t.id === pressureStages[1])!
 const king = seasonTargets.find((t) => t.id === 'king-48-plight')!
-const fresh = (): Log => ({ id: spec.line.id, tier: spec.g, core: [], ready: {}, nodes: {} })
+const fresh = (): Log => ({
+  id: spec.line.id,
+  tier: spec.g,
+  core: [],
+  ready: {},
+  nodes: {},
+})
 
 function sample(n: number, av: number | null, damage300: number, turn = 0): Shot {
   return {
@@ -59,7 +65,15 @@ test('首轮不借用其他配装的分母，已有完整旧统计优先，空�
     kills: 0,
     alive: 1,
     samples: 1,
-    sprint: { clear: 1, flawless: 1, wipe: 0, zero: 0, meanAV: 90, bestAV: 90, samples: 1 },
+    sprint: {
+      clear: 1,
+      flawless: 1,
+      wipe: 0,
+      zero: 0,
+      meanAV: 90,
+      bestAV: 90,
+      samples: 1,
+    },
   })
   assert.equal(kit.pressure[0].samples, 1)
   assert.deepEqual(halfResult(upper, spec, log, 0, kit.pressure[0]), {
@@ -74,6 +88,7 @@ test('首轮不借用其他配装的分母，已有完整旧统计优先，空�
     clear: 1,
     zero: 0,
     flawless: 1,
+    trials: [[null, 1, 170, 1]],
     tested: 1,
     samples: 1,
   })
@@ -87,7 +102,10 @@ test('首轮不借用其他配装的分母，已有完整旧统计优先，空�
   assert.equal(halfResult(upper, spec, log, 1, next.pressure[0]).tested, 2)
   log.ready[0] = coreResult(
     spec,
-    { ...log, core: [Array.from({ length: benchSamples }, (_, i) => round(i))] },
+    {
+      ...log,
+      core: [Array.from({ length: benchSamples }, (_, i) => round(i))],
+    },
     0,
   )!
   assert.equal(coreResult(spec, log, 0), log.ready[0])
@@ -112,7 +130,14 @@ test('完整汇总区分快速通关、最少轮和最高伤害，半场只读�
     high: 60,
     kills: 0.5,
     alive: 5,
-    sprint: { clear: 4, flawless: 4, wipe: 1, zero: 0, meanAV: (90 + 240 + 128) / 4, bestAV: 0 },
+    sprint: {
+      clear: 4,
+      flawless: 4,
+      wipe: 1,
+      zero: 0,
+      meanAV: (90 + 240 + 128) / 4,
+      bestAV: 0,
+    },
   })
   const [a, b] = kit.pressure
   assert.deepEqual(a, {
@@ -141,6 +166,14 @@ test('完整汇总区分快速通关、最少轮和最高伤害，半场只读�
     clear: 4,
     zero: 2,
     flawless: 3,
+    trials: [
+      [null, 1, 170, 1],
+      [null, 0, 240, 0],
+      [null, null, null, 1],
+      [null, 0, 250, 1],
+      [null, null, null, 1],
+      [null, 1, 178, 1],
+    ],
   })
   assert.deepEqual(halfResult(lower, spec, log, 1, b), {
     sample: 2,
@@ -154,6 +187,14 @@ test('完整汇总区分快速通关、最少轮和最高伤害，半场只读�
     clear: 0,
     zero: 0,
     flawless: 0,
+    trials: [
+      [null, null, null, 1],
+      [null, null, null, 0],
+      [null, null, null, 1],
+      [null, null, null, 1],
+      [null, null, null, 1],
+      [null, null, null, 1],
+    ],
   })
   assert.throws(() => halfResult(upper, spec, log, 1, { ...a, turnAV: 170 }))
 })
@@ -178,6 +219,7 @@ test('赛期初筛只比较头两场。仅统计胜出配装与增益的样本�
     clear: 0,
     zero: 0,
     flawless: 0,
+    trials: [[null, null, null, 1]],
     samples: 1,
     tested: 1,
   })
@@ -208,6 +250,14 @@ test('赛期初筛只比较头两场。仅统计胜出配装与增益的样本�
     clear: 4,
     zero: 3,
     flawless: 4,
+    trials: [
+      [null, 0, 120, 1],
+      [null, null, null, 0],
+      [null, 1, 350, 1],
+      [null, 0, 80, 1],
+      [null, 0, 80, 1],
+      [null, null, null, 1],
+    ],
   })
   node.complete = full
   node.sets = []
@@ -222,7 +272,13 @@ test('逐场核心日志与完整六场重算逐字段一致，旧缓存也能�
   for (let i = 0; i < benchSamples; i++) runRound(one, log, i, 0, bench)
   const full = evaluate(job)
   const current = coreResult(one, log, 0)!
-  assert.deepEqual(current, full)
+  // 静态制表在两项实关传递逐场记录，动态通用榜只需聚合量，发布赛期时读取原始日志。
+  const pressure = full.pressure.map((trial) => {
+    const { trials, ...stats } = trial as typeof trial & { trials?: unknown[] }
+    assert.equal(trials?.length, benchSamples)
+    return stats
+  })
+  assert.deepEqual(current, { ...full, pressure })
   const expected = halfResult(upper, one, log, 0, current.pressure[0])
   const cached = { ...log, core: [], ready: { 0: full } }
   assert.deepEqual(halfResult(upper, one, cached, 0, full.pressure[0]), expected)

@@ -15,7 +15,10 @@ export type StageRecord = {
   damage300: number
   sample: number
 }
+// 数组下标为从零开始的样本号。按行保留积分、耗轮、通关 AV、是否无减员。
+export type SeasonTrial = [number | null, number | null, number | null, 0 | 1]
 export type SeasonRow = StageRecord & {
+  trials?: SeasonTrial[]
   id: string
   roles: Outfit
   choice?: string
@@ -91,6 +94,18 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
               !Number.isInteger(tested) ||
               tested < 1 ||
               tested > v.candidates ||
+              (v.trials !== undefined &&
+                (!Array.isArray(v.trials) ||
+                  v.trials.length !== n ||
+                  v.trials.some(
+                    (t) =>
+                      !Array.isArray(t) ||
+                      t.length !== 4 ||
+                      !t.slice(0, 3).every((x) => x === null || (Number.isFinite(x) && x >= 0)) ||
+                      (t[3] !== 0 && t[3] !== 1) ||
+                      (target.mode === 'moc' ? t[2] !== null && t[1] === null : t[0] === null),
+                  ) ||
+                  v.trials.filter((t) => t[2] !== null).length !== v.clear)) ||
               v.clear < 0 ||
               v.clear > n ||
               v.zero < 0 ||

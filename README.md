@@ -33,7 +33,7 @@
 
 每档选定三队后，另跑 24 组自动战斗模拟，按同一编号合计。低配有 12 组达到三星，其中 4 组达到棱彩。后续追加样本时，榜单成绩可能变化。
 
-**[查看四档名单、公理与换人对照](docs/as-3023.md)**　·　[逐组分数](docs/as-3023-results.json)　·　[复算脚本](scripts/check-as-3023.ts)
+**[查看四档名单、公理与换人对照](docs/as-3023.md)**　·　[在四种玩法中自动分队](docs/season-board.md#整套推荐)　·　[逐组分数](docs/as-3023-results.json)　·　[复算脚本](scripts/check-as-3023.ts)
 
 <details>
 <summary><strong>展开「本期攻略」页面，看看下半第四人还能选谁</strong></summary>
@@ -116,7 +116,7 @@ npm run --silent simulate -- examples/dance-after.json
 
 | 你在做的决定 | 去哪里试 | 建议先看 |
 | --- | --- | --- |
-| 本期上半、下半和星启第三队怎么分？ | [本期攻略](docs/season-board.md) | 挑一个节点，按最佳成绩选定队伍，再看剩余人选 |
+| 本期上半、下半和星启第三队怎么分？ | [本期攻略](docs/season-board.md) | 切换「冲分」或「稳定通关」，保留已选队伍再补齐其余节点 |
 | 这个投入档位，哪些队伍和角色表现靠前？ | [四档排行榜](docs/leaderboard.md) | 展开同一代表队的派生，核对换人前后的成绩 |
 | 六人里选谁，换掉谁？ | [队伍对比](docs/pool-teams.md) | 固定主 C，比较保留三人时的最佳替换 |
 | 补星魂、抽光锥，还是先换装备？ | [阵容加金](docs/gold.md) | 原装、零金换装、只加金、加金后换装四组结果 |

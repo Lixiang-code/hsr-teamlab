@@ -44,6 +44,7 @@ const targets = {
   estimate: '抽样预估每队 ' + softTargets.estimate + ' 场',
   study: '各环境每个入选方案 ' + softTargets.study + ' 场',
   joint: '每个联合配置 ' + softTargets.study + ' 场',
+  season: '整套 6 组，限时最多 24 组，固定千组除外',
   assign: '入选分队复核 ' + softTargets.assignment + ' 组',
 }
 export function BudgetSelect({

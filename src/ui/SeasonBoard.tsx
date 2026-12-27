@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   CalendarDays,
+  LayoutGrid,
+  ListOrdered,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -37,6 +39,8 @@ import { Avatar, Hint } from './Symbols'
 import { fmt, Modal, stat } from './common'
 import './leaderboard.css'
 import './season-board.css'
+import { SeasonPlans } from './SeasonPlans'
+import type { PlanBias, PlanEntry } from '../engine/seasonPlans'
 
 type Props = {
   apply: (party: Config) => void
@@ -45,6 +49,9 @@ type Props = {
 type Entry = { line: Lineup; row: SeasonRow }
 type Filter = 'all' | 'clear' | 'zero' | 'goal' | 'full'
 type Selection = {
+  plan?: PlanBias
+  pair: boolean
+  free: boolean
   target: SeasonTarget
   tier: number
   query: string
@@ -115,6 +122,10 @@ function initial(): Selection {
   return {
     target,
     picks,
+    plan:
+      params.get('plan') === 'steady' ? 'steady' : params.get('plan') === 'rush' ? 'rush' : undefined,
+    pair: params.get('scope') === 'pair',
+    free: params.get('lock') === '0',
     tier: boardTiers.find((t) => String(t) === params.get('tier')) ?? 1,
     query: (params.get('q') ?? '').slice(0, 60),
     filter: available(target).find(([k]) => params.get('filter') === k)?.[0] ?? 'all',
@@ -129,6 +140,11 @@ function remember(state: Selection) {
   const p = url.searchParams
   p.set('stage', state.target.id)
   p.set('tier', String(state.tier))
+  if (state.plan) {
+    p.set('plan', state.plan)
+    if (state.pair && state.target.mode !== 'king') p.set('scope', 'pair')
+    if (state.free) p.set('lock', '0')
+  }
   if (state.query) p.set('q', state.query)
   if (state.filter !== 'all') p.set('filter', state.filter)
   if (state.page) p.set('page', String(state.page + 1))
@@ -503,7 +519,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const [attempt, retry] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const seasonTargets = activeList()
-  const { filter, query, tier, picks, includeUsed } = state
+  const { filter, query, tier, picks, includeUsed, plan } = state
   const target =
     seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
     state.target
@@ -521,7 +537,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
 
   const stamp = seasonStamp(target.id)
   useEffect(() => {
-    if (!stamp) return
+    if (!stamp || plan) return
     let active = true
     loadSeason(target, revision)
       .then((data) => {
@@ -537,7 +553,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
     return () => {
       active = false
     }
-  }, [target, stamp, revision, attempt])
+  }, [target, stamp, revision, attempt, plan])
 
   // 已读节点刷新时保留上一批内容，任何时候都不借用其他档位或节点的行。
   const source = loaded[target.id]
@@ -606,6 +622,45 @@ export function SeasonBoard({ apply, ranking }: Props) {
       apply(preview ?? presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice))
     },
   }
+  function openPlan(p: PlanEntry, grade: number) {
+    const entry = { line: p.line, row: p.row }
+    inspect({
+      entry,
+      tier: grade,
+      ctx: {
+        ...ctx,
+        target: p.target,
+        samples: p.samples,
+        enter: (_, preview) => {
+          inspect(undefined)
+          apply(
+            preview ?? presetParty({ ...p.line, roles: p.row.roles }, grade, p.target.id, p.row.choice),
+          )
+        },
+      },
+    })
+  }
+  const pinned = ordered.find((e) => e.line.id === picks[target.id])
+  function acceptPlan(entries: PlanEntry[], grade: number) {
+    if (entries.length === 1) {
+      const { line, row, target } = entries[0]
+      apply(presetParty({ ...line, roles: row.roles }, grade, target.id, row.choice))
+      return
+    }
+    const next = { ...picks }
+    for (const t of nodes) delete next[t.id]
+    for (const p of entries) next[p.target.id] = p.line.id
+    change({
+      plan: undefined,
+      picks: next,
+      tier: grade,
+      target: entries[0].target,
+      query: '',
+      filter: 'all',
+      includeUsed: false,
+      free: false,
+    })
+  }
   return (
     <div className="rk season-board" ref={root}>
       <div className="rk-title">
@@ -614,12 +669,30 @@ export function SeasonBoard({ apply, ranking }: Props) {
             <CalendarDays size={23} />
             本期攻略 <SeasonRules target={target} />
           </h1>
-          <p>按单场最佳成绩排名。点队名查看增益和配装。</p>
+          <p>
+            {plan ? '横向看分队，点队伍查看配装或挑战。' : '按单场最佳成绩排名。点队名查看增益和配装。'}
+          </p>
         </div>
-        <button type="button" className="sb-rank" onClick={ranking}>
-          <Trophy size={16} />
-          常规排行榜 <ChevronRight size={15} />
-        </button>
+        <div className="sp-navigation">
+          <div role="group" aria-label="攻略视图">
+            <button type="button" aria-pressed={!plan} onClick={() => change({ plan: undefined })}>
+              <ListOrdered size={16} />
+              单关选队
+            </button>
+            <button
+              type="button"
+              aria-pressed={!!plan}
+              onClick={() => change({ plan: plan ?? 'rush' })}
+            >
+              <LayoutGrid size={16} />
+              整套推荐
+            </button>
+          </div>
+          <button type="button" className="sb-rank" onClick={ranking}>
+            <Trophy size={16} />
+            常规排行榜 <ChevronRight size={15} />
+          </button>
+        </div>
       </div>
       <div className="sb-bar">
         <div className="sb-pick">
@@ -635,198 +708,271 @@ export function SeasonBoard({ apply, ranking }: Props) {
               </button>
             ))}
           </div>
-          <GradePicker four tier={tier} change={(tier) => change({ tier })} />
-        </div>
-        <div className="sb-pick">
-          <div className="sb-nodes" role="group" aria-label="本期节点">
-            <b>{target.season}</b>
-            {nodes.map((t) => (
-              <button key={t.id} type="button" aria-pressed={t === target} onClick={() => choose(t)}>
-                {t.label}
-                {picks[t.id] && <Check size={13} aria-hidden />}
-              </button>
-            ))}
-          </div>
-          <div className="sb-search">
-            <select
-              aria-label="本期成绩筛选"
-              value={filter}
-              onChange={(e) => change({ filter: e.target.value as Filter })}
-            >
-              {available(target).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <div className="rk-search">
-              <Search size={15} aria-hidden />
-              <input
-                type="search"
-                aria-label="筛选本期队员"
-                placeholder="搜索队名或队员，空格分隔"
-                maxLength={60}
-                value={query}
-                onChange={(e) => change({ query: e.target.value })}
-              />
-            </div>
-          </div>
-        </div>
-        {shared(target) && !!selections.length && (
-          <div className="sb-pins" aria-label="已选定阵容">
-            {selections.map((t) => {
-              const line = teams.get(picks[t.id])!
-              return (
-                <span key={t.id}>
-                  <button
-                    type="button"
-                    title={line.name}
-                    aria-label={'查看已选' + t.label + ' ' + line.name}
-                    onClick={() => choose(t)}
-                  >
-                    {t.label}
-                    <TeamFaces ids={line.team} size={24} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={'取消' + t.label + '选队'}
-                    onClick={() => pin(t.id)}
-                  >
-                    <X size={14} />
-                  </button>
-                </span>
-              )
-            })}
-            {occupied.size > 0 && (
+          {plan ? (
+            <div className="sp-choice" role="group" aria-label="推荐倾向">
               <button
                 type="button"
-                className="sb-toggle"
-                aria-pressed={!includeUsed}
-                onClick={() => change({ includeUsed: !includeUsed })}
+                aria-pressed={plan === 'rush'}
+                onClick={() => change({ plan: 'rush' })}
               >
-                {includeUsed
-                  ? '排除其他节点已选队员'
-                  : '已排除 ' + occupied.size + ' 人 · 显示占用队伍'}
+                冲分
               </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {failed && (
-        <div className="sb-error" role="alert">
-          {data ? '最新成绩未载入，暂时保留上一批。' : '暂时无法读取本节点的成绩。'}
-          {retryButton}
-        </div>
-      )}
-      {!data && !failed && !!stamp && (
-        <div role="status" className="sb-error">
-          正在读取{target.label}成绩…
-        </div>
-      )}
-      {((!stamp && !data) || (data && !rows.length)) && (
-        <div role="status" className="sb-waiting">
-          {!stamp ? '本节点等待首批成绩' : '本档尚无成绩'}，稍后自动更新。
-        </div>
-      )}
-      {!!data && rows.length > 0 && (
-        <>
-          <div className="rk-summary">
-            <div aria-live="polite">
-              {terms.length ? (
-                <>
-                  匹配 <b>{visible.length}</b> 支队伍
-                </>
-              ) : (
-                <>
-                  <b>{groups.length}</b> 支代表队 <span>·</span> {visible.length - groups.length} 套派生
-                </>
-              )}
-            </div>
-            <RankToggle
-              checked={state.absolute}
-              onChange={(absolute) => change({ absolute, page: state.page })}
-            />
-            <small className="sb-coverage" data-stamp={data.stamp}>
-              本档已测 {rows.length}/{lineups.length} 队
-            </small>
-            <small>
-              {points(target)
-                ? '最高分优先'
-                : target.mode === 'moc'
-                  ? '耗轮优先 · 同轮比用时'
-                  : '最快通关优先'}{' '}
-              · {shared(target) ? '选定后其他节点自动排除同角色' : '独立选队'}
-            </small>
-          </div>
-          {!groups.length ? (
-            <div className="rk-empty">
-              没有符合条件的队伍
               <button
-                className="link"
                 type="button"
-                onClick={() => change({ filter: 'all', query: '', includeUsed: !!occupied.size })}
+                aria-pressed={plan === 'steady'}
+                onClick={() => change({ plan: 'steady' })}
               >
-                {occupied.size ? '清除筛选并显示占用队伍' : '清除筛选'}
+                稳定通关
               </button>
             </div>
           ) : (
-            <div
-              className="rk-list"
-              key={[target.id, tier, query, filter, page, includeUsed, [...occupied].join(',')].join(
-                '|',
-              )}
-            >
-              <div className="sb-row sb-head">
-                <span>{state.absolute ? '全榜名次' : '名次'}</span>
-                <span>{terms.length ? '匹配队伍' : '代表队'} · 点队名看详情</span>
-                <span>增益与配装</span>
-                <span>最佳成绩</span>
-                <span>{terms.length ? '选队与挑战' : '派生与选队'}</span>
-              </div>
-              {ranked.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
-                // 原代表可能在下一批成为派生。按该组成员找回手动展开状态。
-                const keys = [g.lead, ...g.variants].map((item) =>
-                  [target.id, tier, item.line.id].join('/'),
-                )
-                const opened = keys.some((k) => expanded.has(k))
-                const toggle = () =>
-                  expand((old) => {
-                    const next = new Set(old)
-                    if (opened) keys.forEach((k) => next.delete(k))
-                    else next.add(keys[0])
-                    return next
-                  })
-                return <Group key={g.lead.line.id} {...g} ctx={ctx} expanded={opened} toggle={toggle} />
-              })}
-            </div>
+            <GradePicker four tier={tier} change={(tier) => change({ tier })} />
           )}
-          {pages > 1 && (
-            <div className="rk-pages">
-              <button type="button" aria-label="上一页" disabled={!page} onClick={() => go(page - 1)}>
-                <ChevronLeft size={16} />
-              </button>
-              {Array.from({ length: pages }, (_, i) => i)
-                .filter((i) => !i || i === pages - 1 || Math.abs(page - i) < 2)
-                .map((i) => (
+        </div>
+        {!plan && (
+          <>
+            <div className="sb-pick">
+              <div className="sb-nodes" role="group" aria-label="本期节点">
+                <b>{target.season}</b>
+                {nodes.map((t) => (
                   <button
+                    key={t.id}
                     type="button"
-                    key={i}
-                    aria-current={i === page ? 'page' : undefined}
-                    onClick={() => go(i)}
+                    aria-pressed={t === target}
+                    onClick={() => choose(t)}
                   >
-                    {i + 1}
+                    {t.label}
+                    {picks[t.id] && <Check size={13} aria-hidden />}
                   </button>
                 ))}
-              <button
-                type="button"
-                aria-label="下一页"
-                disabled={page === pages - 1}
-                onClick={() => go(page + 1)}
-              >
-                <ChevronRight size={16} />
-              </button>
+              </div>
+              <div className="sb-search">
+                <select
+                  aria-label="本期成绩筛选"
+                  value={filter}
+                  onChange={(e) => change({ filter: e.target.value as Filter })}
+                >
+                  {available(target).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <div className="rk-search">
+                  <Search size={15} aria-hidden />
+                  <input
+                    type="search"
+                    aria-label="筛选本期队员"
+                    placeholder="搜索队名或队员，空格分隔"
+                    maxLength={60}
+                    value={query}
+                    onChange={(e) => change({ query: e.target.value })}
+                  />
+                </div>
+              </div>
             </div>
+            {shared(target) && !!selections.length && (
+              <div className="sb-pins" aria-label="已选定阵容">
+                {selections.map((t) => {
+                  const line = teams.get(picks[t.id])!
+                  return (
+                    <span key={t.id}>
+                      <button
+                        type="button"
+                        title={line.name}
+                        aria-label={'查看已选' + t.label + ' ' + line.name}
+                        onClick={() => choose(t)}
+                      >
+                        {t.label}
+                        <TeamFaces ids={line.team} size={24} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={'取消' + t.label + '选队'}
+                        onClick={() => pin(t.id)}
+                      >
+                        <X size={14} />
+                      </button>
+                    </span>
+                  )
+                })}
+                {occupied.size > 0 && (
+                  <button
+                    type="button"
+                    className="sb-toggle"
+                    aria-pressed={!includeUsed}
+                    onClick={() => change({ includeUsed: !includeUsed })}
+                  >
+                    {includeUsed
+                      ? '排除其他节点已选队员'
+                      : '已排除 ' + occupied.size + ' 人 · 显示占用队伍'}
+                  </button>
+                )}
+              </div>
+            )}
+            {pinned && shared(target) && (
+              <div className="sp-locked">
+                <b>
+                  {target.label}已选 · {pinned.line.name}
+                </b>
+                <button type="button" onClick={() => ctx.detail(pinned)}>
+                  查看已选配装
+                </button>
+                <button type="button" onClick={() => ctx.enter(pinned)}>
+                  用已选队挑战
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {plan ? (
+        <SeasonPlans
+          key={nodes.map((n) => n.id).join()}
+          nodes={nodes}
+          target={target}
+          revision={revision}
+          tier={tier}
+          bias={plan}
+          pair={state.pair}
+          free={state.free}
+          locks={picks}
+          change={change}
+          preview={openPlan}
+          use={acceptPlan}
+        />
+      ) : (
+        <>
+          {failed && (
+            <div className="sb-error" role="alert">
+              {data ? '最新成绩未载入，暂时保留上一批。' : '暂时无法读取本节点的成绩。'}
+              {retryButton}
+            </div>
+          )}
+          {!data && !failed && !!stamp && (
+            <div role="status" className="sb-error">
+              正在读取{target.label}成绩…
+            </div>
+          )}
+          {((!stamp && !data) || (data && !rows.length)) && (
+            <div role="status" className="sb-waiting">
+              {!stamp ? '本节点等待首批成绩' : '本档尚无成绩'}，稍后自动更新。
+            </div>
+          )}
+          {!!data && rows.length > 0 && (
+            <>
+              <div className="rk-summary">
+                <div aria-live="polite">
+                  {terms.length ? (
+                    <>
+                      匹配 <b>{visible.length}</b> 支队伍
+                    </>
+                  ) : (
+                    <>
+                      <b>{groups.length}</b> 支代表队 <span>·</span> {visible.length - groups.length}{' '}
+                      套派生
+                    </>
+                  )}
+                </div>
+                <RankToggle
+                  checked={state.absolute}
+                  onChange={(absolute) => change({ absolute, page: state.page })}
+                />
+                <small className="sb-coverage" data-stamp={data.stamp}>
+                  本档已测 {rows.length}/{lineups.length} 队
+                </small>
+                <small>
+                  {points(target)
+                    ? '最高分优先'
+                    : target.mode === 'moc'
+                      ? '耗轮优先 · 同轮比用时'
+                      : '最快通关优先'}{' '}
+                  · {shared(target) ? '选定后其他节点自动排除同角色' : '独立选队'}
+                </small>
+              </div>
+              {!groups.length ? (
+                <div className="rk-empty">
+                  没有符合条件的队伍
+                  <button
+                    className="link"
+                    type="button"
+                    onClick={() => change({ filter: 'all', query: '', includeUsed: !!occupied.size })}
+                  >
+                    {occupied.size ? '清除筛选并显示占用队伍' : '清除筛选'}
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className="rk-list"
+                  key={[
+                    target.id,
+                    tier,
+                    query,
+                    filter,
+                    page,
+                    includeUsed,
+                    [...occupied].join(','),
+                  ].join('|')}
+                >
+                  <div className="sb-row sb-head">
+                    <span>{state.absolute ? '全榜名次' : '名次'}</span>
+                    <span>{terms.length ? '匹配队伍' : '代表队'} · 点队名看详情</span>
+                    <span>增益与配装</span>
+                    <span>最佳成绩</span>
+                    <span>{terms.length ? '选队与挑战' : '派生与选队'}</span>
+                  </div>
+                  {ranked.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
+                    // 原代表可能在下一批成为派生。按该组成员找回手动展开状态。
+                    const keys = [g.lead, ...g.variants].map((item) =>
+                      [target.id, tier, item.line.id].join('/'),
+                    )
+                    const opened = keys.some((k) => expanded.has(k))
+                    const toggle = () =>
+                      expand((old) => {
+                        const next = new Set(old)
+                        if (opened) keys.forEach((k) => next.delete(k))
+                        else next.add(keys[0])
+                        return next
+                      })
+                    return (
+                      <Group key={g.lead.line.id} {...g} ctx={ctx} expanded={opened} toggle={toggle} />
+                    )
+                  })}
+                </div>
+              )}
+              {pages > 1 && (
+                <div className="rk-pages">
+                  <button
+                    type="button"
+                    aria-label="上一页"
+                    disabled={!page}
+                    onClick={() => go(page - 1)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  {Array.from({ length: pages }, (_, i) => i)
+                    .filter((i) => !i || i === pages - 1 || Math.abs(page - i) < 2)
+                    .map((i) => (
+                      <button
+                        type="button"
+                        key={i}
+                        aria-current={i === page ? 'page' : undefined}
+                        onClick={() => go(i)}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    aria-label="下一页"
+                    disabled={page === pages - 1}
+                    onClick={() => go(page + 1)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

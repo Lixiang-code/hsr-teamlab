@@ -52,6 +52,7 @@ export function useStudyWorker() {
     const outfit = 'outfit' in request
     let displayed = performance.now()
     const assign = 'assignment' in request
+    const review = 'seasonReview' in request
     const gold = 'gold' in request
     const pool = 'pool' in request
     window.clearTimeout(idle.current)
@@ -59,11 +60,16 @@ export function useStudyWorker() {
       const w = (thread.current ??= new Worker(new URL('./studyWorker.ts', import.meta.url), {
         type: 'module',
       }))
+      if (review) {
+        finish(undefined)
+        report('')
+      }
       mark('准备运行')
       const interrupted = () => {
         if (thread.current !== w) return
         if (!w.onmessage) return dispose()
         if (joint) fail('联合求解中断，未使用未完成的组合排名。')
+        else if (review) fail('整套复核中断，请重试。')
         else if (outfit) fail('本关选装中断，请减少参选队员或增加预算。')
         else if (pool) fail('队伍对比未完成，请减少候选或延长预算。')
         else if (gold) fail('加金对照未完成，请减少可投入项目后重试。')
@@ -92,12 +98,20 @@ export function useStudyWorker() {
           }
           return
         }
-        if ('progress' in data) return mark(data.progress)
+        if ('progress' in data) {
+          if (review) {
+            const now = performance.now()
+            if (now - displayed < previewInterval) return
+            displayed = now
+          }
+          return mark(data.progress)
+        }
         if ('error' in data) return fail(data.error)
         if (
           joint !== 'joint' in data ||
           outfit !== 'outfit' in data ||
           assign !== 'assignment' in data ||
+          review !== 'seasonReview' in data ||
           gold !== 'gold' in data ||
           pool !== 'pool' in data
         )
@@ -135,6 +149,7 @@ export function useStudyWorker() {
   return {
     result: completed?.result,
     assignment: completed?.assignment,
+    seasonReview: completed?.seasonReview,
     gold: completed?.gold,
     pool: completed?.pool,
     joint: completed?.joint,

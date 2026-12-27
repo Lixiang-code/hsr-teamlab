@@ -19,6 +19,7 @@ import { teamOutfits, type Outfit } from '../src/engine/benchKits'
 import { winningLine, picks } from '../src/engine/benchWinners'
 import type { BenchData } from '../src/engine/teamBench'
 import { seasonChoices, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
+import { savedTrials, trialSeries } from './boardAggregate'
 import {
   seasonOrder,
   type SeasonRow,
@@ -96,6 +97,8 @@ function pressure(target: SeasonTarget, l: Lineup, g: number, i: number): Result
       clear: trial.clear,
       zero: trial.zero,
       flawless: trial.flawless,
+      ...savedTrials(trial),
+      ...(trial.samples === undefined ? {} : { samples: trial.samples }),
     },
   }
 }
@@ -139,6 +142,7 @@ function compute(target: SeasonTarget, l: Lineup, g: number): Result {
     clear: passed.length,
     zero: passed.filter((r) => r.bestTurn === 0).length,
     flawless: passed.filter((r) => r.intact).length,
+    ...trialSeries(records),
   }
   return { row, runs }
 }
@@ -190,7 +194,14 @@ for (const t of selected) {
       .update(JSON.stringify([version, t.id, rows]))
       .digest('hex')
       .slice(0, 12)
-    const out: SeasonSnapshot = { stamp, version, id: t.id, samples: benchSamples, runs, rows }
+    const out: SeasonSnapshot = {
+      stamp,
+      version,
+      id: t.id,
+      samples: benchSamples,
+      runs,
+      rows,
+    }
     const path = new URL(t.id + '.json', directory)
     if (process.argv.includes('--check')) assert.deepEqual(out, JSON.parse(readFileSync(path, 'utf8')))
     else {

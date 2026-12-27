@@ -18,20 +18,28 @@ import {
   type AssignmentResult,
 } from '../engine/assignment'
 import { studyBlock, type StudyPart, type StudyClock } from '../engine/studyBudget'
+import { reviewSeason, type SeasonReview } from '../engine/seasonReview'
+import type { Config } from '../engine/model'
 import type { RunBudget } from '../engine/budget'
 import { LocalPool, answerPart, parallelismFor } from './parallel'
 
 export type StudyRequest =
   | SearchRequest
   | { assignment: AssignmentRequest }
+  | { seasonReview: Config[] }
   | { gold: GoldRequest }
   | { pool: PoolRequest }
   | { joint: JointRequest }
   | { outfit: OutfitRequest }
-type StudyJob = StudyRequest & { started: number; budget: RunBudget; threads: number }
+type StudyJob = StudyRequest & {
+  started: number
+  budget: RunBudget
+  threads: number
+}
 type Reports = {
   result: SearchResult
   assignment: AssignmentResult
+  seasonReview: SeasonReview
   gold: GoldResult
   pool: PoolResult
   joint: JointReport
@@ -87,6 +95,10 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) 
       self.postMessage({ pool: await searchPool(data.pool, budget, clock) })
     } else if ('gold' in data) {
       self.postMessage({ gold: await recommendGold(data.gold, budget, clock) })
+    } else if ('seasonReview' in data) {
+      self.postMessage({
+        seasonReview: await reviewSeason(data.seasonReview, budget, clock),
+      })
     } else if ('assignment' in data) {
       const assignment = await solveAssignmentWithBudget(data.assignment, budget, clock)
       self.postMessage({ assignment })
@@ -95,6 +107,8 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) 
       self.postMessage({ result })
     }
   } catch (e) {
-    self.postMessage({ error: e instanceof Error ? e.message : '当前方案无法完成比较' })
+    self.postMessage({
+      error: e instanceof Error ? e.message : '当前方案无法完成比较',
+    })
   }
 }

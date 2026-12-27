@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import type { KitResult } from '../src/engine/benchWinners'
-import type { SeasonRow, StageRecord } from '../src/engine/seasonRanking'
+import type { SeasonRow, SeasonTrial, StageRecord } from '../src/engine/seasonRanking'
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { benchModes, benchSamples, pressureStages, type Trial } from '../src/engine/teamBench'
 import { baseStages, chooseNode, shot, type Log, type Shot, type Spec } from './boardRound'
@@ -88,6 +88,27 @@ function recordOf({ sample, bestAV, bestTurn, score, damage300 }: Shot): StageRe
   return { sample, bestAV, bestTurn, score, damage300 }
 }
 
+// 数组下标就是原样本编号。旧聚合或缺号日志不能用最佳场填补，也不能压缩错位。
+export function trialSeries(
+  records: Pick<Shot, 'sample' | 'score' | 'bestTurn' | 'bestAV' | 'intact'>[],
+): Pick<SeasonRow, 'trials'> {
+  const trials: SeasonTrial[] = []
+  for (const r of records) {
+    if (!r || r.sample !== trials.length || typeof r.intact !== 'boolean') return {}
+    trials.push([r.score, r.bestTurn, r.bestAV, r.intact ? 1 : 0])
+  }
+  return trials.length ? { trials } : {}
+}
+
+// 旧缓存可能只有聚合值。明细有缺口时仍可展示单关结果，但不能参与同号合计。
+export function savedTrials(trial: Trial & Pick<SeasonRow, 'trials'>): Pick<SeasonRow, 'trials'> {
+  const { trials, sample } = trial
+  if (!trials || trials.length !== (trial.samples ?? benchSamples) || sample === undefined) return {}
+  for (const entry of trials) if (!entry || entry.length !== 4) return {}
+  if (trials[sample]?.[1] !== trial.bestTurn || trials[sample]?.[2] !== trial.turnAV) return {}
+  return { trials }
+}
+
 function progress(n: number, tested: number, candidates: number) {
   return n < benchSamples || tested < candidates ? { samples: n, tested } : {}
 }
@@ -115,6 +136,7 @@ export function nodeResult(target: SeasonTarget, spec: Spec, log: Log): SeasonRo
     clear: passed.length,
     zero: passed.filter((r) => r.bestTurn === 0).length,
     flawless: passed.filter((r) => r.intact).length,
+    ...trialSeries(records),
     ...progress(records.length, active.length, candidates),
   }
 }
@@ -131,9 +153,10 @@ export function halfResult(
   const sample = trial.sample
   assert.ok(sample !== undefined && sample >= 0 && sample < (trial.samples ?? benchSamples))
   // 老缓存中只有聚合值，最佳通关场的伤害可能和最高伤害不同。
+  const column = baseStages.indexOf(target.id)
   const best = log.ready[k]
     ? shot(spec.line, spec.g, roles, target.id, sample)
-    : log.core[k][sample][baseStages.indexOf(target.id)]
+    : log.core[k][sample][column]
   assert.equal(best.sample, sample)
   assert.equal(best.bestAV, trial.turnAV)
   assert.equal(best.bestTurn, trial.bestTurn)
@@ -148,6 +171,7 @@ export function halfResult(
     clear: trial.clear,
     zero: trial.zero,
     flawless: trial.flawless,
+    ...(log.ready[k] ? savedTrials(trial) : trialSeries(log.core[k].map((r) => r[column]))),
     ...(counts.some((n) => n < benchSamples) ? { samples: trial.samples ?? benchSamples, tested } : {}),
   }
 }

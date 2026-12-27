@@ -18,6 +18,7 @@ import { version, resolve, type Config } from '../src/engine/model'
 import assert from 'node:assert/strict'
 
 import type { KitResult as OutfitResult } from '../src/engine/benchWinners'
+import type { SeasonTrial } from '../src/engine/seasonRanking'
 export function tasks(l: Lineup) {
   return benchGrades.flatMap((grade, g) =>
     teamOutfits(l, grade).map((roles, k) => ({ l, g, roles, k })),
@@ -33,10 +34,11 @@ export function inputs({ l, g, roles }: Task) {
     pressure: pressureStages.map(config),
   }
 }
-export function race(c: Config, official = false): Trial {
+export function race(c: Config, official = false): Trial & { trials?: SeasonTrial[] } {
   const t = c.team.map(resolve),
     p = optimize(c, t)
   const times: number[] = []
+  const trials: SeasonTrial[] = []
   let bestTurn = Infinity,
     turnAV = Infinity,
     turnSample = -1,
@@ -50,6 +52,14 @@ export function race(c: Config, official = false): Trial {
   for (let j = 0; j < benchSamples; j++) {
     const r = run(c, t, p, j, false),
       fight = r.combat!
+    // 只有混沌上下半需要把逐场记录交给后续独立运行的赛期制表。
+    if (official)
+      trials.push([
+        fight.stageScore ?? null,
+        fight.clearAV === null ? null : fight.spentCycles,
+        fight.clearAV,
+        fight.alive ? 1 : 0,
+      ])
     damage300 += r.damage300
     if (r.damage300 > bestDamage) {
       bestDamage = r.damage300
@@ -81,6 +91,7 @@ export function race(c: Config, official = false): Trial {
           bestDamage,
           damage300: damage300 / benchSamples,
           meanCycles: times.length ? cycles / times.length : null,
+          trials,
         }
       : {}),
     clear: times.length,
