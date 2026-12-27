@@ -845,3 +845,22 @@
     gap: 4px;
   }
 }
+
+.rk-targets {
+  margin: 10px 0;
+  background: var(--subtle);
+  border-radius: 9px;
+  padding: 8px 12px;
+}
+.rk-targets p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.rk-targets summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 650;
+}
+.rk-targets[open] summary {
+  margin-bottom: 8px;
+}

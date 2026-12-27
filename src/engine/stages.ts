@@ -72,7 +72,7 @@ function stageRoster(stage: Stage, j: number) {
 const byMode = (m: Mode) => stageList.filter((s) => s.mode === m)
 // 同模式等权抽取最高档节点。怪物位置与波数选最接近样本均值的真实结构，不复制特定关卡的加成、控制和召唤技能。
 export function neutralSources(mode: Mode) {
-  // 评分靶沿用 4.8 首发时的通用参照，追加的赛期只进入本期榜，避免更新改变历史标尺。
+  // 末日与王棋指定参照期。混沌和虚构按已收录关卡的条件筛选，扩充样本后需核对均值并重算受影响的榜单。
   const all = byMode(mode).filter(
     (s) => mode !== 'as' || s.id.startsWith('as-3022-') || s.id.startsWith('as-3001-'),
   )

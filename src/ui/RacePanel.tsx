@@ -61,6 +61,7 @@ export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number
 }
 export function RacePanel({
   row,
+  targetsOnly = false,
   tier,
   action,
   locked,
@@ -73,6 +74,7 @@ export function RacePanel({
   compare,
 }: {
   row: BenchRow
+  targetsOnly?: boolean
   tier: number
   kind?: SortKind
   initialMode?: number
@@ -124,23 +126,27 @@ export function RacePanel({
   return (
     <div className="race-panel bench-details">
       <section className="race-tabs" role="group" aria-label="分项内容">
-        {(['output', 'sprint', 'pressure'] as const).map((type, i) => (
-          <button
-            key={type}
-            aria-pressed={selected === type}
-            onClick={() => {
-              view(type)
-              choose(startMode(type))
-            }}
-          >
-            {['输出分', '速通靶', '混沌实关'][i]}
-          </button>
-        ))}
+        {(['output', 'sprint', 'pressure'] as const)
+          .filter((type) => !targetsOnly || type !== 'pressure')
+          .map((type, i) => (
+            <button
+              key={type}
+              aria-pressed={selected === type}
+              onClick={() => {
+                view(type)
+                choose(startMode(type))
+              }}
+            >
+              {['输出分', '速通靶', '混沌实关'][i]}
+            </button>
+          ))}
       </section>
       {line && (
         <div className="rank-fit-actions">
           <PreviewButton
-            open={() => showPreview(benchPages(line, tier, data, locked ?? lockBench(line, tier)))}
+            open={() =>
+              showPreview(benchPages(line, tier, data, locked ?? lockBench(line, tier), targetsOnly))
+            }
           />
           {rival && reference && (
             <section className="race-choice">

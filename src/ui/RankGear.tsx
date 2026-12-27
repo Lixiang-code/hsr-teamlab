@@ -10,6 +10,7 @@ import {
   benchGrades,
   benchNames,
   pressureNames,
+  pressureStages,
   benchSamples,
   buildParty,
   type TierMark,
@@ -41,8 +42,15 @@ export function lockedParty(line: Lineup, tier: number, stage: string, locked: L
   return buildParty({ ...line, roles }, stage, benchGrades[tier])
 }
 type Page = { id: string; label: string; result: ReactNode; build: () => Config }
-export function benchPages(line: Lineup, tier: number, data: TierMark, locked: LockedBench): Page[] {
-  return fitStages.map((id, i) => {
+export function benchPages(
+  line: Lineup,
+  tier: number,
+  data: TierMark,
+  locked: LockedBench,
+  targetsOnly = false,
+): Page[] {
+  return fitStages.flatMap((id, i) => {
+    if (targetsOnly && pressureStages.some((stage) => stage === id)) return []
     const mode = i % 4
     const label =
       i < 4

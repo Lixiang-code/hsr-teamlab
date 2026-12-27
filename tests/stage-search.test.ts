@@ -5,6 +5,8 @@ import {
   getStage,
   neutralSources,
   neutralStages,
+  ratingStages,
+  sprintStages,
   stageList,
   battleLimit,
 } from '../src/engine/stages'
@@ -59,6 +61,20 @@ test('通用基准用本模式平均面板，卡芙卡正常出招，无赛期�
     }
   }
 })
+test('常规榜输出与速通的四类靶子逐波、逐名敌人和后备完全一致', () => {
+  for (const base of neutralStages) {
+    const rating = ratingStages.find((s) => s.mode === base.mode)!
+    const sprint = sprintStages.find((s) => s.mode === base.mode)!
+    for (const target of [rating, sprint]) {
+      assert.equal(target.limit, 300)
+      assert.equal(target.level, base.level)
+      assert.deepEqual(target.waves, base.waves)
+      assert.deepEqual(target.reserves, base.reserves)
+    }
+    assert.ok(rating.ratingTarget && !sprint.ratingTarget && sprint.sprintTarget)
+  }
+})
+
 test('预设取舍只改变声明的队员，无同队重复光锥，换遗器时光锥不变', () => {
   assert.equal(decisions.length, 25)
   for (const d of decisions) {

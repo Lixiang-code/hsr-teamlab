@@ -6,7 +6,7 @@ require('tsx/cjs/api').register()
 const scores = require('../public/team-scores.json')
 const season = require('../public/season/as-3023-4-3.json')
 const { lineups } = require('../src/engine/lineups.ts')
-const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
+const { benchGrades, buildParty, benchModes, sprintModes } = require('../src/engine/teamBench.ts')
 const { teamOutfits } = require('../src/engine/benchKits.ts')
 const { rankedParty, fitStages } = require('../src/engine/benchWinners.ts')
 const { character, defaultConfig, resolve } = require('../src/engine/model.ts')
@@ -294,10 +294,10 @@ async function check(browser, width) {
           (
             await environment.locator('option').evaluateAll((list) => list.map((opt) => opt.value))
           ).sort(),
-          [...fitStages].sort(),
+          [...benchModes, ...sprintModes].sort(),
         )
         assert.equal(await environment.inputValue(), fitStages[mode])
-        for (const index of [mode, 5, 9]) {
+        for (const index of [mode, 5, 7]) {
           const stage = fitStages[index]
           await environment.selectOption(stage)
           await party(rankedParty(best, tier, stage).team, tier, scope + '-' + stage)
@@ -305,7 +305,11 @@ async function check(browser, width) {
       })
     }
     // 分项对照中的备选本身也要能够打开，不能偷偷换成这一关的优胜分支。
-    await p.goto(pageUrl({ view: 'rank', tier: 3, kind: 'pressure', mode: 0, q: line.name }))
+    // 旧的下半链接不能被解读为虚构靶，也不能恢复已关闭的实关标签。
+    await p.goto(pageUrl({ view: 'rank', tier: 3, kind: 'pressure', mode: 1, q: line.name }))
+    await p.waitForURL((u) => !u.searchParams.has('kind') && !u.searchParams.has('mode'))
+    assert.equal(await p.getByLabel('排行环境').inputValue(), '-1')
+    assert.equal(await p.getByLabel('搜索阵容或队员').inputValue(), line.name)
     await p.locator('.rk-list > .rk-group > .rk-line .rk-identity').first().click()
     await p.locator('dialog .bf > button').click()
     const alt = p
@@ -316,7 +320,7 @@ async function check(browser, width) {
     const roles = teamOutfits(line, benchGrades[3])[k]
     await alt.locator('.bf-inspect').click()
     await panel.waitFor()
-    const config = buildParty({ ...line, roles }, 'hall-1037-upper', benchGrades[3])
+    const config = buildParty({ ...line, roles }, 'rating-moc', benchGrades[3])
     await party(config.team, 3, 'alt')
     await quiet()
     await dialog.getByRole('button', { name: '使用这套配装', exact: true }).click()
@@ -325,7 +329,7 @@ async function check(browser, width) {
     await p.locator('.four-cards').waitFor()
     const used = await p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')))
     assert.deepEqual(used.team, JSON.parse(JSON.stringify(config.team)))
-    assert.equal(used.encounter.moc.side, 'upper')
+    assert.equal(used.encounter.challenge, 'rating-moc')
     assert.deepEqual(errors, [])
     console.log(width, line.name, '本期四档、双榜分环境配装、只读返回与载入指定备选通过')
   } finally {

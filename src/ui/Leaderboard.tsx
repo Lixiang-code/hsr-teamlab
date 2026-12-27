@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   ChevronDown,
@@ -24,16 +24,20 @@ import {
 import { character, type Config } from '../engine/model'
 import { lockBench, lockedParty, type LockedBench } from './RankGear'
 import { lineups, type Lineup } from '../engine/lineups'
-import { benchNames, boardTiers, pressureNames, benchSamples } from '../engine/teamBench'
-import { bestRace, styleNames, trialStage, type StyleFilter, type SortKind } from '../engine/rush'
+import { benchNames, boardTiers, benchSamples } from '../engine/teamBench'
+import { bestRace, styleNames, trialStage, type StyleFilter } from '../engine/rush'
 import { GradePicker, RecommendationRow, TeamFaces, useScores } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
 import { Avatar, Hint, Traits, paths, elements } from './Symbols'
 import { fmt, stat, Modal } from './common'
 import { RankToggle, matchesTeam, teamTerms, normalizeSearch, matchesMember } from './RankingFilters'
+import { neutralSources, neutralStages, modeNames } from '../engine/stages'
 import './leaderboard.css'
 
-type Filters = BoardOptions & {
+const sorts = { output: '输出分', sprint: '速通' }
+type RankKind = keyof typeof sorts
+type Filters = Omit<BoardOptions, 'kind'> & {
+  kind: RankKind
   heroes: boolean
   absolute: boolean
   breadth: boolean
@@ -53,14 +57,13 @@ const defaults: Filters = {
   kind: 'output',
   style: 'all',
 }
-const sorts = { output: '输出分', sprint: '速通', pressure: '混沌实关' }
 const traits = [...Object.keys(paths), ...Object.keys(elements)]
 const pageSize = 10
-const modes = (kind: SortKind) => (kind === 'pressure' ? pressureNames : benchNames)
 function readFilters(): Filters {
   const q = new URLSearchParams(location.search)
-  const kind = (Object.keys(sorts) as SortKind[]).find((k) => k === q.get('kind')) ?? defaults.kind
-  const mode = Number(q.get('mode') ?? -1)
+  const kind = (Object.keys(sorts) as RankKind[]).find((k) => k === q.get('kind')) ?? defaults.kind
+  // 旧实关链接的 0/1 指上下半，不能当成混沌靶或虚构靶。
+  const mode = q.get('kind') === 'pressure' ? -1 : Number(q.get('mode') ?? -1)
   const page = Number(q.get('page'))
   return {
     kind,
@@ -69,7 +72,7 @@ function readFilters(): Filters {
     breadth: q.get('order') === 'breadth',
     keyword: q.get('q') ?? '',
     trait: traits.find((t) => t === q.get('trait')) ?? '',
-    mode: Number.isInteger(mode) && modes(kind)[mode] ? mode : -1,
+    mode: Number.isInteger(mode) && benchNames[mode] ? mode : -1,
     style: (Object.keys(styleNames) as StyleFilter[]).find((k) => k === q.get('style')) ?? 'all',
     tier: boardTiers.find((t) => String(t) === q.get('tier')) ?? defaults.tier,
     page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
@@ -89,6 +92,29 @@ function remember(f: Filters) {
     if (f[k] !== defaults[k]) q.set(k, String(f[k]))
   history.replaceState(history.state, '', url)
 }
+function TargetNotes() {
+  return (
+    <details className="rk-targets">
+      <summary>查看假想敌的样本与面板</summary>
+      <p>
+        每波一名普通卡芙卡，其余为重子。全弱点、零基础抗性，不带当期增益。总生命含后备，按锁血前的面板计算。
+      </p>
+      {neutralStages.map((s) => {
+        const hp = [...s.waves.flat(), ...(s.reserves?.flat() ?? [])].reduce((sum, x) => sum + x.hp, 0)
+        return (
+          <p key={s.id}>
+            <b>{modeNames[s.mode]}</b> · {neutralSources(s.mode).length} 个样本 · Lv.{s.level} ·{' '}
+            {s.waves.length} 波 · 总生命 {fmt(hp)}
+          </p>
+        )
+      })}
+      <p>
+        游戏换期不会自动改靶。混沌目前取 4.x 编号 1030 起、95
+        级及以上的最高层上下半，虚构取已收录的最高等级节点。新增符合条件的关卡可能改变均值。末日和王棋使用指定样本。
+      </p>
+    </details>
+  )
+}
 function RankingHelp() {
   return (
     <Hint title="排行榜怎么算">
@@ -97,22 +123,24 @@ function RankingHelp() {
         场拟合自动，榜单只读预先算好的结果。
       </p>
       <p>
+        <b>输出分</b>　末波最后一敌锁血，按前 300 AV
+        均伤换算分数。综合分取四个玩法分数的等权平均，按未取整值排名。
+      </p>
+      <p>
+        <b>速通</b>　相同面板，所有敌人都可击杀。按 300 AV
+        内最快通关记录排名，未通过时参考输出分。实际关卡请看「本期攻略」。
+      </p>
+      <TargetNotes />
+      <p>
         <b>队伍榜</b>
-        　按成绩从高到低处理。与已有代表队共享至少两名角色就归入派生，优先归给共同成员更多的队，再看代表排名。只和代表比，派生不再吸收其他队。不同形态分开计算。搜索时按队名和四名队员匹配，所有命中阵容逐队列出。用空格分隔多个条件。
+        　按成绩从高到低处理。与已有代表队共享至少两名角色就归入派生，优先归给共同成员更多的队，再看代表排名。只和代表比，派生不再吸收其他队。不同形态分开计算。派生队的分差和均伤变化都相对本组代表队。
       </p>
       <p>
         <b>角色榜</b>
         　取该角色参加的所有队伍，重新按同样规则分组。最佳成绩代表整队表现。独立搭配达到当前队伍榜前四分之一的门槛就算一支强队，名额向上取整，临界同分也算。最佳成绩榜只看最佳队成绩，成绩相同就并列。强队数榜先比独立强队数，数量相同再看最佳队。并列角色按实装时间从新到旧排列。
       </p>
       <p>
-        输出分由评分靶前 300 AV
-        均伤换算。综合分对四个玩法的分数等权平均，四靶均伤只供参考。派生队的箭头表示换出和换入的角色，分差与均伤变化都相对本组代表队。分数显示一位小数，按未取整值排。速通看
-        300 AV 内最快通关记录。混沌实关看最低耗轮，同轮比较该场通关
-        AV。各队各关独立选装，通关率仅供参考。均未通过时，混沌实关比较该节点最高 300 AV
-        伤害，速通参考评分靶。
-      </p>
-      <p>
-        默认在筛选结果内排名。勾选「绝对排名」后，按所选档位、环境和排行依据下的全部队伍排名，包含派生阵容。搜索或筛选队伍类型时保留全榜名次。角色搜索和属性、命途筛选保留原名次。综合输出载入混沌评分靶，最快单靶和最佳半场载入对应成绩的关卡。点队名可查看各玩法及选择关卡。
+        搜索队名或队员时，命中阵容逐队列出。默认在筛选结果内排名。勾选「绝对排名」后，按所选档位、环境和排行依据下的全部队伍排名，包含派生阵容。搜索或筛选队伍类型时保留全榜名次。角色搜索和属性、命途筛选保留原名次。综合输出载入混沌评分靶，最快单靶载入对应成绩的速通靶。点队名可查看分项和配装。
       </p>
     </Hint>
   )
@@ -126,11 +154,7 @@ type Actions = {
   load: (team: BoardTeam, hero?: string) => void
 }
 function valueLabel({ kind, mode }: Filters) {
-  return kind === 'pressure'
-    ? '最佳通关'
-    : kind === 'sprint'
-      ? '最快通关'
-      : (mode < 0 ? '综合' : benchNames[mode]) + '分'
+  return kind === 'sprint' ? '最快通关' : (mode < 0 ? '综合' : benchNames[mode]) + '分'
 }
 function meanDamage(team: BoardTeam, { tier, mode }: Filters) {
   const { modes } = team.row.tiers[tier]
@@ -165,31 +189,23 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
       </div>
     )
   }
-  const live = kind === 'pressure'
   const { index, trial } = bestRace(t, mode, kind)
-  const time = live ? trial.turnAV : trial.bestAV
-  const target = live ? (index ? '下半' : '上半') : benchNames[index]
+  const time = trial.bestAV
   const done = time != null
   return (
     <div className="rk-value rk-time">
       <strong>
         {done ? (
           <>
-            {live && <b>{trial.bestTurn}T</b>} {stat(time)} <small>AV</small>
+            {stat(time)} <small>AV</small>
           </>
-        ) : live ? (
-          fmt(trial.bestDamage ?? 0)
         ) : (
           stat(team.score) + ' 分'
         )}
       </strong>
       <span>
-        {mode < 0 && target + ' · '}
-        {done
-          ? '通关 ' + trial.clear + '/' + (trial.samples ?? benchSamples)
-          : live
-            ? '未过 · 300 AV'
-            : '未过 · 输出分'}
+        {mode < 0 && benchNames[index] + ' · '}
+        {done ? '通关 ' + trial.clear + '/' + (trial.samples ?? benchSamples) : '未过 · 输出分'}
       </span>
       {t.pending && <small className="pending-kit">待更新</small>}
     </div>
@@ -405,7 +421,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
   const page = Math.min(filter.page, pages - 1)
   const start = page * pageSize
   const change = (patch: Partial<Filters>) => set((old) => ({ ...old, page: 0, ...patch }))
-  useEffect(() => {
+  useLayoutEffect(() => {
     remember(filter)
   }, [filter])
   function go(to: number) {
@@ -479,15 +495,8 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
       <div className="rk-filters">
         <GradePicker four tier={tier} change={(tier) => change({ tier })} />
         <div className="race-tabs" role="group" aria-label="排行依据">
-          {(Object.keys(sorts) as SortKind[]).map((k) => (
-            <button
-              type="button"
-              key={k}
-              aria-pressed={kind === k}
-              onClick={() =>
-                change({ kind: k, mode: (k === 'pressure') === (kind === 'pressure') ? mode : -1 })
-              }
-            >
+          {(Object.keys(sorts) as RankKind[]).map((k) => (
+            <button type="button" key={k} aria-pressed={kind === k} onClick={() => change({ kind: k })}>
               {sorts[k]}
             </button>
           ))}
@@ -497,10 +506,8 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
           value={mode}
           onChange={(e) => change({ mode: Number(e.target.value) })}
         >
-          <option value={-1}>
-            {kind === 'pressure' ? '最佳半场' : kind === 'sprint' ? '最快单靶' : '四靶综合'}
-          </option>
-          {modes(kind).map((name, i) => (
+          <option value={-1}>{kind === 'sprint' ? '最快单靶' : '四靶综合'}</option>
+          {benchNames.map((name, i) => (
             <option key={name} value={i}>
               {name}
             </option>
@@ -593,11 +600,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
               </div>
             ) : (
               <small>
-                {kind === 'pressure'
-                  ? '漆黑残响 · 第 12 层'
-                  : kind === 'sprint'
-                    ? '速通靶 · 300 AV 内清场'
-                    : '评分靶 · 前 300 AV'}
+                {kind === 'sprint' ? '速通靶 · 300 AV 内清场' : '评分靶 · 前 300 AV'}
                 {' · '}每项最多 {scores?.samples} 场
               </small>
             )}
@@ -679,6 +682,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
         <Modal wide title="队伍分项" close={() => inspect(undefined)}>
           <RecommendationRow
             details
+            targetsOnly
             line={detail.team.line}
             score={detail.team.row}
             locked={detail.locked}

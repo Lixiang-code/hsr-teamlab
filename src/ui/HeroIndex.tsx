@@ -172,6 +172,7 @@ export function Scores({
 }
 export function RecommendationRow({
   details = false,
+  targetsOnly,
   locked,
   line,
   score,
@@ -183,6 +184,7 @@ export function RecommendationRow({
   apply,
 }: {
   details?: boolean
+  targetsOnly?: boolean
   locked?: LockedBench
   line: Lineup
   score?: BenchRow
@@ -252,6 +254,7 @@ export function RecommendationRow({
       {more && score && (
         <RacePanel
           key={kind}
+          targetsOnly={targetsOnly}
           row={score}
           tier={tier}
           kind={kind}
