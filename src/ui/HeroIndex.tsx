@@ -11,6 +11,7 @@ import { gradeStars, gradeLabel } from '../engine/gradeStars'
 import { useEffect, useRef, useState } from 'react'
 import {
   Search,
+  Trophy,
   ChevronRight,
   ChevronLeft,
   Heart,
@@ -22,7 +23,16 @@ import {
 } from 'lucide-react'
 import { type Config, character, chars, version, identity } from '../engine/model'
 import { lineups, type Lineup } from '../engine/lineups'
-import { type BenchData, type BenchRow, benchNames, benchGrades, groupTeams } from '../engine/teamBench'
+import {
+  type BenchData,
+  type BenchRow,
+  benchNames,
+  benchGrades,
+  benchModes,
+  benchSamples,
+  boardTiers,
+  groupTeams,
+} from '../engine/teamBench'
 import { Avatar, ElementIcon, PathIcon, Hint, Traits, paths, elements } from './Symbols'
 import { Modal } from './common'
 import './hero.css'
@@ -35,16 +45,27 @@ export function useScores(need: boolean) {
   useEffect(() => {
     if (!need || scores) return
     let alive = true
-    pending ??= fetch('/team-scores.json?v=' + version)
+    pending ??= fetch('/team-scores.json?v=' + version + '-4')
       .then(async (res) => {
         const data: BenchData = await res.json()
+        const ids = new Set(data.rows.map((row) => row.id))
         if (
+          !res.ok ||
+          data.samples !== benchSamples ||
+          data.anchors?.length !== benchModes.length ||
+          data.anchors.some((a) => !Number.isFinite(a) || a <= 0) ||
+          lineups.some((line) => !ids.has(line.id)) ||
           data.version !== version ||
           data.rows.length !== lineups.length ||
           data.rows.some(
             (x) =>
               x.tiers?.length !== benchGrades.length ||
-              !x.tiers.every((t) => t.pressure?.length === 2 && t.modes.every((m) => !!m.sprint)),
+              !x.tiers.every(
+                (t) =>
+                  t.pressure?.length === 2 &&
+                  t.modes?.length === benchModes.length &&
+                  t.modes.every((m) => !!m.sprint && Number.isFinite(m.front)),
+              ),
           )
         )
           throw Error()
@@ -97,7 +118,7 @@ export function ScoreHelp() {
   return (
     <Hint title="预设强度分">
       <p>
-        无专职生存队分为三拐一和多核。角色自疗、自保或推迟敌人行动都保留。三项分数始终表示输出，速通和实关有独立排序。
+        无专职生存队分为三拐一和多核。角色自疗、自保或推迟敌人行动都保留。预设分数始终表示输出，速通和实关有独立排序。
       </p>
       <p>
         速通优先比较 300 AV 内的清场次数，同次数看通关平均用时。都未通关时按输出分排序。四靶合计按 24
@@ -109,7 +130,7 @@ export function ScoreHelp() {
         冻结抵抗。速通靶能正常击杀。评分靶锁住末敌，测持续输出，不能用它的存活率估计实关风险。
       </p>
       <p>
-        每个分数都由该档位的队伍独立推演。基础、高配、顶配分别使用低、高、极高档遗器。光锥和普通星魂随档位变化，奇缘单独标示。按拟合自动行动，先手和领域按站位各取第一位，其他可用秘技各一次。
+        每个分数都由该档位的队伍独立推演。低配（基础）、中配、高配、顶配分别使用低、中、高、极高档遗器。光锥和普通星魂随档位变化，奇缘单独标示。按拟合自动行动，先手和领域按站位各取第一位，其他可用秘技各一次。
       </p>
       <p>
         混沌、虚构、末日和王棋各用一组评分靶，每档各跑 6 场。只计开战至 300 AV
@@ -117,7 +138,7 @@ export function ScoreHelp() {
         点生命并继续全额记伤。
       </p>
       <p>
-        三档均以固定的 164 套参照队伍高配第 90
+        各档均以固定的 164 套参照队伍高配第 90
         百分位为基准，按对数曲线压缩极端差距。该玩法达到这个水平时为 85
         分。四项等权取平均，最后四舍五入。
       </p>
@@ -131,12 +152,21 @@ export function ScoreHelp() {
     </Hint>
   )
 }
-export function GradePicker({ tier, change }: { tier: number; change: (n: number) => void }) {
+const originalTiers = [0, 1, 2]
+export function GradePicker({
+  tier,
+  change,
+  four = false,
+}: {
+  tier: number
+  change: (n: number) => void
+  four?: boolean
+}) {
   return (
     <div className="rs-tier" role="group" aria-label="预设档位">
-      {benchGrades.map((g, i) => (
-        <button type="button" key={g} aria-pressed={tier === i} onClick={() => change(i)}>
-          {gradeLabel(g)}
+      {(four ? boardTiers : originalTiers).map((i) => (
+        <button type="button" key={i} aria-pressed={tier === i} onClick={() => change(i)}>
+          {four && i === 0 ? '低配' : gradeLabel(benchGrades[i])}
         </button>
       ))}
     </div>
@@ -153,19 +183,28 @@ export function Specialties({ row }: { row: BenchRow }) {
     </>
   )
 }
-export function Scores({ row, tier }: { row: BenchRow; tier: number }) {
+export function Scores({
+  row,
+  tier,
+  four = tier === 3,
+}: {
+  row: BenchRow
+  tier: number
+  four?: boolean
+}) {
   return (
     <span className="rs-triplet">
-      {row.tiers.map((entry, i) => (
+      {(four ? boardTiers : originalTiers).map((i) => (
         <span key={i} className={tier === i ? 'match' : ''}>
-          <small>{gradeLabel(benchGrades[i])}</small>
-          <b>{entry.score}</b>
+          <small>{four && i === 0 ? '低配' : gradeLabel(benchGrades[i])}</small>
+          <b>{row.tiers[i].score}</b>
         </span>
       ))}
     </span>
   )
 }
-function Row({
+export function RecommendationRow({
+  details = false,
   line,
   score,
   selected,
@@ -175,6 +214,7 @@ function Row({
   rival,
   apply,
 }: {
+  details?: boolean
   line: Lineup
   score?: BenchRow
   selected: string
@@ -184,7 +224,7 @@ function Row({
   rival?: BenchRow
   apply: (stage?: string, versus?: boolean) => void
 }) {
-  const [more, expand] = useState(false)
+  const [more, expand] = useState(details)
   return (
     <article className="recommend-row">
       <div className="recommend-heading">
@@ -206,7 +246,7 @@ function Row({
       </div>
       {score && (
         <div className="row wrap rs-info">
-          <Scores row={score} tier={tier} />
+          <Scores row={score} tier={tier} four={details} />
           <Specialties row={score} />
           {kind !== 'pressure' && mode >= 0 && (
             <small>
@@ -372,7 +412,7 @@ function Recommendations({
               show = expanded.includes(best.id),
               label = fixed.length === 3 ? '3 + X' : '2 + X + Y'
             const render = (v: Lineup) => (
-              <Row
+              <RecommendationRow
                 key={v.id}
                 line={v}
                 score={byId.get(v.id)}
@@ -446,6 +486,7 @@ export function HeroIndex({
   cfg,
   apply,
   resume,
+  ranking,
   replace,
   slot,
   disabled = false,
@@ -453,6 +494,7 @@ export function HeroIndex({
   cfg: Config
   apply?: (v: Lineup, tier: number, stage: string, hero: string, compare?: boolean) => void
   resume?: () => void
+  ranking?: () => void
   replace?: (id: string) => void
   slot?: number
   disabled?: boolean
@@ -541,6 +583,12 @@ export function HeroIndex({
             </h1>
             <p>选择一名角色，查看推荐阵容与强度评分。</p>
           </div>
+          {ranking && (
+            <button type="button" className="rank-open" onClick={ranking}>
+              <Trophy size={17} />
+              排行榜
+            </button>
+          )}
           <button className="return-team" onClick={resume}>
             <TeamFaces ids={cfg.team.map((m) => m.id)} size={32} />
             <span>当前队伍</span>

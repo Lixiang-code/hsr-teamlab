@@ -1,0 +1,608 @@
+.rank-open,
+.rk-title,
+.rk-title h1,
+.rk-filters,
+.rk-search,
+.rk-switch,
+.rk-switch button,
+.rk-summary,
+.rk-extra,
+.rk-expand,
+.rk-person,
+.rk-identity,
+.rk-names > span,
+.rk-load,
+.rk-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rank-open {
+  margin-left: auto;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--brand);
+  border-radius: 22px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.rank-open:hover {
+  border-color: var(--brand);
+}
+.rk {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: 16px;
+}
+.rk-title,
+.rk-summary {
+  justify-content: space-between;
+}
+.rk-title h1 > svg {
+  color: var(--brand);
+}
+.rk-title p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rk-switch {
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 4px;
+  border-radius: 13px;
+  gap: 3px;
+}
+.rk-switch button {
+  justify-content: center;
+  padding: 9px 21px;
+  color: var(--muted);
+  border-radius: 10px;
+  font-weight: 650;
+}
+.rk-switch button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--onbrand);
+}
+.rk-filters,
+.rk-list,
+.rk-empty {
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 16px;
+}
+.rk-filters {
+  margin-top: 20px;
+  padding: 14px;
+  gap: 12px;
+  display: grid;
+  grid-template-columns: auto auto minmax(122px, 1fr) minmax(120px, 1fr) minmax(160px, 1.4fr);
+}
+.rk-filters .rs-tier {
+  background: var(--bg);
+}
+.rk-filters .rs-tier button,
+.rk-filters .race-tabs button {
+  padding: 7px 12px;
+  min-height: 32px;
+  white-space: nowrap;
+  font-size: 13px;
+  flex: 1 0 auto;
+}
+.rk select,
+.rk-search {
+  background: var(--card);
+  height: 37px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  padding: 0 10px;
+}
+.rk-search {
+  color: var(--muted);
+}
+.rk-overlap {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+}
+.rk-overlap span {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rk-search:focus-within {
+  outline: 2px solid var(--brand);
+}
+.rk .rk-search input {
+  border: none;
+  box-shadow: none;
+  outline: 0;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  font-size: 13px;
+  background: transparent;
+  height: 32px;
+}
+.rk-summary {
+  color: var(--muted);
+  padding: 13px 4px;
+  min-height: 59px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.rk-summary b {
+  color: var(--brand);
+  font-size: 16px;
+}
+.rk-summary span {
+  padding: 0 4px;
+}
+.rk-extra select {
+  height: 32px;
+  font-size: 12px;
+  width: auto;
+}
+.rk-empty {
+  padding: 48px;
+  text-align: center;
+}
+.rk-empty button {
+  margin: 12px auto 0;
+}
+.rk-list {
+  overflow: hidden;
+}
+.rk-group {
+  border-top: 1px solid var(--line);
+}
+.rk-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(164px, 22%) 104px 76px;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 13px 20px;
+  min-height: 80px;
+}
+.rk-line.rk-hero {
+  grid-template-columns: 48px minmax(155px, 19%) minmax(0, 1fr) minmax(142px, 16%) 90px 76px;
+}
+.rk-head {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--subtle);
+  min-height: 48px;
+  padding-block: 10px;
+}
+.rk-head > span:nth-child(2),
+.rk-head.rk-hero > span:nth-child(3) {
+  text-align: left;
+}
+.rk-head .rk-value {
+  gap: 2px;
+}
+.rk-position {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  font-size: 16px;
+  font-weight: 660;
+  color: var(--muted);
+  border-radius: 10px;
+}
+.rk-position[data-pos='1'] {
+  color: #875007;
+  background: linear-gradient(125deg, #ffe5a0, #ffc86a);
+}
+.rk-position[data-pos='2'] {
+  color: #3c5770;
+  background: linear-gradient(125deg, #e9f1fb, #c1d0e4);
+}
+.rk-position[data-pos='3'] {
+  color: #8c4b27;
+  background: linear-gradient(125deg, #ffe9d8, #edbd9c);
+}
+.rk-identity,
+.rk-person {
+  text-align: left;
+  gap: 16px;
+  min-width: 0;
+}
+.rk-identity:hover b,
+.rk-person:hover b {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.rk-identity .team-faces {
+  flex-shrink: 0;
+}
+.rk-names,
+.rk-person > span:last-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.rk-names > span {
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+.rk-names b,
+.rk-person b {
+  font-size: 15px;
+  font-weight: 660;
+}
+.rk-names small {
+  line-height: 1.5;
+}
+.rk-names em {
+  background: var(--subtle);
+  color: var(--accent);
+  font-style: normal;
+  font-size: 11px;
+  border-radius: 5px;
+  padding: 2px 4px;
+}
+.rk-value {
+  display: grid;
+  gap: 3px;
+  line-height: 1.35;
+  justify-items: end;
+  text-align: right;
+  padding-right: 10%;
+}
+.rk-value strong,
+.rk-strong b {
+  font-weight: 690;
+  font-size: 19px;
+  color: var(--brand);
+}
+.rk-value strong small {
+  margin-left: 5px;
+  font-weight: 500;
+  font-size: 12px;
+}
+.rk-value span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rk-expand,
+.rk-load {
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 580;
+  gap: 4px;
+  color: var(--brand);
+  min-height: 34px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.rk-expand:hover,
+.rk-expand[aria-expanded='true'] {
+  background: var(--light);
+}
+.rk-expand[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.rk-none {
+  color: var(--line);
+}
+.rk-load {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+.rk-load:hover {
+  background: var(--brand);
+  color: var(--onbrand);
+}
+.rk-derived {
+  background: var(--subtle);
+  max-height: min(440px, 55dvh);
+  overflow: auto;
+}
+.rk-derived .rk-line {
+  border-top: 1px dashed var(--line);
+  min-height: 68px;
+}
+.rk-derived .team-faces > span {
+  outline-color: var(--subtle);
+}
+.rk-derived .rk-value strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+.rk-combos {
+  border-left: 3px solid var(--brand);
+  margin: 0 15px 15px;
+  border-radius: 0 12px 12px 0;
+  background: var(--subtle);
+}
+.rk-combos > small {
+  display: block;
+  padding: 10px 16px;
+}
+.rk-combos .rk-group {
+  background: var(--card);
+}
+.rk-pages {
+  margin: 18px auto;
+  justify-content: center;
+  gap: 6px;
+}
+.rk-pages button {
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border-radius: 9px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+}
+.rk-pages [aria-current='page'] {
+  background: var(--brand);
+  color: var(--onbrand);
+}
+@media (max-width: 1080px) {
+  .rk-line,
+  .rk-line.rk-hero {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .rk-filters {
+    gap: 7px;
+    padding: 10px;
+  }
+  .rk-filters .rs-tier button,
+  .rk-filters .race-tabs button {
+    padding-inline: 7px;
+    min-width: 44px;
+  }
+  .rk-hero .rk-identity .team-faces {
+    display: none;
+  }
+  .rk-line.rk-hero {
+    grid-template-columns: 38px minmax(156px, 20%) minmax(0, 1fr) 132px 80px 65px;
+  }
+  .rk-person {
+    gap: 8px;
+  }
+}
+@media (max-width: 920px) {
+  .rk-filters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .rk-filters > .rs-tier,
+  .rk-filters > .race-tabs {
+    grid-column: span 3;
+  }
+  .rk-filters > select,
+  .rk-search {
+    grid-column: span 2;
+  }
+  .rk-line {
+    grid-template-columns: 34px minmax(0, 1fr) 130px 80px 64px;
+  }
+  .rk-identity {
+    gap: 10px;
+  }
+  .rk-identity .hsr-face {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .rk-value {
+    padding-right: 0;
+  }
+  .rk-names b,
+  .rk-person b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .rk-title {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .rk-title p {
+    font-size: 12px;
+  }
+  .rk-switch button {
+    flex: 1;
+  }
+  .rk-filters {
+    margin-top: 12px;
+  }
+  .rk-summary {
+    min-height: 0;
+    font-size: 12px;
+    padding: 10px 2px;
+  }
+  .rk-summary span {
+    padding: 0 1px;
+  }
+  .rk-line,
+  .rk-line.rk-hero {
+    grid-template-columns: 27px minmax(0, 1fr) auto auto;
+    padding: 13px 10px;
+    gap: 8px;
+  }
+  .rk-head,
+  .rk-head.rk-hero {
+    display: none;
+  }
+  .rk-list > .rk-group:first-of-type {
+    border: 0;
+  }
+  .rk-position {
+    min-width: 25px;
+    height: 25px;
+    align-self: start;
+    font-size: 14px;
+    border-radius: 8px;
+  }
+  .rk-identity {
+    grid-column: 2 / 5;
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .rk-identity .team-faces {
+    align-self: start;
+  }
+  .rk-names {
+    gap: 3px;
+  }
+  .rk-names small {
+    font-size: 11px;
+  }
+  .rk-value {
+    grid-column: 2;
+    justify-self: start;
+    justify-items: start;
+    text-align: left;
+    gap: 2px;
+  }
+  .rk-value strong {
+    font-size: 17px;
+  }
+  .rk-value span {
+    font-size: 11px;
+  }
+  .rk-expand,
+  .rk-load,
+  .rk-overlap {
+    min-width: 61px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .rk-hero .rk-person {
+    grid-column: 2/4;
+    align-self: start;
+  }
+  .rk-hero > .rk-value {
+    grid-column: 4;
+    grid-row: 1;
+    justify-items: end;
+    justify-self: end;
+    text-align: right;
+  }
+  .rk-hero .rk-identity {
+    grid-column: 2/5;
+    grid-row: 2;
+  }
+  .rk-hero .rk-identity .team-faces {
+    display: inline-flex;
+  }
+  .rk-strong {
+    grid-column: 2/4;
+    justify-self: start;
+  }
+  .rk-strong:before {
+    content: '强队 / 搭配　';
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .rk-strong b {
+    font-size: 15px;
+  }
+  .rk-combos {
+    margin-inline: 5px;
+  }
+  .rk-combos .rk-line {
+    padding-inline: 5px;
+  }
+  .rk-combos .rk-position {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .hero-title {
+    flex-wrap: wrap;
+  }
+  .rank-open {
+    font-size: 12px;
+    padding: 7px 9px;
+    gap: 4px;
+    margin-right: 3px;
+  }
+  .hero-title .return-team .team-faces {
+    display: none;
+  }
+  .rk-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rk-filters > .rs-tier,
+  .rk-filters > .race-tabs,
+  .rk-search {
+    grid-column: span 2;
+  }
+  .rk-filters > select {
+    grid-column: span 1;
+  }
+  .rk-summary > small {
+    width: 100%;
+  }
+  .rk-identity {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .rk-identity .team-faces {
+    grid-row: 1;
+  }
+  .rk-names {
+    grid-row: 2;
+  }
+  .rk-hero .rk-identity {
+    display: flex;
+    gap: 8px;
+  }
+  .rk-hero .rk-identity .team-faces {
+    display: none;
+  }
+  .rk-hero .rk-identity .rk-names {
+    grid-row: auto;
+  }
+  .rk-hero .rk-person > span:first-child {
+    width: 33px !important;
+    height: 33px !important;
+  }
+  .rk-person .hsr-traits {
+    font-size: 11px;
+  }
+  .rk-extra {
+    width: 100%;
+  }
+  .rk-extra select {
+    flex: 1;
+  }
+  .rk .rs-triplet {
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .rk .rs-triplet > span {
+    padding: 3px 4px;
+  }
+  .team-rating .rs-triplet > span {
+    gap: 2px;
+  }
+}
+
+.rk-mobile {
+  display: none;
+}
+@media (max-width: 760px) {
+  .rk-mobile {
+    display: inline;
+    margin-right: 4px;
+  }
+  .rk-value strong .rk-mobile {
+    margin: 0;
+  }
+}

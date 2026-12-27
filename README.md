@@ -1,8 +1,10 @@
 <div align="center">
   <img src="docs/images/teamlab.svg" alt="HSR TeamLab · 星轨推演室" width="100%" />
-  <p><strong>六个角色，四个位置，再补两金。最后上场的应该是谁？</strong></p>
+  <p><strong>星穹铁道全仿真战斗引擎 · 逐回合决策，逐段结算，按样本回放</strong></p>
   <p>
     <a href="#本地运行"><strong>本地运行</strong></a>　·　
+    <a href="src/engine/rotation.ts">战斗引擎</a>　·　
+    <a href="docs/leaderboard.md">排行榜</a>　·　
     <a href="docs/pool-teams.md">队伍对比</a>　·　
     <a href="docs/speed.md">配速助手</a>　·　
     <a href="docs/guide.md">文档导航</a>　·　
@@ -11,16 +13,43 @@
   <p>
     <a href="docs/history.md"><img alt="版本 0.27.0" src="https://img.shields.io/badge/version-0.27.0-167b70?style=flat-square" /></a>
     <a href="https://nodejs.org/"><img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-397e50?style=flat-square" /></a>
-    <a href="docs/test-output.txt"><img alt="1315 项程序测试通过" src="https://img.shields.io/badge/tests-1315%20passed-167b70?style=flat-square" /></a>
+    <a href="docs/test-output.txt"><img alt="1320 项程序测试通过" src="https://img.shields.io/badge/tests-1320%20passed-167b70?style=flat-square" /></a>
     <a href="LICENSE"><img alt="原创代码 MIT" src="https://img.shields.io/badge/code-MIT-315c83?style=flat-square" /></a>
   </p>
 </div>
 
-**星轨推演室**是《崩坏：星穹铁道》的非官方战斗模拟器。把你手上的角色、光锥和遗器放进同一关卡，比较队伍在前 300 行动值里的输出、通关用时与生存表现。想知道差距从哪来，可以按样本编号回放到某一段伤害、某一次拉条或某个效果到期的回合。
+**星轨推演室**是《崩坏：星穹铁道》的非官方战斗模拟器。核心是一个**事件驱动的全仿真战斗引擎**。角色、召唤物和敌人按当前状态争夺下一次行动。每段攻击都可能改变韧性、能量和增益，触发插队、追击、击杀或换波。引擎把这些变化带进下一次决策，一直算到战斗结束。
 
-*An unofficial Honkai: Star Rail battle simulator for comparing teams, speed tuning, equipment and upgrade paths. Simulations run locally in your browser.*
+*An unofficial Honkai: Star Rail simulator with an event-driven battle engine. Replay each hit, trace action order and compare teams, builds and upgrades in your browser.*
 
-## 选人和加金，一起算
+## 同一张光锥，为什么第二动能早 16.3 AV？
+
+停云装备叠影 5 的「舞！舞！舞！」，两次都在 **80 AV** 开大，都让全队行动提前 24%。只改她的初始能量，模拟出的第二次普通行动就变了。
+
+| 单场输入 | 80 AV 的结算顺序 | 停云第二动 |
+| --- | --- | ---: |
+| [初始能量 97%](examples/dance-before.json) | 回合开始充满 → 终结技 → 战技 | 147.84 AV |
+| [初始能量 80%](examples/dance-after.json) | 战技充满 → 终结技 | **131.56 AV** |
+
+先开大时，停云这回合已经轮到出手，自己的剩余路程为零。先打战技时，下一回合的路程已经重置，光锥的提前就能作用到自己。两组里的姬子、白露和娜塔莎都在 80 AV 依次出手。这个例子能在战报里逐步复查。
+
+<details>
+<summary><strong>复现这两个回合</strong></summary>
+
+按[本地运行](#本地运行)安装依赖，分别运行以下命令。查看输出中的 `report.first.events` 和 `report.first.timeline`。两组都用拟合自动、种子 2026、样本 0。
+
+```bash
+npm run --silent simulate -- examples/dance-before.json
+npm run --silent simulate -- examples/dance-after.json
+```
+
+[行动调度](src/engine/turns.ts) · [战斗主循环](src/engine/rotation.ts) · [逐段结算](src/engine/hits.ts) · [敌人、击破与换波](src/engine/encounter.ts) · [时序回归测试](tests/turns.test.ts) · [停云示例验证](tests/enhanced-flow.test.ts)
+
+</details>
+
+全仿真描述的是模拟范围。自动决策依据公开资料和实战观察拟合，部分技能分段与触发顺序仍待验证。[查看已知偏差](docs/validation.md)
+
+## 六个角色，四个位置，再补两金。最后上谁？
 
 假设下面六名角色**全部从 E1 起步**，每人装备一张叠影 1 的光锥。额外预算为两金，一金可以补一阶可选五星角色的星魂，或拿一张可选的五星光锥。把一金和两金的结果分开看，就能知道两个预算下的最佳人选是否相同。
 
@@ -44,6 +73,7 @@
 
 | 你在做的决定 | 去哪里试 | 建议先看 |
 | --- | --- | --- |
+| 这个投入档位，哪些队伍和角色表现靠前？ | [四档排行榜](docs/leaderboard.md) | 展开同一代表队的派生，核对换人前后的成绩 |
 | 六人里选谁，换掉谁？ | [队伍对比](docs/pool-teams.md) | 固定主 C，比较保留三人时的最佳替换 |
 | 补星魂、抽光锥，还是先换装备？ | [阵容加金](docs/gold.md) | 原装、零金换装、只加金、加金后换装四组结果 |
 | 遐蝶要不要压速，长夜月要不要穿速度鞋？ | [同定位配装](docs/attribute-plans.md) | 死龙退场后，谁能先多动一次 |
@@ -58,6 +88,7 @@
 | 内容 | 0.27.0 收录范围 |
 | --- | --- |
 | 角色和装备 | [96 个角色形态、174 张光锥、34 套隧洞遗器、30 套位面饰品](scripts/catalog/README.md) |
+| [四档排行榜](docs/leaderboard.md) | 239 套预设，57,360 场模拟。队伍按共同成员合并，角色按最佳成绩或强队数排序 |
 | 配装与比较 | 238 套配装，含 98 个同定位分支、27 组输出位翁瓦克对照。[遗器期望算法](docs/relic-expectation.md) |
 | 异相仲裁 | [第 001 至 012 期](docs/challenge-king.md)，含 36 关骑士、12 关普通王棋、12 关绝境 |
 | 其他挑战 | [混沌回忆 46 期，虚构叙事 7 个节点，末日幻影 17 个节点](docs/challenge-index.md)。其余历史赛期标明资料覆盖情况 |

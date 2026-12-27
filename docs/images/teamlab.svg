@@ -36,9 +36,9 @@
     </g>
     <use href="#spark" transform="translate(765 64) scale(.6)"/><use href="#spark" transform="translate(1190 187) scale(.74)"/>
     <g font-family="Inter,system-ui,sans-serif">
-      <text x="62" y="70" font-size="18" letter-spacing="5.7" font-weight="600" fill="#91e7cd">BATTLE SIMULATOR</text>
+      <text x="62" y="70" font-size="18" letter-spacing="5.7" font-weight="600" fill="#91e7cd">EVENT-DRIVEN BATTLE ENGINE</text>
       <text x="56" y="155" font-size="80" font-weight="750" fill="#f5fffe" letter-spacing="-3">HSR <tspan fill="#a6f4d8">TeamLab</tspan></text>
-      <text x="62" y="220" font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="32" letter-spacing="8" font-weight="600" fill="#e3f6f4">星轨推演室</text>
+      <text x="62" y="220" font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="30" letter-spacing="3" font-weight="600" fill="#e3f6f4">星轨推演室 · 全仿真战斗引擎</text>
       <g font-family="monospace" font-size="14" fill="#c2e2e8" letter-spacing="1">
         <path d="M855 244H1198 M855 238V250 M958 238V250 M1061 238V250 M1164 238V250" stroke="#8fc5c9" opacity=".7"/>
         <text x="849" y="231">0</text><text x="944" y="231">100</text><text x="1047" y="231">200</text><text x="1149" y="231" fill="#c0ffdf">300 AV</text>

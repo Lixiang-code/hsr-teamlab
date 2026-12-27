@@ -6,9 +6,10 @@ import { alignStars, gradeLabel } from '../engine/gradeStars'
 import { ClientHeader, clientViews } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
 import { HeroIndex } from './HeroIndex'
+import { Leaderboard } from './Leaderboard'
 import { Avatar, Traits, StatIcon, Hint } from './Symbols'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
-import { lineups } from '../engine/lineups'
+import { lineups, type Lineup } from '../engine/lineups'
 import { useEffect, useRef } from 'react'
 import { AssignView } from './AssignView'
 import { adaptInvestment, investmentFromGold } from '../engine/poolInvestment'
@@ -242,6 +243,21 @@ function App() {
     if (ok) toast('原队伍已备份到「我的方案」')
     return ok
   })
+  function applyLineup(l: Lineup, tier: number, stage: string, hero: string, compare?: boolean) {
+    const party = buildParty(l, stage, benchGrades[tier])
+    review('切换推荐阵容', [cfg], [party], ([active]) => {
+      ephemeral.current = false
+      editor(
+        Math.max(
+          0,
+          active.team.findIndex((m) => m.id === hero),
+        ),
+      )
+      setPrecision(0)
+      const reference = compare ? withSustain(active, l, benchGrades[tier]) : null
+      update(active, reference ?? null, reference ? 10 : 8)
+    })
+  }
   function loadPlan(title: string, c: Config, b: Preset | null = null, to = 0) {
     review(title, [cfg], [activeParty(c)], ([selected]) => {
       setPrecision(0)
@@ -363,7 +379,7 @@ function App() {
   // 显式导航才入历史记录。装备和筛选留在当前页，返回不会重新发起旧的计算。
   function navigate(next: number) {
     const url = new URL(location.href)
-    if (page === 5 || page === 6) pages.current.set(page, url.search)
+    if (page === 5 || page === 6 || page === 12) pages.current.set(page, url.search)
     url.search = pages.current.get(next) ?? ''
     if (next !== 7) url.searchParams.set('view', clientViews[next])
     if (next === 6) {
@@ -543,24 +559,13 @@ function App() {
                 {error}
               </div>
             )}
-            {page === 7 ? (
+            {page === 12 ? (
+              <Leaderboard apply={applyLineup} />
+            ) : page === 7 ? (
               <HeroIndex
                 cfg={cfg}
-                apply={(l, tier, stage, hero, compare) => {
-                  const party = buildParty(l, stage, benchGrades[tier])
-                  review('切换推荐阵容', [cfg], [party], ([active]) => {
-                    ephemeral.current = false
-                    editor(
-                      Math.max(
-                        0,
-                        active.team.findIndex((m) => m.id === hero),
-                      ),
-                    )
-                    setPrecision(0)
-                    const reference = compare ? withSustain(active, l, benchGrades[tier]) : null
-                    update(active, reference ?? null, reference ? 10 : 8)
-                  })
-                }}
+                apply={applyLineup}
+                ranking={() => route(12)}
                 resume={() => route(8)}
               />
             ) : page === 8 ? (

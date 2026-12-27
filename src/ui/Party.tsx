@@ -303,7 +303,7 @@ export function Party({ a }: { a: PartyActions }) {
             {lineup.name}　<ScoreHelp />
           </p>
           {!pristine && <p className="warning">当前配装已变动，分数仅对应原始预设。</p>}
-          <GradePicker tier={peek} change={showTier} />
+          <GradePicker four tier={peek} change={showTier} />
           <RacePanel
             key={peek}
             line={lineup}

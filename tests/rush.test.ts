@@ -120,8 +120,8 @@ test('速通按完成次数再按通关均耗比较，混沌按实际轮数，�
   test.modes[0].sprint.clear = 6
   assert.ok(ranking(other, 0, 'sprint')[1] < ranking(test, 0, 'sprint')[1])
 })
-test('三档抽查，有限血、锁血与混沌实关的网页统计逐场可复算', () => {
-  for (const [j, key] of ['rush-red-tribbie', 'phainon-song', 'fire-race'].entries()) {
+test('四档抽查，有限血、锁血与混沌实关的网页统计逐场可复算', () => {
+  for (const [j, key] of ['rush-red-tribbie', 'phainon-song', 'fire-race', 'wolf-aha'].entries()) {
     const l = lineups.find((x) => x.id === key)!,
       item = d.rows.find((x) => x.id === key)!.tiers[j]
     for (const env of [sprintModes[j], pressureStages[j % 2]]) {

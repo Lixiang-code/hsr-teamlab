@@ -5,7 +5,9 @@ import { newMember } from './relics'
 import { stageSetup } from './stageSetup'
 
 import type { Grade } from './relicTypes'
-export const benchGrades = ['低', '高', '极高'] as const
+// 档位编号也用于已有的分享链接。中配追加为 3，保留原来 0/1/2 的含义。
+export const benchGrades = ['低', '高', '极高', '中'] as const
+export const boardTiers = [0, 3, 1, 2] as const
 export const benchModes = ['rating-moc', 'rating-pf', 'rating-as', 'rating-king'] as const
 export const sprintModes = ['sprint-moc', 'sprint-pf', 'sprint-as', 'sprint-king'] as const
 export const pressureStages = ['hall-1037-upper', 'hall-1037-lower'] as const
@@ -70,7 +72,12 @@ export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade
     mode,
   )
 }
-// 评分只看 [0,300) AV 的实际输出。三档共用各模式高配第 90 百分位作参照。
+// 保留未取整的分数，给预设快照和排行榜共用。
+export function outputMark(front: number, anchor: number) {
+  const ratio = front / anchor
+  return 100 * (1 - Math.pow(0.15, Math.log1p(3 * Math.pow(ratio, 0.8)) / Math.log(4)))
+}
+// 评分只看 [0,300) AV 的实际输出。四档共用各模式高配第 90 百分位作参照。
 export function scoreTeams(input: { id: string; results: RecordMode[][]; pressure?: Trial[][] }[]) {
   // 固定原有候选构成的标尺。新增阵容不让原有队伍的相同伤害变分。
   const original = new Set(referenceLineups.map((x) => x.id))
@@ -86,10 +93,7 @@ export function scoreTeams(input: { id: string; results: RecordMode[][]; pressur
   )
   const rows = input.map((r) => {
     const tiers = r.results.map((modes, g) => {
-      const exact = modes.map(({ front }, i) => {
-        const ratio = front / anchors[i]
-        return 100 * (1 - Math.pow(0.15, Math.log1p(3 * Math.pow(ratio, 0.8)) / Math.log(4)))
-      })
+      const exact = modes.map(({ front }, i) => outputMark(front, anchors[i]))
       return {
         modes,
         pressure: r.pressure?.[g] ?? [],

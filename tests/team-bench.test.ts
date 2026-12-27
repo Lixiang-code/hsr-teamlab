@@ -89,7 +89,7 @@ test('推荐队伍覆盖全部入口，变体只合并共享成员，二级列�
     }
   }
 })
-test('三档仅按前 300 AV 输出评分，弱项相对领先不能获得专精', () => {
+test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精', () => {
   const mark = (a: number, b: number) => ({ marks: [a, b, b, b], score: 0, modes: [] })
   assert.deepEqual(specialties([mark(70, 50), mark(70, 50), mark(61, 50)]), [])
   assert.deepEqual(specialties([mark(80, 50), mark(68, 66), mark(80, 79)]), [])
@@ -111,7 +111,7 @@ test('三档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
   assert.deepEqual(recomputed.anchors, data.anchors)
   assert.deepEqual(recomputed.rows, data.rows)
   for (const row of data.rows) {
-    assert.equal(row.tiers.length, 3)
+    assert.equal(row.tiers.length, benchGrades.length)
     for (const tier of row.tiers) {
       assert.ok([tier.score, ...tier.marks].every((x) => Number.isInteger(x) && x >= 0 && x <= 100))
       assert.equal(tier.modes.length, 4)
@@ -128,8 +128,8 @@ test('三档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
     }
   }
 })
-test('从推荐直接载入，三档各复跑同号样本，与页面可见的前 300 AV 均伤和击杀一致', () => {
-  for (const [j, key] of ['wolf-aha', 'red-forge', 'ellen-breeze'].entries()) {
+test('从推荐直接载入，四档各复跑同号样本，与页面可见的前 300 AV 均伤和击杀一致', () => {
+  for (const [j, key] of ['wolf-aha', 'red-forge', 'ellen-breeze', 'wolf-aha'].entries()) {
     const c = buildParty(
       lineups.find((v) => v.id === key)!,
       benchModes[j],
