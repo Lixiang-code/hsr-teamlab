@@ -1,0 +1,126 @@
+{
+  "version": "auto-0.16.0",
+  "cases": 1540,
+  "events": 3284,
+  "rows": [
+    {
+      "id": "1401",
+      "name": "大黑塔",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1402",
+      "name": "阿格莱雅",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "8007",
+      "name": "开拓者·记忆",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1403",
+      "name": "缇宝",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1404",
+      "name": "万敌",
+      "defaultAction": "技技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1405",
+      "name": "那刻夏",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1407",
+      "name": "遐蝶",
+      "defaultAction": "技技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1406",
+      "name": "赛飞儿",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1409",
+      "name": "风堇",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1014",
+      "name": "Saber",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1015",
+      "name": "Archer",
+      "defaultAction": "普普普普普普技技",
+      "variants": [
+        {
+          "targets": 1,
+          "e": 6,
+          "actions": "普普普普普技技技"
+        },
+        {
+          "targets": 3,
+          "e": 6,
+          "actions": "普普普普普技技技"
+        }
+      ]
+    },
+    {
+      "id": "1408",
+      "name": "白厄",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1410",
+      "name": "海瑟音",
+      "defaultAction": "技技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1412",
+      "name": "刻律德菈",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1413",
+      "name": "长夜月",
+      "defaultAction": "技技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1414",
+      "name": "丹恒·腾荒",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1415",
+      "name": "昔涟",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1321",
+      "name": "大丽花",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    }
+  ]
+}

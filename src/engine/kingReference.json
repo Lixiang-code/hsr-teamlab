@@ -1,0 +1,123 @@
+[
+  {
+    "id": "4044010",
+    "name": "第一位天才，隐德来希，赞达尔",
+    "level": 100,
+    "hp": [43273200],
+    "spd": 211.2,
+    "rawDamage": 769.5679752,
+    "toughness": 200.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/1/?encounter=104:normal"
+  },
+  {
+    "id": "401501101",
+    "name": "至高，至阳，天空的化身",
+    "level": 100,
+    "hp": [12677700, 17748781, 27890941],
+    "spd": 190.08,
+    "rawDamage": 641.306646,
+    "toughness": 320.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/2/?encounter=204:normal"
+  },
+  {
+    "id": "3025016",
+    "name": "「齐响诗班」神主日",
+    "level": 100,
+    "hp": [10818300, 10818300, 8654640],
+    "spd": 190.08,
+    "rawDamage": 766.77963091,
+    "toughness": 210,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/3/?encounter=304:normal"
+  },
+  {
+    "id": "5014010",
+    "name": "火花大会@Official",
+    "level": 100,
+    "hp": [10728147, 10728147],
+    "spd": 158.4,
+    "rawDamage": 705.4373106,
+    "toughness": 320.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/4/?encounter=404:normal"
+  },
+  {
+    "id": "5014020",
+    "name": "合金机铠·帕姆王",
+    "level": 100,
+    "hp": [9466012, 9466012],
+    "spd": 158.4,
+    "rawDamage": 705.4373106,
+    "toughness": 240.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/5/?encounter=504:normal"
+  },
+  {
+    "id": "5024010",
+    "name": "极乐颠倒·邪愿莲华主",
+    "level": 100,
+    "hp": [12332862, 12332862],
+    "spd": 190.08,
+    "rawDamage": 705.4373106,
+    "toughness": 240.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/6/?encounter=604:normal"
+  },
+  {
+    "id": "802501003",
+    "name": "碎星王虫·斯喀拉卡巴兹（拟造）",
+    "level": 100,
+    "hp": [14559631, 20383484],
+    "spd": 178.2,
+    "rawDamage": 705.4373106,
+    "toughness": 280,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/7/?encounter=704:normal"
+  },
+  {
+    "id": "501403002",
+    "name": "始作画者，无量塔绘世",
+    "level": 100,
+    "hp": [16660180, 16660180],
+    "spd": 178.2,
+    "rawDamage": 641.306646,
+    "toughness": 360.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/8/?encounter=804:normal"
+  },
+  {
+    "id": "403501001",
+    "name": "反造物主，流溢之恨",
+    "level": 100,
+    "hp": [12395970, 15494962, 12395970],
+    "spd": 211.2,
+    "rawDamage": 641.306646,
+    "toughness": 360,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/9/?encounter=904:normal"
+  },
+  {
+    "id": "503401002",
+    "name": "堕神之血·亚婆离",
+    "level": 100,
+    "hp": [6389558, 12779117],
+    "spd": 237.6,
+    "rawDamage": 705.4373106,
+    "toughness": 360.0,
+    "effectRes": 40.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/10/?encounter=1004:normal"
+  },
+  {
+    "id": "801503006",
+    "name": "万色返空主，归寂",
+    "level": 100,
+    "hp": [16768365, 20122038, 27667802],
+    "spd": 184.8,
+    "rawDamage": 705.4373106,
+    "toughness": 400.0,
+    "effectRes": 10.0,
+    "source": "https://www.hsrarchive.cc/endgame/aa/11/?encounter=1104:normal"
+  }
+]

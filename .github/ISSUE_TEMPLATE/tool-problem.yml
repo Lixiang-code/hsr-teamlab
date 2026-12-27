@@ -1,0 +1,38 @@
+name: 工具使用故障
+description: 报告页面异常、配置丢失、导入失败、卡顿或计算中断。
+title: "[工具故障] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容会公开。请勿上传令牌、Cookie、浏览器存储备份或含个人信息的截图。
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境
+      description: 请说明页面名称、工具版本、设备和浏览器。使用命令行时请注明 Node.js 版本。
+      placeholder: 例如 手机端 Chrome，队伍对比，联合求解
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开页面开始写。如果涉及耗时，请注明候选人数、时间预算和实际等待时间。
+      placeholder: |
+        1. 打开……
+        2. 选择……
+        3. 点击……
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: 预期与实际结果
+      description: 请说明期望发生什么、实际发生了什么，以及是否每次都能复现。可附脱敏后的报错原文。
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: 触发问题的配置 JSON
+      description: 可选。若只有某个方案会触发问题，可直接粘贴脱敏后的导出配置。
+      render: json

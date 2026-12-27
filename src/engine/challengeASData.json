@@ -1,0 +1,2686 @@
+{
+  "revision": "dde48a7383175f4f12782d145f57c3054d3a5c93",
+  "stages": [
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 4,
+      "node": 1,
+      "stageId": 420564,
+      "level": 90,
+      "eliteGroup": 92,
+      "waves": [
+        [
+          {
+            "instance": "501402404",
+            "template": "5014024",
+            "name": "含辛茹苦的列车长",
+            "hp": [
+              19357998,
+              23229598
+            ],
+            "spd": 176.88,
+            "toughness": 480.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "冰": 60.0,
+              "雷": 60.0,
+              "风": 60.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "5013052",
+          "template": "5013052",
+          "name": "破晓战队·赤焰",
+          "hp": [
+            3145675
+          ],
+          "spd": 158.4,
+          "toughness": 160.0,
+          "pollution": 3,
+          "rawDamage": 552.32076,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "火": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013072",
+          "template": "5013072",
+          "name": "破晓战队·灰烬",
+          "hp": [
+            3145675
+          ],
+          "spd": 158.4,
+          "toughness": 160.0,
+          "pollution": 3,
+          "rawDamage": 552.32076,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013042",
+          "template": "5013042",
+          "name": "破晓战队·苍翼",
+          "hp": [
+            2661725
+          ],
+          "spd": 158.4,
+          "toughness": 160.0,
+          "pollution": 3,
+          "rawDamage": 552.32076,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "量子": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013062",
+          "template": "5013062",
+          "name": "破晓战队·曙光",
+          "hp": [
+            2661725
+          ],
+          "spd": 158.4,
+          "toughness": 160.0,
+          "rawDamage": 552.32076,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "虚数": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111094,
+        3111095,
+        3111096
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 4,
+      "node": 2,
+      "stageId": 420574,
+      "level": 90,
+      "eliteGroup": 97,
+      "waves": [
+        [
+          {
+            "instance": "401403604",
+            "template": "4014036",
+            "name": "枯茎朽骨的引路人",
+            "hp": [
+              29696933,
+              29696933
+            ],
+            "spd": 190.08,
+            "toughness": 800.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "冰",
+              "风",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "雷": 20.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401207604",
+          "template": "4012076",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 158.4,
+          "toughness": 60.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "401207704",
+          "template": "4012077",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 158.4,
+          "toughness": 60.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111065,
+        3111066,
+        3111067
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 3,
+      "node": 1,
+      "stageId": 420563,
+      "level": 80,
+      "eliteGroup": 943,
+      "waves": [
+        [
+          {
+            "instance": "501402403",
+            "template": "5014024",
+            "name": "含辛茹苦的列车长",
+            "hp": [
+              2649767,
+              3179721
+            ],
+            "spd": 160.8,
+            "toughness": 400.0,
+            "rawDamage": 497.0887056,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "冰": 60.0,
+              "雷": 60.0,
+              "风": 60.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "5013052",
+          "template": "5013052",
+          "name": "破晓战队·赤焰",
+          "hp": [
+            492100
+          ],
+          "spd": 144.0,
+          "toughness": 160.0,
+          "pollution": 2,
+          "rawDamage": 414.240588,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "火": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013072",
+          "template": "5013072",
+          "name": "破晓战队·灰烬",
+          "hp": [
+            492100
+          ],
+          "spd": 144.0,
+          "toughness": 160.0,
+          "pollution": 2,
+          "rawDamage": 414.240588,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013042",
+          "template": "5013042",
+          "name": "破晓战队·苍翼",
+          "hp": [
+            416392
+          ],
+          "spd": 144.0,
+          "toughness": 160.0,
+          "pollution": 2,
+          "rawDamage": 414.240588,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "量子": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "5013062",
+          "template": "5013062",
+          "name": "破晓战队·曙光",
+          "hp": [
+            416392
+          ],
+          "spd": 144.0,
+          "toughness": 160.0,
+          "rawDamage": 414.240588,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "虚数": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111094,
+        3111095,
+        3111096
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 3,
+      "node": 2,
+      "stageId": 420573,
+      "level": 80,
+      "eliteGroup": 898,
+      "waves": [
+        [
+          {
+            "instance": "401403603",
+            "template": "4014036",
+            "name": "枯茎朽骨的引路人",
+            "hp": [
+              4473633,
+              4473633
+            ],
+            "spd": 172.8,
+            "toughness": 800.0,
+            "rawDamage": 497.0887056,
+            "rank": "elite",
+            "weaknesses": [
+              "冰",
+              "风",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "雷": 20.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401207603",
+          "template": "4012076",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 144.0,
+          "toughness": 60.0,
+          "rawDamage": 497.0887056,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "401207703",
+          "template": "4012077",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 144.0,
+          "toughness": 60.0,
+          "rawDamage": 497.0887056,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111065,
+        3111066,
+        3111067
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 2,
+      "node": 1,
+      "stageId": 420562,
+      "level": 70,
+      "eliteGroup": 897,
+      "waves": [
+        [
+          {
+            "instance": "501402402",
+            "template": "5014024",
+            "name": "含辛茹苦的列车长",
+            "hp": [
+              1236733,
+              1484080
+            ],
+            "spd": 147.4,
+            "toughness": 400.0,
+            "rawDamage": 392.2244856,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "冰": 60.0,
+              "雷": 60.0,
+              "风": 60.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 38.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "5013052",
+          "template": "5013052",
+          "name": "破晓战队·赤焰",
+          "hp": [
+            229679
+          ],
+          "spd": 132.0,
+          "toughness": 160.0,
+          "rawDamage": 326.853738,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "火": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "5013072",
+          "template": "5013072",
+          "name": "破晓战队·灰烬",
+          "hp": [
+            229679
+          ],
+          "spd": 132.0,
+          "toughness": 160.0,
+          "rawDamage": 326.853738,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "5013042",
+          "template": "5013042",
+          "name": "破晓战队·苍翼",
+          "hp": [
+            194344
+          ],
+          "spd": 132.0,
+          "toughness": 160.0,
+          "rawDamage": 326.853738,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "量子": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "5013062",
+          "template": "5013062",
+          "name": "破晓战队·曙光",
+          "hp": [
+            194344
+          ],
+          "spd": 132.0,
+          "toughness": 160.0,
+          "rawDamage": 326.853738,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "虚数": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        }
+      ],
+      "axioms": [
+        3111094,
+        3111095,
+        3111096
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 2,
+      "node": 2,
+      "stageId": 420572,
+      "level": 70,
+      "eliteGroup": 897,
+      "waves": [
+        [
+          {
+            "instance": "401403602",
+            "template": "4014036",
+            "name": "枯茎朽骨的引路人",
+            "hp": [
+              1766761,
+              1766761
+            ],
+            "spd": 158.4,
+            "toughness": 800.0,
+            "rawDamage": 392.2244856,
+            "rank": "elite",
+            "weaknesses": [
+              "冰",
+              "风",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "雷": 20.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 38.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401207602",
+          "template": "4012076",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 392.2244856,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 38.0
+        },
+        {
+          "instance": "401207702",
+          "template": "4012077",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 392.2244856,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 38.0
+        }
+      ],
+      "axioms": [
+        3111065,
+        3111066,
+        3111067
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 1,
+      "node": 1,
+      "stageId": 420561,
+      "level": 60,
+      "eliteGroup": 896,
+      "waves": [
+        [
+          {
+            "instance": "501402401",
+            "template": "5014024",
+            "name": "含辛茹苦的列车长",
+            "hp": [
+              343234,
+              411881
+            ],
+            "spd": 134.0,
+            "toughness": 400.0,
+            "rawDamage": 270.642312,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "冰": 60.0,
+              "雷": 60.0,
+              "风": 60.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 34.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "5013052",
+          "template": "5013052",
+          "name": "破晓战队·赤焰",
+          "hp": [
+            63743
+          ],
+          "spd": 120.0,
+          "toughness": 160.0,
+          "rawDamage": 225.53526,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "火": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "5013072",
+          "template": "5013072",
+          "name": "破晓战队·灰烬",
+          "hp": [
+            63743
+          ],
+          "spd": 120.0,
+          "toughness": 160.0,
+          "rawDamage": 225.53526,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 80.0,
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "5013042",
+          "template": "5013042",
+          "name": "破晓战队·苍翼",
+          "hp": [
+            53937
+          ],
+          "spd": 120.0,
+          "toughness": 160.0,
+          "rawDamage": 225.53526,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "量子": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "5013062",
+          "template": "5013062",
+          "name": "破晓战队·曙光",
+          "hp": [
+            53937
+          ],
+          "spd": 120.0,
+          "toughness": 160.0,
+          "rawDamage": 225.53526,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "量子"
+          ],
+          "resistance": {
+            "冰": 60.0,
+            "雷": 60.0,
+            "风": 60.0,
+            "虚数": 80.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        }
+      ],
+      "axioms": [
+        3111094,
+        3111095,
+        3111096
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 1,
+      "node": 2,
+      "stageId": 420571,
+      "level": 60,
+      "eliteGroup": 896,
+      "waves": [
+        [
+          {
+            "instance": "401403601",
+            "template": "4014036",
+            "name": "枯茎朽骨的引路人",
+            "hp": [
+              490335,
+              490335
+            ],
+            "spd": 144.0,
+            "toughness": 800.0,
+            "rawDamage": 270.642312,
+            "rank": "elite",
+            "weaknesses": [
+              "冰",
+              "风",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "雷": 20.0
+            },
+            "controlRes": 50.0,
+            "effectRes": 34.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "401207601",
+          "template": "4012076",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 270.642312,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 34.0
+        },
+        {
+          "instance": "401207701",
+          "template": "4012077",
+          "name": "哀悯长臂",
+          "hp": [],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 270.642312,
+          "rank": "normal",
+          "weaknesses": [
+            "冰",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 50.0,
+          "effectRes": 34.0
+        }
+      ],
+      "axioms": [
+        3111065,
+        3111066,
+        3111067
+      ]
+    },
+    {
+      "season": "3022",
+      "name": "领航冥茫",
+      "floor": 4,
+      "node": 3,
+      "stageId": 420584,
+      "level": 90,
+      "eliteGroup": 173,
+      "waves": [
+        [
+          {
+            "instance": "302401304",
+            "template": "3024013",
+            "name": "芒寒色正的银骑士",
+            "hp": [
+              13198637,
+              13198637
+            ],
+            "spd": 138.6,
+            "toughness": 300.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "resistance": {
+              "雷": 60.0,
+              "风": 40.0,
+              "量子": 40.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "3021022",
+          "template": "3021022",
+          "name": "「授勋」",
+          "hp": [
+            844713
+          ],
+          "spd": 118.8,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021032",
+          "template": "3021032",
+          "name": "「枪尖」",
+          "hp": [
+            791918
+          ],
+          "spd": 132.0,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021042",
+          "template": "3021042",
+          "name": "「盾」",
+          "hp": [
+            950302
+          ],
+          "spd": 118.8,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111092,
+        3111093,
+        3111089
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 4,
+      "node": 1,
+      "stageId": 420104,
+      "level": 90,
+      "eliteGroup": 627,
+      "waves": [
+        [
+          {
+            "instance": "100401404",
+            "template": "1004014",
+            "name": "无望冽风的幻灭者",
+            "hp": [
+              1374858,
+              1374858
+            ],
+            "spd": 171.6,
+            "toughness": 100.0,
+            "rawDamage": 563.3671752,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "雷",
+              "风",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "冰": 60.0,
+              "虚数": 60.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 40.0
+          },
+          {
+            "instance": "100402604",
+            "template": "1004026",
+            "name": "杰帕德",
+            "hp": [
+              659932
+            ],
+            "spd": 165.0,
+            "toughness": 200.0,
+            "rawDamage": 563.3671752,
+            "rank": "elite",
+            "weaknesses": [
+              "雷",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "冰": 20.0,
+              "风": 20.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 30.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "100402604",
+          "template": "1004026",
+          "name": "杰帕德",
+          "hp": [
+            659932
+          ],
+          "spd": 165.0,
+          "toughness": 200.0,
+          "rawDamage": 563.3671752,
+          "rank": "elite",
+          "weaknesses": [
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100501404",
+          "template": "1005014",
+          "name": "无望冽风的幻灭者·虚妄之母",
+          "hp": [
+            1374858,
+            1374858
+          ],
+          "spd": 165.0,
+          "toughness": 100.0,
+          "rawDamage": 563.3671752,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "雷",
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 40.0,
+            "冰": 60.0,
+            "虚数": 60.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "100201505",
+          "template": "1002015",
+          "name": "冰锋",
+          "hp": [
+            72593
+          ],
+          "spd": 190.08,
+          "toughness": 40.0,
+          "rawDamage": 563.3671752,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100201605",
+          "template": "1002016",
+          "name": "冰锋",
+          "hp": [
+            72593
+          ],
+          "spd": 190.08,
+          "toughness": 40.0,
+          "rawDamage": 563.3671752,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206004",
+          "template": "1002060",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            87991
+          ],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 352.1044845,
+          "rank": "normal",
+          "weaknesses": [
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206104",
+          "template": "1002061",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            87991
+          ],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 352.1044845,
+          "rank": "normal",
+          "weaknesses": [
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206204",
+          "template": "1002062",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            87991
+          ],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 352.1044845,
+          "rank": "normal",
+          "weaknesses": [
+            "风"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206304",
+          "template": "1002063",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            87991
+          ],
+          "spd": 132.0,
+          "toughness": 40.0,
+          "rawDamage": 352.1044845,
+          "rank": "normal",
+          "weaknesses": [
+            "火"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111010,
+        3111011
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 4,
+      "node": 2,
+      "stageId": 420114,
+      "level": 90,
+      "eliteGroup": 626,
+      "waves": [
+        [
+          {
+            "instance": "302401304",
+            "template": "3024013",
+            "name": "芒寒色正的银骑士",
+            "hp": [
+              1374858,
+              1374858
+            ],
+            "spd": 138.6,
+            "toughness": 300.0,
+            "rawDamage": 662.784912,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "resistance": {
+              "雷": 60.0,
+              "风": 40.0,
+              "量子": 40.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "3021022",
+          "template": "3021022",
+          "name": "「授勋」",
+          "hp": [
+            87991
+          ],
+          "spd": 118.8,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021032",
+          "template": "3021032",
+          "name": "「枪尖」",
+          "hp": [
+            82491
+          ],
+          "spd": 132.0,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021042",
+          "template": "3021042",
+          "name": "「盾」",
+          "hp": [
+            98990
+          ],
+          "spd": 118.8,
+          "toughness": 30.0,
+          "rawDamage": 662.784912,
+          "rank": "normal",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111009,
+        3111012
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 3,
+      "node": 1,
+      "stageId": 420103,
+      "level": 80,
+      "eliteGroup": 625,
+      "waves": [
+        [
+          {
+            "instance": "100401403",
+            "template": "1004014",
+            "name": "无望冽风的幻灭者",
+            "hp": [
+              989361,
+              989361
+            ],
+            "spd": 156.0,
+            "toughness": 80.0,
+            "rawDamage": 516.41993304,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "雷",
+              "风",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "冰": 60.0,
+              "虚数": 60.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 40.0
+          },
+          {
+            "instance": "100402603",
+            "template": "1004026",
+            "name": "杰帕德",
+            "hp": [
+              474893
+            ],
+            "spd": 150.0,
+            "toughness": 150.0,
+            "rawDamage": 516.41993304,
+            "rank": "elite",
+            "weaknesses": [
+              "雷",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "冰": 20.0,
+              "风": 20.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 30.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "100402603",
+          "template": "1004026",
+          "name": "杰帕德",
+          "hp": [
+            474893
+          ],
+          "spd": 150.0,
+          "toughness": 150.0,
+          "rawDamage": 516.41993304,
+          "rank": "elite",
+          "weaknesses": [
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100501403",
+          "template": "1005014",
+          "name": "无望冽风的幻灭者·虚妄之母",
+          "hp": [
+            989361,
+            989361
+          ],
+          "spd": 150.0,
+          "toughness": 80.0,
+          "rawDamage": 516.41993304,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "雷",
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 40.0,
+            "冰": 60.0,
+            "虚数": 60.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 10.0
+        },
+        {
+          "instance": "100201504",
+          "template": "1002015",
+          "name": "冰锋",
+          "hp": [
+            52238
+          ],
+          "spd": 172.8,
+          "toughness": 40.0,
+          "rawDamage": 516.41993304,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100201604",
+          "template": "1002016",
+          "name": "冰锋",
+          "hp": [
+            52238
+          ],
+          "spd": 172.8,
+          "toughness": 40.0,
+          "rawDamage": 516.41993304,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206003",
+          "template": "1002060",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            63319
+          ],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 322.76245815,
+          "rank": "normal",
+          "weaknesses": [
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206103",
+          "template": "1002061",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            63319
+          ],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 322.76245815,
+          "rank": "normal",
+          "weaknesses": [
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206203",
+          "template": "1002062",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            63319
+          ],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 322.76245815,
+          "rank": "normal",
+          "weaknesses": [
+            "风"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        },
+        {
+          "instance": "100206303",
+          "template": "1002063",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            63319
+          ],
+          "spd": 120.0,
+          "toughness": 40.0,
+          "rawDamage": 322.76245815,
+          "rank": "normal",
+          "weaknesses": [
+            "火"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 30.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111010,
+        3111011
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 3,
+      "node": 2,
+      "stageId": 420113,
+      "level": 80,
+      "eliteGroup": 622,
+      "waves": [
+        [
+          {
+            "instance": "302401303",
+            "template": "3024013",
+            "name": "芒寒色正的银骑士",
+            "hp": [
+              989361,
+              989361
+            ],
+            "spd": 126.0,
+            "toughness": 220.0,
+            "rawDamage": 607.5528624,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "resistance": {
+              "雷": 60.0,
+              "风": 40.0,
+              "量子": 40.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 40.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "3021022",
+          "template": "3021022",
+          "name": "「授勋」",
+          "hp": [
+            63319
+          ],
+          "spd": 108.0,
+          "toughness": 30.0,
+          "rawDamage": 607.5528624,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021032",
+          "template": "3021032",
+          "name": "「枪尖」",
+          "hp": [
+            59362
+          ],
+          "spd": 120.0,
+          "toughness": 30.0,
+          "rawDamage": 607.5528624,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        },
+        {
+          "instance": "3021042",
+          "template": "3021042",
+          "name": "「盾」",
+          "hp": [
+            71234
+          ],
+          "spd": 108.0,
+          "toughness": 30.0,
+          "rawDamage": 607.5528624,
+          "rank": "normal",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 40.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111009,
+        3111012
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 2,
+      "node": 1,
+      "stageId": 420102,
+      "level": 70,
+      "eliteGroup": 624,
+      "waves": [
+        [
+          {
+            "instance": "100401402",
+            "template": "1004014",
+            "name": "无望冽风的幻灭者",
+            "hp": [
+              276056,
+              276056
+            ],
+            "spd": 143.0,
+            "toughness": 70.0,
+            "rawDamage": 370.4342364,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "雷",
+              "风",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "冰": 60.0,
+              "虚数": 60.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 38.0
+          },
+          {
+            "instance": "100402602",
+            "template": "1004026",
+            "name": "杰帕德",
+            "hp": [
+              132507
+            ],
+            "spd": 137.5,
+            "toughness": 120.0,
+            "rawDamage": 370.4342364,
+            "rank": "elite",
+            "weaknesses": [
+              "雷",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "冰": 20.0,
+              "风": 20.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 28.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "100402602",
+          "template": "1004026",
+          "name": "杰帕德",
+          "hp": [
+            132507
+          ],
+          "spd": 137.5,
+          "toughness": 120.0,
+          "rawDamage": 370.4342364,
+          "rank": "elite",
+          "weaknesses": [
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100501402",
+          "template": "1005014",
+          "name": "无望冽风的幻灭者·虚妄之母",
+          "hp": [
+            276056,
+            276056
+          ],
+          "spd": 137.5,
+          "toughness": 70.0,
+          "rawDamage": 370.4342364,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "雷",
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 40.0,
+            "冰": 60.0,
+            "虚数": 60.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 8.0
+        },
+        {
+          "instance": "100201503",
+          "template": "1002015",
+          "name": "冰锋",
+          "hp": [
+            14576
+          ],
+          "spd": 158.4,
+          "toughness": 40.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100201603",
+          "template": "1002016",
+          "name": "冰锋",
+          "hp": [
+            14576
+          ],
+          "spd": 158.4,
+          "toughness": 40.0,
+          "rawDamage": 370.4342364,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100206002",
+          "template": "1002060",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            17668
+          ],
+          "spd": 110.0,
+          "toughness": 40.0,
+          "rawDamage": 231.52139775,
+          "rank": "normal",
+          "weaknesses": [
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100206102",
+          "template": "1002061",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            17668
+          ],
+          "spd": 110.0,
+          "toughness": 40.0,
+          "rawDamage": 231.52139775,
+          "rank": "normal",
+          "weaknesses": [
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100206202",
+          "template": "1002062",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            17668
+          ],
+          "spd": 110.0,
+          "toughness": 40.0,
+          "rawDamage": 231.52139775,
+          "rank": "normal",
+          "weaknesses": [
+            "风"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        },
+        {
+          "instance": "100206302",
+          "template": "1002063",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            17668
+          ],
+          "spd": 110.0,
+          "toughness": 40.0,
+          "rawDamage": 231.52139775,
+          "rank": "normal",
+          "weaknesses": [
+            "火"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 28.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111010,
+        3111011
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 2,
+      "node": 2,
+      "stageId": 420112,
+      "level": 70,
+      "eliteGroup": 621,
+      "waves": [
+        [
+          {
+            "instance": "302401302",
+            "template": "3024013",
+            "name": "芒寒色正的银骑士",
+            "hp": [
+              276056,
+              276056
+            ],
+            "spd": 115.5,
+            "toughness": 180.0,
+            "rawDamage": 435.804984,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "resistance": {
+              "雷": 60.0,
+              "风": 40.0,
+              "量子": 40.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 38.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "3021022",
+          "template": "3021022",
+          "name": "「授勋」",
+          "hp": [
+            17668
+          ],
+          "spd": 99.0,
+          "toughness": 30.0,
+          "rawDamage": 435.804984,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 38.0
+        },
+        {
+          "instance": "3021032",
+          "template": "3021032",
+          "name": "「枪尖」",
+          "hp": [
+            16563
+          ],
+          "spd": 110.0,
+          "toughness": 30.0,
+          "rawDamage": 435.804984,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 38.0
+        },
+        {
+          "instance": "3021042",
+          "template": "3021042",
+          "name": "「盾」",
+          "hp": [
+            19876
+          ],
+          "spd": 99.0,
+          "toughness": 30.0,
+          "rawDamage": 435.804984,
+          "rank": "normal",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 38.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111009,
+        3111012
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 1,
+      "node": 1,
+      "stageId": 420101,
+      "level": 60,
+      "eliteGroup": 623,
+      "waves": [
+        [
+          {
+            "instance": "100401401",
+            "template": "1004014",
+            "name": "无望冽风的幻灭者",
+            "hp": [
+              76615,
+              76615
+            ],
+            "spd": 130.0,
+            "toughness": 60.0,
+            "rawDamage": 253.7271675,
+            "rank": "elite",
+            "weaknesses": [
+              "火",
+              "雷",
+              "风",
+              "量子"
+            ],
+            "resistance": {
+              "物理": 40.0,
+              "冰": 60.0,
+              "虚数": 60.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 34.0
+          },
+          {
+            "instance": "100402601",
+            "template": "1004026",
+            "name": "杰帕德",
+            "hp": [
+              36775
+            ],
+            "spd": 125.0,
+            "toughness": 100.0,
+            "rawDamage": 253.7271675,
+            "rank": "elite",
+            "weaknesses": [
+              "雷",
+              "量子",
+              "虚数"
+            ],
+            "resistance": {
+              "物理": 20.0,
+              "火": 20.0,
+              "冰": 20.0,
+              "风": 20.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 24.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "100402601",
+          "template": "1004026",
+          "name": "杰帕德",
+          "hp": [
+            36775
+          ],
+          "spd": 125.0,
+          "toughness": 100.0,
+          "rawDamage": 253.7271675,
+          "rank": "elite",
+          "weaknesses": [
+            "雷",
+            "量子",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100501401",
+          "template": "1005014",
+          "name": "无望冽风的幻灭者·虚妄之母",
+          "hp": [
+            76615,
+            76615
+          ],
+          "spd": 125.0,
+          "toughness": 60.0,
+          "rawDamage": 253.7271675,
+          "rank": "elite",
+          "weaknesses": [
+            "火",
+            "雷",
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 40.0,
+            "冰": 60.0,
+            "虚数": 60.0
+          },
+          "controlRes": 100.0,
+          "effectRes": 4.0
+        },
+        {
+          "instance": "100201502",
+          "template": "1002015",
+          "name": "冰锋",
+          "hp": [
+            4045
+          ],
+          "spd": 144.0,
+          "toughness": 40.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "火",
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100201602",
+          "template": "1002016",
+          "name": "冰锋",
+          "hp": [
+            4045
+          ],
+          "spd": 144.0,
+          "toughness": 40.0,
+          "rawDamage": 253.7271675,
+          "rank": "normal",
+          "weaknesses": [
+            "风",
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100206001",
+          "template": "1002060",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            4903
+          ],
+          "spd": 100.0,
+          "toughness": 40.0,
+          "rawDamage": 158.5794796875,
+          "rank": "normal",
+          "weaknesses": [
+            "量子"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100206101",
+          "template": "1002061",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            4903
+          ],
+          "spd": 100.0,
+          "toughness": 40.0,
+          "rawDamage": 158.5794796875,
+          "rank": "normal",
+          "weaknesses": [
+            "雷"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100206201",
+          "template": "1002062",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            4903
+          ],
+          "spd": 100.0,
+          "toughness": 40.0,
+          "rawDamage": 158.5794796875,
+          "rank": "normal",
+          "weaknesses": [
+            "风"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        },
+        {
+          "instance": "100206301",
+          "template": "1002063",
+          "name": "无尽寒冬之槊",
+          "hp": [
+            4903
+          ],
+          "spd": 100.0,
+          "toughness": 40.0,
+          "rawDamage": 158.5794796875,
+          "rank": "normal",
+          "weaknesses": [
+            "火"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 24.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111010,
+        3111011
+      ]
+    },
+    {
+      "season": "3001",
+      "name": "冽风骑士",
+      "floor": 1,
+      "node": 2,
+      "stageId": 420111,
+      "level": 60,
+      "eliteGroup": 620,
+      "waves": [
+        [
+          {
+            "instance": "302401301",
+            "template": "3024013",
+            "name": "芒寒色正的银骑士",
+            "hp": [
+              76615,
+              76615
+            ],
+            "spd": 105.0,
+            "toughness": 140.0,
+            "rawDamage": 304.472601,
+            "rank": "elite",
+            "weaknesses": [
+              "物理",
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "resistance": {
+              "雷": 60.0,
+              "风": 40.0,
+              "量子": 40.0
+            },
+            "controlRes": 100.0,
+            "effectRes": 34.0
+          }
+        ]
+      ],
+      "summons": [
+        {
+          "instance": "3021022",
+          "template": "3021022",
+          "name": "「授勋」",
+          "hp": [
+            4903
+          ],
+          "spd": 90.0,
+          "toughness": 30.0,
+          "rawDamage": 304.472601,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 34.0
+        },
+        {
+          "instance": "3021032",
+          "template": "3021032",
+          "name": "「枪尖」",
+          "hp": [
+            4597
+          ],
+          "spd": 100.0,
+          "toughness": 30.0,
+          "rawDamage": 304.472601,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "虚数"
+          ],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 34.0
+        },
+        {
+          "instance": "3021042",
+          "template": "3021042",
+          "name": "「盾」",
+          "hp": [
+            5516
+          ],
+          "spd": 90.0,
+          "toughness": 30.0,
+          "rawDamage": 304.472601,
+          "rank": "normal",
+          "weaknesses": [],
+          "resistance": {
+            "物理": 20.0,
+            "火": 20.0,
+            "冰": 20.0,
+            "雷": 20.0,
+            "风": 20.0,
+            "量子": 20.0,
+            "虚数": 20.0
+          },
+          "controlRes": 0.0,
+          "effectRes": 34.0
+        }
+      ],
+      "axioms": [
+        3111008,
+        3111009,
+        3111012
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+import { querySchema, resolve } from '../engine/model'
+import { run } from '../engine/rotation'
+import { analyze } from '../engine/analysis'
+import { BudgetTooShort, defaultBudget, validBudget } from '../engine/budget'
+import { clientTrials, computeTrial, type LocalTrial, type TrialValue } from '../engine/clientTrials'
+import { answerPart, LocalPool, parallelismFor } from './parallel'
+import type { BattleJob, BattleReply } from './clientBattle'
+
+const emit = (message: BattleReply) => self.postMessage(message)
+let pool: LocalPool<LocalTrial, TrialValue> | undefined
+async function start(job: BattleJob) {
+  const startTime = Math.min(performance.now(), job.started - performance.timeOrigin)
+  const { precision, includeRounds = false, budget = defaultBudget } = job
+  const parsed = querySchema.safeParse(job.query)
+  if (!parsed.success || !validBudget(budget))
+    return emit({ type: 'error', error: '请检查队伍、关卡与推演预算。' })
+  const q = parsed.data
+  if (job.replay) {
+    const { index, policy } = job.replay
+    if (!Number.isSafeInteger(index) || index < 0 || index >= q.config.samples)
+      return emit({ type: 'error', error: '样本编号超出本批次范围。' })
+    emit({ type: 'result', value: run(q.config, q.config.team.map(resolve), policy, index, true) })
+    return
+  }
+  if (precision && (![1, 2, 5].includes(precision) || q.scan || q.pair))
+    return emit({ type: 'error', error: '快速预估仅支持队伍与关卡。' })
+  if ('samples' in budget && budget.samples === 1) {
+    if (precision || q.scan || q.pair) throw Error('该模式需要批量推演')
+    emit({
+      type: 'result',
+      value: analyze({ ...q, config: { ...q.config, samples: 1 } }, undefined, includeRounds),
+    })
+    return
+  }
+  // 短任务直接在已加载的协调线程计算，避免线程初始化就耗掉前两场的时间。
+  const capacity = Math.max(1, Math.min(6, job.threads))
+  const threads = parallelismFor(budget, capacity, pool?.readyCount)
+  const workers = threads > 1 ? (pool ??= new LocalPool<LocalTrial, TrialValue>(capacity)) : undefined
+  let last = -Infinity,
+    used = 1
+  const progress = (stage: string, done: number, total: number) => {
+    const now = performance.now()
+    if (done > 0 && done < total && now - last < 100) return
+    last = now
+    const publish = () => emit({ type: 'progress', stage, done, total, threads: used })
+    if (!done && total > 1 && threads > 1) queueMicrotask(publish)
+    else publish()
+  }
+  const result = await clientTrials(
+    q,
+    budget,
+    precision,
+    includeRounds,
+    threads,
+    (task) => {
+      if (!workers) return Promise.resolve(computeTrial(task))
+      const value = workers.exec(task, computeTrial)
+      used = Math.max(used, workers.threads)
+      return value
+    },
+    progress,
+    startTime,
+  )
+  emit({ type: 'result', value: result })
+}
+self.onmessage = ({ data }: MessageEvent<BattleJob | { part: LocalTrial }>) => {
+  if ('part' in data) answerPart(data.part, computeTrial)
+  else
+    void start(data).catch((e) =>
+      emit({
+        type: 'error',
+        error: e instanceof BudgetTooShort ? e.message : '本机推演未完成，请检查队伍与预算后重试。',
+      }),
+    )
+}

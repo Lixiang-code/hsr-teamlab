@@ -1,0 +1,103 @@
+{
+  "version": "auto-0.16.0",
+  "cases": 1372,
+  "events": 6139,
+  "rows": [
+    {
+      "id": "1501",
+      "name": "火花",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1502",
+      "name": "爻光",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1504",
+      "name": "不死途",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1505",
+      "name": "绯英",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1506",
+      "name": "银狼LV.999",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "8009",
+      "name": "开拓者·欢愉",
+      "defaultAction": "普普技技技技",
+      "variants": []
+    },
+    {
+      "id": "1507",
+      "name": "千冶·刃",
+      "defaultAction": "普普普普普普",
+      "variants": []
+    },
+    {
+      "id": "1508",
+      "name": "远坂凛",
+      "defaultAction": "技技技技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1509",
+      "name": "吉尔伽美什",
+      "defaultAction": "普普普普普普",
+      "variants": []
+    },
+    {
+      "id": "1510",
+      "name": "姬子·启行",
+      "defaultAction": "助技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1512",
+      "name": "知更鸟·晴歌",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1513",
+      "name": "砂金·戏浪",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1503",
+      "name": "真珠",
+      "defaultAction": "普普普普普普",
+      "variants": []
+    },
+    {
+      "id": "1511",
+      "name": "星神★阿哈",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    },
+    {
+      "id": "1514",
+      "name": "艾莲",
+      "defaultAction": "普普普普普普",
+      "variants": []
+    },
+    {
+      "id": "1515",
+      "name": "耀嘉音",
+      "defaultAction": "普技技技技技",
+      "variants": []
+    }
+  ]
+}

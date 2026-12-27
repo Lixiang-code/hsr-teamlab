@@ -1,0 +1,169 @@
+.wave-plan {
+  margin: 14px 0;
+}
+.wave-plan strong {
+  font-size: 13px;
+}
+.wave-tabs,
+.enemy-choices,
+.pick-filter {
+  display: grid;
+  gap: 7px;
+}
+.wave-tabs {
+  grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+  margin: 8px 0;
+}
+.wave-tabs button,
+.enemy-choices button,
+.enemy-picker details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card, white);
+  color: var(--tool-text, #38544e);
+}
+.wave-tabs button,
+.enemy-choices button {
+  text-align: left;
+  padding: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.wave-tabs small,
+.enemy-choices small,
+.enemy-info small {
+  display: block;
+  font-size: 11px;
+  color: var(--tool-muted, #657c76);
+}
+.wave-tabs button[aria-pressed='true'],
+.enemy-choices button[aria-pressed='true'] {
+  background: var(--tool-tint, #e0f4ec);
+  border-color: var(--tool-accent-line, #1f8a70);
+  color: var(--tool-brand, #13644e);
+}
+.wave-links label {
+  min-width: 50%;
+}
+.wave-links > div,
+.wave-plan .link,
+.enemy-picker summary span,
+.enemy-info .link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wave-plan .link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.enemy-picker {
+  margin: 8px 0 12px;
+}
+.enemy-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  font-size: 13px;
+  cursor: pointer;
+  gap: 5px;
+}
+.enemy-picker summary small {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.enemy-picker details[open] summary svg {
+  transform: rotate(90deg);
+}
+.enemy-picker .pick-filter {
+  grid-template-columns: 1fr minmax(110px, 0.65fr);
+  margin: 0 10px 9px;
+}
+.pick-filter > * {
+  min-width: 0;
+  width: 100%;
+}
+.enemy-choices {
+  grid-template-columns: repeat(auto-fit, minmax(143px, 1fr));
+  max-height: 240px;
+  overflow: auto;
+  padding: 1px 10px 10px;
+}
+.enemy-choices button {
+  font-size: 12px;
+}
+.enemy-info {
+  padding: 10px 2px 0;
+  line-height: 1.75;
+  color: var(--tool-copy, #45675d);
+  font-size: 12px;
+}
+.wave-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.wave-jumps button {
+  border: 1px solid var(--line);
+  background: var(--tool-subtle, #f2f8f5);
+  color: var(--tool-copy, #39655c);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.wave-jumps button[aria-pressed='true'] {
+  color: var(--tool-active-text, white);
+  background: var(--tool-active, #176e59);
+}
+.wave-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--tool-warning-line, #bd8241);
+  pointer-events: none;
+}
+.foe-monitor .row b {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.enc-ally .wave-states {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--tool-loss, #a15a36);
+  margin-top: 5px;
+}
+@container (max-width:395px) {
+  .wave-links label {
+    min-width: 100%;
+  }
+  .enemy-choices {
+    grid-template-columns: 1fr 1fr;
+  }
+  .foe-slots button {
+    overflow-wrap: anywhere;
+  }
+  .wave-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.assumption-editor label {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(160px, 1.2fr);
+  gap: 6px;
+  align-items: center;
+  margin: 9px 0;
+}
+.assumption-editor select {
+  width: 100%;
+  min-width: 0;
+}
+@container (max-width:390px) {
+  .assumption-editor label {
+    display: block;
+  }
+  .assumption-editor select {
+    margin-top: 6px;
+  }
+}

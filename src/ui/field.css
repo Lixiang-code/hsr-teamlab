@@ -1,0 +1,150 @@
+.field-compare {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tool-info, #213e5a);
+  border: 1px solid var(--tool-info-line, #bcd1de);
+  border-radius: 14px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  background: var(--tool-info-bg, #f9fcff);
+  line-height: 1.55;
+  container-type: inline-size;
+}
+.field-compare header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 12px 5px;
+}
+.field-compare header strong {
+  font-size: 14px;
+}
+.field-compare header span {
+  background: var(--tool-info-tint, #e1ebfa);
+  color: var(--tool-info, #24547c);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.field-compare a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--tool-info, #126687);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.field-compare header a {
+  margin-left: auto;
+}
+.field-compare p,
+.field-hint {
+  margin: 0;
+  padding: 4px 12px 9px;
+  color: var(--tool-info, #526780);
+}
+.field-diagnosis {
+  padding: 7px 12px;
+  background: var(--tool-info-tint, #eaf3fa);
+  font-weight: 600;
+}
+.field-hint {
+  padding-top: 8px;
+}
+.field-line {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) minmax(112px, auto);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--tool-info-line, #d8e4ee);
+}
+.field-cap {
+  font-weight: 600;
+  color: var(--tool-info, #56708a);
+}
+.field-line > :last-child {
+  text-align: right;
+}
+.field-line button {
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--tool-info, #183e60);
+  overflow-wrap: anywhere;
+  display: block;
+  white-space: normal;
+  min-width: 0;
+}
+.field-line button:hover {
+  color: var(--tool-info, #2466d5);
+  text-decoration: underline;
+}
+.field-line.on {
+  background: var(--tool-info-active, #dcefff);
+  box-shadow: inset 3px 0 var(--tool-info, #2974ac);
+}
+.field-line small {
+  display: block;
+  font-size: 11px;
+  color: var(--tool-info, #4a6479);
+}
+.field-line .field-alert,
+.field-compare .field-notice {
+  color: var(--tool-warning, #984d0e);
+}
+.field-parts {
+  padding: 9px 12px;
+  background: var(--tool-info-tint, #eaf3fa);
+}
+.field-parts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@container (max-width:410px) {
+  .field-line {
+    grid-template-columns: 56px minmax(0, 1fr) minmax(73px, 28%);
+    padding: 6px;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .field-line button {
+    font-size: 11px;
+  }
+  .field-compare header {
+    padding: 8px;
+  }
+}
+.field-links {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--tool-info-line, #d3e2ed);
+  background: var(--tool-info-bg, #f7fbff);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.field-links summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--tool-info, #204c70);
+}
+.field-links a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--tool-info, #19497a);
+  border-top: 1px solid var(--tool-info-line, #dce9f1);
+  padding: 8px 0;
+  text-decoration: none;
+}
+.field-links a:hover {
+  text-decoration: underline;
+}
+.field-links a span {
+  color: var(--tool-info, #566d86);
+  min-width: 85px;
+}

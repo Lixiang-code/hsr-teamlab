@@ -1,0 +1,54 @@
+.role-select {
+  font-size: 12px;
+  color: var(--dark);
+  margin: 9px 0;
+}
+.role-tabs,
+.role-stats {
+  display: flex;
+  gap: 5px 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.role-tabs button {
+  font-weight: 600;
+  border: 1px solid var(--tool-line, #c1d9ce);
+  background: var(--card, white);
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: var(--tool-copy, #446355);
+  flex: 1 1 auto;
+  line-height: 1.6;
+}
+.role-tabs button:hover {
+  border-color: var(--tool-accent-line, #117b63);
+}
+.role-tabs button[aria-pressed='true'] {
+  background: var(--tool-tint, #e0f3ea);
+  border-color: var(--tool-accent-line, #55a28d);
+  color: var(--tool-brand, #125c49);
+}
+.role-stats {
+  margin-top: 6px;
+}
+.role-stats span {
+  background: var(--tool-inset, #e9efed);
+  color: var(--tool-copy, #46625b);
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.role-stats .fav {
+  color: var(--tool-brand, #075d48);
+  background: var(--tool-badge, #ceebdf);
+}
+.role-stats .avoid {
+  color: var(--tool-warning, #945325);
+  background: var(--tool-warning-bg, #ffecd5);
+}
+.relic-fit .speed-conversion {
+  font-size: 12px;
+  color: var(--tool-violet, #534079);
+  margin: 7px 0;
+}

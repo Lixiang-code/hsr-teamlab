@@ -1,0 +1,78 @@
+import { searchJoint } from '../engine/joint'
+import type { JointPreview, JointReport } from '../engine/jointRanking'
+import type { JointRequest } from '../engine/poolInvestment'
+import { searchPool, type PoolResult } from '../engine/poolSearch'
+import type { PoolRequest } from '../engine/poolTeams'
+import { recommendGold, type GoldResult } from '../engine/gold'
+import type { GoldRequest } from '../engine/goldTypes'
+import { searchWithBudget, type SearchRequest, type SearchResult } from '../engine/search'
+import {
+  solveAssignmentWithBudget,
+  type AssignmentRequest,
+  type AssignmentResult,
+} from '../engine/assignment'
+import { studyBlock, type StudyPart, type StudyClock } from '../engine/studyBudget'
+import type { RunBudget } from '../engine/budget'
+import { LocalPool, answerPart, parallelismFor } from './parallel'
+
+export type StudyRequest =
+  | SearchRequest
+  | { assignment: AssignmentRequest }
+  | { gold: GoldRequest }
+  | { pool: PoolRequest }
+  | { joint: JointRequest }
+type StudyJob = StudyRequest & { started: number; budget: RunBudget; threads: number }
+export type StudyResult =
+  | { result: SearchResult; assignment?: never; gold?: never; pool?: never; joint?: never }
+  | { assignment: AssignmentResult; result?: never; gold?: never; pool?: never; joint?: never }
+  | { gold: GoldResult; result?: never; assignment?: never; pool?: never; joint?: never }
+  | { pool: PoolResult; result?: never; assignment?: never; gold?: never; joint?: never }
+  | { joint: JointReport; result?: never; assignment?: never; gold?: never; pool?: never }
+export type StudyResponse =
+  StudyResult | { preview: JointPreview } | { progress: string } | { error: string }
+
+let pool: LocalPool<StudyPart, ReturnType<typeof studyBlock>> | undefined
+
+// 仅复用预热线程。候选、策略、时钟和结果都归本次点击所有。
+self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) => {
+  if ('part' in data) return answerPart(data.part, studyBlock)
+  try {
+    // 与普通推演共用页面提交时刻。短预算优先利用已加载的主计算线程，
+    // 避免冷启多个子线程挤掉最低两场。长预算及固定千场可以分块并行。
+    const startTime = Math.min(performance.now(), data.started - performance.timeOrigin)
+    const { budget, threads } = data
+    const count =
+      'joint' in data && data.joint.members.length > 4
+        ? Math.min(4, threads)
+        : parallelismFor(budget, threads, pool?.readyCount)
+    const workers =
+      count > 1
+        ? (pool ??= new LocalPool<StudyPart, ReturnType<typeof studyBlock>>(threads))
+        : undefined
+    const clock: StudyClock = {
+      workers: count,
+      startTime,
+      progress: (progress) => self.postMessage({ progress }),
+      execute: workers ? (part) => workers.exec(part, studyBlock) : undefined,
+    }
+    if ('joint' in data) {
+      const joint = await searchJoint(data.joint, budget, {
+        ...clock,
+        preview: (preview) => self.postMessage({ preview }),
+      })
+      self.postMessage({ joint })
+    } else if ('pool' in data) {
+      self.postMessage({ pool: await searchPool(data.pool, budget, clock) })
+    } else if ('gold' in data) {
+      self.postMessage({ gold: await recommendGold(data.gold, budget, clock) })
+    } else if ('assignment' in data) {
+      const assignment = await solveAssignmentWithBudget(data.assignment, budget, clock)
+      self.postMessage({ assignment })
+    } else {
+      const result = await searchWithBudget(data, budget, clock)
+      self.postMessage({ result })
+    }
+  } catch (e) {
+    self.postMessage({ error: e instanceof Error ? e.message : '当前方案无法完成比较' })
+  }
+}

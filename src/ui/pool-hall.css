@@ -1,0 +1,69 @@
+.pool-hall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.pool-hall-picks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8em;
+  gap: 10px;
+}
+.pool-hall-picks label {
+  min-width: 0;
+}
+.pool-hall-start,
+.pool-hall-actions,
+.pool-hall-enemy,
+.pool-hall-enemy > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pool-hall-start {
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 5px 16px;
+  padding: 8px 12px;
+  background: var(--light);
+  color: var(--brand);
+  border-radius: 9px;
+}
+.pool-hall-waves {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.pool-hall-waves > div {
+  display: grid;
+  grid-template-columns: 4.1em minmax(0, 1fr);
+  gap: 8px;
+}
+.pool-hall-waves small {
+  color: var(--muted);
+  font-size: inherit;
+}
+.pool-hall-enemy {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.pool-hall-enemy > span {
+  gap: 3px;
+}
+.pool-hall .stage-profile {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.pool-hall-actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .pool-hall-picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pool-hall-start {
+    gap: 4px 10px;
+  }
+}

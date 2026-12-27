@@ -1,0 +1,60 @@
+{
+  "percent": 2,
+  "seed": 2026,
+  "version": "auto-0.8.0",
+  "sides": [
+    {
+      "mean": 128535.70198969761,
+      "variance": 116619901.24444501,
+      "mode": "analytic",
+      "runs": 1,
+      "sd": 10799.06946196963,
+      "lower": 67697.42742555427,
+      "upper": 161752.4515669182,
+      "meanSE": 0,
+      "by": [
+        {
+          "mean": 113945.49038151476,
+          "variance": 115856146.18226488
+        },
+        {
+          "mean": 4497.428571428572,
+          "variance": 0
+        },
+        {
+          "mean": 5899.926614399999,
+          "variance": 478600.00340214267
+        },
+        {
+          "mean": 4192.856422354286,
+          "variance": 285155.0587779912
+        }
+      ],
+      "reasons": [],
+      "integrated": 30,
+      "sampled": 0,
+      "halfWidth": 0,
+      "relative": 0,
+      "met": true,
+      "pilot": 0,
+      "capped": false,
+      "policy": {
+        "carry": 0,
+        "reserve": 1,
+        "secondary": false,
+        "savePull": false,
+        "count": 1,
+        "autoBase": false
+      },
+      "team": [
+        "希露瓦",
+        "布洛妮娅",
+        "停云",
+        "娜塔莎"
+      ],
+      "combat": false
+    }
+  ],
+  "hall": null,
+  "delta": null
+}

@@ -1,0 +1,370 @@
+/* 关卡、增益和计分目标在选择时可见。逐波数据留给需要核对面板的用户。 */
+.stage-select {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.stage-select.stage-select-peak {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.stage-select label,
+.stage-benefit label {
+  min-width: 0;
+}
+.stage-goals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.stage-goals span {
+  background: var(--light);
+  color: var(--brand);
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.stage-profile .stage-rules,
+.current-rules .stage-rules {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+}
+.stage-rules > div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 4.1em minmax(0, 1fr);
+}
+.stage-rules dt,
+.stage-rules dd {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+}
+.stage-rules dt {
+  color: var(--muted);
+}
+.stage-rules dd {
+  overflow-wrap: anywhere;
+}
+.stage-goals > div {
+  flex-basis: 100%;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.stage-elite,
+.stage-elite > span {
+  display: flex;
+  align-items: center;
+}
+.stage-elite {
+  flex-wrap: wrap;
+  gap: 1px 7px;
+  font-weight: 550;
+}
+.stage-elite > span {
+  gap: 2px;
+}
+.stage-profile .stage-top {
+  margin-bottom: 2px;
+}
+.stage-profile > details {
+  margin-top: 3px;
+}
+.stage-profile > details > summary {
+  color: var(--brand);
+}
+.stage-benefit,
+.lab-effect-card {
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  background: color-mix(in srgb, var(--brand) 5%, var(--card));
+  padding: 11px 13px;
+  border-radius: 11px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  container-type: inline-size;
+}
+.stage-benefit-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.stage-benefit-head label:not(.file) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: row;
+  gap: 9px;
+}
+.stage-benefit strong,
+.stage-benefit-head label span,
+.lab-effect-card b {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--brand);
+}
+.stage-benefit-head label span,
+.stage-compare {
+  white-space: nowrap;
+}
+.stage-benefit-head select {
+  height: 34px;
+  padding: 4px 8px;
+  max-width: 260px;
+}
+.stage-benefit-head .link.stage-compare {
+  gap: 5px;
+  font-size: 12px;
+  padding: 3px;
+  min-height: 28px;
+}
+.stage-effect-text {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.laboratory .lab-effect-card p {
+  margin: 4px 0 0;
+  color: var(--ink);
+}
+.stage-compare-cards {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.stage-compare-cards button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 14px;
+  text-align: left;
+}
+.stage-compare-cards button:hover,
+.stage-compare-cards [aria-pressed='true'] {
+  background: var(--light);
+  border-color: var(--brand);
+}
+.stage-compare-cards strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--ink);
+}
+.stage-compare-cards [aria-pressed='true'] strong {
+  color: var(--brand);
+}
+.stage-compare-cards span {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.current-rules {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+  padding: 12px;
+  margin: 10px 0;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.speed-desk > .current-rules {
+  background: var(--card);
+  margin: 0 0 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 8px 20px;
+}
+.battle-card .stage-profile {
+  gap: 10px;
+}
+@container (max-width:320px) {
+  .stage-benefit-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    align-items: center;
+  }
+  .stage-benefit-head label:not(.file) {
+    display: contents;
+  }
+  .stage-benefit-head label span {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .stage-benefit-head .stage-compare {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .stage-benefit-head select {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-width: none;
+  }
+}
+@media (max-width: 700px) {
+  .stage-rules dt,
+  .stage-rules dd,
+  .stage-effect-text {
+    font-size: 12px;
+  }
+  .stage-rules > div {
+    grid-template-columns: 4em minmax(0, 1fr);
+    gap: 5px;
+  }
+  .stage-benefit {
+    padding: 8px 10px;
+  }
+  .stage-benefit-head select {
+    height: 32px;
+  }
+  .battle-card .stage-profile {
+    gap: 7px;
+  }
+  .stage-profile .stage-kind {
+    font-size: 11px;
+  }
+  .stage-profile > details > summary {
+    font-size: 12px;
+  }
+}
+.stage-score.stage-assessment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+:is(.summary, .forecast-main) .stage-score.stage-assessment {
+  margin-top: 12px;
+  border-top: 1px solid #8ab9ad59;
+  color: #dcf8ef;
+}
+.stage-score.stage-assessment > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.stage-score.stage-assessment b {
+  font-size: clamp(15px, 1.8vw, 18px);
+}
+.stage-score.stage-assessment small {
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+:is(.summary, .forecast-main) .stage-assessment b {
+  color: #96f5ca;
+}
+:is(.summary, .forecast-main) .stage-assessment small {
+  color: #bedbd2;
+}
+
+.stage-select {
+  position: relative;
+}
+.stage-select > .season-link {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.season-guide {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.season-guide label,
+.season-guide select {
+  width: 100%;
+  min-width: 0;
+}
+.season-move,
+.season-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  font-size: 13px;
+}
+.season-move span {
+  color: var(--muted);
+  text-align: center;
+}
+.season-info {
+  display: grid;
+  gap: 7px;
+  border-radius: 12px;
+  background: var(--light);
+  padding: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.season-info strong,
+.season-nav a {
+  color: var(--brand);
+}
+.season-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.season-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.season-options b {
+  flex-basis: 100%;
+}
+.season-options button {
+  font-size: 13px;
+  padding: 6px 10px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+}
+.season-options button[aria-pressed='true'],
+.season-options button:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+  background: var(--light);
+}
+.season-nav a {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+@media (max-width: 480px) {
+  .season-move span {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

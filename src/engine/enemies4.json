@@ -1,0 +1,1820 @@
+{
+  "5012010": {
+    "id": "5012010",
+    "name": "全自动魔仙棒",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "物理",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "噼啪魔弹",
+      "幸福魔咒",
+      "微笑魔法"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012020": {
+    "id": "5012020",
+    "name": "治安忠犬",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 209.25,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "缉拿",
+      "护卫"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012030": {
+    "id": "5012030",
+    "name": "攻击性阅读物",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "物理",
+      "火",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "读或死！",
+      "知识的诅咒"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012031": {
+    "id": "5012031",
+    "name": "攻击性阅读物（连麦）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "物理",
+      "火",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 209.25,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "读或死！",
+      "知识的诅咒"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012040": {
+    "id": "5012040",
+    "name": "助手涂鸦·拖稿",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "雷",
+      "风"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": -20,
+      "物理": 20,
+      "冰": 80,
+      "虚数": 20,
+      "量子": 20,
+      "风": -20
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "拖？再拖啊！",
+      "热情创作中…"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012050": {
+    "id": "5012050",
+    "name": "助手涂鸦·赶稿",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "冰",
+      "雷"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": -20,
+      "物理": 20,
+      "冰": -20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 80
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "快！再快点！",
+      "不怕耳旁风"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012060": {
+    "id": "5012060",
+    "name": "助手涂鸦·催稿",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "冰",
+      "风"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 80,
+      "物理": 20,
+      "冰": -20,
+      "虚数": 20,
+      "量子": 20,
+      "风": -20
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "动！动起来！",
+      "怠惰阻抗体"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012070": {
+    "id": "5012070",
+    "name": "1号输出端",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "风",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 46.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 100.0,
+    "effectRes": 20,
+    "skills": [
+      "涨粉"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5012080": {
+    "id": "5012080",
+    "name": "2号输出端",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "风",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 46.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 100.0,
+    "effectRes": 20,
+    "skills": [
+      "掉粉"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5012090": {
+    "id": "5012090",
+    "name": "SD民用机铠",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "物理",
+      "火",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 418.5,
+    "baseSpeed": 80.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "力量强化中",
+      "风车破颜拳",
+      "敌我识别失灵"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 0.0,
+    "summonIds": []
+  },
+  "5012100": {
+    "id": "5012100",
+    "name": "魔法少女急袭剧团",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "物理",
+      "火",
+      "冰"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "恋爱❤雷暴天",
+      "柔雨❤好想你",
+      "初吻❤天气晴",
+      "倾心❤雨转晴"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012110": {
+    "id": "5012110",
+    "name": "狸猫记者",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "雷",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 372.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "抓拍",
+      "丑照特写"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5012120": {
+    "id": "5012120",
+    "name": "「合金保姆」",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 160.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 20,
+    "skills": [
+      "扫除",
+      "泼脏水",
+      "线路故障"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013010": {
+    "id": "5013010",
+    "name": "摇滚狂徒",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "物理",
+      "火",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 20,
+    "skills": [
+      "左扫弦！",
+      "右扫弦！",
+      "演出彩排",
+      "摇滚时刻！",
+      "燥起来吧！",
+      "我为乐狂"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 0.25,
+    "summonIds": []
+  },
+  "5013011": {
+    "id": "5013011",
+    "name": "共愿帮二当家，恶水",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "物理",
+      "火",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 132.0,
+    "baseATK": 15.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "左扫弦！",
+      "右扫弦！",
+      "演出彩排",
+      "摇滚时刻！",
+      "燥起来吧！",
+      "我为乐狂"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013030": {
+    "id": "5013030",
+    "name": "画板孔雀",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 20,
+    "skills": [
+      "妙手",
+      "扫色",
+      "挥舞斑斓",
+      "调色盘溃流",
+      "色相溢出",
+      "色差临界",
+      "调色艺术"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013040": {
+    "id": "5013040",
+    "name": "破晓战队·苍翼",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "物理",
+      "火",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 80,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "破晓战刃",
+      "破晓飞轮",
+      "破晓意志",
+      "破晓剑影舞",
+      "破晓退散"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013050": {
+    "id": "5013050",
+    "name": "破晓战队·赤焰",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "物理",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 80,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "破晓战刃",
+      "破晓飞轮",
+      "破晓意志",
+      "破晓剑影舞",
+      "破晓退散"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013060": {
+    "id": "5013060",
+    "name": "破晓战队·曙光",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "物理",
+      "火",
+      "量子"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 80,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "破晓战刃",
+      "破晓飞轮",
+      "破晓意志",
+      "破晓剑影舞",
+      "破晓退散"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5013070": {
+    "id": "5013070",
+    "name": "破晓战队·灰烬",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 80,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "破晓战刃",
+      "破晓飞轮",
+      "破晓意志",
+      "破晓剑影舞",
+      "破晓退散"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5014010": {
+    "id": "5014010",
+    "name": "火花大会@Official",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 3952.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 320.0,
+    "effectRes": 30,
+    "skills": [
+      "开始控评！",
+      "网络对线！",
+      "节奏带起来！",
+      "抬你上麦！",
+      "推流",
+      "好感度调整",
+      "粉丝的狂欢",
+      "弹幕满载！"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "5012070",
+      "5012080",
+      "5012031",
+      "5014011"
+    ]
+  },
+  "5014011": {
+    "id": "5014011",
+    "name": "直播小助手",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.0",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 837.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 150.0,
+    "effectRes": 30,
+    "skills": [
+      "网络对线！",
+      "节奏带起来！"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5014020": {
+    "id": "5014020",
+    "name": "合金机铠·帕姆王",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.1",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 3487.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 240.0,
+    "effectRes": 30,
+    "skills": [
+      "灵魂修正剪",
+      "高温消毒模式",
+      "无死角洗涤",
+      "洗地机之乱",
+      "强效肥皂泡",
+      "值日准备中…",
+      "饱和式大扫除！"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "5012120"
+    ]
+  },
+  "5014030": {
+    "id": "5014030",
+    "name": "始作画者，无量塔绘世",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.3",
+    "weaknesses": [
+      "火",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 40,
+      "冰": 40,
+      "虚数": 40,
+      "量子": 0,
+      "风": 40
+    },
+    "baseHP": 3022.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 360.0,
+    "effectRes": 30,
+    "skills": [
+      "余烬赤绘",
+      "炼狱无惨绘",
+      "空想异魔画",
+      "怨火无消",
+      "炼狱无惨绘·艳墨",
+      "绝景·吞天无量塔"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "5023020"
+    ]
+  },
+  "5022010": {
+    "id": "5022010",
+    "name": "邪愿莲华",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "火",
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 334.8,
+    "baseSpeed": 150.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "初绽",
+      "致死嘲弄"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1,
+    "summonIds": []
+  },
+  "5022020": {
+    "id": "5022020",
+    "name": "乐变化天人·终（普通）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 372.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 80.0,
+    "effectRes": 20,
+    "skills": [
+      "狂喜吐息",
+      "欢乐笑语",
+      "笑蕾",
+      "极乐螺旋",
+      "邪愿裂变"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5023010": {
+    "id": "5023010",
+    "name": "乐变化天人",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 558.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 140.0,
+    "effectRes": 20,
+    "skills": [
+      "狂喜吐息",
+      "欢乐笑语",
+      "笑蕾",
+      "极乐螺旋",
+      "邪愿裂变"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "5023011"
+    ]
+  },
+  "5023011": {
+    "id": "5023011",
+    "name": "乐变化天人·始",
+    "boss": false,
+    "member": true,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 488.25,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 140.0,
+    "effectRes": 20,
+    "skills": [
+      "狂喜吐息",
+      "欢乐笑语",
+      "笑蕾",
+      "极乐螺旋",
+      "邪愿裂变"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "5023012"
+    ]
+  },
+  "5023012": {
+    "id": "5023012",
+    "name": "乐变化天人·终（精英）",
+    "boss": false,
+    "member": true,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 418.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 140.0,
+    "effectRes": 20,
+    "skills": [
+      "狂喜吐息",
+      "欢乐笑语",
+      "笑蕾",
+      "极乐螺旋",
+      "邪愿裂变"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5023020": {
+    "id": "5023020",
+    "name": "吞神子嗣",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.3",
+    "weaknesses": [
+      "火",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 180.0,
+    "effectRes": 20,
+    "skills": [
+      "暴食祭",
+      "生贽的饱食",
+      "赎愆祭",
+      "群兽的飨宴",
+      "神圣反刍"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5024010": {
+    "id": "5024010",
+    "name": "极乐颠倒·邪愿莲华主",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "幻造种",
+    "release": "4.2",
+    "weaknesses": [
+      "物理",
+      "雷",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 40,
+      "雷": 0,
+      "物理": 0,
+      "冰": 40,
+      "虚数": 0,
+      "量子": 40,
+      "风": 40
+    },
+    "baseHP": 4464.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 240.0,
+    "effectRes": 30,
+    "skills": [
+      "空裂刺蕊",
+      "凶梦汲取",
+      "邪愿散华",
+      "笑止",
+      "待放",
+      "极乐之拥"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "5022010"
+    ]
+  },
+  "5032010": {
+    "id": "5032010",
+    "name": "狂兽的胚芽",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.6",
+    "weaknesses": [
+      "火",
+      "风",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "拔芽击仔",
+      "前馈控制操纵"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5032022": {
+    "id": "5032022",
+    "name": "命运的大手（左）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "冰",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1627.5,
+    "baseSpeed": 1.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 10,
+    "skills": [],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5032023": {
+    "id": "5032023",
+    "name": "命运的大手（紧握）（左）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "冰",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1627.5,
+    "baseSpeed": 1.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 10,
+    "skills": [
+      "啊哈！揭秘环节"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5032032": {
+    "id": "5032032",
+    "name": "命运的大手（右）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1627.5,
+    "baseSpeed": 1.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 10,
+    "skills": [],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5032033": {
+    "id": "5032033",
+    "name": "命运的大手（紧握）（右）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1627.5,
+    "baseSpeed": 1.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 10,
+    "skills": [
+      "啊哈！揭秘环节"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "5032040": {
+    "id": "5032040",
+    "name": "喜剧的残渣",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "物理",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 465.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 40.0,
+    "effectRes": 10,
+    "skills": [
+      "这并不好笑",
+      "冒犯性笑话"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 0.0,
+    "summonIds": []
+  },
+  "5033010": {
+    "id": "5033010",
+    "name": "渊兽原体",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 135.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 20,
+    "skills": [
+      "截击捕食行为",
+      "饥饿的吐息",
+      "原初的圣餐",
+      "拟态发光诱饵"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "5034010": {
+    "id": "5034010",
+    "name": "堕神之血·亚婆离",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "黄昏古兽",
+    "release": "4.6",
+    "weaknesses": [
+      "冰",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 2092.5,
+    "baseSpeed": 180.0,
+    "baseATK": 18.0,
+    "toughness": 360.0,
+    "effectRes": 30,
+    "skills": [
+      "集群连带应激",
+      "胎儿之梦",
+      "血脑屏障",
+      "猎食标记",
+      "饥饿的鸣响",
+      "宏观生态系统",
+      "万物于我之中",
+      "兽瞳百相"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 2,
+    "initialDelayRatio": 1,
+    "summonIds": [
+      "5032010"
+    ]
+  },
+  "5035012": {
+    "id": "5035012",
+    "name": "贪欢的神颅",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "黄昏古兽",
+    "release": "4.7",
+    "weaknesses": [
+      "物理",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 16740.0,
+    "baseSpeed": 160.0,
+    "baseATK": 18.0,
+    "toughness": 320.0,
+    "effectRes": 30,
+    "skills": [
+      "命运手偶演出",
+      "咀嚼圣餐仪式",
+      "大手发力咯！",
+      "死亡，妙手空空",
+      "魔术助理的提示",
+      "惊喜，礼赠众生",
+      "命运，轮盘豪赌",
+      "轮到你了！",
+      "神的餐前甜点",
+      "贪嗜的原欲",
+      "乐园坠落的嗤笑",
+      "为死而生的啼哭",
+      "谵妄痴愚，寰宇笑剧",
+      "衡量欢笑的准绳",
+      "无故喧嚣的本能"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 3,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "5032022",
+      "5032032",
+      "5032023",
+      "5032033"
+    ]
+  },
+  "8012040": {
+    "id": "8012040",
+    "name": "喜剧学家",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "反物质军团",
+    "release": "4.4",
+    "weaknesses": [
+      "物理",
+      "火",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 167.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "笑点分析",
+      "谢幕",
+      "谐星荟萃"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "8015030": {
+    "id": "8015030",
+    "name": "万色返空主，归寂",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "反物质军团",
+    "release": "4.4",
+    "weaknesses": [
+      "火",
+      "风",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 14880.0,
+    "baseSpeed": 140.0,
+    "baseATK": 18.0,
+    "toughness": 400.0,
+    "effectRes": 0,
+    "skills": [
+      "存在的闹剧",
+      "讥讽的目光",
+      "埋梗时刻",
+      "爆梗狂欢",
+      "三面化身",
+      "热场嘉宾",
+      "虚无的愉悦",
+      "三重的蔑视",
+      "收束命运的博弈",
+      "清除存在的球戏",
+      "愿此行终抵毁灭",
+      "令欢愉终归死寂",
+      "笑话来自地狱",
+      "三面合一"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 3,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "8012040",
+      "8015040",
+      "8015050"
+    ]
+  },
+  "8015040": {
+    "id": "8015040",
+    "name": "万色返空主，归寂·「住」",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "反物质军团",
+    "release": "4.4",
+    "weaknesses": [
+      "火",
+      "风",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 14880.0,
+    "baseSpeed": 140.0,
+    "baseATK": 18.0,
+    "toughness": 360.0,
+    "effectRes": 0,
+    "skills": [
+      "存在的闹剧",
+      "讥讽的目光",
+      "三面化身",
+      "热场嘉宾",
+      "埋梗时刻",
+      "爆梗狂欢"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "8015050": {
+    "id": "8015050",
+    "name": "万色返空主，归寂·「坏」",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "反物质军团",
+    "release": "4.4",
+    "weaknesses": [
+      "火",
+      "风",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 14880.0,
+    "baseSpeed": 140.0,
+    "baseATK": 18.0,
+    "toughness": 400.0,
+    "effectRes": 0,
+    "skills": [
+      "存在的闹剧",
+      "讥讽的目光",
+      "三面化身",
+      "热场嘉宾",
+      "埋梗时刻",
+      "爆梗狂欢",
+      "清除存在的球戏",
+      "令欢愉终归死寂",
+      "虚无的愉悦",
+      "三重的蔑视",
+      "笑话来自地狱",
+      "三面合一",
+      "收束命运的博弈",
+      "愿此行终抵毁灭"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "8032040": {
+    "id": "8032040",
+    "name": "千星戍卫",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "星际和平公司",
+    "release": "4.5",
+    "weaknesses": [
+      "风",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 139.5,
+    "baseSpeed": 110.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "何物从天而降？",
+      "正义！正义！正义！",
+      "不屈的，无情的"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "8033020": {
+    "id": "8033020",
+    "name": "「灯塔」",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "星际和平公司",
+    "release": "4.5",
+    "weaknesses": [
+      "火",
+      "风",
+      "量子"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 1302.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "光辉扫击",
+      "不屈正义",
+      "除恶务尽",
+      "指引航向",
+      "正道战线"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 0.0,
+    "summonIds": [
+      "8032040"
+    ]
+  }
+}

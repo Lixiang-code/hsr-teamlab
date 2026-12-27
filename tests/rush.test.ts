@@ -1,0 +1,142 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { configSchema, resolve, character } from '../src/engine/model'
+import { lineups, referenceLineups } from '../src/engine/lineups'
+import {
+  buildParty,
+  benchGrades,
+  benchSamples,
+  pressureStages,
+  sprintModes,
+  groupTeams,
+  type BenchData,
+} from '../src/engine/teamBench'
+import {
+  sprintSummary,
+  recommendFor,
+  styleOf,
+  withSustain,
+  referenceFor,
+  ranking,
+} from '../src/engine/rush'
+import { neutralStages, ratingStages, sprintStages, battleLimit } from '../src/engine/stages'
+import { run, optimize } from '../src/engine/rotation'
+const d: BenchData = JSON.parse(
+  readFileSync(new URL('../public/team-scores.json', import.meta.url), 'utf8'),
+)
+test('通用面板每波一名普通卡芙卡，和速通、锁血靶使用完全相同的面板、攻击和增援', () => {
+  for (const [i, a] of neutralStages.entries()) {
+    for (const row of a.waves) assert.equal(row.filter((x) => x.enemyId === '2004010').length, 1)
+    for (const m of a.reserves?.flat() ?? []) assert.equal(m.enemyId, '8011010')
+    for (const b of [ratingStages[i], sprintStages[i]]) {
+      assert.deepEqual(b.waves, a.waves)
+      assert.deepEqual(b.reserves, a.reserves)
+      assert.equal(b.limit, 300)
+    }
+    assert.ok(!a.ratingTarget && !sprintStages[i].ratingTarget && ratingStages[i].ratingTarget)
+    const c = buildParty(lineups[0], sprintModes[i])
+    assert.equal(battleLimit(c), 300)
+    const edited = structuredClone(c)
+    edited.encounter!.waves![0][0].enemyId = undefined
+    assert.equal(configSchema.safeParse(edited).success, false)
+  }
+})
+test('旧版精确匹配的通用靶存档升级，改过的血量或敌人不会被默默覆盖', () => {
+  const cfg = buildParty(lineups[0])
+  const old = structuredClone(cfg)
+  for (const m of old.encounter!.waves!.flat()) delete m.enemyId
+  assert.deepEqual(configSchema.parse(JSON.parse(JSON.stringify(old))), JSON.parse(JSON.stringify(cfg)))
+  old.encounter!.waves![1][0].hp++
+  assert.ok(!configSchema.safeParse(old).success)
+})
+test('卡芙卡首领获得出手机会后正常使用言灵、扩散及群攻', () => {
+  const c = buildParty(
+    lineups.find((l) => l.id === 'fire-race')!,
+    'rating-as',
+    '低',
+  )
+  const team = c.team.map(resolve),
+    r = run(c, team, optimize(c, team), 0, true)
+  const actions = r.events.filter((e) => e.slot === 4).map((e) => e.action)
+  for (const name of ['言灵', '夜间喧嚣不止', '月光摩挲连绵', '缄默厉声嘲笑'])
+    assert.ok(actions.includes(name), name)
+  assert.ok(r.combat!.taken > 0)
+})
+test('无专职生存的三拐一和多核分别标记，带生存对照保留原前三位的实际配装和星魂', () => {
+  const rush = lineups.filter((l) => !!l.style)
+  assert.equal(referenceLineups.length, 164)
+  assert.equal(rush.filter((l) => l.style === 'rush').length, 65)
+  assert.equal(rush.filter((l) => l.style === 'duo').length, 12)
+  assert.equal(rush.filter((l) => l.vs).length, 75)
+  const sustain = (id: string) =>
+    ['丰饶', '存护'].includes(character(id).path) || ['1409', '1503'].includes(id)
+  for (const l of lineups) assert.equal(l.team.some(sustain), !l.style, l.id)
+  for (const l of rush.filter((l) => l.vs)) {
+    const vs = referenceFor(l)!
+    assert.ok(!vs.style && sustain(vs.team[3]))
+    for (const grade of benchGrades) {
+      const a = buildParty(l, 'sprint-king', grade),
+        base = buildParty(vs, 'sprint-king', grade)
+      if (l.id !== 'phainon-song') assert.deepEqual(a.team.slice(0, 3), base.team.slice(0, 3), l.id)
+      a.team[0].start = 43
+      const b = withSustain(a, l, grade)!.config
+      assert.deepEqual(a.team.slice(0, 3), b.team.slice(0, 3))
+      assert.deepEqual(b.team[3], base.team[3])
+      assert.equal(b.encounter?.challenge, a.encounter?.challenge)
+      assert.deepEqual(b.encounter?.techniques, base.encounter?.techniques, l.id)
+      const off = { ...a, encounter: { ...a.encounter!, techniques: [] } }
+      assert.deepEqual(withSustain(off, l, grade)!.config.encounter?.techniques, [], l.id)
+      assert.ok(configSchema.safeParse(b).success)
+    }
+  }
+})
+test('速通按完成次数再按通关均耗比较，混沌按实际轮数，不能把锁血存活率当通关率', () => {
+  const byId = new Map(d.rows.map((r) => [r.id, r]))
+  assert.equal(d.referenceCount, 164)
+  const ordered = recommendFor('1308', byId, 1, -1, 'sprint', 'all').all
+  for (const l of ordered) {
+    const metric = sprintSummary(byId.get(l.id)!.tiers[1], -1)
+    assert.equal(metric.count, 24)
+  }
+  for (const g of groupTeams('1308', ordered))
+    assert.ok(g.options.every((l) => styleOf(l) === styleOf(g.options[0])))
+  for (const t of d.rows.flatMap((r) => r.tiers)) {
+    assert.equal(t.pressure.length, 2)
+    for (const trial of [...t.pressure, ...t.modes.map((x) => x.sprint)]) {
+      assert.ok(
+        trial.zero <= trial.clear &&
+          trial.flawless <= trial.clear &&
+          trial.clear + trial.wipe <= benchSamples,
+      )
+      assert.equal(trial.meanAV === null, trial.clear === 0)
+    }
+  }
+  const test = structuredClone(d.rows[0].tiers[1])
+  const other = structuredClone(test)
+  test.modes[0].sprint = { clear: 5, meanAV: 120, bestAV: 100, zero: 0, wipe: 0, flawless: 5 }
+  other.modes[0].sprint = { clear: 6, meanAV: 240, bestAV: 200, zero: 0, wipe: 0, flawless: 3 }
+  assert.ok(ranking(other, 0, 'sprint')[0] > ranking(test, 0, 'sprint')[0])
+  test.modes[0].sprint.clear = 6
+  assert.ok(ranking(other, 0, 'sprint')[1] < ranking(test, 0, 'sprint')[1])
+})
+test('三档抽查，有限血、锁血与混沌实关的网页统计逐场可复算', () => {
+  for (const [j, key] of ['rush-red-tribbie', 'phainon-song', 'fire-race'].entries()) {
+    const l = lineups.find((x) => x.id === key)!,
+      item = d.rows.find((x) => x.id === key)!.tiers[j]
+    for (const env of [sprintModes[j], pressureStages[j % 2]]) {
+      const c = buildParty(l, env, benchGrades[j]),
+        t = c.team.map(resolve),
+        p = optimize(c, t)
+      const result = Array.from({ length: 6 }, (_, i) => run(c, t, p, i, true).combat!)
+      const x = env === sprintModes[j] ? item.modes[j].sprint : item.pressure[j % 2]
+      const success = result.filter((r) => r.clearAV !== null)
+      assert.equal(x.clear, success.length)
+      assert.equal(x.flawless, success.filter((r) => r.alive).length)
+      assert.equal(x.wipe, result.filter((r) => r.clearAV === null && r.defeat).length)
+      if (c.encounter?.moc) assert.equal(x.zero, success.filter((r) => r.spentCycles === 0).length)
+      if (success.length)
+        assert.equal(x.meanAV, success.reduce((a, v) => a + v.clearAV!, 0) / success.length)
+    }
+  }
+})

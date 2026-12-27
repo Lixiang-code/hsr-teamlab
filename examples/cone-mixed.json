@@ -1,0 +1,173 @@
+{
+  "config": {
+    "encounter": {
+      "hp": 3000000,
+      "toughness": 90,
+      "weaknesses": [
+        "风",
+        "雷"
+      ],
+      "rawDamage": 3400,
+      "hitEnergy": 10
+    },
+    "team": [
+      {
+        "id": "1401",
+        "mode": "gear",
+        "relicFit": {
+          "grade": "极高",
+          "mains": [
+            "cd",
+            "spd",
+            "bonus",
+            "atkPct"
+          ]
+        },
+        "cone": "23037",
+        "rank": 5,
+        "set1": "122",
+        "set2": "122",
+        "planar": "314",
+        "spd": 32.557001009,
+        "atk": 383.851195237,
+        "hp": 739.0164936790001,
+        "def": 18.865523303000003,
+        "crit": 55.484104400999996,
+        "cd": 136.832673694,
+        "bonus": 38.8803015,
+        "elation": 0,
+        "err": 0,
+        "ehr": 3.017573274,
+        "res": 3.0195358610000005,
+        "atkPct": 82.510501381,
+        "defPct": 4.820746297,
+        "hpPct": 3.853282926,
+        "spdPct": 0,
+        "start": 50,
+        "break": 4.5322459319999995,
+        "heal": 0
+      },
+      {
+        "id": "1405",
+        "mode": "gear",
+        "relicFit": {
+          "grade": "高",
+          "mains": [
+            "cd",
+            "spd",
+            "atkPct",
+            "atkPct"
+          ]
+        },
+        "cone": "23041",
+        "rank": 1,
+        "set1": "131",
+        "set2": "131",
+        "planar": "309",
+        "spd": 43.668369295999995,
+        "atk": 392.33635896,
+        "hp": 749.8063550779999,
+        "def": 24.544586038,
+        "crit": 53.560928378,
+        "cd": 104.312156172,
+        "bonus": 0,
+        "elation": 0,
+        "err": 0,
+        "ehr": 3.9489959949999998,
+        "res": 3.951532307,
+        "atkPct": 117.982735727,
+        "defPct": 6.2717560720000005,
+        "hpPct": 5.01316256,
+        "spdPct": 0,
+        "start": 50,
+        "break": 5.931100265,
+        "heal": 0
+      },
+      {
+        "id": "1403",
+        "mode": "gear",
+        "relicFit": {
+          "grade": "中",
+          "mains": [
+            "cd",
+            "hpPct",
+            "hpPct",
+            "err"
+          ]
+        },
+        "cone": "23026",
+        "rank": 1,
+        "set1": "124",
+        "set2": "124",
+        "planar": "319",
+        "spd": 0.2386742,
+        "atk": 389.913248168,
+        "hp": 845.852847357,
+        "def": 41.446540248999995,
+        "crit": 44.052712617,
+        "cd": 126.05478406700001,
+        "bonus": 0,
+        "elation": 0,
+        "err": 19.4394015,
+        "ehr": 6.740717135000001,
+        "res": 6.740717135000001,
+        "atkPct": 8.458169099,
+        "defPct": 10.572710746999999,
+        "hpPct": 114.680507366,
+        "spdPct": 0,
+        "start": 50,
+        "break": 10.111075175,
+        "heal": 0
+      },
+      {
+        "id": "1414",
+        "mode": "gear",
+        "relicFit": {
+          "grade": "作弊",
+          "mains": [
+            "atkPct",
+            "spd",
+            "atkPct",
+            "err"
+          ]
+        },
+        "cone": "23051",
+        "rank": 5,
+        "set1": "128",
+        "set2": "128",
+        "planar": "317",
+        "spd": 103.03200000000001,
+        "atk": 458.64386499999995,
+        "hp": 705.6,
+        "def": 0,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "elation": 0,
+        "err": 19.4394015,
+        "ehr": 0,
+        "res": 25.920001560000003,
+        "atkPct": 125.28000234000001,
+        "defPct": 0,
+        "hpPct": 17.280001040000002,
+        "spdPct": 0,
+        "start": 50,
+        "break": 0,
+        "heal": 0
+      }
+    ],
+    "cycles": 3,
+    "sp": 3,
+    "enemyLevel": 90,
+    "enemySpd": 100,
+    "enemyRes": 0,
+    "resistance": 0,
+    "shred": 0,
+    "vulnerability": 0,
+    "broken": false,
+    "strategy": "auto",
+    "seed": 2026,
+    "samples": 1,
+    "threshold": 210000
+  }
+}

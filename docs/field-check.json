@@ -1,0 +1,945 @@
+{
+  "version": "0.16.0",
+  "results": [
+    {
+      "key": "field-light",
+      "source": "https://www.youtube.com/watch?v=Ifx_1saI7nc",
+      "edition": "1.6 正式服",
+      "seed": 2026,
+      "samples": 512,
+      "details": [
+        {
+          "time": "00:09.80",
+          "actor": "佩拉",
+          "action": "秘技先攻",
+          "ordinal": null,
+          "recorded": 1364,
+          "at": 0,
+          "simAction": "秘技先攻",
+          "simTarget": "敌方 1",
+          "simSP": 3,
+          "av": 0,
+          "conflicts": [],
+          "calculated": 1363.83405,
+          "deltaPct": -0.01217,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 1221.17358,
+            "p05": 1363.83405,
+            "median": 1363.83405,
+            "p95": 2649.92955,
+            "max": 2649.92955
+          }
+        },
+        {
+          "time": "00:15.40",
+          "actor": "镜流",
+          "action": "战技",
+          "ordinal": 1,
+          "target": "敌方 2",
+          "sp": 2,
+          "recorded": 15153,
+          "at": 2,
+          "simAction": "战技",
+          "simTarget": "敌方 1",
+          "simSP": 2,
+          "av": 0,
+          "conflicts": [
+            "选人不同"
+          ],
+          "calculated": 6178.815,
+          "deltaPct": -59.22382,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 241,
+          "damageRange": {
+            "min": 6178.815,
+            "p05": 6178.815,
+            "median": 7216.13431,
+            "p95": 18615.03269,
+            "max": 19656.74985
+          }
+        },
+        {
+          "time": "00:19.80",
+          "actor": "镜流",
+          "action": "强化战技",
+          "ordinal": 2,
+          "sp": 2,
+          "recorded": 59949,
+          "at": 3,
+          "simAction": "强化战技",
+          "simTarget": "敌方 1、2",
+          "simSP": 2,
+          "av": 0,
+          "conflicts": [],
+          "calculated": 42082.33483,
+          "deltaPct": -29.80311,
+          "parts": [
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 3996,
+              "label": "主早段同值",
+              "sim": 1498.48077
+            },
+            {
+              "target": 2,
+              "segment": 4,
+              "value": 7993,
+              "label": "主第 4 段",
+              "sim": 2996.96153
+            },
+            {
+              "target": 2,
+              "segment": 5,
+              "value": 19983,
+              "label": "主末段",
+              "sim": 7492.40383
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 29163.31112,
+            "p05": 38841.53014,
+            "median": 42082.33483,
+            "p95": 45195.51065,
+            "max": 46631.55472
+          }
+        },
+        {
+          "time": "00:23.16",
+          "actor": "阮·梅",
+          "action": "普攻",
+          "ordinal": 3,
+          "at": 7,
+          "simAction": "普攻",
+          "simTarget": "敌方 1",
+          "simSP": 3,
+          "av": 67.11409,
+          "conflicts": [
+            "第 3 动实算为镜流 · 终结技"
+          ],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0
+        },
+        {
+          "time": "00:25.15",
+          "actor": "阮·梅",
+          "action": "终结技",
+          "ordinal": 4,
+          "at": 8,
+          "simAction": "终结技",
+          "simTarget": "全队",
+          "simSP": 3,
+          "av": 67.11409,
+          "conflicts": [
+            "第 4 动实算为阮·梅 · 普攻"
+          ],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0
+        },
+        {
+          "time": "00:29.10",
+          "actor": "镜流",
+          "action": "强化战技",
+          "ordinal": 5,
+          "at": 9,
+          "simAction": "强化战技",
+          "simTarget": "敌方 1、2",
+          "simSP": 3,
+          "av": 68.56641,
+          "conflicts": [
+            "第 5 动实算为阮·梅 · 终结技"
+          ],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0
+        },
+        {
+          "time": "00:35.10",
+          "actor": "镜流",
+          "action": "终结技",
+          "ordinal": 6,
+          "at": 4,
+          "simAction": "终结技",
+          "simTarget": "敌方 1、2",
+          "simSP": 2,
+          "av": 0,
+          "conflicts": [
+            "第 6 动实算为镜流 · 强化战技"
+          ],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0
+        }
+      ]
+    },
+    {
+      "key": "field-ratio",
+      "source": "https://www.youtube.com/watch?v=Ifx_1saI7nc",
+      "edition": "1.6 正式服",
+      "seed": 2026,
+      "samples": 512,
+      "details": [
+        {
+          "time": "04:06.01",
+          "actor": "停云",
+          "action": "终结技",
+          "ordinal": 1,
+          "target": "真理医生",
+          "sp": 3,
+          "at": 1,
+          "simAction": "终结技",
+          "simTarget": "真理医生",
+          "simSP": 3,
+          "av": 0,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "04:08.66",
+          "actor": "克拉拉",
+          "action": "战技",
+          "ordinal": 2,
+          "sp": 2,
+          "recorded": 10154,
+          "at": 2,
+          "simAction": "战技",
+          "simTarget": "敌方 2、1",
+          "simSP": 2,
+          "av": 0,
+          "conflicts": [],
+          "calculated": 15715.7228,
+          "deltaPct": 54.77371,
+          "parts": [
+            {
+              "target": 1,
+              "segment": 1,
+              "value": 2368,
+              "label": "兴风者",
+              "sim": 6639.5425
+            },
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 7786,
+              "label": "金人勾魂使",
+              "sim": 9076.1803
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 275,
+          "damageRange": {
+            "min": 5194.35696,
+            "p05": 5323.36054,
+            "median": 15606.79633,
+            "p95": 38442.96773,
+            "max": 51831.13845
+          }
+        },
+        {
+          "time": "04:10.49",
+          "actor": "停云",
+          "action": "战技",
+          "ordinal": 3,
+          "target": "真理医生",
+          "sp": 1,
+          "at": 3,
+          "simAction": "战技",
+          "simTarget": "真理医生",
+          "simSP": 1,
+          "av": 72.46377,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 205
+        },
+        {
+          "time": "04:12.30",
+          "actor": "真理医生",
+          "action": "战技",
+          "ordinal": 4,
+          "target": "敌方 2",
+          "sp": 0,
+          "recorded": 8476,
+          "at": 4,
+          "simAction": "战技",
+          "simTarget": "敌方 2",
+          "simSP": 0,
+          "av": 74.07407,
+          "conflicts": [],
+          "calculated": 29229.57066,
+          "deltaPct": 244.851,
+          "parts": [
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 6381,
+              "label": "虚数主伤",
+              "sim": 22916.77249
+            },
+            {
+              "extra": true,
+              "value": 2095,
+              "label": "赐福雷伤",
+              "sim": 6312.79816
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 122,
+          "damageRange": {
+            "min": 4680.00014,
+            "p05": 5088.93573,
+            "median": 16065.77009,
+            "p95": 28766.63796,
+            "max": 34230.54594
+          }
+        },
+        {
+          "time": "04:13.95",
+          "actor": "真理医生",
+          "action": "追加攻击",
+          "ordinal": null,
+          "target": "敌方 2",
+          "recorded": 16317,
+          "at": 5,
+          "simAction": "追加攻击",
+          "simTarget": "敌方 2",
+          "simSP": 0,
+          "av": 74.07407,
+          "conflicts": [],
+          "calculated": 54221.01796,
+          "deltaPct": 232.29771,
+          "parts": [
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 14221,
+              "label": "虚数主伤",
+              "sim": 47908.2198
+            },
+            {
+              "extra": true,
+              "value": 2095,
+              "label": "赐福雷伤",
+              "sim": 6312.79816
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 255,
+          "damageRange": {
+            "min": 10316.64737,
+            "p05": 12379.97684,
+            "median": 44577.13288,
+            "p95": 70811.43566,
+            "max": 87038.98473
+          }
+        },
+        {
+          "time": "04:18.88",
+          "actor": "真理医生",
+          "action": "终结技",
+          "ordinal": 5,
+          "target": "敌方 2",
+          "recorded": 17532,
+          "at": 6,
+          "simAction": "终结技",
+          "simTarget": "敌方 1",
+          "simSP": 0,
+          "av": 74.07407,
+          "conflicts": [
+            "选人不同"
+          ],
+          "calculated": 39950.78785,
+          "deltaPct": 127.87353,
+          "parts": [
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 10770,
+              "label": "虚数主伤"
+            },
+            {
+              "extra": true,
+              "value": 6761,
+              "label": "赐福雷伤",
+              "sim": 4618.03207
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 89,
+          "damageRange": {
+            "min": 6264.47077,
+            "p05": 7822.74076,
+            "median": 25088.12263,
+            "p95": 41736.73172,
+            "max": 47159.22418
+          }
+        }
+      ]
+    },
+    {
+      "key": "field-luna",
+      "source": "https://www.bilibili.com/video/BV1FC411s7Hp/",
+      "edition": "2.0 正式服",
+      "seed": 2026,
+      "samples": 512,
+      "details": [
+        {
+          "time": "00:11.70",
+          "actor": "丹恒·饮月",
+          "action": "秘技先攻",
+          "ordinal": null,
+          "recorded": 25187,
+          "at": 0,
+          "simAction": "秘技先攻",
+          "simTarget": "敌方 1",
+          "simSP": 7,
+          "av": 0,
+          "conflicts": [],
+          "calculated": 20227.54136,
+          "deltaPct": -19.69055,
+          "parts": [
+            {
+              "target": 1,
+              "segment": 1,
+              "value": 9840,
+              "label": "左位",
+              "sim": 3082.71479
+            },
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 5506,
+              "label": "中位",
+              "sim": 6151.86563
+            },
+            {
+              "target": 3,
+              "segment": 1,
+              "value": 9840,
+              "label": "右位",
+              "sim": 10992.96094
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 8015.05845,
+            "p05": 15925.3046,
+            "median": 23835.55075,
+            "p95": 28137.78751,
+            "max": 28137.78751
+          }
+        },
+        {
+          "time": "00:12.00",
+          "actor": "停云",
+          "action": "终结技",
+          "ordinal": 1,
+          "target": "丹恒·饮月",
+          "sp": 7,
+          "at": 3,
+          "simAction": "终结技",
+          "simTarget": "丹恒·饮月",
+          "simSP": 7,
+          "av": 0,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:16.00",
+          "actor": "停云",
+          "action": "战技",
+          "ordinal": 2,
+          "target": "丹恒·饮月",
+          "sp": 6,
+          "at": 4,
+          "simAction": "战技",
+          "simTarget": "丹恒·饮月",
+          "simSP": 6,
+          "av": 41.20581,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:18.00",
+          "actor": "花火",
+          "action": "战技",
+          "ordinal": 3,
+          "target": "丹恒·饮月",
+          "sp": 5,
+          "at": 5,
+          "simAction": "战技",
+          "simTarget": "丹恒·饮月",
+          "simSP": 5,
+          "av": 43.90018,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:20.00",
+          "actor": "丹恒·饮月",
+          "action": "三阶强化普攻",
+          "ordinal": 4,
+          "target": "敌方 3、2",
+          "sp": 3,
+          "recorded": 184916,
+          "at": 7,
+          "simAction": "三阶强化普攻",
+          "simTarget": "敌方 2、1、3",
+          "simSP": 5,
+          "av": 43.90018,
+          "conflicts": [
+            "第 4 动实算为花火 · 终结技",
+            "选人不同",
+            "战技点不同"
+          ],
+          "calculated": 270472.88169,
+          "deltaPct": 46.26797,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0,
+          "damageRange": {
+            "min": 208016.91575,
+            "p05": 241655.1764,
+            "median": 290035.7093,
+            "p95": 327883.59624,
+            "max": 349810.63686
+          }
+        },
+        {
+          "time": "00:22.00",
+          "actor": "丹恒·饮月",
+          "action": "终结技",
+          "ordinal": 5,
+          "sp": 3,
+          "recorded": 138273,
+          "at": 8,
+          "simAction": "终结技",
+          "simTarget": "敌方 1、2",
+          "simSP": 5,
+          "av": 43.90018,
+          "conflicts": [
+            "第 5 动实算为丹恒·饮月 · 三阶强化普攻",
+            "战技点不同"
+          ],
+          "calculated": 47055.92113,
+          "deltaPct": -65.96883,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0,
+          "damageRange": {
+            "min": 18900.73364,
+            "p05": 31944.19388,
+            "median": 119835.62108,
+            "p95": 201578.86857,
+            "max": 201578.86857
+          }
+        },
+        {
+          "time": "00:27.00",
+          "actor": "丹恒·饮月",
+          "action": "三阶强化普攻",
+          "ordinal": 6,
+          "sp": 3,
+          "recorded": 157171,
+          "at": 9,
+          "simAction": "三阶强化普攻",
+          "simTarget": "敌方 3、2",
+          "simSP": 7,
+          "av": 43.90018,
+          "conflicts": [
+            "第 6 动实算为丹恒·饮月 · 终结技",
+            "战技点不同"
+          ],
+          "calculated": 214080.44811,
+          "deltaPct": 36.20862,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 0,
+          "damageRange": {
+            "min": 111575.55023,
+            "p05": 142521.01666,
+            "median": 211974.42045,
+            "p95": 287120.92641,
+            "max": 311058.78067
+          }
+        },
+        {
+          "time": "00:29.00",
+          "actor": "藿藿",
+          "action": "普攻",
+          "ordinal": 7,
+          "sp": 4,
+          "at": 10,
+          "simAction": "战技",
+          "simTarget": "藿藿",
+          "simSP": 6,
+          "av": 46.69452,
+          "conflicts": [
+            "实际使用战技",
+            "第 7 动实算为丹恒·饮月 · 三阶强化普攻",
+            "战技点不同"
+          ],
+          "parts": [],
+          "actionSamples": 0,
+          "observedChoices": 0
+        }
+      ]
+    },
+    {
+      "key": "field-saber",
+      "source": "https://www.bilibili.com/video/BV1wxgk6QEkJ/",
+      "edition": "4.4 创作体验服",
+      "seed": 2026,
+      "samples": 512,
+      "details": [
+        {
+          "time": "00:01.50",
+          "actor": "花火",
+          "action": "战技",
+          "ordinal": 1,
+          "target": "Saber",
+          "sp": 5,
+          "at": 2,
+          "simAction": "战技",
+          "simTarget": "Saber",
+          "simSP": 5,
+          "av": 38.21656,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:06.50",
+          "actor": "花火",
+          "action": "终结技",
+          "ordinal": 2,
+          "at": 3,
+          "simAction": "终结技",
+          "simTarget": "全队",
+          "simSP": 7,
+          "av": 38.21656,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:08.15",
+          "actor": "Saber",
+          "action": "战技",
+          "ordinal": 3,
+          "target": "敌方 1、2",
+          "recorded": 91649,
+          "at": 4,
+          "simAction": "战技",
+          "simTarget": "敌方 1、2",
+          "simSP": 6,
+          "av": 38.21656,
+          "conflicts": [],
+          "calculated": 91627.13751,
+          "deltaPct": -0.02385,
+          "parts": [
+            {
+              "target": 1,
+              "segment": 1,
+              "value": 6504,
+              "label": "主 1–3 段同值",
+              "sim": 6502.57105
+            },
+            {
+              "target": 1,
+              "segment": 4,
+              "value": 45529,
+              "label": "主末段",
+              "sim": 45517.99734
+            },
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 2660,
+              "label": "邻 1–3 段同值",
+              "sim": 2660.1427
+            },
+            {
+              "target": 2,
+              "segment": 4,
+              "value": 18625,
+              "label": "邻末段",
+              "sim": 18620.99891
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 91627.13751,
+            "p05": 91627.13751,
+            "median": 91627.13751,
+            "p95": 91627.13751,
+            "max": 91627.13751
+          }
+        },
+        {
+          "time": "00:10.50",
+          "actor": "藿藿",
+          "action": "战技",
+          "ordinal": 4,
+          "target": "Saber",
+          "at": 5,
+          "simAction": "战技",
+          "simTarget": "Saber",
+          "simSP": 6,
+          "av": 51.86051,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:14.00",
+          "actor": "藿藿",
+          "action": "终结技",
+          "ordinal": 5,
+          "at": 6,
+          "simAction": "终结技",
+          "simTarget": "全队",
+          "simSP": 7,
+          "av": 51.86051,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512
+        },
+        {
+          "time": "00:16.10",
+          "actor": "Saber",
+          "action": "战技",
+          "ordinal": 6,
+          "target": "敌方 1、2",
+          "recorded": 277486,
+          "at": 7,
+          "simAction": "战技",
+          "simTarget": "敌方 1、2",
+          "simSP": 6,
+          "av": 51.86051,
+          "conflicts": [],
+          "calculated": 277422.07645,
+          "deltaPct": -0.02304,
+          "parts": [
+            {
+              "target": 1,
+              "segment": 1,
+              "value": 17073,
+              "label": "主 1–3 段同值",
+              "sim": 17069.87552
+            },
+            {
+              "target": 1,
+              "segment": 4,
+              "value": 119516,
+              "label": "主末段",
+              "sim": 119489.12865
+            },
+            {
+              "target": 2,
+              "segment": 1,
+              "value": 10674,
+              "label": "邻 1–3 段同值",
+              "sim": 10672.33212
+            },
+            {
+              "target": 2,
+              "segment": 4,
+              "value": 74723,
+              "label": "邻末段",
+              "sim": 74706.32486
+            }
+          ],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 277422.07645,
+            "p05": 277422.07645,
+            "median": 277422.07645,
+            "p95": 277422.07645,
+            "max": 277422.07645
+          }
+        },
+        {
+          "time": "00:20.00",
+          "actor": "Saber",
+          "action": "终结技",
+          "ordinal": 7,
+          "recorded": 1121749,
+          "at": 8,
+          "simAction": "终结技",
+          "simTarget": "敌方 1、2",
+          "simSP": 6,
+          "av": 51.86051,
+          "conflicts": [],
+          "calculated": 1151629.03881,
+          "deltaPct": 2.6637,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 1061251.49236,
+            "p05": 1106440.26559,
+            "median": 1136566.1144,
+            "p95": 1166691.96322,
+            "max": 1211880.73644
+          }
+        },
+        {
+          "time": "00:24.00",
+          "actor": "吉尔伽美什",
+          "action": "终结技",
+          "ordinal": 8,
+          "recorded": 670807,
+          "at": 9,
+          "simAction": "终结技",
+          "simTarget": "敌方 1、2",
+          "simSP": 6,
+          "av": 51.86051,
+          "conflicts": [],
+          "calculated": 557680.95852,
+          "deltaPct": -16.86417,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 407069.70999,
+            "p05": 557680.95852,
+            "median": 745945.01918,
+            "p95": 821250.64345,
+            "max": 821250.64345
+          }
+        },
+        {
+          "time": "00:30.20",
+          "actor": "吉尔伽美什",
+          "action": "战技",
+          "ordinal": 9,
+          "recorded": 248554,
+          "at": 13,
+          "simAction": "战技",
+          "simTarget": "敌方 2、1、3",
+          "simSP": 7,
+          "av": 53.91545,
+          "conflicts": [],
+          "calculated": 236212.45305,
+          "deltaPct": -4.96534,
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 512,
+          "damageRange": {
+            "min": 162528.83266,
+            "p05": 205510.94456,
+            "median": 260773.65985,
+            "p95": 297615.47005,
+            "max": 297615.47005
+          }
+        },
+        {
+          "time": "00:34.80",
+          "actor": "花火",
+          "action": "战技",
+          "ordinal": 10,
+          "target": "Saber",
+          "at": 17,
+          "simAction": "战技",
+          "simTarget": "Saber",
+          "simSP": 6,
+          "av": 86.6242,
+          "conflicts": [],
+          "parts": [],
+          "actionSamples": 512,
+          "observedChoices": 510
+        },
+        {
+          "time": "00:37.15",
+          "actor": "Saber",
+          "action": "强化普攻",
+          "ordinal": 11,
+          "recorded": 341431,
+          "at": 19,
+          "simAction": "强化普攻",
+          "simTarget": "敌方 3、1、2、4",
+          "simSP": 7,
+          "av": 101.36546,
+          "conflicts": [],
+          "calculated": 341354.60981,
+          "deltaPct": -0.02237,
+          "parts": [],
+          "actionSamples": 510,
+          "observedChoices": 456,
+          "damageRange": {
+            "min": 214866.14828,
+            "p05": 276801.92263,
+            "median": 341354.60981,
+            "p95": 341354.60981,
+            "max": 341354.60981
+          }
+        }
+      ]
+    }
+  ],
+  "conditional": {
+    "assumptions": "不计额外追击易伤，演绎按 5 项负面。两敌减防层数分别读取同列，不要求相等。",
+    "debuffs": [
+      {
+        "stacks": 0,
+        "wind": 2164.3154,
+        "envoy": 7780.71387,
+        "skill": 6378.61371,
+        "lightning": 2095.02855,
+        "follow": 13375.4479,
+        "ult": 10766.9503
+      },
+      {
+        "stacks": 1,
+        "wind": 2261.06808,
+        "envoy": 8128.53976,
+        "skill": 6663.76068,
+        "lightning": 2188.68386,
+        "follow": 13973.37852,
+        "ult": 11248.27169
+      },
+      {
+        "stacks": 2,
+        "wind": 2366.87595,
+        "envoy": 8508.91903,
+        "skill": 6975.59485,
+        "lightning": 2291.10447,
+        "follow": 14627.27008,
+        "ult": 11774.64046
+      },
+      {
+        "stacks": 3,
+        "wind": 2483.07263,
+        "envoy": 8926.64611,
+        "skill": 7318.04668,
+        "lightning": 2403.58131,
+        "follow": 15345.36445,
+        "ult": 12352.69111
+      }
+    ]
+  }
+}

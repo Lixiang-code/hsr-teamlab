@@ -1,0 +1,83 @@
+{
+  "checks": 105,
+  "events": 7678,
+  "rows": [
+    {
+      "id": "5014010",
+      "name": "火花大会@Official",
+      "checks": 15,
+      "phases": 14,
+      "events": 906,
+      "final": 14,
+      "cleared": 12,
+      "timers": 12,
+      "attacks": 190
+    },
+    {
+      "id": "5014020",
+      "name": "合金机铠·帕姆王",
+      "checks": 15,
+      "phases": 15,
+      "events": 1059,
+      "final": 15,
+      "cleared": 12,
+      "timers": 62,
+      "attacks": 222
+    },
+    {
+      "id": "5014030",
+      "name": "始作画者，无量塔绘世",
+      "checks": 15,
+      "phases": 14,
+      "events": 1204,
+      "final": 14,
+      "cleared": 13,
+      "timers": 0,
+      "attacks": 271
+    },
+    {
+      "id": "5024010",
+      "name": "极乐颠倒·邪愿莲华主",
+      "checks": 15,
+      "phases": 14,
+      "events": 1100,
+      "final": 14,
+      "cleared": 12,
+      "timers": 0,
+      "attacks": 244
+    },
+    {
+      "id": "5034010",
+      "name": "堕神之血·亚婆离",
+      "checks": 15,
+      "phases": 14,
+      "events": 962,
+      "final": 14,
+      "cleared": 13,
+      "timers": 62,
+      "attacks": 209
+    },
+    {
+      "id": "5035012",
+      "name": "贪欢的神颅",
+      "checks": 15,
+      "phases": 27,
+      "events": 1109,
+      "final": 13,
+      "cleared": 12,
+      "timers": 24,
+      "attacks": 224
+    },
+    {
+      "id": "8015030",
+      "name": "万色返空主，归寂",
+      "checks": 15,
+      "phases": 24,
+      "events": 1338,
+      "final": 12,
+      "cleared": 12,
+      "timers": 60,
+      "attacks": 212
+    }
+  ]
+}

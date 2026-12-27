@@ -1,0 +1,199 @@
+{
+  "percent": 2,
+  "seed": 2026,
+  "version": "auto-0.8.0",
+  "sides": [
+    {
+      "mode": "sample",
+      "mean": 2016524.0800918152,
+      "sd": 129994.05232695118,
+      "variance": 16898453640.38212,
+      "meanSE": 12283.283370522502,
+      "runs": 112,
+      "by": [
+        {
+          "mean": 1128527.8493607587,
+          "variance": 24455035198.32097
+        },
+        {
+          "mean": 89550.62149009274,
+          "variance": 2232477630.053606
+        },
+        {
+          "mean": 10422.274574635658,
+          "variance": 5230034.448082041
+        },
+        {
+          "mean": 52783.05992789542,
+          "variance": 137587483.49573416
+        }
+      ],
+      "lower": null,
+      "upper": null,
+      "reasons": [
+        "实战含生命截断、击破、击杀或受击，使用逐场推演"
+      ],
+      "integrated": 0,
+      "sampled": 0,
+      "halfWidth": 24075.235406224103,
+      "relative": 1.1938977393777477,
+      "met": true,
+      "pilot": 32,
+      "capped": false,
+      "policy": {
+        "carry": 0,
+        "reserve": 1,
+        "secondary": false,
+        "savePull": false,
+        "count": 1,
+        "autoBase": false
+      },
+      "team": [
+        "丹恒·饮月",
+        "银狼",
+        "停云",
+        "罗刹"
+      ],
+      "combat": true,
+      "clears": {
+        "n": 112,
+        "k": 110,
+        "rate": 0.9821428571428571,
+        "lo": 0.9372182734379789,
+        "hi": 0.9950892913746617
+      }
+    },
+    {
+      "mode": "sample",
+      "mean": 2183168.788596547,
+      "sd": 121434.70665686495,
+      "variance": 14746387980.83884,
+      "meanSE": 11474.501226648013,
+      "runs": 112,
+      "by": [
+        {
+          "mean": 1874545.8283306938,
+          "variance": 12567844005.916212
+        },
+        {
+          "mean": 0,
+          "variance": 0
+        },
+        {
+          "mean": 45964.05959437689,
+          "variance": 194402672.51918203
+        },
+        {
+          "mean": 48271.97149140011,
+          "variance": 86985839.5532374
+        }
+      ],
+      "lower": null,
+      "upper": null,
+      "reasons": [
+        "实战含生命截断、击破、击杀或受击，使用逐场推演"
+      ],
+      "integrated": 0,
+      "sampled": 0,
+      "halfWidth": 22490.022404230105,
+      "relative": 1.0301549986287521,
+      "met": true,
+      "pilot": 32,
+      "capped": false,
+      "policy": {
+        "carry": 0,
+        "reserve": 1,
+        "secondary": false,
+        "savePull": false,
+        "count": 1,
+        "autoBase": false
+      },
+      "team": [
+        "镜流",
+        "布洛妮娅",
+        "阮·梅",
+        "符玄"
+      ],
+      "combat": true,
+      "clears": {
+        "n": 112,
+        "k": 31,
+        "rate": 0.2767857142857143,
+        "lo": 0.20237659760682053,
+        "hi": 0.36599952979473477
+      }
+    }
+  ],
+  "hall": {
+    "n": 112,
+    "clearRate": 0.26785714285714285,
+    "threeRate": 0.044642857142857144,
+    "counts": [
+      82,
+      10,
+      15,
+      5
+    ],
+    "clears": 30,
+    "first": 30,
+    "second": 19,
+    "flawless": 6,
+    "failedUpper": 2,
+    "failedLower": 80,
+    "timeout": 0,
+    "cycled": [
+      [
+        8,
+        2
+      ],
+      [
+        9,
+        8
+      ],
+      [
+        10,
+        9
+      ],
+      [
+        11,
+        9
+      ],
+      [
+        12,
+        2
+      ]
+    ],
+    "mean": 10.033333333333333,
+    "firstRun": {
+      "index": 0,
+      "upper": 6,
+      "lower": 2,
+      "used": 8,
+      "clear": true,
+      "stars": 3
+    },
+    "best": {
+      "index": 0,
+      "upper": 6,
+      "lower": 2,
+      "used": 8,
+      "clear": true,
+      "stars": 3
+    },
+    "three": {
+      "n": 112,
+      "k": 5,
+      "rate": 0.044642857142857144,
+      "lo": 0.019216974525702958,
+      "hi": 0.1002703253734697
+    },
+    "pass": {
+      "n": 112,
+      "k": 30,
+      "rate": 0.26785714285714285,
+      "lo": 0.19454473061185257,
+      "hi": 0.35656644188576486
+    }
+  },
+  "delta": null
+}

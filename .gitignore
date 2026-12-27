@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.env*
+
+# Optional, locally provided game artwork
+/public/icons/
+# Local tooling and machine-specific files
+**/__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.tsbuildinfo
+/coverage/
+/test-results/
+/playwright-report/
+.vscode/
+.idea/
+
+# Keep site-specific Nginx configuration out of the repository
+/ops/*.conf
+!/ops/*.example.conf

@@ -1,0 +1,20 @@
+[Unit]
+Description=星轨推演室独立 HTTPS 入口转发
+After=network-online.target hsr-lab.service
+Wants=network-online.target hsr-lab.service
+[Service]
+DynamicUser=yes
+LoadCredential=forward:/etc/hsr-lab/forward_key
+LoadCredential=hosts:/etc/hsr-lab/known_hosts
+ExecStart=/usr/bin/ssh -4 -N -T -F /dev/null -o ExitOnForwardFailure=yes -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=%d/hosts -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o ConnectTimeout=10 -i %d/forward -R 127.0.0.1:8897:127.0.0.1:8897 hsr-forward@your-ssh-host.example
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,3664 @@
+{
+  "report": {
+    "n": 1,
+    "mean": 220000,
+    "sd": 0,
+    "ci": null,
+    "p05": 220000,
+    "median": 220000,
+    "p95": 220000,
+    "min": 220000,
+    "max": 220000,
+    "combat": {
+      "winRate": 1,
+      "aliveRate": 1,
+      "breakRate": 1,
+      "clearAV": 298.5074626865671,
+      "breakAV": 138.32113318756535,
+      "taken": 3436.7281163116045,
+      "healed": 0,
+      "kills": 1,
+      "direct": 202615.43262999997,
+      "breakDamage": 10064.74953,
+      "follow": 0,
+      "dot": 7319.817839999999,
+      "chain": 0,
+      "turbulence": 0,
+      "meanCycles": 2,
+      "wipeRate": 0
+    },
+    "rate": 1,
+    "policy": {
+      "carry": 0,
+      "reserve": 1,
+      "secondary": false,
+      "savePull": false,
+      "autoBase": true,
+      "count": 7
+    },
+    "buckets": [
+      1
+    ],
+    "typical": [],
+    "by": [
+      {
+        "turns": 8,
+        "ults": 2,
+        "damage": 212225.47705714282
+      },
+      {
+        "turns": 4,
+        "ults": 1,
+        "damage": 0
+      },
+      {
+        "turns": 4,
+        "ults": 1,
+        "damage": 3699.22
+      },
+      {
+        "turns": 4,
+        "ults": 0,
+        "damage": 4075.3029428571435
+      }
+    ],
+    "first": {
+      "total": 220000,
+      "timeline": [
+        {
+          "id": 1,
+          "kind": "start",
+          "owner": "战斗",
+          "av": 0,
+          "start": 0,
+          "end": 0,
+          "stages": [
+            {
+              "label": "战斗开始",
+              "note": "建立初始能量、行动路程和入场效果"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "turn",
+          "owner": "停云",
+          "av": 63.29113924050633,
+          "start": 0,
+          "end": 1,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "停云 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "回合初回能",
+              "note": "停云 · 当前能量 70.97"
+            },
+            {
+              "label": "普通出手",
+              "note": "停云 · 战技",
+              "event": 0
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 赐福 3 回合"
+            },
+            {
+              "label": "获得增益",
+              "note": "停云 · 自身加速 1 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "停云 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "turn",
+          "owner": "娜塔莎",
+          "av": 70.4225352112676,
+          "start": 1,
+          "end": 2,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "娜塔莎 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "娜塔莎 · 普攻",
+              "event": 1
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "娜塔莎 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 74.07407407407406,
+          "start": 2,
+          "end": 3,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 战技",
+              "event": 2
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　3 → 2"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "turn",
+          "owner": "布洛妮娅",
+          "av": 74.62686567164178,
+          "start": 3,
+          "end": 4,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "布洛妮娅 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "布洛妮娅 · 战技",
+              "event": 3
+            },
+            {
+              "label": "拉条至零",
+              "note": "丹恒 等待当前回合及插入事件结算"
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 布洛妮娅战技 1 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "布洛妮娅 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 74.62686567164178,
+          "start": 4,
+          "end": 6,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 普攻",
+              "event": 4
+            },
+            {
+              "label": "插入终结技",
+              "note": "丹恒 · 终结技",
+              "event": 5
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 自身加速 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　2 → 1"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅战技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "kind": "enemy",
+          "owner": "敌方",
+          "av": 103.53535353535352,
+          "start": 6,
+          "end": 7,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "敌方回合开始，登记已有负面状态"
+            },
+            {
+              "label": "敌方攻击",
+              "note": "按仇恨选取单体目标",
+              "event": 6
+            },
+            {
+              "label": "离开行动",
+              "note": "敌方回合结束"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "kind": "turn",
+          "owner": "停云",
+          "av": 118.72351174604957,
+          "start": 7,
+          "end": 9,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "停云 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "回合初回能",
+              "note": "停云 · 当前能量 124.72"
+            },
+            {
+              "label": "普通出手",
+              "note": "停云 · 普攻",
+              "event": 7
+            },
+            {
+              "label": "插入终结技",
+              "note": "停云 · 终结技",
+              "event": 8
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 停云终结技 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "自身加速　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "停云 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 138.32113318756535,
+          "start": 9,
+          "end": 10,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 战技",
+              "event": 9
+            },
+            {
+              "label": "弱点击破",
+              "note": "丹恒 · 第 4 段，敌方行动延后 25%"
+            },
+            {
+              "label": "刷新增益",
+              "note": "丹恒 · 自身加速 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　1 → 0 · 移除"
+            },
+            {
+              "label": "增益计时",
+              "note": "停云终结技　2 → 1"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "kind": "turn",
+          "owner": "娜塔莎",
+          "av": 140.84507042253517,
+          "start": 10,
+          "end": 11,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "娜塔莎 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "娜塔莎 · 普攻",
+              "event": 10
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "娜塔莎 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "kind": "turn",
+          "owner": "布洛妮娅",
+          "av": 149.25373134328356,
+          "start": 11,
+          "end": 13,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "布洛妮娅 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "布洛妮娅 · 战技",
+              "event": 11
+            },
+            {
+              "label": "拉条至零",
+              "note": "丹恒 等待当前回合及插入事件结算"
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 布洛妮娅战技 1 回合"
+            },
+            {
+              "label": "插入终结技",
+              "note": "布洛妮娅 · 终结技",
+              "event": 12
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 布洛妮娅终结技 2 回合"
+            },
+            {
+              "label": "获得增益",
+              "note": "布洛妮娅 · 布洛妮娅终结技 2 回合"
+            },
+            {
+              "label": "获得增益",
+              "note": "停云 · 布洛妮娅终结技 2 回合"
+            },
+            {
+              "label": "获得增益",
+              "note": "娜塔莎 · 布洛妮娅终结技 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "布洛妮娅 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 149.25373134328356,
+          "start": 13,
+          "end": 15,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 战技",
+              "event": 13
+            },
+            {
+              "label": "插入终结技",
+              "note": "丹恒 · 终结技",
+              "event": 14
+            },
+            {
+              "label": "刷新增益",
+              "note": "丹恒 · 自身加速 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅战技　1 → 0 · 移除"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　2 → 1"
+            },
+            {
+              "label": "增益计时",
+              "note": "停云终结技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "kind": "turn",
+          "owner": "停云",
+          "av": 182.01465098655586,
+          "start": 15,
+          "end": 16,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "停云 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "回合初回能",
+              "note": "停云 · 当前能量 11.94"
+            },
+            {
+              "label": "普通出手",
+              "note": "停云 · 战技",
+              "event": 15
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 赐福 3 回合"
+            },
+            {
+              "label": "获得增益",
+              "note": "停云 · 自身加速 1 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　2 → 1"
+            },
+            {
+              "label": "离开行动",
+              "note": "停云 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "kind": "turn",
+          "owner": "娜塔莎",
+          "av": 211.26760563380276,
+          "start": 16,
+          "end": 17,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "娜塔莎 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "娜塔莎 · 普攻",
+              "event": 16
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　2 → 1"
+            },
+            {
+              "label": "离开行动",
+              "note": "娜塔莎 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 212.9479988592071,
+          "start": 17,
+          "end": 18,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 普攻",
+              "event": 17
+            },
+            {
+              "label": "刷新增益",
+              "note": "丹恒 · 自身加速 2 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　3 → 2"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "kind": "turn",
+          "owner": "布洛妮娅",
+          "av": 223.88059701492534,
+          "start": 18,
+          "end": 19,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "布洛妮娅 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "布洛妮娅 · 战技",
+              "event": 18
+            },
+            {
+              "label": "拉条至零",
+              "note": "丹恒 等待当前回合及插入事件结算"
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 布洛妮娅战技 1 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　2 → 1"
+            },
+            {
+              "label": "离开行动",
+              "note": "布洛妮娅 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 223.88059701492534,
+          "start": 19,
+          "end": 20,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 普攻",
+              "event": 19
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "自身加速　2 → 1"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　2 → 1"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅战技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "kind": "turn",
+          "owner": "停云",
+          "av": 237.4470234920991,
+          "start": 20,
+          "end": 21,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "停云 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "回合初回能",
+              "note": "停云 · 当前能量 53.75"
+            },
+            {
+              "label": "普通出手",
+              "note": "停云 · 普攻",
+              "event": 20
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "自身加速　1 → 0 · 移除"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "停云 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "kind": "enemy",
+          "owner": "敌方",
+          "av": 245.58080808080805,
+          "start": 21,
+          "end": 23,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "敌方回合开始，登记已有负面状态"
+            },
+            {
+              "label": "持续伤害",
+              "note": "丹恒 · 风化 · 击破状态",
+              "event": 21
+            },
+            {
+              "label": "敌方攻击",
+              "note": "恢复韧性 · 按仇恨选取目标",
+              "event": 22
+            },
+            {
+              "label": "离开行动",
+              "note": "敌方回合结束"
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "kind": "turn",
+          "owner": "娜塔莎",
+          "av": 281.69014084507035,
+          "start": 23,
+          "end": 24,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "娜塔莎 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "娜塔莎 · 普攻",
+              "event": 23
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "娜塔莎 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 287.5748645308489,
+          "start": 24,
+          "end": 25,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 战技",
+              "event": 24
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "自身加速　1 → 0 · 移除"
+            },
+            {
+              "label": "增益计时",
+              "note": "赐福　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "kind": "turn",
+          "owner": "布洛妮娅",
+          "av": 298.5074626865671,
+          "start": 25,
+          "end": 26,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "布洛妮娅 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "布洛妮娅 · 战技",
+              "event": 25
+            },
+            {
+              "label": "拉条至零",
+              "note": "丹恒 等待当前回合及插入事件结算"
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 布洛妮娅战技 1 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅终结技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "布洛妮娅 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "kind": "turn",
+          "owner": "丹恒",
+          "av": 298.5074626865671,
+          "start": 26,
+          "end": 27,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "丹恒 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "丹恒 · 战技",
+              "event": 26
+            },
+            {
+              "label": "获得增益",
+              "note": "丹恒 · 自身加速 2 回合"
+            },
+            {
+              "label": "击杀判定",
+              "note": "目标 1 生命归零 · 丹恒 收尾"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "增益计时",
+              "note": "布洛妮娅战技　1 → 0 · 移除"
+            },
+            {
+              "label": "离开行动",
+              "note": "丹恒 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "kind": "beforeEnd",
+          "owner": "战斗",
+          "av": 298.5074626865671,
+          "start": 27,
+          "end": 27,
+          "stages": [
+            {
+              "label": "战斗即将结束",
+              "note": "目标已击杀 · 已检查濒死和复活结果"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "kind": "end",
+          "owner": "战斗",
+          "av": 298.5074626865671,
+          "start": 27,
+          "end": 27,
+          "stages": [
+            {
+              "label": "战斗结束",
+              "note": "目标已击杀 · 确认最终统计"
+            }
+          ]
+        }
+      ],
+      "combat": {
+        "direct": 202615.43262999997,
+        "follow": 0,
+        "dot": 7319.817839999999,
+        "breakDamage": 10064.74953,
+        "chain": 0,
+        "turbulence": 0,
+        "clearAV": 298.5074626865671,
+        "breakAV": 138.32113318756535,
+        "alive": true,
+        "defeat": false,
+        "taken": 3436.7281163116045,
+        "healed": 0,
+        "enemyTurns": 2,
+        "remainingHP": 0,
+        "kills": 1,
+        "spentCycles": 2
+      },
+      "events": [
+        {
+          "av": 63.29113924050633,
+          "slot": 2,
+          "name": "停云",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 70.972,
+            "method": "auto"
+          },
+          "reason": "为丹恒补充赐福（拟合）",
+          "target": "丹恒",
+          "energy": 106.804,
+          "sp": 2,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 0,
+          "speed": 158,
+          "energyTeam": [
+            50,
+            60,
+            106.804,
+            45
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 220000,
+            "targetNumber": 1,
+            "toughness": 90,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 70.4225352112676,
+          "slot": 3,
+          "name": "娜塔莎",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 2,
+            "beforeEnergy": 45,
+            "method": "auto"
+          },
+          "reason": "未达到治疗或护盾阈值，普攻回点",
+          "target": "敌方",
+          "energy": 68.888,
+          "sp": 3,
+          "damage": 848.5714285714287,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 1800,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 60,
+              "bonus": 10,
+              "damage": 848.5714285714287,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 848.5714285714203,
+          "speed": 142,
+          "energyTeam": [
+            50,
+            60,
+            106.804,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 219151.42857142858,
+            "targetNumber": 1,
+            "toughness": 90,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 74.07407407407406,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 50,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方",
+          "energy": 80,
+          "sp": 2,
+          "damage": 9810.837902348432,
+          "extra": 633.8941714285714,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 2622.0168,
+              "mult": 78,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 2275.2753051867426,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 2730.3303662240905,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 1137.6376525933713,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 3496.0224000000003,
+              "mult": 104,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 3033.7004069156565,
+              "before": 90,
+              "after": 70,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 1,
+          "hits": 4,
+          "total": 10659.40933091985,
+          "speed": 135,
+          "energyTeam": [
+            80,
+            60,
+            106.804,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 209340.59066908015,
+            "targetNumber": 1,
+            "toughness": 70,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 74.62686567164178,
+          "slot": 1,
+          "name": "布洛妮娅",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 2,
+            "beforeEnergy": 60,
+            "method": "auto"
+          },
+          "reason": "优先拉条丹恒，保留其出手用点（拟合）",
+          "target": "丹恒",
+          "energy": 95.832,
+          "sp": 1,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 10659.40933091985,
+          "speed": 134,
+          "energyTeam": [
+            80,
+            95.832,
+            106.804,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 209340.59066908015,
+            "targetNumber": 1,
+            "toughness": 70,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 74.62686567164178,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 1,
+            "beforeEnergy": 80,
+            "method": "auto"
+          },
+          "reason": "仅余 1 点，普攻回点（拟合）",
+          "target": "敌方",
+          "energy": 100,
+          "sp": 2,
+          "damage": 11246.896149942857,
+          "extra": 2434.153618285714,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 1512.702,
+              "mult": 45,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 154.88,
+              "damage": 3965.7341392457133,
+              "before": 70,
+              "after": 70,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1848.8580000000002,
+              "mult": 55.00000000000001,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 154.88,
+              "damage": 4847.008392411429,
+              "before": 70,
+              "after": 60,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 2,
+          "hits": 2,
+          "total": 21906.305480862706,
+          "speed": 135,
+          "energyTeam": [
+            100,
+            95.832,
+            106.804,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 198093.6945191373,
+            "targetNumber": 1,
+            "toughness": 60,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 74.62686567164178,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "终结技",
+          "decision": {
+            "kind": "ult",
+            "beforeSP": 2,
+            "beforeEnergy": 100,
+            "method": "auto"
+          },
+          "reason": "能量已满，辅助优先插入",
+          "target": "敌方",
+          "energy": 5,
+          "sp": 2,
+          "damage": 41068.59727433143,
+          "extra": 2434.153618285714,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 17480.112,
+              "mult": 520,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 114.88,
+              "damage": 38634.44365604571,
+              "before": 60,
+              "after": 30,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 1,
+          "hits": 1,
+          "total": 62974.90275519414,
+          "speed": 135,
+          "energyTeam": [
+            5,
+            95.832,
+            106.804,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 157025.09724480586,
+            "targetNumber": 1,
+            "toughness": 30,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 103.53535353535352,
+          "slot": 4,
+          "name": "敌方",
+          "action": "敌方攻击",
+          "reason": "按仇恨选取单体目标",
+          "target": "停云",
+          "sp": 2,
+          "energy": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 62974.90275519414,
+          "speed": 88,
+          "energyTeam": [
+            5,
+            95.832,
+            118.748,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 157025.09724480586,
+            "targetNumber": 1,
+            "toughness": 30,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 1655.7757353592235,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 118.72351174604957,
+          "slot": 2,
+          "name": "停云",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 2,
+            "beforeEnergy": 124.72,
+            "method": "auto"
+          },
+          "reason": "赐福仍在，普攻回点",
+          "target": "敌方",
+          "energy": 130,
+          "sp": 3,
+          "damage": 3857.019017142857,
+          "extra": 2282.019017142857,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 735,
+              "mult": 30,
+              "crit": false,
+              "critBonus": 60,
+              "bonus": 50,
+              "damage": 472.5,
+              "before": 30,
+              "after": 30,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1715,
+              "mult": 70,
+              "crit": false,
+              "critBonus": 60,
+              "bonus": 50,
+              "damage": 1102.5,
+              "before": 30,
+              "after": 20,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 0,
+          "hits": 2,
+          "total": 66831.921772337,
+          "speed": 180.4,
+          "energyTeam": [
+            5,
+            95.832,
+            130,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 153168.078227663,
+            "targetNumber": 1,
+            "toughness": 20,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 118.72351174604957,
+          "slot": 2,
+          "name": "停云",
+          "action": "终结技",
+          "decision": {
+            "kind": "ult",
+            "beforeSP": 3,
+            "beforeEnergy": 130,
+            "method": "auto"
+          },
+          "reason": "为未满能量的输出队友充能（拟合）",
+          "target": "丹恒",
+          "energy": 5.972,
+          "sp": 3,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 66831.921772337,
+          "speed": 180.4,
+          "energyTeam": [
+            55,
+            95.832,
+            5.972,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 153168.078227663,
+            "targetNumber": 1,
+            "toughness": 20,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 138.32113318756535,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 55,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合） · 风击破，延后 25%",
+          "target": "敌方",
+          "energy": 85,
+          "sp": 2,
+          "damage": 34711.153741520364,
+          "extra": 2458.7410285714286,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 2622.0168,
+              "mult": 78,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 98.88,
+              "damage": 7294.574197133895,
+              "before": 20,
+              "after": 20,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 98.88,
+              "damage": 3647.2870985669474,
+              "before": 20,
+              "after": 20,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 98.88,
+              "damage": 1519.7029577362284,
+              "before": 20,
+              "after": 20,
+              "breakDamage": 0
+            },
+            {
+              "raw": 3496.0224000000003,
+              "mult": 104,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 98.88,
+              "damage": 9726.098929511863,
+              "before": 20,
+              "after": 0,
+              "breakDamage": 10064.74953
+            }
+          ],
+          "split": "last",
+          "crits": 3,
+          "hits": 4,
+          "total": 101543.07551385736,
+          "speed": 157,
+          "energyTeam": [
+            85,
+            95.832,
+            5.972,
+            68.888
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 118456.92448614264,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 10064.74953,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 140.84507042253517,
+          "slot": 3,
+          "name": "娜塔莎",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 2,
+            "beforeEnergy": 68.888,
+            "method": "auto"
+          },
+          "reason": "未达到治疗或护盾阈值，普攻回点",
+          "target": "敌方",
+          "energy": 90,
+          "sp": 3,
+          "damage": 942.8571428571429,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 1800,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 60,
+              "bonus": 10,
+              "damage": 942.8571428571429,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 102485.9326567145,
+          "speed": 142,
+          "energyTeam": [
+            85,
+            95.832,
+            5.972,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 117514.0673432855,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 149.25373134328356,
+          "slot": 1,
+          "name": "布洛妮娅",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 95.832,
+            "method": "auto"
+          },
+          "reason": "优先拉条丹恒，保留其出手用点（拟合）",
+          "target": "丹恒",
+          "energy": 120,
+          "sp": 2,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 102485.9326567145,
+          "speed": 134,
+          "energyTeam": [
+            85,
+            120,
+            5.972,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 117514.0673432855,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 149.25373134328356,
+          "slot": 1,
+          "name": "布洛妮娅",
+          "action": "终结技",
+          "decision": {
+            "kind": "ult",
+            "beforeSP": 2,
+            "beforeEnergy": 120,
+            "method": "auto"
+          },
+          "reason": "能量已满，辅助优先插入",
+          "target": "全队",
+          "energy": 5.972,
+          "sp": 2,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 102485.9326567145,
+          "speed": 134,
+          "energyTeam": [
+            85,
+            5.972,
+            5.972,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 117514.0673432855,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 149.25373134328356,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 2,
+            "beforeEnergy": 85,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方",
+          "energy": 100,
+          "sp": 1,
+          "damage": 32053.5682767872,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 2661.91848,
+              "mult": 78,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 164.88,
+              "damage": 9616.07048303616,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1330.95924,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 164.88,
+              "damage": 4808.03524151808,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1330.95924,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 164.88,
+              "damage": 4808.03524151808,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 3549.22464,
+              "mult": 104,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 164.88,
+              "damage": 12821.42731071488,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 4,
+          "hits": 4,
+          "total": 134539.5009335017,
+          "speed": 157,
+          "energyTeam": [
+            100,
+            5.972,
+            5.972,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 85460.49906649829,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 149.25373134328356,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "终结技",
+          "decision": {
+            "kind": "ult",
+            "beforeSP": 1,
+            "beforeEnergy": 100,
+            "method": "auto"
+          },
+          "reason": "能量已满，辅助优先插入",
+          "target": "敌方",
+          "energy": 5,
+          "sp": 1,
+          "damage": 22383.7767296,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 17746.123199999998,
+              "mult": 520,
+              "crit": false,
+              "critBonus": 186.4,
+              "bonus": 164.88,
+              "damage": 22383.7767296,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 156923.2776631017,
+          "speed": 157,
+          "energyTeam": [
+            5,
+            5.972,
+            5.972,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 63076.722336898296,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 182.01465098655586,
+          "slot": 2,
+          "name": "停云",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 1,
+            "beforeEnergy": 11.944,
+            "method": "auto"
+          },
+          "reason": "为丹恒补充赐福（拟合）",
+          "target": "丹恒",
+          "energy": 47.776,
+          "sp": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 156923.2776631017,
+          "speed": 158,
+          "energyTeam": [
+            5,
+            5.972,
+            47.776,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 63076.722336898296,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 211.26760563380276,
+          "slot": 3,
+          "name": "娜塔莎",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 0,
+            "beforeEnergy": 90,
+            "method": "auto"
+          },
+          "reason": "战技点不足，普攻回点",
+          "target": "敌方",
+          "energy": 90,
+          "sp": 1,
+          "damage": 1202.0391428571431,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 2294.802,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 106.4,
+              "bonus": 10,
+              "damage": 1202.0391428571431,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 158125.31680595886,
+          "speed": 142,
+          "energyTeam": [
+            5,
+            5.972,
+            47.776,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 61874.68319404115,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 212.9479988592071,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 1,
+            "beforeEnergy": 5,
+            "method": "auto"
+          },
+          "reason": "仅余 1 点，普攻回点（拟合）",
+          "target": "敌方",
+          "energy": 25,
+          "sp": 2,
+          "damage": 14570.185642226828,
+          "extra": 822.2292571428571,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 1765.9242,
+              "mult": 45,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 88.88,
+              "damage": 6186.580373287787,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 2158.3518,
+              "mult": 55.00000000000001,
+              "crit": true,
+              "critBonus": 186.4,
+              "bonus": 88.88,
+              "damage": 7561.376011796185,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 2,
+          "hits": 2,
+          "total": 172695.50244818567,
+          "speed": 157,
+          "energyTeam": [
+            25,
+            5.972,
+            47.776,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 47304.497551814326,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 223.88059701492534,
+          "slot": 1,
+          "name": "布洛妮娅",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 2,
+            "beforeEnergy": 5.972,
+            "method": "auto"
+          },
+          "reason": "优先拉条丹恒，保留其出手用点（拟合）",
+          "target": "丹恒",
+          "energy": 41.804,
+          "sp": 1,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 172695.50244818567,
+          "speed": 134,
+          "energyTeam": [
+            25,
+            41.804,
+            47.776,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 47304.497551814326,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 223.88059701492534,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 1,
+            "beforeEnergy": 25,
+            "method": "auto"
+          },
+          "reason": "仅余 1 点，普攻回点（拟合）",
+          "target": "敌方",
+          "energy": 45,
+          "sp": 2,
+          "damage": 6784.588525714285,
+          "extra": 2704.615131428571,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 1512.702,
+              "mult": 45,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 154.88,
+              "damage": 1835.9880274285713,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1848.8580000000002,
+              "mult": 55.00000000000001,
+              "crit": false,
+              "critBonus": 140,
+              "bonus": 154.88,
+              "damage": 2243.985366857143,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 0,
+          "hits": 2,
+          "total": 179480.09097389996,
+          "speed": 157,
+          "energyTeam": [
+            45,
+            41.804,
+            47.776,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 40519.90902610004,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 237.4470234920991,
+          "slot": 2,
+          "name": "停云",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 2,
+            "beforeEnergy": 53.748000000000005,
+            "method": "auto"
+          },
+          "reason": "赐福仍在，普攻回点",
+          "target": "敌方",
+          "energy": 77.63600000000001,
+          "sp": 3,
+          "damage": 3180.7102857142854,
+          "extra": 1056.4902857142858,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 892.1724,
+              "mult": 30,
+              "crit": false,
+              "critBonus": 106.4,
+              "bonus": 50,
+              "damage": 637.266,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "raw": 2081.7356,
+              "mult": 70,
+              "crit": false,
+              "critBonus": 106.4,
+              "bonus": 50,
+              "damage": 1486.954,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 0,
+          "hits": 2,
+          "total": 182660.80125961424,
+          "speed": 180.4,
+          "energyTeam": [
+            45,
+            41.804,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 37339.19874038575,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 245.58080808080805,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "持续伤害",
+          "reason": "风化 · 击破状态",
+          "target": "敌方",
+          "sp": 3,
+          "energy": 45,
+          "damage": 7319.817839999999,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 189980.61909961424,
+          "speed": 157,
+          "energyTeam": [
+            45,
+            41.804,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              4200,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 30019.38090038575,
+            "targetNumber": 1,
+            "toughness": 90,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 245.58080808080805,
+          "slot": 4,
+          "name": "敌方",
+          "action": "敌方攻击",
+          "reason": "恢复韧性 · 按仇恨选取目标",
+          "target": "布洛妮娅",
+          "sp": 3,
+          "energy": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 189980.61909961424,
+          "speed": 88,
+          "energyTeam": [
+            45,
+            53.748000000000005,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              2419.0476190476193,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 30019.38090038575,
+            "targetNumber": 1,
+            "toughness": 90,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 1780.952380952381,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 281.69014084507035,
+          "slot": 3,
+          "name": "娜塔莎",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 3,
+            "beforeEnergy": 90,
+            "method": "auto"
+          },
+          "reason": "未达到治疗或护盾阈值，普攻回点",
+          "target": "敌方",
+          "energy": 90,
+          "sp": 4,
+          "damage": 1081.8352285714288,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 2294.802,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 106.4,
+              "bonus": 10,
+              "damage": 1081.8352285714288,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 191062.45432818567,
+          "speed": 142,
+          "energyTeam": [
+            45,
+            53.748000000000005,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              2419.0476190476193,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 28937.54567181432,
+            "targetNumber": 1,
+            "toughness": 90,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 287.5748645308489,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 4,
+            "beforeEnergy": 45,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方",
+          "energy": 75,
+          "sp": 3,
+          "damage": 14905.318394879998,
+          "extra": 1521.3460114285715,
+          "extraOwner": 0,
+          "segments": [
+            {
+              "raw": 2622.0168,
+              "mult": 78,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 4015.1917150354275,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 2007.5958575177137,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1311.0084,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 2007.5958575177137,
+              "before": 90,
+              "after": 90,
+              "breakDamage": 0
+            },
+            {
+              "raw": 3496.0224000000003,
+              "mult": 104,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 48.88,
+              "damage": 5353.588953380571,
+              "before": 90,
+              "after": 70,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 4,
+          "hits": 4,
+          "total": 205967.7727230657,
+          "speed": 157,
+          "energyTeam": [
+            75,
+            53.748000000000005,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              2419.0476190476193,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 14032.227276934324,
+            "targetNumber": 1,
+            "toughness": 70,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 298.5074626865671,
+          "slot": 1,
+          "name": "布洛妮娅",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 53.748000000000005,
+            "method": "auto"
+          },
+          "reason": "优先拉条丹恒，保留其出手用点（拟合）",
+          "target": "丹恒",
+          "energy": 89.58000000000001,
+          "sp": 2,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 205967.7727230657,
+          "speed": 134,
+          "energyTeam": [
+            75,
+            89.58000000000001,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              2419.0476190476193,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 14032.227276934324,
+            "targetNumber": 1,
+            "toughness": 70,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 298.5074626865671,
+          "slot": 0,
+          "name": "丹恒",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 2,
+            "beforeEnergy": 75,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方",
+          "energy": 100,
+          "sp": 1,
+          "damage": 14032.227276934324,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 2223,
+              "mult": 78,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 114.88,
+              "damage": 6682.036180114284,
+              "before": 70,
+              "after": 70,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1111.5,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 114.88,
+              "damage": 3341.018090057142,
+              "before": 70,
+              "after": 70,
+              "breakDamage": 0
+            },
+            {
+              "raw": 1111.5,
+              "mult": 39,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 114.88,
+              "damage": 3341.018090057142,
+              "before": 70,
+              "after": 70,
+              "breakDamage": 0
+            },
+            {
+              "raw": 2964,
+              "mult": 104,
+              "crit": true,
+              "critBonus": 140,
+              "bonus": 114.88,
+              "damage": 668.1549167057547,
+              "before": 70,
+              "after": 70,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 4,
+          "hits": 4,
+          "total": 220000,
+          "speed": 135,
+          "energyTeam": [
+            100,
+            89.58000000000001,
+            77.63600000000001,
+            90
+          ],
+          "frame": {
+            "hp": [
+              3200,
+              2419.0476190476193,
+              2544.2242646407767,
+              4200
+            ],
+            "maxHP": [
+              3200,
+              4200,
+              4200,
+              4200
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 0,
+            "targetNumber": 1,
+            "toughness": 70,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        }
+      ],
+      "units": [
+        {
+          "damage": 212225.47705714282,
+          "turns": 8,
+          "ults": 2,
+          "firstOrder": 2
+        },
+        {
+          "damage": 0,
+          "turns": 4,
+          "ults": 1,
+          "firstOrder": 3
+        },
+        {
+          "damage": 3699.22,
+          "turns": 4,
+          "ults": 1,
+          "firstOrder": 0
+        },
+        {
+          "damage": 4075.3029428571435,
+          "turns": 4,
+          "ults": 0,
+          "firstOrder": 1
+        }
+      ],
+      "sp": 1
+    }
+  },
+  "paired": null,
+  "environmentDiff": false,
+  "reference": null,
+  "delta": null,
+  "pair": {
+    "cells": [
+      {
+        "ix": -3,
+        "iy": -3,
+        "x": 132,
+        "y": 131,
+        "rawX": 132,
+        "rawY": 131,
+        "score": 218287.9794177678,
+        "turnsX": 6.375,
+        "turnsY": 3.5,
+        "winRate": 0.875,
+        "aliveRate": 1,
+        "clearAV": 266.55916560248477,
+        "orderRate": 1
+      },
+      {
+        "ix": -2,
+        "iy": -3,
+        "x": 133,
+        "y": 131,
+        "rawX": 133,
+        "rawY": 131,
+        "score": 217278.0106991822,
+        "turnsX": 6.625,
+        "turnsY": 3.375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 266.8693361659347,
+        "orderRate": 1
+      },
+      {
+        "ix": -1,
+        "iy": -3,
+        "x": 134,
+        "y": 131,
+        "rawX": 134,
+        "rawY": 131,
+        "score": 217260.42593735232,
+        "turnsX": 5.90625,
+        "turnsY": 3.53125,
+        "winRate": 0.8125,
+        "aliveRate": 1,
+        "clearAV": 265.0762289869011,
+        "orderRate": 1
+      },
+      {
+        "ix": 0,
+        "iy": -3,
+        "x": 135,
+        "y": 131,
+        "rawX": 135,
+        "rawY": 131,
+        "score": 217260.42593735232,
+        "turnsX": 5.90625,
+        "turnsY": 3.53125,
+        "winRate": 0.8125,
+        "aliveRate": 1,
+        "clearAV": 264.89092467792324,
+        "orderRate": 1
+      },
+      {
+        "ix": 1,
+        "iy": -3,
+        "x": 136,
+        "y": 131,
+        "rawX": 136,
+        "rawY": 131,
+        "score": 217260.42593735232,
+        "turnsX": 5.90625,
+        "turnsY": 3.53125,
+        "winRate": 0.8125,
+        "aliveRate": 1,
+        "clearAV": 264.70799171870505,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": -3,
+        "x": 137,
+        "y": 131,
+        "rawX": 137,
+        "rawY": 131,
+        "score": 217260.42593735232,
+        "turnsX": 5.90625,
+        "turnsY": 3.53125,
+        "winRate": 0.8125,
+        "aliveRate": 1,
+        "clearAV": 264.5273848070073,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": -3,
+        "x": 138,
+        "y": 131,
+        "rawX": 138,
+        "rawY": 131,
+        "score": 217260.42593735232,
+        "turnsX": 5.90625,
+        "turnsY": 3.53125,
+        "winRate": 0.8125,
+        "aliveRate": 1,
+        "clearAV": 264.34905978927065,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": -2,
+        "x": 132,
+        "y": 132,
+        "rawX": 132,
+        "rawY": 132,
+        "score": 216045.9600451988,
+        "turnsX": 5.8125,
+        "turnsY": 3.4375,
+        "winRate": 0.75,
+        "aliveRate": 1,
+        "clearAV": 262.27447906965466,
+        "orderRate": 1
+      },
+      {
+        "ix": -2,
+        "iy": -2,
+        "x": 133,
+        "y": 132,
+        "rawX": 133,
+        "rawY": 132,
+        "score": 216045.9600451988,
+        "turnsX": 5.8125,
+        "turnsY": 3.4375,
+        "winRate": 0.75,
+        "aliveRate": 1,
+        "clearAV": 262.13826504530203,
+        "orderRate": 1
+      },
+      {
+        "ix": -1,
+        "iy": -2,
+        "x": 134,
+        "y": 132,
+        "rawX": 134,
+        "rawY": 132,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 267.1033474321564,
+        "orderRate": 1
+      },
+      {
+        "ix": 0,
+        "iy": -2,
+        "x": 135,
+        "y": 132,
+        "rawX": 135,
+        "rawY": 132,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 266.8795399583288,
+        "orderRate": 1
+      },
+      {
+        "ix": 1,
+        "iy": -2,
+        "x": 136,
+        "y": 132,
+        "rawX": 136,
+        "rawY": 132,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 266.6585902632945,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": -2,
+        "x": 137,
+        "y": 132,
+        "rawX": 137,
+        "rawY": 132,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 266.44044388764115,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": -2,
+        "x": 138,
+        "y": 132,
+        "rawX": 138,
+        "rawY": 132,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 266.22504774896817,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": -1,
+        "x": 132,
+        "y": 133,
+        "rawX": 132,
+        "rawY": 133,
+        "score": 215564.12778285754,
+        "turnsX": 5.5,
+        "turnsY": 4.59375,
+        "winRate": 0.625,
+        "aliveRate": 1,
+        "clearAV": 298.79744584453636,
+        "orderRate": 0
+      },
+      {
+        "ix": -2,
+        "iy": -1,
+        "x": 133,
+        "y": 133,
+        "rawX": 133,
+        "rawY": 133,
+        "score": 216045.9600451988,
+        "turnsX": 5.8125,
+        "turnsY": 3.4375,
+        "winRate": 0.75,
+        "aliveRate": 1,
+        "clearAV": 260.88038549794885,
+        "orderRate": 1
+      },
+      {
+        "ix": -1,
+        "iy": -1,
+        "x": 134,
+        "y": 133,
+        "rawX": 134,
+        "rawY": 133,
+        "score": 216045.9600451988,
+        "turnsX": 5.8125,
+        "turnsY": 3.4375,
+        "winRate": 0.75,
+        "aliveRate": 1,
+        "clearAV": 260.74594732661535,
+        "orderRate": 1
+      },
+      {
+        "ix": 0,
+        "iy": -1,
+        "x": 135,
+        "y": 133,
+        "rawX": 135,
+        "rawY": 133,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 265.71290282677927,
+        "orderRate": 1
+      },
+      {
+        "ix": 1,
+        "iy": -1,
+        "x": 136,
+        "y": 133,
+        "rawX": 136,
+        "rawY": 133,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 265.4919531317452,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": -1,
+        "x": 137,
+        "y": 133,
+        "rawX": 137,
+        "rawY": 133,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 265.2738067560917,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": -1,
+        "x": 138,
+        "y": 133,
+        "rawX": 138,
+        "rawY": 133,
+        "score": 217417.89254986396,
+        "turnsX": 6.09375,
+        "turnsY": 3.34375,
+        "winRate": 0.84375,
+        "aliveRate": 1,
+        "clearAV": 265.05841061741876,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": 0,
+        "x": 132,
+        "y": 134,
+        "rawX": 132,
+        "rawY": 134,
+        "score": 215106.07746725695,
+        "turnsX": 5.5,
+        "turnsY": 4.65625,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 297.82248577290443,
+        "orderRate": 0
+      },
+      {
+        "ix": -2,
+        "iy": 0,
+        "x": 133,
+        "y": 134,
+        "rawX": 133,
+        "rawY": 134,
+        "score": 215106.07746725695,
+        "turnsX": 5.5,
+        "turnsY": 4.65625,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 297.6602109702937,
+        "orderRate": 0
+      },
+      {
+        "ix": -1,
+        "iy": 0,
+        "x": 134,
+        "y": 134,
+        "rawX": 134,
+        "rawY": 134,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 264.57913740006285,
+        "orderRate": 1
+      },
+      {
+        "ix": 0,
+        "iy": 0,
+        "x": 135,
+        "y": 134,
+        "rawX": 135,
+        "rawY": 134,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 264.4928704601659,
+        "orderRate": 1
+      },
+      {
+        "ix": 1,
+        "iy": 0,
+        "x": 136,
+        "y": 134,
+        "rawX": 136,
+        "rawY": 134,
+        "score": 219203.2497471443,
+        "turnsX": 6.21875,
+        "turnsY": 3.34375,
+        "winRate": 0.96875,
+        "aliveRate": 1,
+        "clearAV": 275.34996543083633,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": 0,
+        "x": 137,
+        "y": 134,
+        "rawX": 137,
+        "rawY": 134,
+        "score": 219203.2497471443,
+        "turnsX": 6.21875,
+        "turnsY": 3.34375,
+        "winRate": 0.96875,
+        "aliveRate": 1,
+        "clearAV": 275.0907139378765,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": 0,
+        "x": 138,
+        "y": 134,
+        "rawX": 138,
+        "rawY": 134,
+        "score": 219203.2497471443,
+        "turnsX": 6.21875,
+        "turnsY": 3.34375,
+        "winRate": 0.96875,
+        "aliveRate": 1,
+        "clearAV": 274.83486147980847,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": 1,
+        "x": 132,
+        "y": 135,
+        "rawX": 132,
+        "rawY": 135,
+        "score": 207804.7892470159,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 319.4366625056025,
+        "orderRate": 0
+      },
+      {
+        "ix": -2,
+        "iy": 1,
+        "x": 133,
+        "y": 135,
+        "rawX": 133,
+        "rawY": 135,
+        "score": 207804.7892470159,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 319.37051473147505,
+        "orderRate": 0
+      },
+      {
+        "ix": -1,
+        "iy": 1,
+        "x": 134,
+        "y": 135,
+        "rawX": 134,
+        "rawY": 135,
+        "score": 207804.7892470159,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 319.30521500573394,
+        "orderRate": 0
+      },
+      {
+        "ix": 0,
+        "iy": 1,
+        "x": 135,
+        "y": 135,
+        "rawX": 135,
+        "rawY": 135,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 262.93031287770805,
+        "orderRate": 1
+      },
+      {
+        "ix": 1,
+        "iy": 1,
+        "x": 136,
+        "y": 135,
+        "rawX": 136,
+        "rawY": 135,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 262.84520309590084,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": 1,
+        "x": 137,
+        "y": 135,
+        "rawX": 137,
+        "rawY": 135,
+        "score": 220000,
+        "turnsX": 6.875,
+        "turnsY": 3.53125,
+        "winRate": 1,
+        "aliveRate": 1,
+        "clearAV": 271.2278002326629,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": 1,
+        "x": 138,
+        "y": 135,
+        "rawX": 138,
+        "rawY": 135,
+        "score": 220000,
+        "turnsX": 6.875,
+        "turnsY": 3.53125,
+        "winRate": 1,
+        "aliveRate": 1,
+        "clearAV": 271.1501146725777,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": 2,
+        "x": 132,
+        "y": 136,
+        "rawX": 132,
+        "rawY": 136,
+        "score": 207804.7892470159,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 317.38127894867097,
+        "orderRate": 0
+      },
+      {
+        "ix": -2,
+        "iy": 2,
+        "x": 133,
+        "y": 136,
+        "rawX": 133,
+        "rawY": 136,
+        "score": 207804.7892470159,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 317.3151311745436,
+        "orderRate": 0
+      },
+      {
+        "ix": -1,
+        "iy": 2,
+        "x": 134,
+        "y": 136,
+        "rawX": 134,
+        "rawY": 136,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 317.2498314488024,
+        "orderRate": 0
+      },
+      {
+        "ix": 0,
+        "iy": 2,
+        "x": 135,
+        "y": 136,
+        "rawX": 135,
+        "rawY": 136,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 317.1853635667012,
+        "orderRate": 0
+      },
+      {
+        "ix": 1,
+        "iy": 2,
+        "x": 136,
+        "y": 136,
+        "rawX": 136,
+        "rawY": 136,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 261.33621239688284,
+        "orderRate": 1
+      },
+      {
+        "ix": 2,
+        "iy": 2,
+        "x": 137,
+        "y": 136,
+        "rawX": 137,
+        "rawY": 136,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 261.26550510450625,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": 2,
+        "x": 138,
+        "y": 136,
+        "rawX": 138,
+        "rawY": 136,
+        "score": 220000,
+        "turnsX": 6.875,
+        "turnsY": 3.53125,
+        "winRate": 1,
+        "aliveRate": 1,
+        "clearAV": 269.5722960451267,
+        "orderRate": 1
+      },
+      {
+        "ix": -3,
+        "iy": 3,
+        "x": 132,
+        "y": 137,
+        "rawX": 132,
+        "rawY": 137,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 315.3559009911106,
+        "orderRate": 0
+      },
+      {
+        "ix": -2,
+        "iy": 3,
+        "x": 133,
+        "y": 137,
+        "rawX": 133,
+        "rawY": 137,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 315.2897532169832,
+        "orderRate": 0
+      },
+      {
+        "ix": -1,
+        "iy": 3,
+        "x": 134,
+        "y": 137,
+        "rawX": 134,
+        "rawY": 137,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 315.224453491242,
+        "orderRate": 0
+      },
+      {
+        "ix": 0,
+        "iy": 3,
+        "x": 135,
+        "y": 137,
+        "rawX": 135,
+        "rawY": 137,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 315.1599856091409,
+        "orderRate": 0
+      },
+      {
+        "ix": 1,
+        "iy": 3,
+        "x": 136,
+        "y": 137,
+        "rawX": 136,
+        "rawY": 137,
+        "score": 207827.32748094446,
+        "turnsX": 5.53125,
+        "turnsY": 4.53125,
+        "winRate": 0.59375,
+        "aliveRate": 1,
+        "clearAV": 315.09633377618024,
+        "orderRate": 0
+      },
+      {
+        "ix": 2,
+        "iy": 3,
+        "x": 137,
+        "y": 137,
+        "rawX": 137,
+        "rawY": 137,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 259.7841826485165,
+        "orderRate": 1
+      },
+      {
+        "ix": 3,
+        "iy": 3,
+        "x": 138,
+        "y": 137,
+        "rawX": 138,
+        "rawY": 137,
+        "score": 219160.10716460063,
+        "turnsX": 6.46875,
+        "turnsY": 3.5625,
+        "winRate": 0.9375,
+        "aliveRate": 1,
+        "clearAV": 259.7144207764591,
+        "orderRate": 1
+      }
+    ],
+    "current": 24,
+    "best": 41,
+    "samples": 32
+  },
+  "points": []
+}

@@ -1,0 +1,1013 @@
+{
+  "report": {
+    "n": 1,
+    "mean": 19874.08985520003,
+    "sd": 0,
+    "ci": null,
+    "p05": 19874.08985520003,
+    "median": 19874.08985520003,
+    "p95": 19874.08985520003,
+    "min": 19874.08985520003,
+    "max": 19874.08985520003,
+    "combat": {
+      "winRate": 0,
+      "aliveRate": 1,
+      "breakRate": 1,
+      "clearAV": null,
+      "breakAV": 64.26735218508998,
+      "taken": 0,
+      "healed": 0,
+      "kills": 0,
+      "direct": 6763.004371200002,
+      "breakDamage": 10850.553504,
+      "follow": 0,
+      "dot": 2260.5319799999997,
+      "chain": 0,
+      "turbulence": 0,
+      "meanCycles": null,
+      "wipeRate": 0
+    },
+    "rate": 0,
+    "policy": {
+      "carry": 0,
+      "reserve": 1,
+      "secondary": false,
+      "savePull": false,
+      "count": 1,
+      "autoBase": false
+    },
+    "buckets": [
+      1
+    ],
+    "typical": [],
+    "by": [
+      {
+        "turns": 2,
+        "ults": 0,
+        "damage": 12873.520240000002
+      },
+      {
+        "turns": 1,
+        "ults": 0,
+        "damage": 4068.957564
+      },
+      {
+        "turns": 1,
+        "ults": 0,
+        "damage": 661.9352
+      },
+      {
+        "turns": 1,
+        "ults": 0,
+        "damage": 2269.6768512
+      }
+    ],
+    "first": {
+      "total": 19874.08985520003,
+      "timeline": [
+        {
+          "id": 1,
+          "kind": "start",
+          "owner": "战斗",
+          "av": 0,
+          "start": 0,
+          "end": 0,
+          "stages": [
+            {
+              "label": "战斗开始",
+              "note": "建立初始能量、行动路程和入场效果"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "turn",
+          "owner": "艾丝妲",
+          "av": 64.26735218508998,
+          "start": 0,
+          "end": 2,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "艾丝妲 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "艾丝妲 · 战技",
+              "event": 0
+            },
+            {
+              "label": "弱点击破",
+              "note": "艾丝妲 · 第 1 段，敌方行动延后 25%"
+            },
+            {
+              "label": "击破结算",
+              "note": "阮·梅 · 阮·梅 · 天赋击破",
+              "event": 1
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "艾丝妲 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "turn",
+          "owner": "娜塔莎",
+          "av": 95.41984732824429,
+          "start": 2,
+          "end": 3,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "娜塔莎 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "娜塔莎 · 普攻",
+              "event": 2
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "娜塔莎 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "turn",
+          "owner": "阮·梅",
+          "av": 96.15384615384616,
+          "start": 3,
+          "end": 4,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "阮·梅 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "回合初回能",
+              "note": "阮·梅 · 当前能量 5"
+            },
+            {
+              "label": "普通出手",
+              "note": "阮·梅 · 战技",
+              "event": 3
+            },
+            {
+              "label": "刷新增益",
+              "note": "阮·梅 · 阮·梅战技 3 回合"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "阮·梅 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "turn",
+          "owner": "杰帕德",
+          "av": 98.81422924901187,
+          "start": 4,
+          "end": 5,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "杰帕德 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "杰帕德 · 战技",
+              "event": 4
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "杰帕德 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "kind": "enemy",
+          "owner": "敌方",
+          "av": 125.00000000000001,
+          "start": 5,
+          "end": 7,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "敌方回合开始，登记已有负面状态"
+            },
+            {
+              "label": "持续伤害",
+              "note": "艾丝妲 · 灼烧 · 击破状态",
+              "event": 5
+            },
+            {
+              "label": "敌方攻击",
+              "note": "恢复韧性 · 按仇恨选取目标",
+              "event": 6
+            },
+            {
+              "label": "离开行动",
+              "note": "敌方回合结束"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "kind": "turn",
+          "owner": "艾丝妲",
+          "av": 128.53470437017995,
+          "start": 7,
+          "end": 9,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "艾丝妲 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "艾丝妲 · 战技",
+              "event": 7
+            },
+            {
+              "label": "弱点击破",
+              "note": "艾丝妲 · 第 1 段，敌方行动延后 25%"
+            },
+            {
+              "label": "击破结算",
+              "note": "阮·梅 · 阮·梅 · 天赋击破",
+              "event": 8
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "艾丝妲 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "kind": "beforeEnd",
+          "owner": "战斗",
+          "av": 150,
+          "start": 9,
+          "end": 9,
+          "stages": [
+            {
+              "label": "战斗即将结束",
+              "note": "统计窗口结束 · 已检查濒死和复活结果"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "kind": "end",
+          "owner": "战斗",
+          "av": 150,
+          "start": 9,
+          "end": 9,
+          "stages": [
+            {
+              "label": "战斗结束",
+              "note": "统计窗口结束 · 确认最终统计"
+            }
+          ]
+        }
+      ],
+      "combat": {
+        "direct": 6763.004371200002,
+        "follow": 0,
+        "dot": 2260.5319799999997,
+        "breakDamage": 10850.553504,
+        "chain": 0,
+        "turbulence": 0,
+        "clearAV": null,
+        "breakAV": 64.26735218508998,
+        "alive": true,
+        "defeat": false,
+        "taken": 0,
+        "healed": 0,
+        "enemyTurns": 1,
+        "remainingHP": 980125.9101448,
+        "kills": 0,
+        "spentCycles": 1
+      },
+      "events": [
+        {
+          "av": 64.26735218508998,
+          "slot": 0,
+          "name": "艾丝妲",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 5,
+            "beforeEnergy": 0,
+            "method": "auto"
+          },
+          "reason": "可用 5 点，战技门槛 3 点（拟合） · 火击破，延后 25%",
+          "target": "敌方",
+          "energy": 30,
+          "sp": 4,
+          "damage": 5077.754290000001,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 500,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 18,
+              "damage": 265.5,
+              "before": 10,
+              "after": 0,
+              "breakDamage": 3390.79797
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 18,
+              "damage": 355.36408,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 18,
+              "damage": 355.36408,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 18,
+              "damage": 355.36408,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 18,
+              "damage": 355.36408,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 5,
+          "total": 5077.754289999837,
+          "speed": 155.6,
+          "energyTeam": [
+            30,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 994922.2457100002,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 3390.79797,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 64.26735218508998,
+          "slot": 1,
+          "name": "阮·梅",
+          "action": "击破结算",
+          "reason": "阮·梅 · 天赋击破",
+          "target": "敌方",
+          "sp": 4,
+          "energy": 0,
+          "damage": 2034.478782,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 7112.233071999857,
+          "speed": 104,
+          "energyTeam": [
+            30,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 992887.7669280001,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 2034.478782,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 95.41984732824429,
+          "slot": 2,
+          "name": "娜塔莎",
+          "action": "普攻",
+          "decision": {
+            "kind": "basic",
+            "beforeSP": 4,
+            "beforeEnergy": 0,
+            "method": "auto"
+          },
+          "reason": "未达到治疗或护盾阈值，普攻回点",
+          "target": "敌方",
+          "energy": 20,
+          "sp": 5,
+          "damage": 661.9352,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "meiAttack": true,
+              "raw": 1323.8704,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 0,
+              "damage": 661.9352,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 1,
+          "total": 7774.168271999806,
+          "speed": 104.8,
+          "energyTeam": [
+            30,
+            0,
+            20,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 992225.8317280002,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 96.15384615384616,
+          "slot": 1,
+          "name": "阮·梅",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 5,
+            "beforeEnergy": 5,
+            "method": "auto"
+          },
+          "reason": "补充增益",
+          "target": "全队",
+          "energy": 35,
+          "sp": 4,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 7774.168271999806,
+          "speed": 104,
+          "energyTeam": [
+            30,
+            35,
+            20,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 992225.8317280002,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 98.81422924901187,
+          "slot": 3,
+          "name": "杰帕德",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 4,
+            "beforeEnergy": 0,
+            "method": "auto"
+          },
+          "reason": "队员缺盾，用战技积攒能量（拟合）",
+          "target": "敌方",
+          "energy": 30,
+          "sp": 3,
+          "damage": 2269.6768512,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "meiAttack": true,
+              "raw": 515.835648,
+              "mult": 30,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 32,
+              "damage": 340.45152768,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 1203.616512,
+              "mult": 70,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 32,
+              "damage": 794.38689792,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 1719.45216,
+              "mult": 100,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 32,
+              "damage": 1134.8384256000002,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "last",
+          "crits": 0,
+          "hits": 3,
+          "total": 10043.845123199862,
+          "speed": 101.2,
+          "energyTeam": [
+            30,
+            35,
+            20,
+            30
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 989956.1548768001,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 125.00000000000001,
+          "slot": 0,
+          "name": "艾丝妲",
+          "action": "持续伤害",
+          "reason": "灼烧 · 击破状态",
+          "target": "敌方",
+          "sp": 3,
+          "energy": 30,
+          "damage": 2260.5319799999997,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 12304.377103199833,
+          "speed": 155.6,
+          "energyTeam": [
+            30,
+            35,
+            20,
+            30
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 987695.6228968002,
+            "targetNumber": 1,
+            "toughness": 10,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 125.00000000000001,
+          "slot": 4,
+          "name": "敌方",
+          "action": "敌方攻击",
+          "reason": "恢复韧性 · 按仇恨选取目标",
+          "target": "杰帕德",
+          "sp": 3,
+          "energy": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 12304.377103199833,
+          "speed": 100,
+          "energyTeam": [
+            30,
+            35,
+            20,
+            40
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 987695.6228968002,
+            "targetNumber": 1,
+            "toughness": 10,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 128.53470437017995,
+          "slot": 0,
+          "name": "艾丝妲",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 3,
+            "beforeEnergy": 30,
+            "method": "auto"
+          },
+          "reason": "可用 3 点，战技门槛 3 点（拟合） · 火击破，延后 25%",
+          "target": "敌方",
+          "energy": 60,
+          "sp": 2,
+          "damage": 5535.23397,
+          "extra": 0,
+          "extraOwner": null,
+          "segments": [
+            {
+              "raw": 500,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 50,
+              "damage": 337.5,
+              "before": 10,
+              "after": 0,
+              "breakDamage": 3390.79797
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 50,
+              "damage": 451.73400000000004,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 50,
+              "damage": 451.73400000000004,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 50,
+              "damage": 451.73400000000004,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "meiAttack": true,
+              "raw": 602.312,
+              "mult": 50,
+              "crit": false,
+              "critBonus": 0,
+              "bonus": 50,
+              "damage": 451.73400000000004,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 0,
+          "hits": 5,
+          "total": 17839.61107320001,
+          "speed": 155.6,
+          "energyTeam": [
+            60,
+            35,
+            20,
+            40
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 982160.3889268,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 3390.79797,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        },
+        {
+          "av": 128.53470437017995,
+          "slot": 1,
+          "name": "阮·梅",
+          "action": "击破结算",
+          "reason": "阮·梅 · 天赋击破",
+          "target": "敌方",
+          "sp": 2,
+          "energy": 35,
+          "damage": 2034.478782,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 19874.08985520003,
+          "speed": 104,
+          "energyTeam": [
+            60,
+            35,
+            20,
+            40
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 980125.9101448,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 2034.478782,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0
+          }
+        }
+      ],
+      "units": [
+        {
+          "damage": 12873.520240000002,
+          "turns": 2,
+          "ults": 0,
+          "firstOrder": 0
+        },
+        {
+          "damage": 4068.957564,
+          "turns": 1,
+          "ults": 0,
+          "firstOrder": 2
+        },
+        {
+          "damage": 661.9352,
+          "turns": 1,
+          "ults": 0,
+          "firstOrder": 1
+        },
+        {
+          "damage": 2269.6768512,
+          "turns": 1,
+          "ults": 0,
+          "firstOrder": 3
+        }
+      ],
+      "sp": 2
+    }
+  },
+  "paired": null,
+  "environmentDiff": false,
+  "reference": null,
+  "delta": null,
+  "pair": null,
+  "points": []
+}

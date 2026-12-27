@@ -1,0 +1,194 @@
+{
+  "config": {
+    "encounter": {
+      "hp": 1000000,
+      "waves": [
+        [
+          {
+            "enemyId": "8001010",
+            "hp": 8259,
+            "toughness": 10,
+            "spd": 99.6,
+            "weaknesses": [
+              "物理",
+              "冰"
+            ],
+            "rawDamage": 552.320784,
+            "rank": "normal",
+            "effectRes": 10
+          },
+          {
+            "enemyId": "8001020",
+            "hp": 8259,
+            "toughness": 10,
+            "spd": 99.6,
+            "weaknesses": [
+              "火",
+              "风"
+            ],
+            "rawDamage": 552.320784,
+            "rank": "normal",
+            "effectRes": 10
+          },
+          {
+            "enemyId": "8001040",
+            "hp": 8259,
+            "toughness": 10,
+            "spd": 99.6,
+            "weaknesses": [
+              "物理",
+              "风"
+            ],
+            "rawDamage": 552.320784,
+            "rank": "normal",
+            "effectRes": 10
+          }
+        ],
+        [
+          {
+            "enemyId": "1013010",
+            "hp": 178945,
+            "toughness": 140,
+            "spd": 144,
+            "weaknesses": [
+              "火",
+              "冰",
+              "雷"
+            ],
+            "rawDamage": 552.320784,
+            "rank": "elite",
+            "effectRes": 30
+          }
+        ]
+      ],
+      "waveRule": "memory",
+      "toughness": 90,
+      "weaknesses": [],
+      "rawDamage": 0,
+      "hitEnergy": 10
+    },
+    "team": [
+      {
+        "id": "1003",
+        "eidolon": 1,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 137,
+        "atk": 2650,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 65,
+        "cd": 130,
+        "bonus": 38.88,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 60,
+        "break": 0,
+        "heal": 0
+      },
+      {
+        "id": "1013",
+        "eidolon": 4,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 132,
+        "atk": 2450,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 60,
+        "cd": 138,
+        "bonus": 38.88,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 70,
+        "break": 0,
+        "heal": 0
+      },
+      {
+        "id": "1303",
+        "eidolon": 2,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 155,
+        "atk": 1000,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 60,
+        "break": 180,
+        "heal": 0
+      },
+      {
+        "id": "1208",
+        "eidolon": 2,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 149,
+        "atk": 1000,
+        "hp": 7300,
+        "def": 1520,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 50,
+        "break": 0,
+        "heal": 0
+      }
+    ],
+    "cycles": 3,
+    "sp": 5,
+    "enemyLevel": 80,
+    "enemySpd": 100,
+    "enemyRes": 0,
+    "resistance": 0,
+    "shred": 0,
+    "vulnerability": 0,
+    "broken": false,
+    "strategy": "auto",
+    "seed": 2026,
+    "samples": 10000,
+    "threshold": 210000
+  }
+}

@@ -1,0 +1,776 @@
+{
+  "pf": [
+    {
+      "id": "2028",
+      "title": "虚事成理",
+      "dates": "2026-11-30 ～ 2027-01-11",
+      "effect": "每个笑点加 2 战意，击杀给 1 笑点，阿哈时刻附 15 段随机虚数欢愉伤害。汹涌开启时追加固定 20 笑点的半伤时刻，不消耗笑点，期间阿哈速度加 40。汹涌期间敌方易伤 50%。",
+      "coverage": "可推演 · 第 4 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2028/"
+    },
+    {
+      "id": "2027",
+      "title": "取象为文",
+      "dates": "2026-10-19 ～ 2026-11-30",
+      "effect": "施加负面加 1 战意，每敌限 10 次。敌人效果抵抗降低 30%，负面 ≥ 4 时易伤 20%。汹涌开启时按负面数打击，期间每个新负面再减全抗 1%，最多 20 层，持续 2 回合。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2027/"
+    },
+    {
+      "id": "2026",
+      "title": "立界开篇",
+      "dates": "2026-09-14 ～ 2026-10-19",
+      "effect": "每个笑点加 2 战意，击杀给 1 笑点，阿哈时刻附 15 段随机虚数欢愉伤害。汹涌开启时追加固定 20 笑点的半伤时刻，不消耗笑点，期间阿哈速度加 40。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2026/"
+    },
+    {
+      "id": "2025",
+      "title": "构事生意",
+      "dates": "2026-08-03 ～ 2026-09-14",
+      "effect": "追击每命中一敌加 8 战意。追击和终结技附加 80% 攻击力与 40% 生命上限的伤害。汹涌开启时回能 20%，期间附伤翻倍并算作追击。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2025/"
+    },
+    {
+      "id": "2024",
+      "title": "借虚成真",
+      "dates": "2026-06-22 ～ 2026-08-03",
+      "effect": "施加负面加 1 战意，每敌限 10 次。敌人效果抵抗降低 30%，负面 ≥ 4 时易伤 20%。汹涌开启时按负面数打击，期间每个新负面再减全抗 1%，最多 20 层，持续 2 回合。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2024/"
+    },
+    {
+      "id": "2023",
+      "title": "造象立说",
+      "dates": "2026-05-11 ～ 2026-06-22",
+      "effect": "每个笑点加 2 战意，击杀给 1 笑点，阿哈时刻附 15 段随机虚数欢愉伤害。汹涌开启时追加固定 20 笑点的半伤时刻，不消耗笑点，期间阿哈速度加 40。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2023/"
+    },
+    {
+      "id": "2022",
+      "title": "虚境成章",
+      "dates": "2026-03-30 ～ 2026-05-11",
+      "effect": "终结技每命中一敌加 5 战意。击杀叠回音，进入汹涌及期间攒足 10 层时清空，每层随机打击一次。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2022/"
+    },
+    {
+      "id": "2021",
+      "title": "无字小说",
+      "dates": "2026-02-16 ～ 2026-03-30",
+      "effect": "每个笑点加 2 战意，击杀给 1 笑点，阿哈时刻附 15 段随机虚数欢愉伤害。汹涌开启时追加固定 20 笑点的半伤时刻，不消耗笑点，期间阿哈速度加 40。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2021/"
+    },
+    {
+      "id": "2020",
+      "title": "史诗集群",
+      "dates": "2026-01-05 ～ 2026-02-16",
+      "effect": "战技每命中一敌加 5 战意并附固定伤害。汹涌开启时全队行动提前 100%，期间固定伤害波及邻位。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2020/"
+    },
+    {
+      "id": "2019",
+      "title": "程式句法",
+      "dates": "2025-11-24 ～ 2026-01-05",
+      "effect": "持续伤害每次加 2 战意。敌人入场和行动后各叠一层迷音，上限 10 层。汹涌开启时加 5 层并按 100% 结算持续伤害，期间敌人输出降低 35%，速度提高 50%。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2019/"
+    },
+    {
+      "id": "2018",
+      "title": "五步抑扬",
+      "dates": "2025-10-13 ～ 2025-11-24",
+      "effect": "终结技每命中一敌加 5 战意。击杀叠回音，进入汹涌及期间攒足 10 层时清空，每层随机打击一次。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2018/"
+    },
+    {
+      "id": "2017",
+      "title": "主观叙事",
+      "dates": "2025-09-01 ～ 2025-10-13",
+      "effect": "战技每命中一敌加 5 战意并附固定伤害。汹涌开启时全队行动提前 100%，期间固定伤害波及邻位。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2017/"
+    },
+    {
+      "id": "2016",
+      "title": "三幕架构",
+      "dates": "2025-07-21 ～ 2025-09-01",
+      "effect": "持续伤害每次加 2 战意。敌人入场和行动后各叠一层迷音，上限 10 层。汹涌开启时加 5 层并按 100% 结算持续伤害，期间敌人输出降低 35%，速度提高 50%。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2016/"
+    },
+    {
+      "id": "2015",
+      "title": "叙事分析",
+      "dates": "2025-06-09 ～ 2025-07-21",
+      "effect": "终结技每命中一敌加 5 战意。击杀叠回音，进入汹涌及期间攒足 10 层时清空，每层随机打击一次。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2015/"
+    },
+    {
+      "id": "2014",
+      "title": "结构规律",
+      "dates": "2025-04-28 ～ 2025-06-09",
+      "effect": "战技每命中一敌加 5 战意并附固定伤害。汹涌开启时全队行动提前 100%，期间固定伤害波及邻位。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2014/"
+    },
+    {
+      "id": "2013",
+      "title": "自证预言",
+      "dates": "2025-03-17 ～ 2025-04-28",
+      "effect": "普攻和终结技每命中一敌加 3 战意并叠爆裂，最多 3 层。汹涌开启时回能 30%，可溢出，期间爆裂波及邻位。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2013/"
+    },
+    {
+      "id": "2012",
+      "title": "陈腔滥调",
+      "dates": "2025-02-03 ～ 2025-03-17",
+      "effect": "终结技每命中一敌加 5 战意。击杀叠回音，进入汹涌及期间攒足 10 层时清空，每层随机打击一次。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2012/"
+    },
+    {
+      "id": "2011",
+      "title": "深文巧诋",
+      "dates": "2024-12-23 ～ 2025-02-03",
+      "effect": "战技每命中一敌加 5 战意并附固定伤害。汹涌开启时全队行动提前 100%，期间固定伤害波及邻位。汹涌期间敌方易伤 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2011/"
+    },
+    {
+      "id": "2010",
+      "title": "论黄数黑",
+      "dates": "2024-11-11 ～ 2024-12-23",
+      "effect": "持续伤害易伤 35%。带持续伤害的敌人输出降低 35%，受击后行动提前 35%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2010/"
+    },
+    {
+      "id": "2009",
+      "title": "巧言如流",
+      "dates": "2024-09-30 ～ 2024-11-11",
+      "effect": "击破弱点充能，满 6 点时随机打击 10 次。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2009/"
+    },
+    {
+      "id": "2008",
+      "title": "欺人虚言",
+      "dates": "2024-08-19 ～ 2024-09-30",
+      "effect": "终结技叠爆裂，上限 6 层。敌人回合初或退场时引爆，波及邻位。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2008/"
+    },
+    {
+      "id": "2007",
+      "title": "向壁虚造",
+      "dates": "2024-07-08 ～ 2024-08-19",
+      "effect": "按追击命中敌人数充能，满 10 点时随机打击 10 次。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2007/"
+    },
+    {
+      "id": "2006",
+      "title": "新词迷离",
+      "dates": "2024-05-27 ～ 2024-07-08",
+      "effect": "持续伤害易伤 35%。带持续伤害的敌人输出降低 35%，受击后行动提前 35%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2006/"
+    },
+    {
+      "id": "2005",
+      "title": "作言造语",
+      "dates": "2024-04-29 ～ 2024-06-10",
+      "effect": "追击伤害积满 100% 时，向敌方全体结算固定伤害。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2005/"
+    },
+    {
+      "id": "2004",
+      "title": "撒诈捣虚",
+      "dates": "2024-04-01 ～ 2024-05-13",
+      "effect": "终结技叠爆裂，上限 6 层。敌人回合初或退场时引爆，波及邻位。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2004/"
+    },
+    {
+      "id": "2003",
+      "title": "舌灿莲花",
+      "dates": "2024-03-04 ～ 2024-04-15",
+      "effect": "追击伤害积满 100% 时，向敌方全体结算固定伤害。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2003/"
+    },
+    {
+      "id": "2002",
+      "title": "羁鸟奇谭",
+      "dates": "2024-02-05 ～ 2024-03-18",
+      "effect": "持续伤害易伤 35%。带持续伤害的敌人输出降低 35%，受击后行动提前 35%。",
+      "coverage": "可推演 · 第 4 层",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2002/"
+    },
+    {
+      "id": "2001",
+      "title": "游辞漫说",
+      "dates": "2024-01-08 ～ 2024-02-19",
+      "effect": "终结技叠爆裂，上限 6 层。敌人回合初或退场时引爆，波及邻位。",
+      "coverage": "可推演 · 第 4 层",
+      "source": "https://www.hsrarchive.cc/endgame/pf/2001/"
+    }
+  ],
+  "as": [
+    {
+      "id": "3022",
+      "title": "领航冥茫",
+      "dates": "2026-11-16 ～ 2026-12-28",
+      "effect": "击破坚防守备后，全队解控、激活终结技。敌方易伤为战技 25%，欢愉 15%。",
+      "coverage": "可推演 · 难度 1–4 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/as/3022/"
+    },
+    {
+      "id": "3021",
+      "title": "支配遗忘",
+      "dates": "2026-10-05 ～ 2026-11-16",
+      "effect": "击破坚防守备后，全队解控、行动提前，阿哈额外行动一次，固定 10 笑点。敌方易伤为终结技 25%，欢愉 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3021/"
+    },
+    {
+      "id": "3020",
+      "title": "仙客天狼",
+      "dates": "2026-08-31 ～ 2026-10-05",
+      "effect": "击破坚防守备后，全队解控、激活终结技。敌方易伤为战技 25%，欢愉 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3020/"
+    },
+    {
+      "id": "3019",
+      "title": "兵锋骑士",
+      "dates": "2026-07-20 ～ 2026-08-31",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、激活终结技。敌方易伤为战技 25%，终结技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3019/"
+    },
+    {
+      "id": "3018",
+      "title": "遗忘冽风",
+      "dates": "2026-06-08 ～ 2026-07-20",
+      "effect": "击破坚防守备后，全队解控、行动提前，阿哈额外行动一次，固定 10 笑点。敌方易伤为终结技 25%，欢愉 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3018/"
+    },
+    {
+      "id": "3017",
+      "title": "偶像螟蝗",
+      "dates": "2026-04-27 ～ 2026-06-08",
+      "effect": "击破坚防守备后，全队解控、激活终结技。敌方易伤为欢愉 25%，击破 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3017/"
+    },
+    {
+      "id": "3016",
+      "title": "兵锋天狼",
+      "dates": "2026-03-16 ～ 2026-04-27",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、立即行动，阿哈额外行动一次，固定 10 笑点。敌方易伤为欢愉 25%，击破 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3016/"
+    },
+    {
+      "id": "3015",
+      "title": "支配冥茫",
+      "dates": "2026-02-02 ～ 2026-03-16",
+      "effect": "击破坚防守备后，全队解控、立即行动、恢复战技点。敌方易伤为击破 25%，忆灵技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3015/"
+    },
+    {
+      "id": "3014",
+      "title": "猢狲骑士",
+      "dates": "2025-12-22 ～ 2026-02-02",
+      "effect": "击破坚防守备后，全队解控、立即行动、恢复战技点。敌方易伤为击破 25%，忆灵技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3014/"
+    },
+    {
+      "id": "3013",
+      "title": "螟蝗煽动",
+      "dates": "2025-11-10 ～ 2025-12-22",
+      "effect": "击破坚防守备后，全队解控、立即行动、回血。敌方易伤为忆灵技 15%，终结技 25%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3013/"
+    },
+    {
+      "id": "3012",
+      "title": "冥茫冽风",
+      "dates": "2025-09-29 ～ 2025-11-10",
+      "effect": "击破坚防守备后，全队解控、激活终结技、回血。敌方易伤为忆灵技 10%，战技 30%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3012/"
+    },
+    {
+      "id": "3011",
+      "title": "天狼战首",
+      "dates": "2025-08-18 ～ 2025-09-29",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、激活终结技。敌方易伤为持续伤害 25%，战技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3011/"
+    },
+    {
+      "id": "3010",
+      "title": "金血恶兽",
+      "dates": "2025-07-07 ～ 2025-08-18",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、激活终结技。敌方易伤为战技 25%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3010/"
+    },
+    {
+      "id": "3009",
+      "title": "冽风支配",
+      "dates": "2025-05-26 ～ 2025-07-07",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、激活终结技。我方受治疗量提高 50%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3009/"
+    },
+    {
+      "id": "3008",
+      "title": "螟蝗战首",
+      "dates": "2025-04-14 ～ 2025-05-26",
+      "effect": "击破坚防守备后，全队解控、立即行动、回血。敌方易伤为忆灵技 25%，战技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3008/"
+    },
+    {
+      "id": "3007",
+      "title": "猢狲博弈",
+      "dates": "2025-03-03 ～ 2025-04-14",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、回血。敌方易伤为普攻 15%，战技 25%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3007/"
+    },
+    {
+      "id": "3006",
+      "title": "煽动螟蝗",
+      "dates": "2025-01-20 ～ 2025-03-03",
+      "effect": "击破坚防守备后，全队解控、恢复战技点、激活终结技。敌方易伤为战技 25%，终结技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3006/"
+    },
+    {
+      "id": "3005",
+      "title": "冽风猢狲",
+      "dates": "2024-12-09 ～ 2025-01-20",
+      "effect": "击破坚防守备后，全队行动提前、恢复战技点。敌方易伤为击破和追击各 20%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3005/"
+    },
+    {
+      "id": "3004",
+      "title": "支配指挥",
+      "dates": "2024-10-28 ～ 2024-12-09",
+      "effect": "击破坚防守备后，全队恢复战技点、激活终结技。敌方易伤为击破和追击各 20%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3004/"
+    },
+    {
+      "id": "3003",
+      "title": "煽动博弈",
+      "dates": "2024-09-16 ～ 2024-10-28",
+      "effect": "击破坚防守备后，全队行动提前、恢复战技点。敌方易伤为追击 25%，终结技 15%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3003/"
+    },
+    {
+      "id": "3002",
+      "title": "支配恶兽",
+      "dates": "2024-08-05 ～ 2024-09-16",
+      "effect": "击破坚防守备后，全队行动提前 100%、激活终结技。敌方易伤为追击 15%，反击另加 25%。",
+      "coverage": "仅资料",
+      "source": "https://www.hsrarchive.cc/endgame/as/3002/"
+    },
+    {
+      "id": "3001",
+      "title": "冽风骑士",
+      "dates": "2024-06-17 ～ 2024-08-05",
+      "effect": "击破坚防守备后，全队恢复战技点、激活终结技。敌方易伤为击破 15%，超击破另加 25%。",
+      "coverage": "可推演 · 难度 1–4",
+      "source": "https://www.hsrarchive.cc/endgame/as/3001/"
+    }
+  ],
+  "moc": [
+    {
+      "id": "1037",
+      "title": "漆黑残响",
+      "dates": "2026-12-14 ～ 2027-01-25",
+      "effect": "普攻伤害提高 50%。每次角色普攻累积 1 段，最多 15 段。新一轮逐段随机打击。",
+      "coverage": "可推演 · 1–12 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1037/"
+    },
+    {
+      "id": "1036",
+      "title": "物竞天择",
+      "dates": "2026-11-02 ～ 2026-12-14",
+      "effect": "施放终结技时获得 5 个笑点。轮初额外触发一次固定 20 笑点的阿哈时刻，不消耗已攒笑点。",
+      "coverage": "可推演 · 1–12 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1036/"
+    },
+    {
+      "id": "1035",
+      "title": "来生泅渡",
+      "dates": "2026-09-28 ～ 2026-11-02",
+      "effect": "第一位队员额外拥有极乐漩涡，群攻倍率为 100% 欢愉伤害，按本人属性计算。轮初额外触发一次固定 20 笑点的阿哈时刻，不消耗已攒笑点。",
+      "coverage": "可推演 · 1–12 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1035/"
+    },
+    {
+      "id": "1034",
+      "title": "扫除风暴",
+      "dates": "2026-08-17 ～ 2026-09-28",
+      "effect": "每轮开始时随机使一名巡猎或智识队员立即行动，并使其造成的伤害提高 80%，持续一回合。",
+      "coverage": "可推演 · 1–12 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1034/"
+    },
+    {
+      "id": "1033",
+      "title": "学院怪谈",
+      "dates": "2026-07-06 ～ 2026-08-17",
+      "effect": "终结技和追加攻击伤害提高 50%。角色每次终结技或追加攻击累积 1 段，最多 15 段。新一轮逐段随机打击。",
+      "coverage": "可推演 · 1–12 层 · 含星启",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1033/"
+    },
+    {
+      "id": "1032",
+      "title": "值日行动",
+      "dates": "2026-05-25 ～ 2026-07-06",
+      "effect": "施放终结技时暴击伤害提高 50%，施放后累积 2 段，最多 20 段。新一轮逐段随机打击。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1032/"
+    },
+    {
+      "id": "1031",
+      "title": "演剧终焉",
+      "dates": "2026-04-13 ～ 2026-05-25",
+      "effect": "每次攻击后获得 1 个笑点并充能 1 点，最多 20 点。新一轮按储量对全体造成一次真实伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1031/"
+    },
+    {
+      "id": "1030",
+      "title": "网络谜踪",
+      "dates": "2026-03-02 ～ 2026-04-13",
+      "effect": "每波或轮初获得 5 个笑点，获得笑点时等量充能，最多 50 点。新一轮按储量对全体造成一次真实伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1030/"
+    },
+    {
+      "id": "1029",
+      "title": "堤溃蚁穴",
+      "dates": "2026-01-19 ～ 2026-03-02",
+      "effect": "每波开始恢复四个战技点。施放战技或消耗战技点时累积一段，轮初随机打击，至多 15 段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1029/"
+    },
+    {
+      "id": "1028",
+      "title": "猴子把戏",
+      "dates": "2025-12-08 ～ 2026-01-19",
+      "effect": "命中具有对应属性弱点的精英或首领后累积一段，击破其弱点额外累积一段，轮初随机打击，至多 10 段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1028/"
+    },
+    {
+      "id": "1027",
+      "title": "范畴错误",
+      "dates": "2025-10-27 ～ 2025-12-08",
+      "effect": "有召唤物的角色及其召唤物增伤 40%。轮初群攻一次，每有一个召唤物再攻击一次，合计最多三段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1027/"
+    },
+    {
+      "id": "1026",
+      "title": "创世之柱",
+      "dates": "2025-09-15 ～ 2025-10-27",
+      "effect": "战技攻击或忆灵攻击后累积一段，轮初随机打击，至多 10 段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1026/"
+    },
+    {
+      "id": "1025",
+      "title": "博徒困境",
+      "dates": "2025-08-04 ～ 2025-09-15",
+      "effect": "每波或轮初随机标记一名精英或首领，使其回合初承受特殊灼烧。战技命中标记者后，对其与相邻目标各追加 220% 攻击力伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1025/"
+    },
+    {
+      "id": "1024",
+      "title": "赤月吞狼",
+      "dates": "2025-06-23 ～ 2025-08-04",
+      "effect": "一号位角色施放终结技后，自身和忆灵增伤 40%，持续一回合。持有者攻击后累积两段，轮初随机打击，至多 10 段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1024/"
+    },
+    {
+      "id": "1023",
+      "title": "彼岸之息",
+      "dates": "2025-05-12 ～ 2025-06-23",
+      "effect": "战技等级提高 3 级，忆灵技提高 2 级。施放后随机为一名攻击目标添加一个新弱点。轮初群攻一次，每个目标超过三个弱点后，每多一个再受一段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1023/"
+    },
+    {
+      "id": "1022",
+      "title": "出故乡记",
+      "dates": "2025-03-31 ～ 2025-05-12",
+      "effect": "全队生命上限提高 30%。受到攻击时回复 5% 生命上限并积累一段，主动耗血时回复 10% 并积累两段。轮初随机打击，至多 20 段。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1022/"
+    },
+    {
+      "id": "1021",
+      "title": "创世纷争",
+      "dates": "2025-02-17 ～ 2025-03-31",
+      "effect": "轮初我方角色各回 20% 能量上限，保留溢出。场上忆灵下次行动后立即再动一次。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1021/"
+    },
+    {
+      "id": "1020",
+      "title": "舸舰迷津",
+      "dates": "2025-01-06 ～ 2025-02-17",
+      "effect": "每波或轮初召唤两只扑满。每击杀一只扑满，对所有精英及首领造成一次固定伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1020/"
+    },
+    {
+      "id": "1019",
+      "title": "与梦共舞",
+      "dates": "2024-11-25 ～ 2025-01-06",
+      "effect": "击破普通敌人积累一段紊流，精英及首领两段，至多 15 段。每轮初逐段造成随机固定伤害，保留层数。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1019/"
+    },
+    {
+      "id": "1018",
+      "title": "鳞渊潮动",
+      "dates": "2024-10-14 ～ 2024-11-25",
+      "effect": "敌人获得虚韧性。弱点击破时行动延后 30%，普通敌人积累一段紊流，精英及首领积累三段。轮初至多 10 段随机固定伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1018/"
+    },
+    {
+      "id": "1017",
+      "title": "长眠不醒",
+      "dates": "2024-09-02 ～ 2024-10-14",
+      "effect": "每次攻击后全队增伤 8%，至多 6 层。叠满时对全敌按生命上限计伤，每波或轮初清层。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1017/"
+    },
+    {
+      "id": "1016",
+      "title": "曲尽梦散",
+      "dates": "2024-07-22 ～ 2024-09-02",
+      "effect": "追击或战技攻击后积累一段紊流，至多 10 段。轮初逐段随机打击，按目标生命上限计伤。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1016/"
+    },
+    {
+      "id": "1015",
+      "title": "弦外之声",
+      "dates": "2024-06-10 ～ 2024-07-22",
+      "effect": "每波或轮初召唤一只击破即消灭的扑满。击杀者行动提前 100%，全队攻击力提高 15%、击破特攻提高 30%，至多 5 层。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1015/"
+    },
+    {
+      "id": "1014",
+      "title": "梦中之梦",
+      "dates": "2024-05-13 ～ 2024-06-19",
+      "effect": "每次攻击后全队增伤 5%，至多 6 层。叠满时立即各回 25% 能量上限，可溢出。每波或轮初清层。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1014/"
+    },
+    {
+      "id": "1013",
+      "title": "白夜梦国记",
+      "dates": "2024-04-15 ～ 2024-05-27",
+      "effect": "每次攻击后全敌易伤增加 5%，至多 6 层。叠满时对全敌按生命上限计伤，增援继承印记。每波或轮初清层。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1013/"
+    },
+    {
+      "id": "1012",
+      "title": "一晌荒宴",
+      "dates": "2024-03-18 ～ 2024-04-29",
+      "effect": "每波或轮初召唤一只扑满，其受到普攻和持续伤害提高 200%。击杀时按 50% 引爆已有持续伤害，再尝试施加四类持续伤害。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1012/"
+    },
+    {
+      "id": "1011",
+      "title": "难舍梦乡",
+      "dates": "2024-02-19 ～ 2024-04-01",
+      "effect": "普攻和战技增伤 50%。每消耗 1 个战技点积累一段紊流，最多 10 段。下一轮逐段随机打击，按目标生命上限计伤。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1011/"
+    },
+    {
+      "id": "1010",
+      "title": "重燃之光",
+      "dates": "2024-01-22 ～ 2024-03-04",
+      "effect": "波次或轮开始时向场上敌人随机施加 10 次负面，每种最多 3 层、持续 3 回合。另使一名巡猎或毁灭角色立即行动。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1010/"
+    },
+    {
+      "id": "1009",
+      "title": "藏于深空之秘",
+      "dates": "2023-12-27 ～ 2024-02-05",
+      "effect": "击破弱点或攻击已击破的目标可积累紊流，最多 10 段。轮开始时依次打击随机敌人，伤害取决于目标生命上限。",
+      "coverage": "可推演 · 1–12 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1009/"
+    },
+    {
+      "id": "1008",
+      "title": "饮月之乱",
+      "dates": "2023-12-11 ～ 2023-12-27",
+      "effect": "每次使用终结技获得一层印记，最多 10 层。轮开始时按每层 10 点为全队回能，允许超过能量上限。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1008/"
+    },
+    {
+      "id": "1007",
+      "title": "万载盟誓",
+      "dates": "2023-11-27 ～ 2023-12-11",
+      "effect": "战技或终结技攻击敌人可积累紊流，最多 10 段。轮开始时逐段随机攻击，伤害取决于目标生命上限。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1007/"
+    },
+    {
+      "id": "1006",
+      "title": "镇伏玄根",
+      "dates": "2023-11-13 ～ 2023-11-27",
+      "effect": "终结技或追加攻击命中后，各目标再受四次随机属性附伤，每次按攻击力的 60% 计算。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1006/"
+    },
+    {
+      "id": "1005",
+      "title": "建木降临",
+      "dates": "2023-10-30 ～ 2023-11-13",
+      "effect": "波次或轮初标记一名精英或首领。该目标受伤时，其他敌人各承受原伤害的 30%。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1005/"
+    },
+    {
+      "id": "1004",
+      "title": "生劫火劫",
+      "dates": "2023-10-16 ～ 2023-10-30",
+      "effect": "同一队员连续行动可叠加印记，持有时增伤 40%。攻击后每层有 40% 固定概率施加离神，解除时造成 15% 生命上限的冰伤。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1004/"
+    },
+    {
+      "id": "1003",
+      "title": "魔阴空劫",
+      "dates": "2023-10-02 ～ 2023-10-16",
+      "effect": "波次或轮初召唤扑满。其受到的战技与终结技伤害提高 200%，击杀后全敌易伤 30%，持续两回合，最多两层。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1003/"
+    },
+    {
+      "id": "1002",
+      "title": "天裂一射",
+      "dates": "2023-09-18 ～ 2023-10-02",
+      "effect": "波次或轮初召唤扑满。其受到的普攻与终结技伤害提高 200%，击杀会对全敌造成固定伤害，数值待核。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1002/"
+    },
+    {
+      "id": "1001",
+      "title": "迷梦造舸",
+      "dates": "2023-09-04 ～ 2023-09-18",
+      "effect": "波次或轮初召唤扑满。其受到的普攻与持续伤害提高 200%，击杀回复 2 点战技点。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/1001/"
+    },
+    {
+      "id": "115",
+      "title": "药王垂迹",
+      "dates": "2023-08-21 ～ 2023-09-04",
+      "effect": "每轮开始，场上敌人已有的持续伤害按 200% 立即结算一次。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/115/"
+    },
+    {
+      "id": "114",
+      "title": "泪雨长战",
+      "dates": "2023-08-07 ～ 2023-08-21",
+      "effect": "追击结束后，实际命中的敌人全属性抗性降低 30%，持续两个敌方回合。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/114/"
+    },
+    {
+      "id": "113",
+      "title": "孤航天海",
+      "dates": "2023-07-24 ～ 2023-08-07",
+      "effect": "受击或消耗生命后获得一层减伤 12% 的印记，最多三层。轮初按队内最高层数造成固定伤害后清空印记。固定值待核。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/113/"
+    },
+    {
+      "id": "112",
+      "title": "风暴止息",
+      "dates": "2023-07-10 ～ 2023-07-24",
+      "effect": "轮初生命比例高于 80% 的队员攻击力提高 50%，持续本人一回合。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/112/"
+    },
+    {
+      "id": "111",
+      "title": "蹈冰寻火",
+      "dates": "2023-06-26 ～ 2023-07-10",
+      "effect": "轮初按各敌人身上的其他负面数再加一层印记，每层降低其防御 6%，最多五层。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/111/"
+    },
+    {
+      "id": "110",
+      "title": "寒铁砥砺",
+      "dates": "2023-06-12 ～ 2023-06-26",
+      "effect": "轮初按各敌人身上的其他负面数再加一层印记，每层降低其伤害 4%，最多五层。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/110/"
+    },
+    {
+      "id": "119",
+      "title": "琥珀恩赐",
+      "dates": "2023-05-29 ～ 2023-06-12",
+      "effect": "轮开始时随机选一名巡猎或智识角色立即行动，并获得 50% 增伤，持续本人一回合。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/119/"
+    },
+    {
+      "id": "118",
+      "title": "琥珀恩赐",
+      "dates": "2023-05-15 ～ 2023-05-29",
+      "effect": "轮开始时随机选一名巡猎或智识角色立即行动，并获得 50% 增伤，持续本人一回合。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/118/"
+    },
+    {
+      "id": "117",
+      "title": "琥珀恩赐",
+      "dates": "2023-04-26 ～ 2023-05-15",
+      "effect": "轮开始时随机选一名巡猎或智识角色立即行动，并获得 50% 增伤，持续本人一回合。",
+      "coverage": "可推演 · 1–10 层",
+      "source": "https://www.hsrarchive.cc/endgame/moc/117/"
+    }
+  ]
+}

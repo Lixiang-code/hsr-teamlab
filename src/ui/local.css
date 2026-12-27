@@ -1,0 +1,74 @@
+.operation-status {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.55;
+  min-width: 0;
+  max-width: 100%;
+}
+.operation-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand);
+  font-weight: 570;
+  white-space: nowrap;
+}
+.operation-count {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.operation-status progress {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  accent-color: var(--brand);
+  background: var(--line);
+  border: none;
+  appearance: none;
+}
+.operation-status progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.operation-status progress::-webkit-progress-value {
+  background: var(--brand);
+}
+.operation-status progress::-moz-progress-bar {
+  background: var(--brand);
+}
+.battle-start {
+  flex-wrap: wrap;
+}
+.battle-start .operation-status,
+.pace-submit .operation-status {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+.manual-busy .operation-status {
+  width: min(320px, 100%);
+  justify-content: center;
+}
+.config h2 .operation-status {
+  margin-left: auto;
+}
+.hall-method .operation-status {
+  flex: 1;
+  min-width: min(220px, 100%);
+}
+@media (max-width: 650px) {
+  .operation-status {
+    font-size: 11px;
+    gap: 4px 8px;
+  }
+  .operation-device {
+    gap: 4px;
+  }
+}

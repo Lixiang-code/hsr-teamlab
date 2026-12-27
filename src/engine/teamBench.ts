@@ -1,0 +1,141 @@
+import { referenceLineups, type Lineup } from './lineups'
+import { defaultConfig, defaultEncounter, type Config } from './model'
+import { techniques } from './techniques'
+import { newMember } from './relics'
+import { stageSetup } from './stageSetup'
+
+import type { Grade } from './relicTypes'
+export const benchGrades = ['低', '高', '极高'] as const
+export const benchModes = ['rating-moc', 'rating-pf', 'rating-as', 'rating-king'] as const
+export const sprintModes = ['sprint-moc', 'sprint-pf', 'sprint-as', 'sprint-king'] as const
+export const pressureStages = ['hall-1037-upper', 'hall-1037-lower'] as const
+export const pressureNames = ['漆黑残响 · 上半', '漆黑残响 · 下半']
+export type Trial = {
+  clear: number
+  flawless: number
+  wipe: number
+  meanAV: number | null
+  zero: number
+  bestAV: number | null
+}
+export const benchNames = ['混沌', '虚构', '末日', '王棋']
+export const benchSamples = 6
+export const benchSeed = 2026
+export type RecordMode = {
+  front: number
+  low: number
+  high: number
+  kills: number
+  alive: number
+  sprint: Trial
+}
+export type TierMark = { score: number; marks: number[]; modes: RecordMode[]; pressure: Trial[] }
+export type BenchRow = { id: string; tiers: TierMark[]; specialties: number[] }
+export type BenchData = {
+  version: string
+  seed: number
+  samples: number
+  anchors: number[]
+  referenceCount: number
+  rows: BenchRow[]
+}
+export type Family = { fixed: string[]; options: Lineup[] }
+
+// 按队内先后选择领域与先手，保留所有可叠加的其他秘技。
+export function startingSkills(ids: string[]) {
+  const used = new Set<string>()
+  return ids.filter((id) => {
+    const kind = techniques[id]?.kind
+    if (!kind) return false
+    if (kind !== 'field' && kind !== 'attack') return true
+    if (used.has(kind)) return false
+    used.add(kind)
+    return true
+  })
+}
+export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade = '高'): Config {
+  const team = l.team.map((id) => ({
+    ...newMember(id, grade, l.roles?.[id]),
+    ...(l.ex?.includes(id) ? { exRank: true } : {}),
+  }))
+  return stageSetup(
+    {
+      ...defaultConfig(),
+      team,
+      seed: benchSeed,
+      strategy: 'auto',
+      samples: benchSamples,
+      encounter: { ...defaultEncounter(), techniques: startingSkills(l.team) },
+    },
+    mode,
+  )
+}
+// 评分只看 [0,300) AV 的实际输出。三档共用各模式高配第 90 百分位作参照。
+export function scoreTeams(input: { id: string; results: RecordMode[][]; pressure?: Trial[][] }[]) {
+  // 固定原有候选构成的标尺。新增阵容不让原有队伍的相同伤害变分。
+  const original = new Set(referenceLineups.map((x) => x.id))
+  const core = input.filter((r) => original.has(r.id))
+  const reference = core.length ? core : input
+  const anchors = benchModes.map((_, i) =>
+    Math.max(
+      1,
+      reference.map((r) => r.results[1][i].front).sort((a, b) => a - b)[
+        Math.ceil(0.9 * reference.length) - 1
+      ],
+    ),
+  )
+  const rows = input.map((r) => {
+    const tiers = r.results.map((modes, g) => {
+      const exact = modes.map(({ front }, i) => {
+        const ratio = front / anchors[i]
+        return 100 * (1 - Math.pow(0.15, Math.log1p(3 * Math.pow(ratio, 0.8)) / Math.log(4)))
+      })
+      return {
+        modes,
+        pressure: r.pressure?.[g] ?? [],
+        score: Math.round(exact.reduce((s, x) => s + x, 0) / exact.length),
+        marks: exact.map((x) => Math.round(x)),
+      }
+    })
+    return { id: r.id, tiers, specialties: specialties(tiers) }
+  })
+  return { anchors, rows, referenceCount: reference.length }
+}
+// 一档同时达到绝对强度与明显的场景优势，另一档仍有同向优势。
+export function specialties(tiers: Pick<TierMark, 'marks'>[]) {
+  return benchModes.flatMap((_, i) => {
+    const lead = tiers.map(
+      ({ marks }) => marks[i] * 3 - marks.reduce((s, m, j) => s + (i === j ? 0 : m), 0),
+    )
+    return tiers.some(({ marks }, j) => marks[i] >= 75 && lead[j] >= 24) &&
+      lead.filter((x) => x >= 12).length >= 2
+      ? [i]
+      : []
+  })
+}
+// 按共同的核心成员归并。分支完整保留，绝不拼接未验证过的自选组合。
+export function groupTeams(hero: string, options: Lineup[]): Family[] {
+  const groups: Family[] = []
+  const common = (ids: string[], l: Lineup) => ids.filter((x) => l.team.includes(x))
+  for (const variant of options) {
+    const matches = groups
+      .map((g) => ({ g, fixed: common(g.fixed, variant) }))
+      .filter(({ g }) => g.options[0].style === variant.style)
+      .filter(
+        ({ fixed, g }) =>
+          fixed.length >= 3 ||
+          (fixed.length === 2 &&
+            fixed.includes(hero) &&
+            g.options.every((v) => v.team[0] === variant.team[0]) &&
+            fixed.includes(variant.team[0])),
+      )
+    matches.sort((a, b) => b.fixed.length - a.fixed.length || a.g.options.length - b.g.options.length)
+    if (!matches.length) groups.push({ fixed: [...variant.team], options: [variant] })
+    else {
+      const { g, fixed } = matches[0]
+      g.fixed = fixed
+      g.options.push(variant)
+    }
+  }
+  return groups
+}

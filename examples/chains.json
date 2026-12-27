@@ -1,0 +1,170 @@
+{
+  "config": {
+    "encounter": {
+      "hp": 1000000,
+      "enemies": [
+        {
+          "hp": 8000,
+          "toughness": 10,
+          "spd": 82,
+          "weaknesses": [
+            "火"
+          ],
+          "rawDamage": 650,
+          "rank": "normal"
+        },
+        {
+          "hp": 65000,
+          "toughness": 25,
+          "spd": 90,
+          "weaknesses": [
+            "火",
+            "冰"
+          ],
+          "rawDamage": 650,
+          "rank": "elite"
+        },
+        {
+          "hp": 8000,
+          "toughness": 10,
+          "spd": 98,
+          "weaknesses": [
+            "冰"
+          ],
+          "rawDamage": 650,
+          "rank": "normal"
+        }
+      ],
+      "techniques": [
+        "1303"
+      ],
+      "toughness": 90,
+      "weaknesses": [],
+      "rawDamage": 0,
+      "hitEnergy": 10
+    },
+    "team": [
+      {
+        "id": "1003",
+        "eidolon": 4,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 150,
+        "atk": 2400,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 0,
+        "break": 0,
+        "heal": 0
+      },
+      {
+        "id": "1013",
+        "eidolon": 2,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 130,
+        "atk": 2300,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 0,
+        "break": 0,
+        "heal": 0
+      },
+      {
+        "id": "1303",
+        "eidolon": 1,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 122,
+        "atk": 1000,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 100,
+        "break": 0,
+        "heal": 0
+      },
+      {
+        "id": "1208",
+        "eidolon": 1,
+        "mode": "panel",
+        "cone": "",
+        "rank": 1,
+        "set1": "",
+        "set2": "",
+        "planar": "",
+        "spd": 125,
+        "atk": 1000,
+        "hp": 5000,
+        "def": 1000,
+        "crit": 0,
+        "cd": 0,
+        "bonus": 0,
+        "err": 100,
+        "ehr": 0,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 0,
+        "break": 0,
+        "heal": 0
+      }
+    ],
+    "cycles": 2,
+    "sp": 5,
+    "enemyLevel": 80,
+    "enemySpd": 100,
+    "enemyRes": 0,
+    "resistance": 0,
+    "shred": 0,
+    "vulnerability": 0,
+    "broken": false,
+    "strategy": "auto",
+    "seed": 2026,
+    "samples": 1,
+    "threshold": 210000
+  }
+}

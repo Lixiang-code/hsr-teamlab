@@ -1,0 +1,105 @@
+{
+  "checks": 81,
+  "events": 5199,
+  "rows": [
+    {
+      "id": "2034010",
+      "name": "步离战首·呼雷",
+      "checks": 9,
+      "phases": 9,
+      "events": 734,
+      "final": 9,
+      "cleared": 6,
+      "timers": 28,
+      "attacks": 203
+    },
+    {
+      "id": "2035010",
+      "name": "「飞霄」之影",
+      "checks": 9,
+      "phases": 14,
+      "events": 631,
+      "final": 6,
+      "cleared": 6,
+      "timers": 45,
+      "attacks": 175
+    },
+    {
+      "id": "3004010",
+      "name": "昔在、今在、永在的剧目",
+      "checks": 9,
+      "phases": 9,
+      "events": 714,
+      "final": 9,
+      "cleared": 9,
+      "timers": 0,
+      "attacks": 121
+    },
+    {
+      "id": "3004012",
+      "name": "昔在、今在、永在的剧目（变体）",
+      "checks": 9,
+      "phases": 9,
+      "events": 714,
+      "final": 9,
+      "cleared": 9,
+      "timers": 0,
+      "attacks": 121
+    },
+    {
+      "id": "3004020",
+      "name": "奇想林中的蕉研组",
+      "checks": 9,
+      "phases": 9,
+      "events": 525,
+      "final": 9,
+      "cleared": 9,
+      "timers": 0,
+      "attacks": 131
+    },
+    {
+      "id": "3014020",
+      "name": "忆域迷因「何物朝向死亡」",
+      "checks": 9,
+      "phases": 8,
+      "events": 461,
+      "final": 8,
+      "cleared": 6,
+      "timers": 0,
+      "attacks": 96
+    },
+    {
+      "id": "3024020",
+      "name": "「星核猎手」萨姆",
+      "checks": 9,
+      "phases": 0,
+      "events": 326,
+      "final": 9,
+      "cleared": 9,
+      "timers": 0,
+      "attacks": 48
+    },
+    {
+      "id": "3025010",
+      "name": "「齐响诗班」神主日",
+      "checks": 9,
+      "phases": 18,
+      "events": 687,
+      "final": 9,
+      "cleared": 6,
+      "timers": 0,
+      "attacks": 191
+    },
+    {
+      "id": "8034010",
+      "name": "「石心十人」诡弈砂金",
+      "checks": 9,
+      "phases": 7,
+      "events": 407,
+      "final": 7,
+      "cleared": 6,
+      "timers": 0,
+      "attacks": 99
+    }
+  ]
+}

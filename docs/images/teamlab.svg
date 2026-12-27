@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 282" width="1280" height="282" role="img" aria-labelledby="title desc">
+  <title id="title">HSR TeamLab · 星轨推演室</title>
+  <desc id="desc">四条行动轨道汇入一颗薄荷色的星，标有 0 到 300 AV 的时间刻度。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#102738"/><stop offset=".65" stop-color="#103f43"/><stop offset="1" stop-color="#10243e"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#4cdab4" stop-opacity=".23"/><stop offset="1" stop-color="#4cdab4" stop-opacity="0"/></radialGradient>
+    <linearGradient id="tail"><stop stop-color="#76f6de" stop-opacity="0"/><stop offset=".55" stop-color="#76f6de" stop-opacity=".74"/><stop offset="1" stop-color="#a9f1d3"/></linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#bceae8" opacity=".16"/></pattern>
+    <clipPath id="box"><rect width="1280" height="282" rx="20"/></clipPath>
+    <g id="spark" fill="#adffdf"><path d="M0-17Q1-1 15 0Q1 1 0 17Q-1 1-15 0Q-1-1 0-17"/></g>
+  </defs>
+  <g clip-path="url(#box)">
+    <rect width="1280" height="282" fill="url(#sky)"/>
+    <rect x="550" width="730" height="282" fill="url(#dots)"/>
+    <circle cx="1027" cy="136" r="295" fill="url(#glow)"/>
+    <g fill="none" stroke="#b2e9e7" opacity=".18" stroke-width="1.2">
+      <ellipse cx="1050" cy="115" rx="364" ry="157" transform="rotate(-23 1050 115)"/>
+      <ellipse cx="1050" cy="115" rx="414" ry="214" transform="rotate(-23 1050 115)"/>
+      <circle cx="1027" cy="136" r="108"/><circle cx="1027" cy="136" r="91" stroke-dasharray="1 8"/>
+    </g>
+    <g fill="none" stroke="url(#tail)" stroke-width="1.9">
+      <path d="M570 213 Q760 220 1027 136 T1390 96"/>
+      <path d="M570 185 Q820 193 1027 136 T1390 18"/>
+      <path d="M570 161 Q820 100 1027 136 T1390 141"/>
+      <path d="M570 119 Q830 34 1027 136 T1390 165"/>
+    </g>
+    <g fill="#e7fffa" stroke="#133f4c" stroke-width="3">
+      <circle cx="709" cy="207" r="7"/><circle cx="786" cy="178" r="7"/><circle cx="864" cy="123" r="7"/><circle cx="933" cy="99" r="7"/>
+    </g>
+    <g transform="translate(1027 136)">
+      <ellipse rx="104" ry="33" transform="rotate(-35)" fill="none" stroke="#c8fff1" stroke-width="2.6"/>
+      <use href="#spark" transform="scale(3.4)"/>
+      <circle r="6" fill="#fff"/>
+    </g>
+    <use href="#spark" transform="translate(765 64) scale(.6)"/><use href="#spark" transform="translate(1190 187) scale(.74)"/>
+    <g font-family="Inter,system-ui,sans-serif">
+      <text x="62" y="70" font-size="18" letter-spacing="5.7" font-weight="600" fill="#91e7cd">BATTLE SIMULATOR</text>
+      <text x="56" y="155" font-size="80" font-weight="750" fill="#f5fffe" letter-spacing="-3">HSR <tspan fill="#a6f4d8">TeamLab</tspan></text>
+      <text x="62" y="220" font-family="'Noto Sans CJK SC','Microsoft YaHei',sans-serif" font-size="32" letter-spacing="8" font-weight="600" fill="#e3f6f4">星轨推演室</text>
+      <g font-family="monospace" font-size="14" fill="#c2e2e8" letter-spacing="1">
+        <path d="M855 244H1198 M855 238V250 M958 238V250 M1061 238V250 M1164 238V250" stroke="#8fc5c9" opacity=".7"/>
+        <text x="849" y="231">0</text><text x="944" y="231">100</text><text x="1047" y="231">200</text><text x="1149" y="231" fill="#c0ffdf">300 AV</text>
+      </g>
+    </g>
+  </g>
+</svg>

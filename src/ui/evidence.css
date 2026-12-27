@@ -1,0 +1,221 @@
+.ev-entry {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--brand);
+}
+.ev-picker,
+.ev-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.ev-picker label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ev-picker select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+  background-color: var(--card, white);
+}
+.ev-read,
+.ev-metrics,
+.ev details {
+  background: var(--card, #fff);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+}
+.ev-read {
+  padding: clamp(18px, 2.3vw, 32px);
+}
+.ev-read h2 {
+  font-size: 21px;
+  margin: 8px 0;
+}
+.ev-tag,
+.ev-read > a {
+  font-size: 13px;
+  color: var(--brand);
+}
+.ev-read > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+.ev p {
+  color: var(--muted);
+  line-height: 1.8;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.ev-read .ev-crew {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--dark);
+}
+.ev-outcome {
+  background: var(--tool-tint, #ecf7f2);
+  padding: 18px 22px;
+  border-radius: 12px;
+  color: var(--brand);
+  margin: 20px 0;
+}
+.ev-outcome strong {
+  display: block;
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+}
+.ev-outcome p {
+  color: var(--tool-text, #315950);
+  margin: 4px 0 0;
+}
+.ev-metrics {
+  padding: 14px 18px;
+}
+.ev-metrics > div {
+  display: grid;
+  grid-template-columns: 26% 1fr 1fr;
+  gap: 6px;
+  padding: 8px 6px;
+  align-items: center;
+  font-size: 13px;
+  border-bottom: 1px solid var(--tool-line, #edf1f0);
+  color: var(--muted);
+}
+.ev-metrics > div:last-child {
+  border: 0;
+}
+.ev-metrics b {
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: var(--tool-text, #25443e);
+}
+.ev-metrics .ev-main {
+  background: var(--tool-subtle, #f3f7f6);
+  border-radius: 5px;
+  color: var(--dark);
+}
+.ev-main b {
+  font-weight: 650;
+}
+.ev-metrics b:first-of-type {
+  color: var(--tool-brand, #08755b);
+}
+.ev details {
+  padding: 15px 20px;
+  margin: 0 0 25px;
+  color: var(--dark);
+}
+.ev summary {
+  cursor: pointer;
+}
+@media (max-width: 820px) {
+  .ev-picker,
+  .ev-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ev-picker label {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+  .titleActions {
+    flex-wrap: wrap;
+  }
+  .titleActions .ev-entry {
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .ev-metrics {
+    padding: 9px;
+  }
+  .ev-metrics > div {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+.ev-follow {
+  border-top: 1px solid var(--tool-line, #cce3d9);
+  padding-top: 10px;
+  margin-top: 11px;
+}
+.ev-follow strong {
+  font-size: 23px;
+}
+.ev-scenes {
+  margin: 18px 0 22px;
+  font-variant-numeric: tabular-nums;
+}
+.ev-scenes h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.ev-scenes p {
+  margin: 5px 0 9px;
+}
+.ev-scenes > div,
+.ev-scenes > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26% 29%;
+  gap: 5px;
+  padding: 9px 8px;
+  text-align: right;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: normal;
+}
+.ev-scenes > button {
+  width: 100%;
+  font-weight: 500;
+  min-height: 42px;
+  height: auto;
+  border: 1px solid transparent;
+  border-top-color: var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--dark);
+}
+.ev-scenes > div > :first-child,
+.ev-scenes > button > :first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ev-scenes > button[aria-pressed='true'],
+.ev-scenes > button:hover {
+  border-color: var(--tool-accent-line, #b1dacf);
+  border-radius: 8px;
+  background: var(--tool-tint, #eef9f5);
+}
+.ev-scenes b {
+  color: var(--muted);
+}
+.ev-scenes b.gain {
+  color: var(--brand);
+}
+.ev-scenes b.loss {
+  color: var(--tool-loss, #a24927);
+}
+.ev-scenes small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}

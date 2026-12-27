@@ -1,0 +1,2010 @@
+{
+  "3024030": {
+    "id": "3024030",
+    "name": "示死祸源：深魇蝗灾",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "虫群",
+    "release": "3.8",
+    "weaknesses": [
+      "物理",
+      "火",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 7440.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 30,
+    "skills": [
+      "恶变鞘翅",
+      "饕虐外肢",
+      "侵掠，撕碎，进食",
+      "分裂，腐化，吞吃",
+      "荒潮到临，蝗灾示死",
+      "原始饥饿",
+      "旋覆甲壳",
+      "共生，群集，噬咬",
+      "诸界噩兆，蚀生虫鸣"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "8022012"
+    ]
+  },
+  "3024031": {
+    "id": "3024031",
+    "name": "示死祸源：深魇蝗灾（双阶段）",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "虫群",
+    "release": "3.8",
+    "weaknesses": [
+      "物理",
+      "火",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 30,
+    "skills": [
+      "恶变鞘翅",
+      "饕虐外肢",
+      "侵掠，撕碎，进食",
+      "分裂，腐化，吞吃",
+      "荒潮到临，蝗灾示死",
+      "旋覆甲壳",
+      "共生，群集，噬咬",
+      "诸界噩兆，蚀生虫鸣",
+      "原始饥饿"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "8022012"
+    ]
+  },
+  "3024032": {
+    "id": "3024032",
+    "name": "示死祸源：深魇蝗灾（三阶段）",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "虫群",
+    "release": "3.8",
+    "weaknesses": [
+      "物理",
+      "火",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 1302.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 30,
+    "skills": [
+      "恶变鞘翅",
+      "饕虐外肢",
+      "侵掠，撕碎，进食",
+      "分裂，腐化，吞吃",
+      "荒潮到临，蝗灾示死",
+      "旋覆甲壳",
+      "共生，群集，噬咬",
+      "诸界噩兆，蚀生虫鸣",
+      "原始饥饿"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 3,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "8022012"
+    ]
+  },
+  "4012010": {
+    "id": "4012010",
+    "name": "天谴斗士",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "雷",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 241.8,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "第三轨道的冲撞",
+      "城邦守护者"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012020": {
+    "id": "4012020",
+    "name": "天谴哲人",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "火",
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 241.8,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "「斗争即正义」",
+      "「战是万物父」",
+      "「永恒的活火」",
+      "城邦守护者"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012030": {
+    "id": "4012030",
+    "name": "天谴猎手",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 241.8,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "送出哀泣的飞矢",
+      "城邦守护者"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012040": {
+    "id": "4012040",
+    "name": "天谴歌队",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 241.8,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "礼赞尼卡多利",
+      "投进柔软的火焰",
+      "城邦守护者"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012050": {
+    "id": "4012050",
+    "name": "「贼灵」巴特鲁斯",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 116.25,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 1000.0,
+    "effectRes": 20,
+    "skills": [
+      "复诵谜面的双关语",
+      "阐释循环往复"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "noToughness": true
+  },
+  "4012060": {
+    "id": "4012060",
+    "name": "征服或被征服",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "雷",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 488.25,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 80.0,
+    "effectRes": 30,
+    "skills": [
+      "它是一切败者的僭主",
+      "独负此世全部的残伤"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012070": {
+    "id": "4012070",
+    "name": "哀悯长臂（左）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.2",
+    "weaknesses": [
+      "雷",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 4.65,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 30,
+    "skills": [
+      "生者不应逃离",
+      "死者不应躲避",
+      "生死之间"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012071": {
+    "id": "4012071",
+    "name": "哀悯长臂（右）",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.2",
+    "weaknesses": [
+      "雷",
+      "风",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 4.65,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 30,
+    "skills": [
+      "生者不应逃离",
+      "死者不应躲避",
+      "生死之间"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012080": {
+    "id": "4012080",
+    "name": "阳雷之鸦",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "风",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 697.5,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 10,
+    "skills": [
+      "升温",
+      "放电",
+      "极化"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4012090": {
+    "id": "4012090",
+    "name": "百眼之梢",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1116.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 100.0,
+    "effectRes": 20,
+    "skills": [
+      "百眼"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4012091": {
+    "id": "4012091",
+    "name": "百眼之末",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1116.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 100.0,
+    "effectRes": 20,
+    "skills": [
+      "百眼"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4012092": {
+    "id": "4012092",
+    "name": "枯槁的筛骨",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 20,
+    "skills": [
+      "遗骨"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4012093": {
+    "id": "4012093",
+    "name": "干涸的泪骨",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 20,
+    "skills": [
+      "遗骨"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4013010": {
+    "id": "4013010",
+    "name": "天谴先锋",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "从天帷斩向黎明",
+      "从黎明杀往天帷",
+      "像威猛暴怒的雄狮",
+      "在滔滔血海中沉溺",
+      "快从坟墓中苏生",
+      "城邦守护者"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4012010"
+    ]
+  },
+  "4014010": {
+    "id": "4014010",
+    "name": "蛮神，疯王，纷争的化身",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 3487.5,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 240.0,
+    "effectRes": 30,
+    "skills": [
+      "曾为苍穹的雷枪",
+      "劈断冥河的湍流",
+      "那战火漫无边际",
+      "那矛尖刺入天帷",
+      "不磨不灭的灾厄",
+      "城邦守护者",
+      "宁战死，毋荣归",
+      "撕裂大地的脊髓",
+      "将生者掀入死水",
+      "点燃高山的坟堆",
+      "令昼与夜都焚毁",
+      "千邦荡平，万军成灰"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4014012": {
+    "id": "4014012",
+    "name": "蛮神，疯王，纷争的化身（天谴之矛）",
+    "boss": true,
+    "member": true,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 5580.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 240.0,
+    "effectRes": 30,
+    "skills": [
+      "曾为苍穹的雷枪",
+      "撕裂大地的脊髓",
+      "劈断冥河的湍流",
+      "将生者掀入死水",
+      "那战火漫无边际",
+      "点燃高山的坟堆",
+      "那矛尖刺入天帷",
+      "令昼与夜都焚毁",
+      "不磨不灭的灾厄",
+      "千邦荡平，万军成灰",
+      "城邦守护者",
+      "宁战死，毋荣归"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4014020": {
+    "id": "4014020",
+    "name": "颁赐者，千军首，天谴之矛",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.0",
+    "weaknesses": [],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 5580.0,
+    "baseSpeed": 60.0,
+    "baseATK": 18.0,
+    "toughness": 1000.0,
+    "effectRes": 30,
+    "skills": [
+      "受征伐者皆见灾殃",
+      "殊死御侮皆临荣光",
+      "天谴降，皆奠纷争昂藏",
+      "畏怖溃军皆成铠仗"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "4014012",
+      "4012060"
+    ],
+    "noToughness": true
+  },
+  "4014030": {
+    "id": "4014030",
+    "name": "冥魂渡者，死龙残躯，玻吕刻斯",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.2",
+    "weaknesses": [
+      "风",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 3022.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 180.0,
+    "effectRes": 30,
+    "skills": [
+      "沦殁者攫手挽留",
+      "长眠者厚土安葬",
+      "辞世者临别哀悼",
+      "苦涩送来迟到的死讯",
+      "于痛苦的芬芳中死去",
+      "濒死之梦，浓烟似墨",
+      "汝不能停步等候死神",
+      "死亡想要更多的死亡"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4012070",
+      "4012071"
+    ]
+  },
+  "4015011": {
+    "id": "4015011",
+    "name": "至高，至阳，天空的化身（含晨昏之眼）",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "泰坦眷属",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 8137.5,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 320.0,
+    "effectRes": 30,
+    "skills": [
+      "击三千里之火",
+      "抟九万里之炎",
+      "止长昼月之息",
+      "烜，若垂天之云",
+      "怒，焚晨昏日星",
+      "百眼",
+      "酷阳",
+      "策九万里之电",
+      "落机缘月之光",
+      "霆，如山摇海倾",
+      "愤，破昼夜长空",
+      "雷暴",
+      "自灰烬彼岸",
+      "张怖寂魔眼",
+      "烬灰死寂·诸神屠灭",
+      "遗骨",
+      "黑潮",
+      "至暗潮汐",
+      "鸣三千里之雷",
+      "落灭死残星"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 3,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "4012090",
+      "4012091",
+      "4012080",
+      "4012092",
+      "4012093"
+    ]
+  },
+  "4022010": {
+    "id": "4022010",
+    "name": "流星铁鹰",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "晨昏奇兽",
+    "release": "3.1",
+    "weaknesses": [
+      "风",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "划破夜空",
+      "如流星闪耀"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4023010": {
+    "id": "4023010",
+    "name": "正阳狮鹫",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "晨昏奇兽",
+    "release": "3.1",
+    "weaknesses": [
+      "物理",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1209.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "穿透黑暗",
+      "降示黎明",
+      "点亮未来",
+      "赞美艾格勒"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 0.5,
+    "summonIds": [
+      "4022010"
+    ]
+  },
+  "4023020": {
+    "id": "4023020",
+    "name": "月夜天马",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "晨昏奇兽",
+    "release": "3.1",
+    "weaknesses": [
+      "火",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1023.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "创造月光",
+      "三倍下弦月",
+      "两倍上弦月",
+      "六倍满月"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032010": {
+    "id": "4032010",
+    "name": "黑潮蚀刃",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黑潮造物",
+    "release": "3.1",
+    "weaknesses": [
+      "雷",
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "破灭的锋芒",
+      "末路既定"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032020": {
+    "id": "4032020",
+    "name": "残破容器",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "银河",
+    "release": "3.1",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 465.0,
+    "baseSpeed": 1.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 30,
+    "skills": [
+      "共祭·亡死的黑云",
+      "共祭·将尽的命数",
+      "为我祷咏",
+      "为我设奠"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4032028": {
+    "id": "4032028",
+    "name": "时间刺客",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "银河",
+    "release": "3.7",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 558.0,
+    "baseSpeed": 200.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 30,
+    "skills": [
+      "共祭·亡死的黑云",
+      "共祭·将尽的命数",
+      "为我祷咏",
+      "为我设奠"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032030": {
+    "id": "4032030",
+    "name": "黑潮蚀斧",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黑潮造物",
+    "release": "3.2",
+    "weaknesses": [
+      "物理",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 316.2,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 40.0,
+    "effectRes": 20,
+    "skills": [
+      "怒潮炽斧",
+      "仇心忿火",
+      "仇隙"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032040": {
+    "id": "4032040",
+    "name": "黑潮参议",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黑潮造物",
+    "release": "3.3",
+    "weaknesses": [
+      "火",
+      "雷",
+      "风"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 372.0,
+    "baseSpeed": 155.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "潜伏",
+      "破灭的理性",
+      "阴谋的躁动",
+      "破绽"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032050": {
+    "id": "4032050",
+    "name": "黑潮朽弓",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "黑潮造物",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 155.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 20,
+    "skills": [
+      "恶潮飞矢",
+      "末路既定"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4032060": {
+    "id": "4032060",
+    "name": "被囚禁的秘所思",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "银河",
+    "release": "3.7",
+    "weaknesses": [],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 1000.0,
+    "effectRes": 30,
+    "skills": [
+      "致狂乱",
+      "亵渎的咒诅",
+      "无生不灭",
+      "徒留悲剧残响",
+      "亿年苦厄燃放",
+      "永劫回归"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "noToughness": true,
+    "idle": true
+  },
+  "4032070": {
+    "id": "4032070",
+    "name": "被操弄的逻各斯",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "银河",
+    "release": "3.7",
+    "weaknesses": [],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 1000.0,
+    "effectRes": 30,
+    "skills": [
+      "敬混沌",
+      "痴愚的求索",
+      "无生不灭",
+      "抹除谬误虚妄",
+      "大破大立",
+      "一场愚者的忤逆",
+      "永劫回归"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "noToughness": true,
+    "idle": true
+  },
+  "4033010": {
+    "id": "4033010",
+    "name": "黑潮蚀魔",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "黑潮造物",
+    "release": "3.2",
+    "weaknesses": [
+      "物理",
+      "风",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 0
+    },
+    "baseHP": 1302.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "凋敝岩流",
+      "腐败骤陨",
+      "吞浊纳污",
+      "堕化",
+      "浑流奔涌",
+      "浊染"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4033020": {
+    "id": "4033020",
+    "name": "黑潮斗将",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "黑潮造物",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "雷",
+      "风"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 1674.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "慑敌怖军",
+      "死斗绝命",
+      "力拔云石",
+      "破心灭道",
+      "末路既定"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4033030": {
+    "id": "4033030",
+    "name": "黑日狮鹫",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "黑潮造物",
+    "release": "3.3",
+    "weaknesses": [
+      "物理",
+      "火",
+      "量子"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "黑光透射",
+      "永夜颁示",
+      "日蚀预言",
+      "热寂颂歌"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4032050"
+    ]
+  },
+  "4034010": {
+    "id": "4034010",
+    "name": "至黑之剑，盗火行者",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "银河",
+    "release": "3.1",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 3022.5,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 240.0,
+    "effectRes": 30,
+    "skills": [
+      "亡死的黑云",
+      "将尽的命数",
+      "相混的道途",
+      "幽冥的悼念",
+      "却是必要的苦难",
+      "分离的哀痛",
+      "永别的决绝",
+      "沉默的悲叹",
+      "莫因舍弃而哭泣",
+      "迷失的共祭"
+    ],
+    "statusRes": {
+      "freeze": 75,
+      "imprison": 75,
+      "entangle": 75
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4032020"
+    ]
+  },
+  "4035010": {
+    "id": "4035010",
+    "name": "反造物主，流溢之恨（铁墓）",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "黑潮造物",
+    "release": "3.7",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 6975.0,
+    "baseSpeed": 160.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 30,
+    "skills": [
+      "掷下血与伤",
+      "编织受难与死亡",
+      "莫要臣服暴政",
+      "莫要困毙洞中",
+      "翁法罗斯的「恨」",
+      "三千万转，罪业回环",
+      "万有成灰，陪葬新生",
+      "神的冠冕将要粉碎",
+      "灵的囚笼必遭焚毁",
+      "去反抗，去毁灭",
+      "烧尽神国，弃绝世界"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 3,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4035020",
+      "4032060",
+      "4032070"
+    ]
+  },
+  "4035020": {
+    "id": "4035020",
+    "name": "铁墓，反诺斯，灵知的葬仪",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "银河",
+    "release": "3.7",
+    "weaknesses": [
+      "冰",
+      "雷",
+      "量子"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 11625.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 230.0,
+    "effectRes": 30,
+    "skills": [
+      "「智识」的陨落"
+    ],
+    "statusRes": {
+      "control": 100
+    },
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [],
+    "idle": true
+  },
+  "4044010": {
+    "id": "4044010",
+    "name": "第一位天才，隐德来希，赞达尔",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "银河",
+    "release": "3.5",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "风"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 11160.0,
+    "baseSpeed": 160.0,
+    "baseATK": 18.0,
+    "toughness": 200.0,
+    "effectRes": 30,
+    "skills": [
+      "天球偏移论",
+      "潜能实现猜想",
+      "智识的二律背反",
+      "虚数几何演绎法",
+      "SET论证方法=黑潮",
+      "秘所思公理",
+      "化形公式",
+      "论证方法=黑潮",
+      "入侵变量",
+      "生命优化",
+      "创生&&毁灭",
+      "故障空间",
+      "逻各斯ALG",
+      "DEL入侵变量",
+      "DEFRAG生命优化",
+      "FORMAT故障空间",
+      "求解：第一因之果"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4012010",
+      "4032010",
+      "4032030"
+    ]
+  },
+  "4052010": {
+    "id": "4052010",
+    "name": "浪花侍女",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "渊下海妖",
+    "release": "3.5",
+    "weaknesses": [
+      "物理",
+      "雷",
+      "风"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 0
+    },
+    "baseHP": 302.25,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 40.0,
+    "effectRes": 20,
+    "skills": [
+      "海的裙摆飘荡",
+      "冥河的孤独难耐",
+      "请泊舟暂歇"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4052020": {
+    "id": "4052020",
+    "name": "泡影稚子",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "渊下海妖",
+    "release": "3.7",
+    "weaknesses": [
+      "火",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 302.25,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 40.0,
+    "effectRes": 10,
+    "skills": [
+      "反刍腐烂的梦",
+      "向蜃楼冲锋",
+      "泡沫的宿命如此",
+      "请泊舟暂歇"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4053010": {
+    "id": "4053010",
+    "name": "波涛夫人",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "渊下海妖",
+    "release": "3.5",
+    "weaknesses": [
+      "物理",
+      "火",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 144.0,
+    "baseATK": 18.0,
+    "toughness": 180.0,
+    "effectRes": 20,
+    "skills": [
+      "摆袖醉意袭人",
+      "蜜酿泼洒如星",
+      "高歌邀客入席",
+      "聆听海的礼赠",
+      "波涛与你相拥",
+      "请泊舟暂歇"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4052010"
+    ]
+  },
+  "4053020": {
+    "id": "4053020",
+    "name": "飓风大母",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "渊下海妖",
+    "release": "3.7",
+    "weaknesses": [
+      "火",
+      "冰",
+      "雷"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 0,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 1395.0,
+    "baseSpeed": 165.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "唾弃深渊的黑",
+      "啼哭落在岸上",
+      "风雨雷的妊娠",
+      "雨自初生便落坠",
+      "洪潮浪的分娩",
+      "请泊舟暂歇"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4052020"
+    ]
+  },
+  "4062010": {
+    "id": "4062010",
+    "name": "金血忆灵·雉形",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "金血忆灵",
+    "release": "3.6",
+    "weaknesses": [
+      "物理",
+      "火"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 20,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 232.5,
+    "baseSpeed": 100.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "罪血啄食",
+      "罪血共鸣"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4062020": {
+    "id": "4062020",
+    "name": "金血忆灵·犬形",
+    "boss": false,
+    "member": false,
+    "rank": "normal",
+    "area": "金血忆灵",
+    "release": "3.6",
+    "weaknesses": [
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 279.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 30.0,
+    "effectRes": 10,
+    "skills": [
+      "罪血啃噬",
+      "罪血之污",
+      "同享罪血"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4063010": {
+    "id": "4063010",
+    "name": "金血忆灵·翼蛇形",
+    "boss": false,
+    "member": false,
+    "rank": "elite",
+    "area": "金血忆灵",
+    "release": "3.6",
+    "weaknesses": [
+      "物理",
+      "火",
+      "冰"
+    ],
+    "elemental": {
+      "火": 0,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 20,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 1488.0,
+    "baseSpeed": 120.0,
+    "baseATK": 18.0,
+    "toughness": 160.0,
+    "effectRes": 20,
+    "skills": [
+      "罪血鞭笞",
+      "罪血呛吐",
+      "威慑警戒",
+      "罪血涡旋",
+      "扭矩反打",
+      "蜷曲蓄力"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": []
+  },
+  "4064010": {
+    "id": "4064010",
+    "name": "金血忆灵·裁定忘却之形",
+    "boss": true,
+    "member": false,
+    "rank": "elite",
+    "area": "金血忆灵",
+    "release": "3.6",
+    "weaknesses": [
+      "物理",
+      "冰",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 0,
+      "冰": 0,
+      "虚数": 0,
+      "量子": 20,
+      "风": 20
+    },
+    "baseHP": 2511.0,
+    "baseSpeed": 150.0,
+    "baseATK": 18.0,
+    "toughness": 120.0,
+    "effectRes": 30,
+    "skills": [
+      "罪血嚼齿",
+      "执刑就位",
+      "罪血眈视",
+      "罪血锯刑",
+      "罪血钳刑",
+      "决狱从速",
+      "指名祸首",
+      "罪血枭首"
+    ],
+    "statusRes": {
+      "control": 50
+    },
+    "phases": 2,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "4062010"
+    ]
+  },
+  "8022012": {
+    "id": "8022012",
+    "name": "幼蛰虫",
+    "boss": false,
+    "member": true,
+    "rank": "normal",
+    "area": "虫群",
+    "release": "3.8",
+    "weaknesses": [
+      "量子",
+      "虚数"
+    ],
+    "elemental": {
+      "火": 20,
+      "雷": 20,
+      "物理": 20,
+      "冰": 20,
+      "虚数": 0,
+      "量子": 0,
+      "风": 20
+    },
+    "baseHP": 651.0,
+    "baseSpeed": 132.0,
+    "baseATK": 18.0,
+    "toughness": 60.0,
+    "effectRes": 20,
+    "skills": [
+      "振翅",
+      "次分裂",
+      "蛰亡语"
+    ],
+    "statusRes": {},
+    "phases": 1,
+    "initialDelayRatio": 1.0,
+    "summonIds": [
+      "8022012"
+    ]
+  }
+}

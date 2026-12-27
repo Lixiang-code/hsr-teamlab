@@ -1,0 +1,291 @@
+import type { RolePlan } from './relicTypes'
+
+export const rolePlans4: Record<string, RolePlan[]> = {
+  '1501': [
+    {
+      key: 'main',
+      title: '拉条直播输出',
+      sets: ['129', '129', '325'],
+      mains: ['crit', 'atkPct', 'atkPct', 'err'],
+      weights: { atkPct: 10, crit: 8, cd: 5, atk: 4, spd: 2 },
+      note: '队友负责拉条。攻击超过2000后每满100转5%欢愉度，3600吃满。充能绳帮助更早开大获得笑点和爆点。',
+      source: 'https://www.hsrarchive.cc/characters/1501/',
+    },
+    {
+      key: 'fast',
+      title: '自然行动直播输出',
+      sets: ['129', '129', '325'],
+      mains: ['crit', 'spd', 'atkPct', 'err'],
+      weights: { spd: 10, atkPct: 9, crit: 7, cd: 5, atk: 3 },
+      note: '队伍缺少稳定拉条时穿速度鞋。让补点队友先行动，再按初轮额外自然回合和战技点预算微调。',
+      source: 'https://www.hsrarchive.cc/characters/1501/',
+    },
+  ],
+  '1502': [
+    {
+      key: 'main',
+      title: '欢愉结界辅助',
+      sets: ['130', '130', '308'],
+      mains: ['crit', 'spd', 'hpPct', 'err'],
+      weights: { spd: 10, crit: 5, cd: 2, hpPct: 2, defPct: 2, res: 1 },
+      note: '战前160速吃满卜者暴击档。自身速度从120起转欢愉度，并通过结界向队友传递；充能绳服务固定20笑点的额外阿哈时刻。',
+      source: 'https://www.hsrarchive.cc/characters/1502/',
+    },
+  ],
+  '1504': [
+    {
+      key: 'main',
+      title: '高速追击副输出',
+      sets: ['115', '115', '326'],
+      mains: ['crit', 'spd', 'bonus', 'atkPct'],
+      weights: { spd: 10, crit: 5, atkPct: 4, cd: 3, atk: 1, hpPct: 1 },
+      note: '用自然回合打战技、校准饲饵并攒终结技。大招立即打强化追击并补3充能；其后由攻击饲饵的队友触发。快过主要首动输出。',
+      source: 'https://www.hsrarchive.cc/characters/1504/',
+    },
+    {
+      key: 'support',
+      title: '追击次数辅助',
+      sets: ['110', '110', '308'],
+      mains: ['hpPct', 'spd', 'defPct', 'err'],
+      weights: { spd: 10, hpPct: 3, defPct: 3, crit: 2, res: 2, cd: 1 },
+      cones: {
+        low: '21047',
+        mid: '23016',
+        high: '23056',
+        note: '低配佩戴黑夜如影随行加快开场与击破后行动。中配用追击叠温驯，专锥每四次追击刷新群体易伤。',
+        source: 'https://myhsr.wiki/lightcone/21047',
+      },
+      note: '翁瓦克120速开场前推，鹰套开大后前推。优先标记、战技回能和补充追击次数，队伍减防与追击暴伤来自技能固定值。',
+      source: 'https://www.hsrarchive.cc/characters/1504/',
+    },
+  ],
+  '1505': [
+    {
+      key: 'main',
+      title: '欢愉回能输出',
+      sets: ['129', '129', '325'],
+      mains: ['cd', 'spd', 'atkPct', 'err'],
+      weights: { cd: 10, spd: 8, crit: 6, atkPct: 3, atk: 1 },
+      note: '暴伤的20%转为欢愉度，自带30%战斗暴击。结合阿哈与队友行动检查出手先后，充能绳加快能量、好活与狐狸追击循环。',
+      source: 'https://www.hsrarchive.cc/characters/1505/',
+    },
+  ],
+  '1506': [
+    {
+      key: 'main',
+      title: '高速欢愉主输出',
+      sets: ['129', '129', '325'],
+      mains: ['crit', 'spd', 'hpPct', 'defPct'],
+      weights: { spd: 10, crit: 6, cd: 6, hpPct: 1, defPct: 1, res: 1 },
+      note: '实战160速加50%欢愉度，之后每点再加2%，260速封顶。优先跨160再继续堆速度；需要以速度换更多出手时切换极限配速。隐藏分补暴击并将满暴后的分数转为暴伤。',
+      source: 'https://www.hsrarchive.cc/characters/1506/',
+    },
+    {
+      key: 'rush',
+      title: '极限配速抢行动',
+      sets: ['129', '129', '325'],
+      mains: ['crit', 'spd', 'hpPct', 'defPct'],
+      weights: { spd: 10, crit: 4, cd: 3, hpPct: 1, defPct: 1, res: 1 },
+      note: '再压低双暴权重，优先抢在行动窗口结束前出手。若速度增加却没有多打一次攻击，或已接近 260 速，建议比较高速欢愉主输出。',
+      source: 'https://www.hsrarchive.cc/characters/1506/',
+    },
+  ],
+  '8009': [
+    {
+      key: 'main',
+      title: '欢愉单体支援',
+      sets: ['133', '133', '308'],
+      mains: ['crit', 'spd', 'atkPct', 'err'],
+      weights: { spd: 10, atkPct: 7, crit: 4, cd: 3, atk: 3, hpPct: 1 },
+      byGrade: {
+        低: {
+          mains: ['atkPct', 'spd', 'atkPct', 'err'],
+          weights: { spd: 10, crit: 4, cd: 3, atkPct: 3, hpPct: 2 },
+        },
+        中: {
+          weights: { spd: 10, crit: 4, cd: 3, atkPct: 2, hpPct: 1 },
+        },
+      },
+      note: '终结技立即触发指定队友的固定20笑点欢愉技。先照顾开大轴，攻击转化2200封顶；低配靠双攻击主属性，中配黑塔锥可直接过线。',
+      source: 'https://www.hsrarchive.cc/characters/8009/',
+    },
+  ],
+  '1507': [
+    {
+      key: 'main',
+      title: '生命结界输出',
+      sets: ['132', '132', '319'],
+      mains: ['crit', 'spd', 'hpPct', 'hpPct'],
+      weights: { crit: 10, hpPct: 9, cd: 7, spd: 6, hp: 3 },
+      byGrade: {
+        低: { weights: { crit: 9, hpPct: 9, cd: 7, spd: 6, hp: 3 } },
+        中: { weights: { crit: 8, hpPct: 9, cd: 8, spd: 6, hp: 3 } },
+        高: {
+          mains: ['cd', 'spd', 'hpPct', 'hpPct'],
+          weights: { crit: 10, hpPct: 8, cd: 7, spd: 6, hp: 3 },
+        },
+        极高: { mains: ['cd', 'spd', 'hpPct', 'hpPct'] },
+      },
+      note: '生命倍率，5000生命触发拾骨地。结界内另有20%暴击率和60%暴伤，倒计时固定70速；保证结界窗口里的出手数。',
+      source: 'https://www.hsrarchive.cc/characters/1507/',
+    },
+    {
+      key: 'support',
+      title: '高速虚无减防',
+      sets: ['110', '110', '308'],
+      mains: ['ehr', 'spd', 'hpPct', 'err'],
+      weights: { spd: 10, hpPct: 7, ehr: 6, hp: 3, crit: 2, cd: 1 },
+      byGrade: {
+        高: {
+          mains: ['hpPct', 'spd', 'hpPct', 'err'],
+          weights: { spd: 10, hpPct: 8, hp: 3, crit: 2, cd: 1 },
+        },
+        极高: {
+          mains: ['hpPct', 'spd', 'hpPct', 'err'],
+          weights: { spd: 10, hpPct: 8, hp: 3, crit: 2, cd: 1 },
+        },
+      },
+      cones: {
+        low: '21015',
+        mid: '21061',
+        high: '23059',
+        note: '决心补减防，月卡补易伤，二者按基础概率计算。专锥在波次首回合固定回能20并由战技施加炼狱；专锥档换生命衣。',
+        source: 'https://www.hsrarchive.cc/light-cones/23059/',
+      },
+      note: '为同队虚无大招输出提供结界减防和易伤。高频出手和开大改善覆盖，生命主属性为持续耗血留余量。',
+      source: 'https://www.hsrarchive.cc/characters/1507/',
+    },
+  ],
+  '1508': [
+    {
+      key: 'main',
+      title: '量子宝石输出',
+      sets: ['108', '108', '324'],
+      mains: ['crit', 'spd', 'bonus', 'atkPct'],
+      weights: { crit: 10, spd: 7, cd: 6, atkPct: 5, atk: 2 },
+      byGrade: {
+        极高: { weights: { crit: 9, spd: 7, cd: 6, atkPct: 5, atk: 2 } },
+      },
+      note: '开局与强化战技后自带20%提速；天国的额外暴伤需要同回合耗点至少3。天赋给70%暴伤，优先补暴击。',
+      source: 'https://www.hsrarchive.cc/characters/1508/',
+    },
+    {
+      key: 'battery',
+      title: 'Archer供点辅助',
+      sets: ['114', '125', '317'],
+      mains: ['crit', 'spd', 'hpPct', 'err'],
+      weights: { spd: 10, crit: 5, cd: 3, hpPct: 2, atkPct: 2 },
+      cones: {
+        low: '21013',
+        mid: '24004',
+        high: '23061',
+        note: '低配入场回能，中配打到至少3人时提速。专锥可由同队Archer在自己的回合累计消耗4点战技点触发全队穿防。',
+        source: 'https://www.hsrarchive.cc/light-cones/23061/',
+      },
+      note: '提高战技点上限2，依靠高频普攻和大招补点并维持易伤。按自带20%提速排在Archer之前，避免自动消耗其预留战技点。',
+      source: 'https://www.hsrarchive.cc/characters/1508/',
+    },
+  ],
+  '1509': [
+    {
+      key: 'main',
+      title: '兴致终结技输出',
+      sets: ['122', '122', '328'],
+      mains: ['crit', 'atkPct', 'bonus', 'atkPct'],
+      weights: { crit: 10, atkPct: 6, cd: 5, spd: 3, atk: 2 },
+      byGrade: {
+        高: { weights: { crit: 9, atkPct: 6, cd: 5, spd: 3, atk: 2 } },
+        极高: { weights: { crit: 8, atkPct: 7, cd: 5, spd: 3, atk: 2 } },
+      },
+      note: '队友出手积攒兴致并给自身提速，大招按队友终结技耗能固定回能。360能量吃满生研院，优先暴击与雷伤。',
+      source: 'https://www.hsrarchive.cc/characters/1509/',
+    },
+  ],
+  '1510': [
+    {
+      key: 'main',
+      title: '拓星助战输出',
+      sets: ['131', '131', '327'],
+      mains: ['crit', 'atkPct', 'bonus', 'atkPct'],
+      weights: { crit: 10, atkPct: 7, cd: 6, spd: 4, atk: 2 },
+      note: '默认队伍提供拉条并带另一名开拓同行。助战按战技结算并自带80%暴伤；战技刷新队友次数，大招机会随助战与光锥调整。',
+      source: 'https://www.hsrarchive.cc/characters/1510/',
+    },
+  ],
+  '1512': [
+    {
+      key: 'main',
+      title: '忆灵提速辅助',
+      sets: ['127', '127', '308'],
+      mains: ['hpPct', 'spd', 'hpPct', 'err'],
+      weights: { spd: 10, hpPct: 9, crit: 4, cd: 3, hp: 3 },
+      note: '乐手初速按本体局外速度的180%计算。生命同时加成乐手血量和队友攻击；充能绳帮助单体回能与100%拉条更早就绪。',
+      source: 'https://www.hsrarchive.cc/characters/1512/',
+    },
+  ],
+  '1513': [
+    {
+      key: 'main',
+      title: '高速热意辅输出',
+      sets: ['129', '129', '325'],
+      mains: ['crit', 'spd', 'hpPct', 'err'],
+      weights: { spd: 10, crit: 7, cd: 4, hpPct: 2, defPct: 2, res: 1 },
+      note: '实战140速起加30%欢愉度，之后每点再加1%。大招加速30%，战技重置队友攻击产额外热意的6次触发额度。',
+      source: 'https://www.hsrarchive.cc/characters/1513/',
+    },
+  ],
+  '1503': [
+    {
+      key: 'main',
+      title: '欢愉治疗与解控',
+      sets: ['133', '133', '308'],
+      mains: ['defPct', 'spd', 'defPct', 'err'],
+      weights: { defPct: 10, spd: 9, def: 4, res: 2, hpPct: 2 },
+      byGrade: {
+        高: {
+          mains: ['heal', 'spd', 'defPct', 'err'],
+          weights: { spd: 10, defPct: 8, def: 3, res: 2, hpPct: 2 },
+        },
+        极高: {
+          mains: ['heal', 'spd', 'defPct', 'err'],
+          weights: { spd: 10, defPct: 8, def: 3, res: 2, hpPct: 2 },
+        },
+      },
+      note: '优先稳到2400防御，使欢愉度反哺治疗。队友触发固定90回能时再搭配自然行动。专锥档有48%防御起步，换治疗衣。',
+      source: 'https://www.hsrarchive.cc/characters/1503/',
+    },
+  ],
+  '1511': [
+    {
+      key: 'main',
+      title: '高速令使辅助',
+      sets: ['133', '133', '329'],
+      mains: ['crit', 'spd', 'hpPct', 'defPct'],
+      weights: { spd: 10, crit: 5, cd: 4, hpPct: 2, defPct: 2, res: 1 },
+      note: '实战125和150速分别提供120%和150%欢愉度，优先150。令使自然回合也给愿力；常规充能效率与该资源无关。',
+      source: 'https://www.hsrarchive.cc/characters/1511/',
+    },
+  ],
+  '1514': [
+    {
+      key: 'main',
+      title: '强化普攻输出',
+      sets: ['134', '134', '309'],
+      mains: ['crit', 'spd', 'bonus', 'err'],
+      weights: { crit: 10, atkPct: 7, cd: 6, spd: 6, atk: 2 },
+      note: '当前暴击率70%解锁竞技场普攻增伤。队友攻击助攒咬合力，溢出触发自拉条；与耀嘉音组队时双方大招可触发联动强普。',
+      source: 'https://www.hsrarchive.cc/characters/1514/',
+    },
+  ],
+  '1515': [
+    {
+      key: 'main',
+      title: '普攻团队辅助',
+      sets: ['134', '134', '317'],
+      mains: ['atkPct', 'spd', 'atkPct', 'err'],
+      weights: { atkPct: 10, spd: 9, atk: 5, crit: 4, cd: 2 },
+      note: '战技按自身攻击为全队加攻，自己另有50%暴击。充能绳支援240能量大招，露莎卡将首位攻击加成留给主输出。',
+      source: 'https://sr.appfeng.com/character/1515',
+    },
+  ],
+}

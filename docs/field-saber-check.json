@@ -1,0 +1,314 @@
+{
+  "version": "0.16.0",
+  "source": "https://www.bilibili.com/video/BV1wxgk6QEkJ/",
+  "scope": "创作体验服开场，配置中的未显示词条见 docs/field-saber.md",
+  "seed": 2026,
+  "sample": 0,
+  "order": [
+    {
+      "time": 1.5,
+      "actor": "花火",
+      "move": "战技",
+      "target": "Saber",
+      "simActor": "花火",
+      "simMove": "战技",
+      "simTarget": "Saber",
+      "simAV": 38.21656,
+      "matches": true
+    },
+    {
+      "time": 6.5,
+      "actor": "花火",
+      "move": "终结技",
+      "simActor": "花火",
+      "simMove": "终结技",
+      "simTarget": "全队",
+      "simAV": 38.21656,
+      "matches": true
+    },
+    {
+      "time": 8.15,
+      "actor": "Saber",
+      "move": "战技",
+      "target": "敌方 1、2",
+      "simActor": "Saber",
+      "simMove": "战技",
+      "simTarget": "敌方 1、2",
+      "simAV": 38.21656,
+      "matches": true
+    },
+    {
+      "time": 10.5,
+      "actor": "藿藿",
+      "move": "战技",
+      "target": "Saber",
+      "simActor": "藿藿",
+      "simMove": "战技",
+      "simTarget": "Saber",
+      "simAV": 51.86051,
+      "matches": true
+    },
+    {
+      "time": 14,
+      "actor": "藿藿",
+      "move": "终结技",
+      "simActor": "藿藿",
+      "simMove": "终结技",
+      "simTarget": "全队",
+      "simAV": 51.86051,
+      "matches": true
+    },
+    {
+      "time": 15.9,
+      "actor": "Saber",
+      "move": "战技",
+      "target": "敌方 1、2",
+      "simActor": "Saber",
+      "simMove": "战技",
+      "simTarget": "敌方 1、2",
+      "simAV": 51.86051,
+      "matches": true
+    },
+    {
+      "time": 20,
+      "actor": "Saber",
+      "move": "终结技",
+      "simActor": "Saber",
+      "simMove": "终结技",
+      "simTarget": "敌方 1、2",
+      "simAV": 51.86051,
+      "matches": true
+    },
+    {
+      "time": 24,
+      "actor": "吉尔伽美什",
+      "move": "终结技",
+      "simActor": "吉尔伽美什",
+      "simMove": "终结技",
+      "simTarget": "敌方 1、2",
+      "simAV": 51.86051,
+      "matches": true
+    },
+    {
+      "time": 30.2,
+      "actor": "吉尔伽美什",
+      "move": "战技",
+      "simActor": "吉尔伽美什",
+      "simMove": "战技",
+      "simTarget": "敌方 2、1、3",
+      "simAV": 53.91545,
+      "matches": true
+    },
+    {
+      "time": 34.8,
+      "actor": "花火",
+      "move": "战技",
+      "target": "Saber",
+      "simActor": "花火",
+      "simMove": "战技",
+      "simTarget": "Saber",
+      "simAV": 86.6242,
+      "matches": true
+    },
+    {
+      "time": 37.15,
+      "actor": "Saber",
+      "move": "强化普攻",
+      "simActor": "Saber",
+      "simMove": "强化普攻",
+      "simTarget": "敌方 3、1、2、4",
+      "simAV": 101.36546,
+      "matches": true
+    }
+  ],
+  "totals": [
+    {
+      "time": 8.15,
+      "actor": "Saber",
+      "move": "战技",
+      "read": 91649,
+      "sim": 91627.13751,
+      "delta": -21.86249,
+      "deltaPct": -0.02385
+    },
+    {
+      "time": 15.9,
+      "actor": "Saber",
+      "move": "战技",
+      "read": 277486,
+      "sim": 277422.07645,
+      "delta": -63.92355,
+      "deltaPct": -0.02304
+    },
+    {
+      "time": 20,
+      "actor": "Saber",
+      "move": "终结技",
+      "read": 1121749,
+      "sim": 1151629.03881,
+      "delta": 29880.03881,
+      "deltaPct": 2.6637
+    },
+    {
+      "time": 24,
+      "actor": "吉尔伽美什",
+      "move": "终结技",
+      "read": 670807,
+      "sim": 557680.95852,
+      "delta": -113126.04148,
+      "deltaPct": -16.86417
+    },
+    {
+      "time": 30.2,
+      "actor": "吉尔伽美什",
+      "move": "战技",
+      "read": 248554,
+      "sim": 236212.45305,
+      "delta": -12341.54695,
+      "deltaPct": -4.96534
+    },
+    {
+      "time": 37.15,
+      "actor": "Saber",
+      "move": "强化普攻",
+      "read": 341431,
+      "sim": 341354.60981,
+      "delta": -76.39019,
+      "deltaPct": -0.02237
+    }
+  ],
+  "segmentGroups": [
+    {
+      "time": 8.15,
+      "target": 1,
+      "range": "1–3",
+      "note": "画面有重叠，同值按组读取",
+      "read": 6504,
+      "sim": 6502.57105,
+      "delta": -1.42895,
+      "deltaPct": -0.02197
+    },
+    {
+      "time": 8.15,
+      "target": 1,
+      "range": "4",
+      "read": 45529,
+      "sim": 45517.99734,
+      "delta": -11.00266,
+      "deltaPct": -0.02417
+    },
+    {
+      "time": 8.15,
+      "target": 2,
+      "range": "1–3",
+      "note": "画面有重叠，同值按组读取",
+      "read": 2660,
+      "sim": 2660.1427,
+      "delta": 0.1427,
+      "deltaPct": 0.00536
+    },
+    {
+      "time": 8.15,
+      "target": 2,
+      "range": "4",
+      "read": 18625,
+      "sim": 18620.99891,
+      "delta": -4.00109,
+      "deltaPct": -0.02148
+    },
+    {
+      "time": 15.9,
+      "target": 1,
+      "range": "1–3",
+      "note": "画面有重叠，同值按组读取",
+      "read": 17073,
+      "sim": 17069.87552,
+      "delta": -3.12448,
+      "deltaPct": -0.0183
+    },
+    {
+      "time": 15.9,
+      "target": 1,
+      "range": "4",
+      "read": 119516,
+      "sim": 119489.12865,
+      "delta": -26.87135,
+      "deltaPct": -0.02248
+    },
+    {
+      "time": 15.9,
+      "target": 2,
+      "range": "1–3",
+      "note": "画面有重叠，同值按组读取",
+      "read": 10674,
+      "sim": 10672.33212,
+      "delta": -1.66788,
+      "deltaPct": -0.01563
+    },
+    {
+      "time": 15.9,
+      "target": 2,
+      "range": "4",
+      "read": 74723,
+      "sim": 74706.32486,
+      "delta": -16.67514,
+      "deltaPct": -0.02232
+    }
+  ],
+  "saberUlt": {
+    "firstTargetBounces": 6,
+    "allCrit": true,
+    "hypotheticalBySplit": [
+      {
+        "hitsOnFirst": 0,
+        "total": 1061251.49236
+      },
+      {
+        "hitsOnFirst": 1,
+        "total": 1076314.41677
+      },
+      {
+        "hitsOnFirst": 2,
+        "total": 1091377.34118
+      },
+      {
+        "hitsOnFirst": 3,
+        "total": 1106440.26559
+      },
+      {
+        "hitsOnFirst": 4,
+        "total": 1121503.18999
+      },
+      {
+        "hitsOnFirst": 5,
+        "total": 1136566.1144
+      },
+      {
+        "hitsOnFirst": 6,
+        "total": 1151629.03881
+      },
+      {
+        "hitsOnFirst": 7,
+        "total": 1166691.96322
+      },
+      {
+        "hitsOnFirst": 8,
+        "total": 1181754.88762
+      },
+      {
+        "hitsOnFirst": 9,
+        "total": 1196817.81203
+      },
+      {
+        "hitsOnFirst": 10,
+        "total": 1211880.73644
+      }
+    ]
+  },
+  "gilLastBounce": {
+    "read": 45637,
+    "sim": 45625.03575,
+    "delta": -11.96425,
+    "deltaPct": -0.02622
+  }
+}

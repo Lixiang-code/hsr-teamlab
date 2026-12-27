@@ -1,0 +1,62 @@
+{
+  "percent": 2,
+  "seed": 2026,
+  "version": "auto-0.8.0",
+  "sides": [
+    {
+      "mean": 241195.1094072263,
+      "variance": 570603253.1953106,
+      "mode": "conditional",
+      "runs": 64,
+      "sd": 23887.30317962475,
+      "lower": null,
+      "upper": null,
+      "meanSE": 1082.7777494258921,
+      "by": [
+        {
+          "mean": 233217.539677672,
+          "variance": 570055490.1823316
+        },
+        {
+          "mean": 0,
+          "variance": 0
+        },
+        {
+          "mean": 3784.7133071999997,
+          "variance": 262607.95420107135
+        },
+        {
+          "mean": 4192.856422354286,
+          "variance": 285155.0587779912
+        }
+      ],
+      "reasons": [
+        "丹恒的战技暴击影响减速，攻击后还可能随机加速"
+      ],
+      "integrated": 1664,
+      "sampled": 1280,
+      "halfWidth": 2122.2443888747484,
+      "relative": 0.8798869902837115,
+      "met": true,
+      "pilot": 32,
+      "capped": false,
+      "policy": {
+        "carry": 0,
+        "reserve": 1,
+        "secondary": false,
+        "savePull": false,
+        "autoBase": true,
+        "count": 7
+      },
+      "team": [
+        "丹恒",
+        "布洛妮娅",
+        "停云",
+        "娜塔莎"
+      ],
+      "combat": false
+    }
+  ],
+  "hall": null,
+  "delta": null
+}

@@ -1,0 +1,91 @@
+.king-hp,
+.king-cells {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  padding: 10px 12px;
+  background: var(--subtle);
+  color: var(--muted);
+  border-radius: 10px;
+  font-size: 12px;
+}
+.king-hp b {
+  color: var(--ink);
+  padding-left: 4px;
+}
+.king-hp .hsr-hint {
+  margin-left: auto;
+}
+.king-summary .king-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+  gap: 10px;
+}
+.king-cells b {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 610;
+  margin-top: 3px;
+}
+.king-summary summary {
+  color: var(--brand);
+  cursor: pointer;
+  font-size: 13px;
+}
+.king-summary .king-math {
+  margin: 12px 0;
+  overflow: auto;
+}
+.king-summary table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.king-summary th,
+.king-summary td {
+  text-align: right;
+  font-size: 13px;
+  padding: 7px;
+}
+.king-summary :is(th, td):first-child {
+  text-align: left;
+  white-space: normal;
+}
+.king-total {
+  color: var(--brand);
+  font-weight: 600;
+  background: var(--light);
+}
+.king-summary p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 4px 0;
+}
+@media (max-width: 600px) {
+  .king-summary .king-cells {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  .king-summary .king-cells > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .king-cells b {
+    font-size: 14px;
+    margin: 0;
+  }
+  .king-summary th,
+  .king-summary td {
+    font-size: 11px;
+    padding: 6px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .king-summary h2 {
+    font-size: 14px;
+  }
+}

@@ -1,0 +1,75 @@
+# 异相仲裁
+
+按 [仲裁一览](https://wiki.biligame.com/sr/仲裁一览)和 [4.8 赛期表](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/ChallengePeakGroupConfig.json)收录第 001 至 012 期，共 60 个关卡。表中每个链接会带入相同的参考队，打开时不执行推演。
+
+## 选关与比较
+
+三关骑士分别计时。胜利后，用时不超过 4 轮、用时不超过 2 轮、结算时无人倒下各一星。每期三关合计最多 9 星。在任意骑士关点击「三骑士分队」，从 3 至 5 支候选中为该期三关各选一支队，比较可行方案的平均总星数和各星级达成率。队伍间检查角色身份互斥，暂不核验账号里是否确有足够的同名光锥或相同属性遗器。普通王棋和绝境独立选择队伍，按三骑士均已完成计算。[玩法规则](https://wiki.biligame.com/sr/异相仲裁) · [成绩判定](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/BattleTargetConfig.json)
+
+第一轮为 300 AV，此后每轮 100 AV，换波不重置。300 AV 恰好进入下一轮，0T 只计此前通关的样本。骑士和普通王棋须在 900 AV 前通关，从剩余 4 轮起每轮叠加 50% 独立增伤。绝境须在 500 AV 前完成，无此加成。普通王棋按 6、4、2 轮判星。绝境计算通关率。[倒计时参数 30502 至 30504](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/BattleEventConfig.json)
+
+## 各期入口
+
+王棋两列为各波敌人和全部阶段的**初始生命合计**，含同波后备。仅统计预排阵容，不计临时召唤物、途中回复、护盾、污染新血条和压制折算。第 012 期绝境计入首次回满的口径见[单独核算](king-reconciliation.md)。
+
+| 期数 | 骑士一 | 骑士二 | 骑士三 | 普通王棋 | 绝境 | 裁决象限 |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| 012 喜笑与悲泣 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-12-1) | [3 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-12-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-12-3) | [112,452,872](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=king-48-normal) | [580,401,908](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=king-48-plight) | 清扫时间、捧腹大笑、领航誓言 |
+| 011 隐藏关卡 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-11-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-11-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-11-3) | [64,558,205](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-11-normal) | [333,203,633](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-11-plight) | 无上喜悦、终结之吻、锤砧战术 |
+| 010 落叶归根 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-10-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-10-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-10-3) | [28,364,228](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-10-normal) | [104,126,130](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-10-plight) | 狂喜之夜、领航誓言、胞吞作用 |
+| 009 军团再临 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-9-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-9-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-9-3) | [40,286,902](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-9-normal) | [161,147,604](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-9-plight) | 美妙奇笑、终结之吻、蜂群忆质 |
+| 008 尘世卷中 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-8-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-8-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-8-3) | [57,174,705](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-8-normal) | [217,808,398](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-8-plight) | 领航誓言、落井下石、狂欢不息 |
+| 007 嗡鸣如笑 | [1 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-7-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-7-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-7-3) | [45,058,224](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-7-normal) | [164,329,995](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-7-plight) | 捧腹大笑、烈火轰雷、破坚摧刚 |
+| 006 幸福语法 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-6-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-6-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-6-3) | [32,373,763](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-6-normal) | [122,679,520](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-6-plight) | 拍手称快、摧枯拉朽、灵威御邪 |
+| 005 别惹帕姆 | [1 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-5-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-5-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-5-3) | [27,262,113](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-5-normal) | [126,574,107](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-5-plight) | 喜笑颜开、落井下石、后勤发力 |
+| 004 网络风波 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-4-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-4-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-4-3) | [30,291,238](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-4-normal) | [146,407,688](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-4-plight) | 欢愉瞬间、笑中带泪、心花怒放 |
+| 003 不协和音 | [1 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-3-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-3-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-3-3) | [30,291,240](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-3-normal) | [142,368,825](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-3-plight) | 不破不立、意气激昂、乘间击瑕 |
+| 002 烈阳幻域 | [1 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-2-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-2-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-2-3) | [58,317,422](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-2-normal) | [259,188,535](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-2-plight) | 狂戮生息、火力激增、穿流疾驰 |
+| 001 智械残局 | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-1-1) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-1-2) | [2 波](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-1-3) | [51,927,840](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-1-normal) | [207,711,356](http://127.0.0.1:8897/?view=challenge&lineup=wolf-aha&tier=1&target=peak-1-plight) | 出奇制胜、步骑协同、锤砧战术 |
+
+## 面板与实际出场
+
+[重建脚本](../scripts/rebuild-peak.py)从固定提交读取关卡、实际队列、单位变体、精英组、等级成长、污染掩码和技能标签。用 `python3 scripts/rebuild-peak.py --check` 比对已收录的数据。离线可指定 `--source`，目录中需要 ExcelOutput 的对应 JSON 表及同版 TextMapCHS.json。
+
+- 109 波，含后备共 239 个原始出场位置。10 波有候补，譬如第 005 期骑士一的 16 名敌人分成首批 4 名和候补 12 名。同一攻击的多段与连锁结束后才补位。共享生命控制器在战斗内展开，按实例记账。[波次配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/StageInfiniteWaveConfig.json) · [完整队列](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/StageInfiniteMonsterGroup.json)
+- [规则实现](../src/engine/peakRules.ts)分别处理入场、整次攻击、受击、击破、换相和回合。普通与绝境分别取标签。第 009 至 011 期部分敌人另有污染，其中四级污染的单阶段和多阶段新血条分别按 1.2 和 1.8 倍计算，压制门槛为 77%。[污染参数](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/StageMonsterInvasionParam.json)
+- 第 002 期虹彩、第 003 期列车、第 004 期连麦战场、第 005 期合金保姆、第 010 期血脑屏障与第 011 期破空斩有专门的[场地用例](../tests/peak-support.test.ts)。参考[虹彩](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/BattleEvent/Avatar_MissionBattleEvent60037_Ability.json)、[列车](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/BattleEvent/Avatar_MissionBattleEvent60038_Ability.json)和[场地技能参数](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/BattleEventSkillConfig.json)。
+- 已核对出场与面板。变体出招沿用同型敌人的逻辑。长音暂按初始 12.5、非终结技行动 12.5、实际击破 50 充能。列车与保姆的助战伤害用场地基准估算，独立削韧、破空斩倒计时、部分控制与插队时点仍需逐帧实测。三骑士只评价当前候选队，不模拟账号解锁或奖励领取。
+
+## 第 012 期 · 喜笑与悲泣
+
+下文单列 4.8 正式服第 012 期「喜笑与悲泣」的普通王棋和绝境。两种难度都是单队挑战、一波、贪欢的神颅三阶段。波次中的首领阶段和临时召唤物仍沿用绝对行动值；召出的手不会另占开场波次。普通场景按骑士关已打完设置。 [4.8 官方公告](https://hsr.hoyoverse.com/zh-cn/news/168353) [第 012 期属性与关卡目标](https://wiki.biligame.com/sr/仲裁一览)
+
+[血量收支与银狼四欢愉同输入复算](king-reconciliation.md)
+
+## 关卡数据
+
+下表的生命是每个阶段的初始生命上限，二阶段的饕噬阶段会另行压低生命上限，轮盘伤害也会改变阶段内需要打出的伤害。护甲减伤与压制未包含在生命值。攻击为技能倍率计算前的攻击基准。 [实装数据提交](https://github.com/DimbreathBot/TurnBasedGameData/tree/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput) [关卡配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/ChallengePeakBossConfig.json)
+
+| 难度 | 关卡编号 | 等级 | 一、二阶段生命各 |  三阶段生命 | 一、二阶段速度 | 三阶段速度 |   基准攻击 | 效果抵抗 |
+| ---- | -------- | ---: | ---------------: | ----------: | -------------: | ---------: | ---------: | -------: |
+| 普通 | 30512021 |  100 |       25,851,235 |  60,750,402 |          211.2 |        264 |  705.43731 |      40% |
+| 绝境 | 30512022 |  120 |      133,425,726 | 313,550,456 |            240 |        300 | 897.829308 |      50% |
+
+- 两档都使用敌方配置 503501202，角色模板 5035012。弱点为物理、量子和虚数，另四属性抗性为 20%，效果抵抗及等级分开计。960 原始韧性按推演室口径显示为 320。普通取等级组 3 的 100 级系数和无限战斗精英组 369，绝境取等级组 3 的 120 级系数和精英组 169。生命使用模板基本生命 16,740、变体倍率 0.513889、等级生命倍率及精英生命倍率，保留未舍入乘积取得三阶段的 2.35 倍生命。阶段速度比由 200 与 160 的基础速度计算。 [敌方变体配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MonsterConfig.json) [阶段比率绑定](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigCharacter/Monster/Monster_W5_Gluttony_02_Config.json)
+- 出现的普通左手、右手和紧握左手、右手分别是变体 503202201、503203201、503202301、503203301。前两类共享首领生命，后两类独立。推演继续以已有图鉴动作辨认它们，但按各难度的等级与精英组缩放变体属性。绝境手部取 120 级硬度系数，普通与紧握的派生生命约 18,030,507 和 9,375,871。手部套用同关精英系数的继承方式仍待逐场校准。 [角色模板](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MonsterTemplateConfig.json) [敌方变体配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MonsterConfig.json)
+
+## 时间、判定与环境
+
+- 首轮 300 AV，后续每轮 100 AV，波次和阶段都不重置。普通在 900 AV 前通关，按已过 6、4、2 轮各记一星。绝境在 500 AV 前通关，单列绝境目标与头像框条件。普通在首轮结束前满星以及绝境通关可达成最高头像框条件。推演提供单场结果，帐号的骑士解锁与奖励领取由游戏处理。普通剩 4 轮起，每轮累积 50% 独立增伤，绝境无此援助。 [正式轮数常量](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/ChallengePeakCommonConst.json) [倒计时动作与乘区](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/BattleEventAbility_ChallengePeakBattle.json) [头像框规则](https://wiki.biligame.com/sr/异相仲裁)
+- 普通开场损失 50% 最大生命，速度最高一人降低 20%，最低一人提高 15%。绝境的削血是 70%，减速扩至最快两人。速度按开始时排序，速度一样时推演按队伍顺序解开并列。绝境敌人有 20 层鳞甲，每层减伤 3%，同一次独立攻击对同个目标只减一层，多段攻击保留同一层数直到攻击结束。首领换相时为场上敌人重置层数。 [第 012 期效果](https://wiki.biligame.com/sr/仲裁一览) [关卡增益与鳞甲触发](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/BattleEventAbility_ChallengePeakBattle.json)
+- 裁决象限三选一。清扫时间给普攻 60% 全抗穿透，普攻与欢愉伤害具有同样的饕噬压制效率。捧腹大笑给全体 50% 欢愉度，每次阿哈时刻额外 10 笑点。领航誓言给首位战技和终结技 50% 全抗穿透。按伤害实际类型应用象限。 [第 012 期裁决象限](https://hsrtierlist.net/anomaly-arbitration/4-8) [普通与绝境增益配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MazeBuff.json)
+
+## 贪欢的神颅
+
+- 第一阶段召出两只共享生命的普通手，进入藏人环节时切换为独立生命的紧握手。消灭正确的手可救出被藏角色，获得 20 笑点和两回合 20% 全属性抗性穿透。消灭空手的反击是首领攻击的 3 倍，救援超时则对被抓角色造成首领攻击 9 倍的量子伤害。阿哈的自动解救优先选已揭晓正确答案的手，其余情况在未知手中抽取。 [召唤与救援动作](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Monster/Monster_W5_Gluttony_00_Ability.json) [敌方技能数值](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MonsterSkillConfig.json)
+- 二阶段首次击空后按当阶段满额尝试回血并启动饕噬。星神负债等已占用的生命不可恢复。通常损失的有效伤害额外压低同等生命上限，欢愉伤害额外压低三倍，清扫时间象限的普攻也使用三倍。占用合计达到 77% 后可彻底击空该阶段。未达阈值再次击空会恢复当前可回复生命，贪欢时刻立即行动并重启 100 AV 计时。该事件解除敌方控制和击破。 [转段与压制动作](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Monster/Monster_W5_Gluttony_00_Ability.json) [4.8 技能结束时序修正](https://hsr.hoyoverse.com/zh-cn/news/168353)
+- 首领轮盘第 1 枪必定成功，后续每枪炸膛率增加 33 个百分点，成功时伤害按第几枪线性增加，炸膛按枪数扣除自身最大生命的 1%，至少保留 1 点生命，并给我方 20 笑点。我方首轮只标记交枪对象，后续标记全队。每枪造成首领最大生命 2.5% 的伤害或使被标记者流失各自最大生命 25%，两者都按枪数逐次翻倍。每点笑点使炸膛率少 0.5 个百分点，最多扣减 40 个百分点。正式服自动战斗在本枪有炸膛率且任一被标记者当前生命不足以承受炸膛时放弃，预判忽略护盾。实际炸膛先抵扣护盾，再扣生命，并清空常规能量。王棋的第 3 枪及以后在该自动规则下总会停枪。 [轮盘自动判定](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAI/ComplexSkillAIGlobalGroup/BattleEvent/Avatar_BattleEvent20042_ComplexSkillAI.json) [敌方变体配置](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/MonsterConfig.json)
+- 三阶段初始疯狂值 50，入场同点归我方欢笑领先。之后只在严格反超时切换，反超方提前 50% 行动。欢笑领先提供 100% 暴击率，攻击后为队友恢复 2 个百分点的可回复生命上限。疯狂领先提高首领量子伤害，并按整招扣掉 3 个百分点的可回复生命上限。每点笑点对首领提高 0.2% 独立伤害。魔术秀每次我方技能结算充能 8%，满充能后造成目标各自最大生命 4% 的八段量子支援伤害，基础削韧为 5，并发放 66 笑点。 [首领技能参数绑定](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigCharacter/Monster/Monster_W5_Gluttony_02_Config.json) [魔术秀技能数据 6005101](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/ExcelOutput/BattleEventSkillConfig.json)
+- 三阶段先按普通攻击、一蓄、强化普攻、二蓄、大招推进，之后在二蓄与大招间循环。累计损失 35% 最大生命时清零计数并插入当前对应的一蓄、二蓄或大招。插入技能会解除击破与控制，等待该插入动作结算期间的生命损失不带入下一次计数。二蓄时被击破会取消待发的大招并退回二蓄。大招令常规能量减少其上限的 10%。 [三阶段 AI](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAI/Monster_W5_Gluttony_01_AI.json) [三阶段技能及监听](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Monster/Monster_W5_Gluttony_01_Ability.json)
+
+轮盘采用自动决策。首领开枪仍由敌方多段攻击入口合并结算，逐枪濒死、忆灵目标与反击插队的相对时序需要实录校准。魔术秀在推演中充满即施放，独立事件和复合行动同一行动值内的时序仍由推演队列决定。
+
+## 历史关卡面板样本
+
+[历史样本](../src/engine/kingReference.json)逐期列出第 1 至 11 期普通王棋最后一波首领的正式等级、阶段生命、初始速度、攻击基准、初始韧性和效果抵抗。这些记录用于计算王棋假想敌的平均数值，并与实际关卡交叉核对。按已存档的各期普通战斗、队列精英组和等级组还原初始属性，速度与韧性额外计入变体的固定增减，三阶段生命应用该变体的技能覆写。第三期神主日开场三层韧性各 70，样本记总值 210。样本保留血条与面板，历史骑士关、裁决象限、阶段动作和召唤队列由对应正式关卡实现决定。 [历史赛期档案](https://www.hsrarchive.cc/endgame/aa/) [第 3 期韧性对照](https://www.hsrarchive.cc/endgame/aa/3/?encounter=304%3Anormal) [第 7 期初始速度和韧性对照](https://www.hsrarchive.cc/endgame/aa/7/?encounter=704%3Anormal)

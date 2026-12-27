@@ -1,0 +1,228 @@
+.phase-root {
+  container-type: inline-size;
+  margin-top: 13px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.phase-root summary,
+.phase-nav,
+.phase-shortcuts,
+.phase-nav button,
+.phase-caption,
+.phase-id {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.phase-root summary {
+  min-height: 33px;
+  color: var(--brand);
+  cursor: pointer;
+  list-style: none;
+}
+.phase-root summary::-webkit-details-marker {
+  display: none;
+}
+.phase-root svg {
+  flex-shrink: 0;
+}
+.phase-root summary strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.phase-current {
+  color: var(--muted);
+  margin-left: auto;
+  text-align: right;
+}
+.phase-root[open] .phase-arrow {
+  transform: rotate(180deg);
+}
+.phase-nav {
+  margin: 8px 0;
+  gap: 5px;
+}
+.phase-nav select {
+  height: 34px;
+  width: 0;
+  flex: 1;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.phase-nav button {
+  min-width: 33px;
+  height: 34px;
+  gap: 4px;
+  justify-content: center;
+  padding: 4px 7px;
+  color: var(--muted);
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+.phase-nav button:not(:disabled):hover,
+.phase-nav button[aria-pressed='true'],
+.phase-nav button.phase-return {
+  border-color: transparent;
+  background: var(--light);
+  color: var(--brand);
+}
+.phase-shortcuts {
+  gap: 3px;
+  margin-left: 5px;
+}
+.phase-shortcuts button {
+  border-color: transparent;
+}
+.phase-caption {
+  flex-wrap: wrap;
+  margin: 0 1px 9px;
+  font-size: 11px;
+  color: var(--muted);
+  gap: 3px 16px;
+}
+.phase-list {
+  position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: min(43dvh, 355px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tool-scroll, #cddbd7) transparent;
+}
+.phase-list li {
+  position: relative;
+  padding-left: 17px;
+}
+.phase-list li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  bottom: -16px;
+  border-left: 1px solid var(--tool-accent-line, #cddbd7);
+}
+.phase-list li::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tool-track-dot, #a7bdb6);
+  box-shadow: 0 0 0 2px var(--card, #fff);
+}
+.phase-list li[aria-current='step']::after {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--tool-tint, #ccece1);
+}
+.phase-stage {
+  display: grid;
+  grid-template-columns: minmax(77px, 19%) minmax(0, 1fr) auto;
+  width: 100%;
+  align-items: baseline;
+  gap: 1px 9px;
+  padding: 7px 9px;
+  text-align: left;
+  line-height: 1.6;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  color: var(--tool-muted, #546b64);
+}
+.phase-step {
+  color: var(--tool-text, #284f46);
+  font-weight: 550;
+}
+.phase-text {
+  display: grid;
+  gap: 2px;
+}
+.phase-text strong {
+  color: var(--ink, #1b302e);
+  font-weight: 600;
+}
+.phase-text strong span {
+  color: var(--tool-muted, #486860);
+  font-weight: 450;
+}
+.phase-jump {
+  background: var(--tool-subtle, #f6f9f8);
+}
+.phase-jump:focus-visible {
+  outline-offset: -2px;
+}
+.phase-id {
+  align-self: center;
+  gap: 4px;
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 11px;
+}
+.phase-jump:hover,
+.phase-list [aria-current='step'] .phase-jump {
+  background: var(--light);
+}
+.phase-list [aria-current='step'] .phase-step {
+  color: var(--brand);
+}
+@container (max-width: 595px) {
+  .phase-nav {
+    flex-wrap: wrap;
+  }
+  .phase-shortcuts {
+    width: 100%;
+    margin: 0;
+  }
+  .phase-shortcuts button {
+    height: 30px;
+  }
+  .phase-return {
+    margin-left: auto;
+  }
+}
+@container (max-width: 430px) {
+  .phase-stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px;
+    padding: 7px;
+  }
+  .phase-step {
+    font-size: 11px;
+    color: var(--brand);
+  }
+  .phase-text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .phase-id {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .phase-list {
+    max-height: min(76dvh, 520px);
+  }
+  .phase-caption {
+    gap: 3px 9px;
+  }
+  .phase-nav button {
+    padding-inline: 5px;
+  }
+}
+
+.phase-list .phase-status .phase-step {
+  color: var(--tool-violet, #7356a2);
+}
+.phase-av {
+  display: none;
+}
+@container (max-width: 430px) {
+  .phase-av {
+    display: inline;
+  }
+  .phase-shortcuts {
+    flex-wrap: wrap;
+  }
+}

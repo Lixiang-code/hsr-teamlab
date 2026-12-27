@@ -1,0 +1,5422 @@
+{
+  "report": {
+    "n": 10000,
+    "mean": 60131.557111240545,
+    "sd": 1590.3981935981392,
+    "ci": 31.17180459452353,
+    "p05": 57067.09554899576,
+    "median": 60516.42574907972,
+    "p95": 61600,
+    "min": 53473.057103808,
+    "max": 61600,
+    "combat": {
+      "winRate": 0.2587,
+      "aliveRate": 1,
+      "breakRate": 1,
+      "clearAV": 141.54159654626102,
+      "breakAV": 0,
+      "taken": 647.9850000000938,
+      "healed": 0,
+      "kills": 3.9495000000001776,
+      "direct": 40842.087613951175,
+      "breakDamage": 17729.940948837582,
+      "follow": 0,
+      "dot": 1559.5285484507174,
+      "chain": 0,
+      "turbulence": 0,
+      "meanCycles": 0,
+      "wipeRate": 0,
+      "enemies": [
+        {
+          "mean": 12770.571708819198,
+          "turns": 0,
+          "killRate": 0.8749,
+          "breakRate": 1,
+          "clearAV": 100.27687217153635,
+          "breakAV": 0
+        },
+        {
+          "mean": 12846.713982510455,
+          "turns": 0.3566,
+          "killRate": 0.9358,
+          "breakRate": 1,
+          "clearAV": 102.23250458697603,
+          "breakAV": 0
+        },
+        {
+          "mean": 8816.850822600343,
+          "turns": 0.9353,
+          "killRate": 0.2602,
+          "breakRate": 0,
+          "clearAV": 127.16357787456911,
+          "breakAV": null
+        },
+        {
+          "mean": 12848.437821925925,
+          "turns": 0.3481,
+          "killRate": 0.9389,
+          "breakRate": 1,
+          "clearAV": 98.20559366839653,
+          "breakAV": 0
+        },
+        {
+          "mean": 12848.982775385673,
+          "turns": 0.3538,
+          "killRate": 0.9397,
+          "breakRate": 1,
+          "clearAV": 96.74548154523362,
+          "breakAV": 0
+        }
+      ]
+    },
+    "rate": 0,
+    "policy": {
+      "carry": 0,
+      "reserve": 1,
+      "secondary": false,
+      "savePull": false,
+      "count": 1,
+      "autoBase": false
+    },
+    "buckets": [
+      4,
+      3,
+      8,
+      26,
+      18,
+      50,
+      110,
+      62,
+      526,
+      113,
+      383,
+      84,
+      606,
+      473,
+      405,
+      1573,
+      205,
+      1104,
+      59,
+      4188
+    ],
+    "typical": [
+      {
+        "index": 2453,
+        "label": "低位 P05",
+        "trace": {
+          "total": 57067.09554899576,
+          "timeline": [
+            {
+              "id": 1,
+              "kind": "start",
+              "owner": "战斗",
+              "av": 0,
+              "start": 0,
+              "end": 1,
+              "stages": [
+                {
+                  "label": "战斗开始",
+                  "note": "建立初始能量、行动路程和入场效果"
+                },
+                {
+                  "label": "开场回能",
+                  "note": "银枝 · 10"
+                },
+                {
+                  "label": "插入终结技",
+                  "note": "银枝 · 终结技",
+                  "event": 0
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 2 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 1 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 4 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 5 · 延后 25%"
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 4 生命归零 · 银枝 收尾"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 74.07407407407408,
+              "start": 1,
+              "end": 2,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 1
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 5 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "kind": "enemy",
+              "owner": "敌方 3",
+              "av": 102.04081632653062,
+              "start": 2,
+              "end": 3,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "按仇恨选取单体目标",
+                  "event": 2
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "kind": "enemy",
+              "owner": "敌方 2",
+              "av": 138.88888888888889,
+              "start": 3,
+              "end": 5,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "持续伤害",
+                  "note": "银枝 · 裂伤 · 击破状态",
+                  "event": 3
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "恢复韧性 · 按仇恨选取目标",
+                  "event": 4
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 148.14814814814815,
+              "start": 5,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 5
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 1 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 2 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "kind": "beforeEnd",
+              "owner": "战斗",
+              "av": 150,
+              "start": 6,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "战斗即将结束",
+                  "note": "统计窗口结束 · 已检查濒死和复活结果"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "kind": "end",
+              "owner": "战斗",
+              "av": 150,
+              "start": 6,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "战斗结束",
+                  "note": "统计窗口结束 · 确认最终统计"
+                }
+              ]
+            }
+          ],
+          "combat": {
+            "direct": 38123.31531370164,
+            "follow": 0,
+            "dot": 1214.1176470588236,
+            "breakDamage": 17729.662588235296,
+            "chain": 0,
+            "turbulence": 0,
+            "enemies": [
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 148.14814814814815,
+                "breakAV": 0
+              },
+              {
+                "damage": 12900,
+                "turns": 1,
+                "killAV": 148.14814814814815,
+                "breakAV": 0
+              },
+              {
+                "damage": 5467.095548995765,
+                "turns": 1,
+                "killAV": null,
+                "breakAV": null
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 0,
+                "breakAV": 0
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 74.07407407407408,
+                "breakAV": 0
+              }
+            ],
+            "clearAV": null,
+            "breakAV": 0,
+            "alive": true,
+            "defeat": false,
+            "taken": 650,
+            "healed": 0,
+            "enemyTurns": 2,
+            "remainingHP": 4532.904451004235,
+            "kills": 4,
+            "spentCycles": 1
+          },
+          "events": [
+            {
+              "av": 0,
+              "slot": 0,
+              "name": "银枝",
+              "action": "终结技",
+              "decision": {
+                "kind": "ult",
+                "beforeSP": 5,
+                "beforeEnergy": 180,
+                "method": "auto"
+              },
+              "reason": "能量已满，辅助优先插入",
+              "target": "敌方 2、1、3、4、5",
+              "energy": 30,
+              "sp": 5,
+              "damage": 45260.23956201035,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 4519.410424229646,
+                  "instant": 4432.415647058824,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 5991.739832312469,
+                  "instant": 4432.415647058824,
+                  "count": 3,
+                  "crits": 2,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 3
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 10000,
+                  "gauge": 60,
+                  "damage": 2073.1240478117647,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 0,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 3,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 8467.584352941178,
+                  "instant": 4432.415647058824,
+                  "count": 4,
+                  "crits": 3,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 4
+                },
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 6478.718316479999,
+                  "instant": 4432.415647058824,
+                  "count": 2,
+                  "crits": 2,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 2
+                }
+              ],
+              "segments": [
+                {
+                  "target": 2,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 1,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 2073.1240478117647,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 3,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 2073.1240478117647,
+                  "before": 60,
+                  "after": 40,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 5,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 1,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 898.7650881882352,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1090.1009482729432,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 1,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 8,
+              "hits": 11,
+              "total": 45260.23956201035,
+              "speed": 135,
+              "energyTeam": [
+                30,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 3948.1739287115306,
+                "targetNumber": 2,
+                "toughness": 0,
+                "breakDamage": 17729.662588235296,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 2475.8445206287065,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 3948.1739287115306,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 7926.875952188235,
+                    "maxHP": 10000,
+                    "toughness": 40,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 1988.8660364611783,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 74.07407407407408,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 5,
+                "beforeEnergy": 30,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 5、1、2、3",
+              "energy": 82,
+              "sp": 4,
+              "damage": 8607.360262893177,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 1988.8660364611783,
+                  "gauge": 0,
+                  "damage": 1988.8660364611783,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 2475.8445206287065,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 3948.1739287115306,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 7926.875952188235,
+                  "gauge": 40,
+                  "damage": 1861.4515011839994,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 5,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 1988.8660364611783,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 1,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 2,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 0,
+                  "damage": 1861.4515011839994,
+                  "before": 40,
+                  "after": 30,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 4,
+              "hits": 4,
+              "total": 53867.59982490353,
+              "speed": 135,
+              "energyTeam": [
+                82,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 5,
+                "toughness": 0,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 97.32315800470724,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 6065.424451004235,
+                    "maxHP": 10000,
+                    "toughness": 30,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 102.04081632653062,
+              "slot": 4,
+              "name": "敌方 3",
+              "action": "敌方攻击",
+              "reason": "按仇恨选取单体目标",
+              "target": "玲可",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 53867.59982490353,
+              "speed": 98,
+              "energyTeam": [
+                82,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 6065.424451004235,
+                "targetNumber": 3,
+                "toughness": 30,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 97.32315800470724,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 6065.424451004235,
+                    "maxHP": 10000,
+                    "toughness": 30,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 0,
+              "name": "银枝",
+              "action": "持续伤害",
+              "reason": "裂伤 · 击破状态",
+              "target": "敌方 2",
+              "sp": 4,
+              "energy": 82,
+              "damage": 1214.1176470588236,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 55081.71747196235,
+              "speed": 135,
+              "energyTeam": [
+                82,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 355.5349190287077,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 97.32315800470724,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 355.5349190287077,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 6065.424451004235,
+                    "maxHP": 10000,
+                    "toughness": 30,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 4,
+              "name": "敌方 2",
+              "action": "敌方攻击",
+              "reason": "恢复韧性 · 按仇恨选取目标",
+              "target": "娜塔莎",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 55081.71747196235,
+              "speed": 90,
+              "energyTeam": [
+                82,
+                10,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  4675,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 355.5349190287077,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 97.32315800470724,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 355.5349190287077,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 6065.424451004235,
+                    "maxHP": 10000,
+                    "toughness": 30,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 148.14814814814815,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 4,
+                "beforeEnergy": 82,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 1、2、3",
+              "energy": 141,
+              "sp": 3,
+              "damage": 1985.378077033415,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 97.32315800470724,
+                  "gauge": 0,
+                  "damage": 97.32315800470724,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 355.5349190287077,
+                  "gauge": 20,
+                  "damage": 355.5349190287077,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 6065.424451004235,
+                  "gauge": 30,
+                  "damage": 1532.52,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 1,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 97.32315800470724,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 2,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 355.5349190287077,
+                  "before": 20,
+                  "after": 20,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 0,
+                  "damage": 1532.52,
+                  "before": 30,
+                  "after": 20,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 3,
+              "hits": 3,
+              "total": 57067.09554899576,
+              "speed": 135,
+              "energyTeam": [
+                141,
+                10,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  4675,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 1,
+                "toughness": 0,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 4532.904451004235,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            }
+          ],
+          "units": [
+            {
+              "damage": 57067.09554899576,
+              "turns": 2,
+              "ults": 1,
+              "firstOrder": 0
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            }
+          ],
+          "sp": 3
+        }
+      },
+      {
+        "index": 8120,
+        "label": "中位 P50",
+        "trace": {
+          "total": 60516.42574907972,
+          "timeline": [
+            {
+              "id": 1,
+              "kind": "start",
+              "owner": "战斗",
+              "av": 0,
+              "start": 0,
+              "end": 1,
+              "stages": [
+                {
+                  "label": "战斗开始",
+                  "note": "建立初始能量、行动路程和入场效果"
+                },
+                {
+                  "label": "开场回能",
+                  "note": "银枝 · 10"
+                },
+                {
+                  "label": "插入终结技",
+                  "note": "银枝 · 终结技",
+                  "event": 0
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 2 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 1 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 4 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 5 · 延后 25%"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 74.07407407407408,
+              "start": 1,
+              "end": 2,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 1
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 4 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 1 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 5 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "kind": "enemy",
+              "owner": "敌方 3",
+              "av": 102.04081632653062,
+              "start": 2,
+              "end": 3,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "按仇恨选取单体目标",
+                  "event": 2
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "kind": "enemy",
+              "owner": "敌方 2",
+              "av": 138.88888888888889,
+              "start": 3,
+              "end": 5,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "持续伤害",
+                  "note": "银枝 · 裂伤 · 击破状态",
+                  "event": 3
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "恢复韧性 · 按仇恨选取目标",
+                  "event": 4
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 148.14814814814815,
+              "start": 5,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 5
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "kind": "beforeEnd",
+              "owner": "战斗",
+              "av": 150,
+              "start": 6,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "战斗即将结束",
+                  "note": "统计窗口结束 · 已检查濒死和复活结果"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "kind": "end",
+              "owner": "战斗",
+              "av": 150,
+              "start": 6,
+              "end": 6,
+              "stages": [
+                {
+                  "label": "战斗结束",
+                  "note": "统计窗口结束 · 确认最终统计"
+                }
+              ]
+            }
+          ],
+          "combat": {
+            "direct": 41572.645513785596,
+            "follow": 0,
+            "dot": 1214.1176470588236,
+            "breakDamage": 17729.662588235296,
+            "chain": 0,
+            "turbulence": 0,
+            "enemies": [
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 74.07407407407408,
+                "breakAV": 0
+              },
+              {
+                "damage": 11860.576704553412,
+                "turns": 1,
+                "killAV": null,
+                "breakAV": 0
+              },
+              {
+                "damage": 9955.849044526305,
+                "turns": 1,
+                "killAV": null,
+                "breakAV": null
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 74.07407407407408,
+                "breakAV": 0
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 74.07407407407408,
+                "breakAV": 0
+              }
+            ],
+            "clearAV": null,
+            "breakAV": 0,
+            "alive": true,
+            "defeat": false,
+            "taken": 650,
+            "healed": 0,
+            "enemyTurns": 2,
+            "remainingHP": 1083.5742509202832,
+            "kills": 3,
+            "spentCycles": 1
+          },
+          "events": [
+            {
+              "av": 0,
+              "slot": 0,
+              "name": "银枝",
+              "action": "终结技",
+              "decision": {
+                "kind": "ult",
+                "beforeSP": 5,
+                "beforeEnergy": 180,
+                "method": "auto"
+              },
+              "reason": "能量已满，辅助优先插入",
+              "target": "敌方 2、1、3、4、5",
+              "energy": 20,
+              "sp": 5,
+              "damage": 48149.79638409035,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 2073.1240478117647,
+                  "instant": 4432.415647058824,
+                  "count": 1,
+                  "crits": 0,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 6478.718316479999,
+                  "instant": 4432.415647058824,
+                  "count": 2,
+                  "crits": 2,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 2
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 10000,
+                  "gauge": 60,
+                  "damage": 6052.781818164705,
+                  "instant": 0,
+                  "count": 2,
+                  "crits": 2,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 2
+                },
+                {
+                  "index": 3,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 8438.02620873035,
+                  "instant": 4432.415647058824,
+                  "count": 3,
+                  "crits": 3,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 3
+                },
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 7377.4834046682345,
+                  "instant": 4432.415647058824,
+                  "count": 3,
+                  "crits": 2,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 3
+                }
+              ],
+              "segments": [
+                {
+                  "target": 2,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 2073.1240478117647,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 1,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 3,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 60,
+                  "after": 40,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 5,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 3,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 1533.371393935059,
+                  "before": 40,
+                  "after": 35,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 898.7650881882352,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 1,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 9,
+              "hits": 11,
+              "total": 48149.796384090354,
+              "speed": 135,
+              "energyTeam": [
+                20,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 6394.460305129411,
+                "targetNumber": 2,
+                "toughness": 0,
+                "breakDamage": 17729.662588235296,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 1988.8660364611783,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 6394.460305129411,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 3947.2181818352947,
+                    "maxHP": 10000,
+                    "toughness": 35,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 29.558144210825958,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 1090.1009482729432,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 74.07407407407408,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 5,
+                "beforeEnergy": 20,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 4、1、2、3、5",
+              "energy": 95,
+              "sp": 4,
+              "damage": 7627.715717930547,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 3,
+                  "wasSlow": false,
+                  "before": 29.558144210825958,
+                  "gauge": 0,
+                  "damage": 29.558144210825958,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 1988.8660364611783,
+                  "gauge": 0,
+                  "damage": 1988.8660364611783,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 6394.460305129411,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 3947.2181818352947,
+                  "gauge": 35,
+                  "damage": 2140.6692263615996,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 1090.1009482729432,
+                  "gauge": 0,
+                  "damage": 1090.1009482729432,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 4,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 29.558144210825958,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 1,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 1988.8660364611783,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 2,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2140.6692263615996,
+                  "before": 35,
+                  "after": 25,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 1090.1009482729432,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 5,
+              "hits": 5,
+              "total": 55777.51210202089,
+              "speed": 135,
+              "energyTeam": [
+                95,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 4,
+                "toughness": 0,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 4015.9389425054114,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 1806.548955473695,
+                    "maxHP": 10000,
+                    "toughness": 25,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 102.04081632653062,
+              "slot": 4,
+              "name": "敌方 3",
+              "action": "敌方攻击",
+              "reason": "按仇恨选取单体目标",
+              "target": "玲可",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 55777.51210202089,
+              "speed": 98,
+              "energyTeam": [
+                95,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 1806.548955473695,
+                "targetNumber": 3,
+                "toughness": 25,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 4015.9389425054114,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 1806.548955473695,
+                    "maxHP": 10000,
+                    "toughness": 25,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 0,
+              "name": "银枝",
+              "action": "持续伤害",
+              "reason": "裂伤 · 击破状态",
+              "target": "敌方 2",
+              "sp": 4,
+              "energy": 95,
+              "damage": 1214.1176470588236,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 56991.629749079715,
+              "speed": 135,
+              "energyTeam": [
+                95,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 2801.821295446588,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 2801.821295446588,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 1806.548955473695,
+                    "maxHP": 10000,
+                    "toughness": 25,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 4,
+              "name": "敌方 2",
+              "action": "敌方攻击",
+              "reason": "恢复韧性 · 按仇恨选取目标",
+              "target": "白露",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 56991.629749079715,
+              "speed": 90,
+              "energyTeam": [
+                95,
+                0,
+                10,
+                10
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  4675
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 2801.821295446588,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 2801.821295446588,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 1806.548955473695,
+                    "maxHP": 10000,
+                    "toughness": 25,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 148.14814814814815,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 4,
+                "beforeEnergy": 95,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 2、3",
+              "energy": 131,
+              "sp": 3,
+              "damage": 3524.796,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 2801.821295446588,
+                  "gauge": 20,
+                  "damage": 1762.398,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 1806.548955473695,
+                  "gauge": 25,
+                  "damage": 1762.398,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 2,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 1762.398,
+                  "before": 20,
+                  "after": 10,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 1762.398,
+                  "before": 25,
+                  "after": 15,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 2,
+              "hits": 2,
+              "total": 60516.42574907972,
+              "speed": 135,
+              "energyTeam": [
+                131,
+                0,
+                10,
+                10
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  4675,
+                  4675
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 1039.423295446588,
+                "targetNumber": 2,
+                "toughness": 10,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1039.423295446588,
+                    "maxHP": 12900,
+                    "toughness": 10,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 44.15095547369515,
+                    "maxHP": 10000,
+                    "toughness": 15,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            }
+          ],
+          "units": [
+            {
+              "damage": 60516.42574907972,
+              "turns": 2,
+              "ults": 1,
+              "firstOrder": 0
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            }
+          ],
+          "sp": 3
+        }
+      },
+      {
+        "index": 9390,
+        "label": "高位 P95",
+        "trace": {
+          "total": 61600,
+          "timeline": [
+            {
+              "id": 1,
+              "kind": "start",
+              "owner": "战斗",
+              "av": 0,
+              "start": 0,
+              "end": 1,
+              "stages": [
+                {
+                  "label": "战斗开始",
+                  "note": "建立初始能量、行动路程和入场效果"
+                },
+                {
+                  "label": "开场回能",
+                  "note": "银枝 · 10"
+                },
+                {
+                  "label": "插入终结技",
+                  "note": "银枝 · 终结技",
+                  "event": 0
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 2 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 1 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 4 · 延后 25%"
+                },
+                {
+                  "label": "弱点击破",
+                  "note": "银枝 → 敌方 5 · 延后 25%"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 74.07407407407408,
+              "start": 1,
+              "end": 2,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 1
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 1 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "kind": "enemy",
+              "owner": "敌方 3",
+              "av": 102.04081632653062,
+              "start": 2,
+              "end": 3,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "按仇恨选取单体目标",
+                  "event": 2
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "kind": "enemy",
+              "owner": "敌方 5",
+              "av": 109.64912280701753,
+              "start": 3,
+              "end": 4,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "持续伤害",
+                  "note": "银枝 · 裂伤 · 击破状态",
+                  "event": 3
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 5 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "kind": "enemy",
+              "owner": "敌方 4",
+              "av": 117.92452830188678,
+              "start": 4,
+              "end": 5,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "持续伤害",
+                  "note": "银枝 · 裂伤 · 击破状态",
+                  "event": 4
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 4 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 6,
+              "kind": "enemy",
+              "owner": "敌方 2",
+              "av": 138.88888888888889,
+              "start": 5,
+              "end": 7,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "敌方回合开始，登记已有负面状态"
+                },
+                {
+                  "label": "持续伤害",
+                  "note": "银枝 · 裂伤 · 击破状态",
+                  "event": 5
+                },
+                {
+                  "label": "敌方攻击",
+                  "note": "恢复韧性 · 按仇恨选取目标",
+                  "event": 6
+                },
+                {
+                  "label": "离开行动",
+                  "note": "敌方回合结束"
+                }
+              ]
+            },
+            {
+              "id": 7,
+              "kind": "turn",
+              "owner": "银枝",
+              "av": 148.14814814814815,
+              "start": 7,
+              "end": 8,
+              "stages": [
+                {
+                  "label": "进入行动",
+                  "note": "银枝 · 登记本次已有的回合型效果"
+                },
+                {
+                  "label": "普通出手",
+                  "note": "银枝 · 战技",
+                  "event": 7
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 2 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "击杀判定",
+                  "note": "目标 3 生命归零 · 银枝 收尾"
+                },
+                {
+                  "label": "结算离场",
+                  "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+                },
+                {
+                  "label": "离开行动",
+                  "note": "银枝 · 本回合结束"
+                }
+              ]
+            },
+            {
+              "id": 8,
+              "kind": "beforeEnd",
+              "owner": "战斗",
+              "av": 148.14814814814815,
+              "start": 8,
+              "end": 8,
+              "stages": [
+                {
+                  "label": "战斗即将结束",
+                  "note": "目标已击杀 · 已检查濒死和复活结果"
+                }
+              ]
+            },
+            {
+              "id": 9,
+              "kind": "end",
+              "owner": "战斗",
+              "av": 148.14814814814815,
+              "start": 8,
+              "end": 8,
+              "stages": [
+                {
+                  "label": "战斗结束",
+                  "note": "目标已击杀 · 确认最终统计"
+                }
+              ]
+            }
+          ],
+          "combat": {
+            "direct": 40827.46632473977,
+            "follow": 0,
+            "dot": 3042.8710870249433,
+            "breakDamage": 17729.662588235296,
+            "chain": 0,
+            "turbulence": 0,
+            "enemies": [
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 74.07407407407408,
+                "breakAV": 0
+              },
+              {
+                "damage": 12900,
+                "turns": 1,
+                "killAV": 148.14814814814815,
+                "breakAV": 0
+              },
+              {
+                "damage": 10000,
+                "turns": 1,
+                "killAV": 148.14814814814815,
+                "breakAV": null
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 117.92452830188678,
+                "breakAV": 0
+              },
+              {
+                "damage": 12900,
+                "turns": 0,
+                "killAV": 109.64912280701753,
+                "breakAV": 0
+              }
+            ],
+            "clearAV": 148.14814814814815,
+            "breakAV": 0,
+            "alive": true,
+            "defeat": false,
+            "taken": 650,
+            "healed": 0,
+            "enemyTurns": 2,
+            "remainingHP": 0,
+            "kills": 5,
+            "spentCycles": 0
+          },
+          "events": [
+            {
+              "av": 0,
+              "slot": 0,
+              "name": "银枝",
+              "action": "终结技",
+              "decision": {
+                "kind": "ult",
+                "beforeSP": 5,
+                "beforeEnergy": 180,
+                "method": "auto"
+              },
+              "reason": "能量已满，辅助优先插入",
+              "target": "敌方 2、1、3、4、5",
+              "energy": 20,
+              "sp": 5,
+              "damage": 46063.332770232846,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 4519.410424229646,
+                  "instant": 4432.415647058824,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 6478.718316479999,
+                  "instant": 4432.415647058824,
+                  "count": 2,
+                  "crits": 2,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 2
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 10000,
+                  "gauge": 60,
+                  "damage": 6986.168900619669,
+                  "instant": 0,
+                  "count": 3,
+                  "crits": 2,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 3
+                },
+                {
+                  "index": 3,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 5418.175512417882,
+                  "instant": 4432.415647058824,
+                  "count": 2,
+                  "crits": 1,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 2
+                },
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 12900,
+                  "gauge": 20,
+                  "damage": 4931.197028250352,
+                  "instant": 4432.415647058824,
+                  "count": 3,
+                  "crits": 1,
+                  "delay": 25,
+                  "bonus": 0,
+                  "directHits": 3
+                }
+              ],
+              "segments": [
+                {
+                  "target": 2,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 1,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 3,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 60,
+                  "after": 40,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 4519.410424229646,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 5,
+                  "raw": 3915.9009791999997,
+                  "mult": 302.4,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 2073.1240478117647,
+                  "before": 20,
+                  "after": 0,
+                  "breakDamage": 4432.415647058824
+                },
+                {
+                  "target": 5,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 898.7650881882352,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 0,
+                  "damage": 703.3813733647058,
+                  "before": 40,
+                  "after": 35,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1763.3771030253172,
+                  "before": 35,
+                  "after": 30,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 1,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": false,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 898.7650881882352,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1328.6092608,
+                  "mult": 102.60000000000001,
+                  "crit": true,
+                  "critBonus": 118,
+                  "bonus": 15,
+                  "damage": 1959.3078922503523,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 7,
+              "hits": 11,
+              "total": 46063.33277023284,
+              "speed": 135,
+              "energyTeam": [
+                20,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 3948.1739287115306,
+                "targetNumber": 2,
+                "toughness": 0,
+                "breakDamage": 17729.662588235296,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 1988.8660364611783,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 3948.1739287115306,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 3013.8310993803307,
+                    "maxHP": 10000,
+                    "toughness": 30,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 3049.4088405232956,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 3536.387324690823,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 74.07407407407408,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 5,
+                "beforeEnergy": 20,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 1、2、3、4、5",
+              "energy": 75,
+              "sp": 4,
+              "damage": 11265.099350694774,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 0,
+                  "wasSlow": false,
+                  "before": 1988.8660364611783,
+                  "gauge": 0,
+                  "damage": 1988.8660364611783,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 3948.1739287115306,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 3013.8310993803307,
+                  "gauge": 30,
+                  "damage": 2140.6692263615996,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 3,
+                  "wasSlow": false,
+                  "before": 3049.4088405232956,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 4,
+                  "wasSlow": false,
+                  "before": 3536.387324690823,
+                  "gauge": 0,
+                  "damage": 2378.5213626239993,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 1,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 1988.8660364611783,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 2,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2140.6692263615996,
+                  "before": 30,
+                  "after": 20,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 4,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 5,
+                  "raw": 1709.3218559999996,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 142,
+                  "bonus": 15,
+                  "damage": 2378.5213626239993,
+                  "before": 0,
+                  "after": 0,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 5,
+              "hits": 5,
+              "total": 57328.43212092761,
+              "speed": 135,
+              "energyTeam": [
+                75,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 1,
+                "toughness": 0,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 670.8874778992963,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 1157.8659620668236,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 102.04081632653062,
+              "slot": 4,
+              "name": "敌方 3",
+              "action": "敌方攻击",
+              "reason": "按仇恨选取单体目标",
+              "target": "银枝",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 57328.43212092761,
+              "speed": 98,
+              "energyTeam": [
+                85,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 873.1618730187311,
+                "targetNumber": 3,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 670.8874778992963,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 1157.8659620668236,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  }
+                ]
+              }
+            },
+            {
+              "av": 109.64912280701753,
+              "slot": 0,
+              "name": "银枝",
+              "action": "持续伤害",
+              "reason": "裂伤 · 击破状态",
+              "target": "敌方 5",
+              "sp": 4,
+              "energy": 95,
+              "damage": 1157.8659620668236,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 58486.298082994435,
+              "speed": 135,
+              "energyTeam": [
+                95,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 5,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 670.8874778992963,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  }
+                ]
+              }
+            },
+            {
+              "av": 117.92452830188678,
+              "slot": 0,
+              "name": "银枝",
+              "action": "持续伤害",
+              "reason": "裂伤 · 击破状态",
+              "target": "敌方 4",
+              "sp": 4,
+              "energy": 105,
+              "damage": 670.8874778992963,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 59157.18556089373,
+              "speed": 135,
+              "energyTeam": [
+                105,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 4,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 1569.6525660875313,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 0,
+              "name": "银枝",
+              "action": "持续伤害",
+              "reason": "裂伤 · 击破状态",
+              "target": "敌方 2",
+              "sp": 4,
+              "energy": 105,
+              "damage": 1214.1176470588236,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 60371.30320795256,
+              "speed": 135,
+              "energyTeam": [
+                105,
+                0,
+                0,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 355.5349190287077,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 355.5349190287077,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  }
+                ]
+              }
+            },
+            {
+              "av": 138.88888888888889,
+              "slot": 4,
+              "name": "敌方 2",
+              "action": "敌方攻击",
+              "reason": "恢复韧性 · 按仇恨选取目标",
+              "target": "玲可",
+              "sp": 4,
+              "energy": 0,
+              "damage": 0,
+              "extra": 0,
+              "extraOwner": null,
+              "crits": 0,
+              "hits": 0,
+              "total": 60371.30320795256,
+              "speed": 90,
+              "energyTeam": [
+                105,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 355.5349190287077,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 325,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 355.5349190287077,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 873.1618730187311,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  }
+                ]
+              }
+            },
+            {
+              "av": 148.14814814814815,
+              "slot": 0,
+              "name": "银枝",
+              "action": "战技",
+              "decision": {
+                "kind": "skill",
+                "beforeSP": 4,
+                "beforeEnergy": 105,
+                "method": "auto"
+              },
+              "reason": "有可用战技点时优先输出（拟合）",
+              "target": "敌方 2、3",
+              "energy": 161,
+              "sp": 3,
+              "damage": 1228.6967920474387,
+              "extra": 0,
+              "extraOwner": null,
+              "targets": [
+                {
+                  "index": 1,
+                  "wasSlow": false,
+                  "before": 355.5349190287077,
+                  "gauge": 20,
+                  "damage": 355.5349190287077,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                },
+                {
+                  "index": 2,
+                  "wasSlow": false,
+                  "before": 873.1618730187311,
+                  "gauge": 20,
+                  "damage": 873.1618730187311,
+                  "instant": 0,
+                  "count": 1,
+                  "crits": 1,
+                  "delay": 0,
+                  "bonus": 0,
+                  "directHits": 1
+                }
+              ],
+              "segments": [
+                {
+                  "target": 2,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 355.5349190287077,
+                  "before": 20,
+                  "after": 20,
+                  "breakDamage": 0
+                },
+                {
+                  "target": 3,
+                  "raw": 1320,
+                  "mult": 132,
+                  "crit": true,
+                  "critBonus": 158,
+                  "bonus": 15,
+                  "damage": 873.1618730187311,
+                  "before": 20,
+                  "after": 20,
+                  "breakDamage": 0
+                }
+              ],
+              "split": "verified",
+              "crits": 2,
+              "hits": 2,
+              "total": 61600,
+              "speed": 135,
+              "energyTeam": [
+                161,
+                0,
+                10,
+                0
+              ],
+              "frame": {
+                "hp": [
+                  4675,
+                  5000,
+                  4675,
+                  5000
+                ],
+                "maxHP": [
+                  5000,
+                  5000,
+                  5000,
+                  5000
+                ],
+                "shield": [
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "enemyHP": 0,
+                "targetNumber": 2,
+                "toughness": 20,
+                "breakDamage": 0,
+                "healing": 0,
+                "incoming": 0,
+                "absorbed": 0,
+                "enemies": [
+                  {
+                    "number": 1,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 0,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": true
+                  },
+                  {
+                    "number": 2,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 3,
+                    "hp": 0,
+                    "maxHP": 10000,
+                    "toughness": 20,
+                    "maxToughness": 60,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 4,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  },
+                  {
+                    "number": 5,
+                    "hp": 0,
+                    "maxHP": 12900,
+                    "toughness": 20,
+                    "maxToughness": 20,
+                    "dots": 0,
+                    "broken": false
+                  }
+                ]
+              }
+            }
+          ],
+          "units": [
+            {
+              "damage": 61600.000000000015,
+              "turns": 2,
+              "ults": 1,
+              "firstOrder": 0
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            },
+            {
+              "damage": 0,
+              "turns": 0,
+              "ults": 0,
+              "firstOrder": -1
+            }
+          ],
+          "sp": 3
+        }
+      }
+    ],
+    "by": [
+      {
+        "turns": 1.9586,
+        "ults": 1.1455,
+        "damage": 60131.557111240545
+      },
+      {
+        "turns": 0,
+        "ults": 0,
+        "damage": 0
+      },
+      {
+        "turns": 0,
+        "ults": 0,
+        "damage": 0
+      },
+      {
+        "turns": 0,
+        "ults": 0,
+        "damage": 0
+      }
+    ],
+    "first": {
+      "total": 59743.259925413644,
+      "timeline": [
+        {
+          "id": 1,
+          "kind": "start",
+          "owner": "战斗",
+          "av": 0,
+          "start": 0,
+          "end": 1,
+          "stages": [
+            {
+              "label": "战斗开始",
+              "note": "建立初始能量、行动路程和入场效果"
+            },
+            {
+              "label": "开场回能",
+              "note": "银枝 · 10"
+            },
+            {
+              "label": "插入终结技",
+              "note": "银枝 · 终结技",
+              "event": 0
+            },
+            {
+              "label": "弱点击破",
+              "note": "银枝 → 敌方 2 · 延后 25%"
+            },
+            {
+              "label": "弱点击破",
+              "note": "银枝 → 敌方 1 · 延后 25%"
+            },
+            {
+              "label": "弱点击破",
+              "note": "银枝 → 敌方 4 · 延后 25%"
+            },
+            {
+              "label": "弱点击破",
+              "note": "银枝 → 敌方 5 · 延后 25%"
+            },
+            {
+              "label": "击杀判定",
+              "note": "目标 4 生命归零 · 银枝 收尾"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "turn",
+          "owner": "银枝",
+          "av": 74.07407407407408,
+          "start": 1,
+          "end": 2,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "银枝 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "银枝 · 战技",
+              "event": 1
+            },
+            {
+              "label": "击杀判定",
+              "note": "目标 5 生命归零 · 银枝 收尾"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "银枝 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "enemy",
+          "owner": "敌方 3",
+          "av": 102.04081632653062,
+          "start": 2,
+          "end": 3,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "敌方回合开始，登记已有负面状态"
+            },
+            {
+              "label": "敌方攻击",
+              "note": "按仇恨选取单体目标",
+              "event": 2
+            },
+            {
+              "label": "离开行动",
+              "note": "敌方回合结束"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "enemy",
+          "owner": "敌方 2",
+          "av": 138.88888888888889,
+          "start": 3,
+          "end": 5,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "敌方回合开始，登记已有负面状态"
+            },
+            {
+              "label": "持续伤害",
+              "note": "银枝 · 裂伤 · 击破状态",
+              "event": 3
+            },
+            {
+              "label": "敌方攻击",
+              "note": "恢复韧性 · 按仇恨选取目标",
+              "event": 4
+            },
+            {
+              "label": "离开行动",
+              "note": "敌方回合结束"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "turn",
+          "owner": "银枝",
+          "av": 148.14814814814815,
+          "start": 5,
+          "end": 6,
+          "stages": [
+            {
+              "label": "进入行动",
+              "note": "银枝 · 登记本次已有的回合型效果"
+            },
+            {
+              "label": "普通出手",
+              "note": "银枝 · 战技",
+              "event": 5
+            },
+            {
+              "label": "击杀判定",
+              "note": "目标 1 生命归零 · 银枝 收尾"
+            },
+            {
+              "label": "击杀判定",
+              "note": "目标 2 生命归零 · 银枝 收尾"
+            },
+            {
+              "label": "结算离场",
+              "note": "处理完插入动作后，扣除本次登记且未被替换的效果"
+            },
+            {
+              "label": "离开行动",
+              "note": "银枝 · 本回合结束"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "kind": "beforeEnd",
+          "owner": "战斗",
+          "av": 150,
+          "start": 6,
+          "end": 6,
+          "stages": [
+            {
+              "label": "战斗即将结束",
+              "note": "统计窗口结束 · 已检查濒死和复活结果"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "kind": "end",
+          "owner": "战斗",
+          "av": 150,
+          "start": 6,
+          "end": 6,
+          "stages": [
+            {
+              "label": "战斗结束",
+              "note": "统计窗口结束 · 确认最终统计"
+            }
+          ]
+        }
+      ],
+      "combat": {
+        "direct": 40799.47969011952,
+        "follow": 0,
+        "dot": 1214.1176470588236,
+        "breakDamage": 17729.662588235296,
+        "chain": 0,
+        "turbulence": 0,
+        "enemies": [
+          {
+            "damage": 12900,
+            "turns": 0,
+            "killAV": 148.14814814814815,
+            "breakAV": 0
+          },
+          {
+            "damage": 12900,
+            "turns": 1,
+            "killAV": 148.14814814814815,
+            "breakAV": 0
+          },
+          {
+            "damage": 8143.259925413646,
+            "turns": 1,
+            "killAV": null,
+            "breakAV": null
+          },
+          {
+            "damage": 12900,
+            "turns": 0,
+            "killAV": 0,
+            "breakAV": 0
+          },
+          {
+            "damage": 12900,
+            "turns": 0,
+            "killAV": 74.07407407407408,
+            "breakAV": 0
+          }
+        ],
+        "clearAV": null,
+        "breakAV": 0,
+        "alive": true,
+        "defeat": false,
+        "taken": 650,
+        "healed": 0,
+        "enemyTurns": 2,
+        "remainingHP": 1856.7400745863545,
+        "kills": 4,
+        "spentCycles": 1
+      },
+      "events": [
+        {
+          "av": 0,
+          "slot": 0,
+          "name": "银枝",
+          "action": "终结技",
+          "decision": {
+            "kind": "ult",
+            "beforeSP": 5,
+            "beforeEnergy": 180,
+            "method": "auto"
+          },
+          "reason": "能量已满，辅助优先插入",
+          "target": "敌方 2、1、3、4、5",
+          "energy": 30,
+          "sp": 5,
+          "damage": 47706.525938428225,
+          "extra": 0,
+          "extraOwner": null,
+          "targets": [
+            {
+              "index": 1,
+              "wasSlow": false,
+              "before": 12900,
+              "gauge": 20,
+              "damage": 4519.410424229646,
+              "instant": 4432.415647058824,
+              "count": 1,
+              "crits": 1,
+              "delay": 25,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 0,
+              "wasSlow": false,
+              "before": 12900,
+              "gauge": 20,
+              "damage": 5991.739832312469,
+              "instant": 4432.415647058824,
+              "count": 3,
+              "crits": 2,
+              "delay": 25,
+              "bonus": 0,
+              "directHits": 3
+            },
+            {
+              "index": 2,
+              "wasSlow": false,
+              "before": 10000,
+              "gauge": 60,
+              "damage": 4519.410424229646,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 3,
+              "wasSlow": false,
+              "before": 12900,
+              "gauge": 20,
+              "damage": 8467.584352941176,
+              "instant": 4432.415647058824,
+              "count": 4,
+              "crits": 4,
+              "delay": 25,
+              "bonus": 0,
+              "directHits": 4
+            },
+            {
+              "index": 4,
+              "wasSlow": false,
+              "before": 12900,
+              "gauge": 20,
+              "damage": 6478.718316479999,
+              "instant": 4432.415647058824,
+              "count": 2,
+              "crits": 2,
+              "delay": 25,
+              "bonus": 0,
+              "directHits": 2
+            }
+          ],
+          "segments": [
+            {
+              "target": 2,
+              "raw": 3915.9009791999997,
+              "mult": 302.4,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 0,
+              "damage": 4519.410424229646,
+              "before": 20,
+              "after": 0,
+              "breakDamage": 4432.415647058824
+            },
+            {
+              "target": 1,
+              "raw": 3915.9009791999997,
+              "mult": 302.4,
+              "crit": false,
+              "critBonus": 118,
+              "bonus": 0,
+              "damage": 2073.1240478117647,
+              "before": 20,
+              "after": 0,
+              "breakDamage": 4432.415647058824
+            },
+            {
+              "target": 3,
+              "raw": 3915.9009791999997,
+              "mult": 302.4,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 0,
+              "damage": 4519.410424229646,
+              "before": 60,
+              "after": 40,
+              "breakDamage": 0
+            },
+            {
+              "target": 4,
+              "raw": 3915.9009791999997,
+              "mult": 302.4,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 0,
+              "damage": 4519.410424229646,
+              "before": 20,
+              "after": 0,
+              "breakDamage": 4432.415647058824
+            },
+            {
+              "target": 5,
+              "raw": 3915.9009791999997,
+              "mult": 302.4,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 0,
+              "damage": 4519.410424229646,
+              "before": 20,
+              "after": 0,
+              "breakDamage": 4432.415647058824
+            },
+            {
+              "target": 1,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 1959.3078922503523,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 4,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 1959.3078922503523,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 1,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 1959.3078922503523,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 5,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 1959.3078922503523,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 4,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 1959.3078922503523,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 4,
+              "raw": 1328.6092608,
+              "mult": 102.60000000000001,
+              "crit": true,
+              "critBonus": 118,
+              "bonus": 15,
+              "damage": 29.558144210825958,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 10,
+          "hits": 11,
+          "total": 47706.52593842823,
+          "speed": 135,
+          "energyTeam": [
+            30,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 3948.1739287115306,
+            "targetNumber": 2,
+            "toughness": 0,
+            "breakDamage": 17729.662588235296,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 2475.8445206287065,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 3948.1739287115306,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 3,
+                "hp": 5480.589575770354,
+                "maxHP": 10000,
+                "toughness": 40,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 1988.8660364611783,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        },
+        {
+          "av": 74.07407407407408,
+          "slot": 0,
+          "name": "银枝",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 5,
+            "beforeEnergy": 30,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方 5、1、2、3",
+          "energy": 82,
+          "sp": 4,
+          "damage": 8607.360262893177,
+          "extra": 0,
+          "extraOwner": null,
+          "targets": [
+            {
+              "index": 4,
+              "wasSlow": false,
+              "before": 1988.8660364611783,
+              "gauge": 0,
+              "damage": 1988.8660364611783,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 0,
+              "wasSlow": false,
+              "before": 2475.8445206287065,
+              "gauge": 0,
+              "damage": 2378.5213626239993,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 1,
+              "wasSlow": false,
+              "before": 3948.1739287115306,
+              "gauge": 0,
+              "damage": 2378.5213626239993,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 2,
+              "wasSlow": false,
+              "before": 5480.589575770354,
+              "gauge": 40,
+              "damage": 1861.4515011839994,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            }
+          ],
+          "segments": [
+            {
+              "target": 5,
+              "raw": 1709.3218559999996,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 142,
+              "bonus": 15,
+              "damage": 1988.8660364611783,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 1,
+              "raw": 1709.3218559999996,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 142,
+              "bonus": 15,
+              "damage": 2378.5213626239993,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 2,
+              "raw": 1709.3218559999996,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 142,
+              "bonus": 15,
+              "damage": 2378.5213626239993,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 3,
+              "raw": 1709.3218559999996,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 142,
+              "bonus": 0,
+              "damage": 1861.4515011839994,
+              "before": 40,
+              "after": 30,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 4,
+          "hits": 4,
+          "total": 56313.88620132141,
+          "speed": 135,
+          "energyTeam": [
+            82,
+            0,
+            0,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 0,
+            "targetNumber": 5,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 97.32315800470724,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 1569.6525660875313,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 3,
+                "hp": 3619.1380745863544,
+                "maxHP": 10000,
+                "toughness": 30,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        },
+        {
+          "av": 102.04081632653062,
+          "slot": 4,
+          "name": "敌方 3",
+          "action": "敌方攻击",
+          "reason": "按仇恨选取单体目标",
+          "target": "玲可",
+          "sp": 4,
+          "energy": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 56313.88620132141,
+          "speed": 98,
+          "energyTeam": [
+            82,
+            0,
+            10,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              4675,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 3619.1380745863544,
+            "targetNumber": 3,
+            "toughness": 30,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 325,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 97.32315800470724,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 1569.6525660875313,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 3,
+                "hp": 3619.1380745863544,
+                "maxHP": 10000,
+                "toughness": 30,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        },
+        {
+          "av": 138.88888888888889,
+          "slot": 0,
+          "name": "银枝",
+          "action": "持续伤害",
+          "reason": "裂伤 · 击破状态",
+          "target": "敌方 2",
+          "sp": 4,
+          "energy": 82,
+          "damage": 1214.1176470588236,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 57528.003848380235,
+          "speed": 135,
+          "energyTeam": [
+            82,
+            0,
+            10,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              5000,
+              4675,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 355.5349190287077,
+            "targetNumber": 2,
+            "toughness": 20,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 97.32315800470724,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 355.5349190287077,
+                "maxHP": 12900,
+                "toughness": 20,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 3,
+                "hp": 3619.1380745863544,
+                "maxHP": 10000,
+                "toughness": 30,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        },
+        {
+          "av": 138.88888888888889,
+          "slot": 4,
+          "name": "敌方 2",
+          "action": "敌方攻击",
+          "reason": "恢复韧性 · 按仇恨选取目标",
+          "target": "娜塔莎",
+          "sp": 4,
+          "energy": 0,
+          "damage": 0,
+          "extra": 0,
+          "extraOwner": null,
+          "crits": 0,
+          "hits": 0,
+          "total": 57528.003848380235,
+          "speed": 90,
+          "energyTeam": [
+            82,
+            10,
+            10,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              4675,
+              4675,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 355.5349190287077,
+            "targetNumber": 2,
+            "toughness": 20,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 325,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 97.32315800470724,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 355.5349190287077,
+                "maxHP": 12900,
+                "toughness": 20,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 3,
+                "hp": 3619.1380745863544,
+                "maxHP": 10000,
+                "toughness": 30,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        },
+        {
+          "av": 148.14814814814815,
+          "slot": 0,
+          "name": "银枝",
+          "action": "战技",
+          "decision": {
+            "kind": "skill",
+            "beforeSP": 4,
+            "beforeEnergy": 82,
+            "method": "auto"
+          },
+          "reason": "有可用战技点时优先输出（拟合）",
+          "target": "敌方 1、2、3",
+          "energy": 141,
+          "sp": 3,
+          "damage": 2215.256077033415,
+          "extra": 0,
+          "extraOwner": null,
+          "targets": [
+            {
+              "index": 0,
+              "wasSlow": false,
+              "before": 97.32315800470724,
+              "gauge": 0,
+              "damage": 97.32315800470724,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 1,
+              "wasSlow": false,
+              "before": 355.5349190287077,
+              "gauge": 20,
+              "damage": 355.5349190287077,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            },
+            {
+              "index": 2,
+              "wasSlow": false,
+              "before": 3619.1380745863544,
+              "gauge": 30,
+              "damage": 1762.398,
+              "instant": 0,
+              "count": 1,
+              "crits": 1,
+              "delay": 0,
+              "bonus": 0,
+              "directHits": 1
+            }
+          ],
+          "segments": [
+            {
+              "target": 1,
+              "raw": 1320,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 158,
+              "bonus": 15,
+              "damage": 97.32315800470724,
+              "before": 0,
+              "after": 0,
+              "breakDamage": 0
+            },
+            {
+              "target": 2,
+              "raw": 1320,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 158,
+              "bonus": 15,
+              "damage": 355.5349190287077,
+              "before": 20,
+              "after": 20,
+              "breakDamage": 0
+            },
+            {
+              "target": 3,
+              "raw": 1320,
+              "mult": 132,
+              "crit": true,
+              "critBonus": 158,
+              "bonus": 15,
+              "damage": 1762.398,
+              "before": 30,
+              "after": 20,
+              "breakDamage": 0
+            }
+          ],
+          "split": "verified",
+          "crits": 3,
+          "hits": 3,
+          "total": 59743.259925413644,
+          "speed": 135,
+          "energyTeam": [
+            141,
+            10,
+            10,
+            0
+          ],
+          "frame": {
+            "hp": [
+              5000,
+              4675,
+              4675,
+              5000
+            ],
+            "maxHP": [
+              5000,
+              5000,
+              5000,
+              5000
+            ],
+            "shield": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "enemyHP": 0,
+            "targetNumber": 1,
+            "toughness": 0,
+            "breakDamage": 0,
+            "healing": 0,
+            "incoming": 0,
+            "absorbed": 0,
+            "enemies": [
+              {
+                "number": 1,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 2,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 20,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 3,
+                "hp": 1856.7400745863545,
+                "maxHP": 10000,
+                "toughness": 20,
+                "maxToughness": 60,
+                "dots": 0,
+                "broken": false
+              },
+              {
+                "number": 4,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              },
+              {
+                "number": 5,
+                "hp": 0,
+                "maxHP": 12900,
+                "toughness": 0,
+                "maxToughness": 20,
+                "dots": 0,
+                "broken": true
+              }
+            ]
+          }
+        }
+      ],
+      "units": [
+        {
+          "damage": 59743.259925413644,
+          "turns": 2,
+          "ults": 1,
+          "firstOrder": 0
+        },
+        {
+          "damage": 0,
+          "turns": 0,
+          "ults": 0,
+          "firstOrder": -1
+        },
+        {
+          "damage": 0,
+          "turns": 0,
+          "ults": 0,
+          "firstOrder": -1
+        },
+        {
+          "damage": 0,
+          "turns": 0,
+          "ults": 0,
+          "firstOrder": -1
+        }
+      ],
+      "sp": 3
+    }
+  },
+  "paired": null,
+  "environmentDiff": false,
+  "reference": null,
+  "delta": null,
+  "pair": null,
+  "points": []
+}

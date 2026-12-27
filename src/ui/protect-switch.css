@@ -1,0 +1,111 @@
+.switch-review {
+  display: grid;
+  gap: 13px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.switch-review p {
+  margin: 0;
+}
+.switch-impact {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.switch-impact svg,
+.switch-impact b {
+  color: var(--brand);
+}
+.switch-rows {
+  display: grid;
+  gap: 10px;
+  max-height: min(44dvh, 410px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 3px;
+}
+.switch-member {
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.switch-member h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  margin: 0 0 2px;
+}
+.switch-member small {
+  color: var(--accent);
+  font-size: 12px;
+}
+.switch-diff {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) 14px minmax(0, 1.25fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.switch-diff:not(.switch-head) {
+  border-top: 1px solid var(--line);
+}
+.switch-diff strong {
+  color: var(--brand);
+  font-weight: 620;
+}
+.switch-diff svg,
+.switch-head,
+.switch-diff span:first-child,
+.switch-note {
+  color: var(--muted);
+}
+.switch-backup {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--subtle);
+  color: var(--accent);
+}
+.switch-head,
+.switch-note,
+.switch-backup {
+  font-size: 12px;
+}
+.switch-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.switch-actions button {
+  margin: 0;
+}
+.switch-actions button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 520px) {
+  .switch-member {
+    padding: 7px 9px;
+  }
+  .switch-diff {
+    gap: 5px;
+    font-size: 12px;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.2fr) 12px minmax(0, 1.2fr);
+  }
+  .switch-actions {
+    gap: 4px;
+  }
+  .switch-actions button {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 5px 8px;
+  }
+  .switch-review {
+    gap: 10px;
+  }
+}

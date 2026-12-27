@@ -1,0 +1,318 @@
+.relic-actions {
+  gap: 16px;
+}
+.relic-actions .link {
+  white-space: nowrap;
+}
+.relic-fit {
+  container-type: inline-size;
+  border: 1px solid var(--tool-line, #c7e1d7);
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--tool-tint, #f2faf6), var(--tool-subtle, #f8fbf9));
+  font-size: 12px;
+  color: var(--tool-text, #304d46);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.relic-head,
+.relic-resources,
+.relic-preview,
+.relic-pending {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.relic-head {
+  color: var(--tool-brand, #165d4d);
+}
+.relic-head strong {
+  font-size: 14px;
+}
+.relic-head span {
+  background: var(--tool-badge, #daeee6);
+  color: var(--tool-brand, #155d4d);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.relic-head .link {
+  margin-left: auto;
+  font-size: 12px;
+}
+.relic-fit p,
+.relic-total p {
+  color: var(--tool-muted, #506d64);
+  margin: 5px 0;
+}
+.relic-fit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  text-decoration: underline;
+  color: var(--brand);
+  text-underline-offset: 3px;
+}
+.relic-grades {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 10px 0;
+  gap: 6px;
+}
+.relic-grades button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tool-line, #d5e5dd);
+  border-radius: 8px;
+  min-height: 51px;
+  background: var(--card, white);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tool-text, #38564f);
+}
+.relic-grades small {
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.relic-grades button:hover {
+  border-color: var(--brand);
+}
+.relic-grades button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--onbrand, white);
+  border-color: var(--brand);
+}
+.relic-grades button[aria-pressed='true'] small {
+  color: var(--onbrand, #e5fff3);
+}
+.relic-sets {
+  font-weight: 600;
+  line-height: 1.75;
+}
+.relic-sets a {
+  font-weight: 400;
+  margin-left: 4px;
+}
+.relic-main,
+.relic-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 11px 0;
+}
+.relic-main select {
+  font-size: 12px;
+  height: 35px;
+  padding: 6px;
+}
+.relic-total {
+  background: var(--card, white);
+  border: 1px solid var(--tool-line, #dfebe5);
+  padding: 10px 12px;
+  margin: 9px 0 10px;
+  border-radius: 9px;
+}
+.relic-total p {
+  margin: 0;
+  font-size: 12px;
+}
+.relic-resources {
+  justify-content: space-between;
+  color: var(--tool-copy, #38584e);
+}
+.relic-resources b {
+  color: var(--tool-brand, #09634d);
+}
+.relic-share {
+  background: var(--tool-violet, #9974c0);
+  border-radius: 5px;
+  height: 6px;
+  overflow: hidden;
+  margin: 7px 0 8px;
+}
+.relic-share i {
+  display: block;
+  height: 100%;
+  background: var(--tool-brand, #199373);
+  border-right: 2px solid var(--card, white);
+}
+.relic-fit details {
+  border-top: 1px solid var(--tool-line, #d8e7df);
+  padding: 7px 0;
+}
+.relic-fit details:last-child {
+  padding-bottom: 0;
+}
+.relic-fit summary {
+  cursor: pointer;
+  color: var(--tool-brand, #146c55);
+  font-weight: 550;
+  line-height: 1.75;
+}
+.relic-pieces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.relic-piece {
+  padding: 10px;
+  background: var(--card, white);
+  border: 1px solid var(--tool-line, #ddebe4);
+  border-radius: 10px;
+  min-width: 0;
+}
+.relic-piece > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.relic-piece > div strong {
+  color: var(--brand);
+  font-size: 12px;
+}
+.relic-piece small {
+  font-size: 11px;
+  color: var(--tool-muted, #677673);
+}
+.relic-piece p {
+  color: var(--tool-violet, #675095);
+}
+.relic-piece dl {
+  margin: 6px 0 0;
+  border-top: 1px solid var(--tool-line, #e9efec);
+  padding-top: 5px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 2px 12px;
+}
+.relic-piece dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--tool-muted, #60736f);
+}
+.relic-piece dd {
+  margin: 0;
+  font-weight: 550;
+}
+.relic-piece dl .useful {
+  color: var(--tool-brand, #0a7256);
+}
+.relic-fit label.relic-lock {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.relic-fit label.relic-lock input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand);
+  margin: 0;
+}
+.relic-pending {
+  justify-content: space-between;
+  padding: 10px 0;
+  color: var(--tool-violet, #674695);
+}
+.relic-fit .relic-error {
+  color: var(--tool-warning, #964110);
+}
+.relic-preview {
+  font-size: 12px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.relic-preview label {
+  max-width: 46%;
+}
+.relic-preview b {
+  min-width: 24%;
+}
+@container (max-width:495px) {
+  .relic-main,
+  .relic-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .relic-pieces {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .relic-grades {
+    gap: 3px;
+  }
+  .relic-grades small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 500px) {
+  .relic-fit {
+    padding: 10px;
+  }
+  .relic-preview b {
+    min-width: 100%;
+  }
+}
+.relic-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+  color: var(--tool-muted, #47615a);
+  justify-content: space-between;
+}
+.relic-metrics span {
+  white-space: nowrap;
+}
+.relic-metrics b {
+  color: var(--tool-text, #153c32);
+  font-weight: 600;
+}
+.stat-percent,
+.stat-field {
+  display: block;
+  min-width: 0;
+  position: relative;
+}
+.stat-percent:after {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  content: '%';
+  color: var(--muted);
+  pointer-events: none;
+}
+.stat-percent input[type='number'] {
+  padding-right: 30px;
+  appearance: textfield;
+}
+.stat-percent input::-webkit-inner-spin-button,
+.stat-percent input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.lib-relic {
+  color: var(--tool-copy, #31554d);
+  line-height: 1.6;
+}
+.lib-relic b,
+.lib-relic p {
+  font-size: 13px;
+}
+.lib-relic p {
+  margin: 6px 0;
+  color: var(--muted);
+}
+.lib-relic a {
+  font-size: 12px;
+  color: var(--brand);
+}

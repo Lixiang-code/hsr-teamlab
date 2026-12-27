@@ -1,0 +1,38 @@
+name: 实战与推演不一致
+description: 报告伤害、行动顺序、技能触发或自动战斗的偏差。
+title: "[实战偏差] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        一处可以定位的差异就很有帮助。这里的内容会公开，请遮挡 UID、昵称和聊天记录，删除配置中的个人信息。
+  - type: input
+    id: context
+    attributes:
+      label: 版本与战斗环境
+      description: 请写明游戏版本、推演室版本、关卡、增益和操作方式。未知项可略过。
+      placeholder: 例如 4.8，异相仲裁第 012 期骑士一，官方自动拟合
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: 第一次出现差异的地方
+      description: 请分别描述游戏中看到的结果和推演结果。若有录像，可以附公开链接和时间戳。
+      placeholder: |
+        第几波、哪次行动、目标与段数
+        实战结果
+        推演结果
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: 队伍与复现条件
+      description: 可写角色站位、星魂、光锥、速度和秘技。若下方已提供配置，只需补充种子、样本编号或缺失条件。
+  - type: textarea
+    id: config
+    attributes:
+      label: 可复现的配置 JSON
+      description: 可选。直接粘贴脱敏后的导出配置，无需附整场战报。
+      render: json

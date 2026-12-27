@@ -1,0 +1,51 @@
+{
+  "seed": 6172401,
+  "start": 0,
+  "cases": 2016,
+  "heroes": 672,
+  "mainEnemies": 55,
+  "enemiesActed": 55,
+  "summary": {
+    "cases": 2016,
+    "events": 61955,
+    "waves": 3808,
+    "clears": 1689,
+    "defeats": 62,
+    "spawns": 1221,
+    "explosions": 18,
+    "enemyRevives": 403,
+    "enemyHeals": 161,
+    "allyRevives": 11,
+    "crossWaveResurgence": 73,
+    "attacks": 5192,
+    "counters": 86,
+    "reactions": 556,
+    "chains": 1724,
+    "devoured": 13,
+    "playerDots": 1062
+  },
+  "memos": {
+    "forms": 7,
+    "actions": 1697,
+    "hits": 192,
+    "onlyHits": 84,
+    "attacksWhileAway": 233
+  },
+  "stats": {
+    "auto": 1039,
+    "smart": 977,
+    "memory": 1010,
+    "continuous": 1006,
+    "requested": [
+      672,
+      672,
+      672
+    ],
+    "reached": [
+      786,
+      668,
+      562
+    ]
+  },
+  "errors": {}
+}

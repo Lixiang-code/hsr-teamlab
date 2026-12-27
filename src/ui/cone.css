@@ -1,0 +1,138 @@
+.cone-fit {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--tool-line, #d8e7df);
+  border-radius: 10px;
+  background: var(--card, white);
+  font-size: 12px;
+}
+.cone-current,
+.cone-source,
+.cone-ranks,
+.cone-fit summary,
+.cone-fit summary span:last-child,
+.cone-fit label.cone-pin {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cone-current {
+  color: var(--dark);
+}
+.cone-current strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cone-current > span,
+.cone-tier {
+  font-weight: 600;
+  color: var(--tool-brand, #285f53);
+  background: var(--tool-tint, #e6f4ef);
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.cone-fit label.cone-pin {
+  margin-left: auto;
+  flex-direction: row;
+  cursor: pointer;
+}
+.cone-fit label.cone-pin input,
+.relic-keep input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand);
+  margin: 0;
+  cursor: pointer;
+}
+.cone-fit details,
+.cone-fit details:last-child {
+  border: 0;
+  padding: 4px 0 0;
+}
+.cone-fit summary,
+.cone-source {
+  justify-content: space-between;
+  gap: 4px;
+}
+.cone-fit summary {
+  list-style: none;
+}
+.cone-fit summary::-webkit-details-marker {
+  display: none;
+}
+.cone-fit summary span:first-child,
+.cone-source {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cone-fit details[open] summary svg {
+  transform: rotate(180deg);
+}
+.cone-fit .cone-warning {
+  color: var(--tool-warning, #99501b);
+}
+.cone-list {
+  margin: 8px 0;
+  container-type: inline-size;
+}
+.cone-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.cone-line b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cone-line small {
+  display: block;
+  font-size: 11px;
+}
+.cone-ranks button,
+.cone-ranks span {
+  display: block;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--tool-subtle, #f3f7f6);
+  border: 1px solid var(--tool-line, #dbe9e4);
+  color: var(--tool-brand, #37695e);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.cone-ranks button:hover {
+  border-color: var(--brand);
+}
+.cone-ranks button[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--onbrand, white);
+}
+@container (max-width:330px) {
+  .cone-line {
+    gap: 5px;
+  }
+  .cone-ranks {
+    gap: 4px;
+  }
+  .cone-ranks button,
+  .cone-ranks span {
+    padding: 4px 5px;
+  }
+}
+.relic-keep:not(.file) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  padding: 6px 0 10px;
+}
+.relic-preview .party-cone {
+  width: 100%;
+  color: var(--brand);
+}

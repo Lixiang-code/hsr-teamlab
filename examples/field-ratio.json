@@ -1,0 +1,216 @@
+{
+  "config": {
+    "encounter": {
+      "hp": 220000,
+      "waves": [
+        [
+          {
+            "enemyId": "8003050",
+            "hp": 356804,
+            "toughness": 100,
+            "spd": 132,
+            "weaknesses": [
+              "火",
+              "冰",
+              "虚数"
+            ],
+            "rawDamage": 625.5117,
+            "rank": "elite",
+            "effectRes": 30
+          },
+          {
+            "enemyId": "2013020",
+            "hp": 389241,
+            "toughness": 100,
+            "spd": 158.4,
+            "weaknesses": [
+              "物理",
+              "雷",
+              "虚数"
+            ],
+            "rawDamage": 625.5117,
+            "rank": "elite",
+            "effectRes": 30
+          }
+        ],
+        [
+          {
+            "enemyId": "2004010",
+            "autoId": "200401004",
+            "hp": 648735,
+            "toughness": 150,
+            "spd": 157.08,
+            "weaknesses": [
+              "物理",
+              "风",
+              "虚数"
+            ],
+            "rawDamage": 625.5117,
+            "rank": "elite",
+            "effectRes": 30
+          },
+          {
+            "enemyId": "2013020",
+            "hp": 389241,
+            "toughness": 100,
+            "spd": 158.4,
+            "weaknesses": [
+              "物理",
+              "雷",
+              "虚数"
+            ],
+            "rawDamage": 625.5117,
+            "rank": "elite",
+            "effectRes": 30
+          }
+        ]
+      ],
+      "moc": {
+        "season": "1010",
+        "separate": false,
+        "floor": 12,
+        "side": "lower",
+        "effect": "debuff",
+        "enabled": true
+      },
+      "waveRule": "memory",
+      "techniques": [
+        "1217",
+        "1202",
+        "1202",
+        "1305",
+        "1107"
+      ],
+      "toughness": 90,
+      "weaknesses": [
+        "风",
+        "雷"
+      ],
+      "rawDamage": 3400,
+      "hitEnergy": 10
+    },
+    "team": [
+      {
+        "id": "1217",
+        "eidolon": 0,
+        "mode": "gear",
+        "cone": "21021",
+        "rank": 3,
+        "set1": "114",
+        "set2": "114",
+        "planar": "310",
+        "spd": 4.12,
+        "atk": 724.116,
+        "hp": 2891.1248,
+        "def": 400.745,
+        "crit": 0,
+        "cd": 55.7,
+        "bonus": 0,
+        "err": 19.4,
+        "ehr": 27.2,
+        "res": 23.7,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 50,
+        "break": 12.3,
+        "heal": 34.5
+      },
+      {
+        "id": "1107",
+        "eidolon": 2,
+        "mode": "gear",
+        "cone": "21019",
+        "rank": 4,
+        "set1": "105",
+        "set2": "105",
+        "planar": "306",
+        "spd": 0,
+        "atk": 1529.73408,
+        "hp": 1151.1424,
+        "def": 109.15,
+        "crit": 34.3,
+        "cd": 127.6,
+        "bonus": 38.8,
+        "err": 0,
+        "ehr": 22.8,
+        "res": 0,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 50,
+        "break": 11.6,
+        "heal": 0
+      },
+      {
+        "id": "1305",
+        "eidolon": 0,
+        "mode": "gear",
+        "cone": "23016",
+        "rank": 1,
+        "set1": "112",
+        "set2": "112",
+        "planar": "306",
+        "spd": 32,
+        "atk": 1197.4016,
+        "hp": 1073.784,
+        "def": 223.618125,
+        "crit": 6.1,
+        "cd": 125.7,
+        "bonus": 38.8,
+        "err": 0,
+        "ehr": 3.4,
+        "res": 40.1,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 50,
+        "break": 22.6,
+        "heal": 0
+      },
+      {
+        "id": "1202",
+        "eidolon": 6,
+        "mode": "gear",
+        "cone": "21025",
+        "rank": 3,
+        "set1": "102",
+        "set2": "102",
+        "planar": "302",
+        "spd": 19.28,
+        "atk": 2094.416,
+        "hp": 989.8064,
+        "def": 219.595,
+        "crit": 16.8,
+        "cd": 10.3,
+        "bonus": 0,
+        "err": 0,
+        "ehr": 30.6,
+        "res": 22.8,
+        "atkPct": 0,
+        "defPct": 0,
+        "hpPct": 0,
+        "spdPct": 0,
+        "start": 50,
+        "break": 0,
+        "heal": 0
+      }
+    ],
+    "cycles": 3,
+    "sp": 3,
+    "enemyLevel": 95,
+    "enemySpd": 100,
+    "enemyRes": 0,
+    "resistance": 0,
+    "shred": 0,
+    "vulnerability": 0,
+    "broken": false,
+    "strategy": "auto",
+    "seed": 2026,
+    "samples": 1,
+    "threshold": 210000
+  }
+}

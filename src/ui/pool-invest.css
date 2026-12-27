@@ -1,0 +1,124 @@
+.pool-invest {
+  color: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pool-invest-head,
+.pool-invest-bottom,
+.pool-invest-toggles,
+.pool-invest-hero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pool-invest-head,
+.pool-invest-toggles {
+  flex-wrap: wrap;
+}
+.pool-invest-head {
+  justify-content: space-between;
+}
+.pool-invest small,
+.pool-invest-bottom span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.pool-invest .pool-invest-toggles {
+  gap: 0 20px;
+  margin-top: 2px;
+}
+.pool-invest .pool-invest-toggles label,
+.pool-invest .pool-invest-pick {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.pool-invest input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--brand);
+}
+.pool-invest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.pool-invest-member {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card, white);
+  border: 1px solid var(--line);
+}
+.pool-invest-hero {
+  padding: 1px 2px 4px;
+}
+.pool-invest-hero > div,
+.pool-invest-pick > span {
+  min-width: 0;
+}
+.pool-invest .pool-invest-pick {
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  min-height: 49px;
+}
+.pool-invest-pick > svg {
+  margin-inline: 2.5px;
+}
+.pool-invest-pick > :is(img, svg) {
+  flex: none;
+}
+.pool-invest .pool-invest-pick[data-active='true'] {
+  background: var(--light);
+  color: var(--brand);
+  border-color: var(--tool-accent-line, #93c6b6);
+}
+.pool-invest .pool-invest-pick[data-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.pool-invest .pool-invest-pick[data-disabled='false']:hover {
+  border-color: var(--brand);
+}
+.pool-invest-bottom {
+  margin-top: 12px;
+  padding-top: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 1;
+}
+.pool-invest-bottom span {
+  margin-right: auto;
+}
+@media (max-width: 610px) {
+  .pool-invest-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pool-invest-head strong {
+    font-size: 13px;
+  }
+  .pool-invest .pool-invest-pick {
+    min-height: 46px;
+  }
+  .pool-invest-bottom .primary {
+    padding-inline: 10px;
+  }
+}

@@ -1,0 +1,967 @@
+{
+  "version": "0.27.0",
+  "seed": 482027,
+  "count": 16,
+  "rows": [
+    {
+      "key": "ex-eagle-10-avg-moc",
+      "stage": "通用假想敌 · 混沌回忆",
+      "delta300": 11.774168999250136,
+      "margin300": 8.476663140398188,
+      "scoreDiff": null,
+      "scoreMargin": null,
+      "labels": [
+        "翔鹰高频残梦",
+        "死水单次爆发"
+      ],
+      "a": {
+        "damage300": 10517976.555806108,
+        "score": null,
+        "cleared": 0,
+        "alive": 15,
+        "ults": 12.125,
+        "extra": 8.75,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 10984901.497653486,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          },
+          {
+            "i": 1,
+            "damage300": 9766153.076725412,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 9
+          },
+          {
+            "i": 2,
+            "damage300": 9797302.367023416,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 3,
+            "damage300": 10164614.207580097,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 9
+          },
+          {
+            "i": 4,
+            "damage300": 11305945.792076789,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 10
+          },
+          {
+            "i": 5,
+            "damage300": 11860660.143280808,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          },
+          {
+            "i": 6,
+            "damage300": 11659218.14301987,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          },
+          {
+            "i": 7,
+            "damage300": 9436572.086013615,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 9
+          },
+          {
+            "i": 8,
+            "damage300": 7747102.053483495,
+            "score": null,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 5,
+            "extra": 3
+          },
+          {
+            "i": 9,
+            "damage300": 10104225.485753555,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 10
+          },
+          {
+            "i": 10,
+            "damage300": 11231111.085719515,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 9
+          },
+          {
+            "i": 11,
+            "damage300": 10713484.463270348,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 10
+          },
+          {
+            "i": 12,
+            "damage300": 11312046.531488653,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          },
+          {
+            "i": 13,
+            "damage300": 9812362.716909116,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          },
+          {
+            "i": 14,
+            "damage300": 12282853.168244012,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 14,
+            "extra": 9
+          },
+          {
+            "i": 15,
+            "damage300": 10109072.074655553,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 9
+          }
+        ]
+      },
+      "b": {
+        "damage300": 9410024.382177845,
+        "score": null,
+        "cleared": 0,
+        "alive": 16,
+        "ults": 10.375,
+        "extra": 6.5625,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 8643665.862855017,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 7
+          },
+          {
+            "i": 1,
+            "damage300": 9471885.633679356,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 7
+          },
+          {
+            "i": 2,
+            "damage300": 10631840.957026336,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 7
+          },
+          {
+            "i": 3,
+            "damage300": 7307373.382852361,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 7
+          },
+          {
+            "i": 4,
+            "damage300": 9450319.253229965,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 6
+          },
+          {
+            "i": 5,
+            "damage300": 10255498.045784168,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 6
+          },
+          {
+            "i": 6,
+            "damage300": 10678614.076279022,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 6
+          },
+          {
+            "i": 7,
+            "damage300": 9944340.589623233,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 8,
+            "damage300": 9351253.03385576,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 7
+          },
+          {
+            "i": 9,
+            "damage300": 9922417.91513455,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 7
+          },
+          {
+            "i": 10,
+            "damage300": 8919478.757860947,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 6
+          },
+          {
+            "i": 11,
+            "damage300": 10474221.774886612,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 7
+          },
+          {
+            "i": 12,
+            "damage300": 9747329.616609879,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 6
+          },
+          {
+            "i": 13,
+            "damage300": 8698653.840263642,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 6
+          },
+          {
+            "i": 14,
+            "damage300": 7931452.312860597,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 6
+          },
+          {
+            "i": 15,
+            "damage300": 9132045.062044088,
+            "score": null,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 6
+          }
+        ]
+      }
+    },
+    {
+      "key": "ex-eagle-10-pf-2028-4-upper",
+      "stage": "虚事成理其四 · 上半",
+      "delta300": 28.605444496135636,
+      "margin300": 9.831136171135922,
+      "scoreDiff": 2145,
+      "scoreMargin": 364.0455867311527,
+      "labels": [
+        "翔鹰高频残梦",
+        "死水单次爆发"
+      ],
+      "a": {
+        "damage300": 38371299.578036115,
+        "score": 28920,
+        "cleared": 0,
+        "alive": 16,
+        "ults": 11.4375,
+        "extra": 7.9375,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 36666397.51871451,
+            "score": 28800,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 1,
+            "damage300": 43594959.52809468,
+            "score": 28160,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 7
+          },
+          {
+            "i": 2,
+            "damage300": 32650789.560626745,
+            "score": 28880,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          },
+          {
+            "i": 3,
+            "damage300": 41269772.36000407,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          },
+          {
+            "i": 4,
+            "damage300": 33032061.928249143,
+            "score": 28280,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 5,
+            "damage300": 35831598.96599337,
+            "score": 28760,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 6,
+            "damage300": 35414201.33282655,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 7,
+            "damage300": 35925997.84408744,
+            "score": 28880,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 8,
+            "damage300": 38223844.48831129,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          },
+          {
+            "i": 9,
+            "damage300": 46259101.880695164,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 10,
+            "damage300": 34233075.44208647,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          },
+          {
+            "i": 11,
+            "damage300": 35049710.54341526,
+            "score": 29280,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 8
+          },
+          {
+            "i": 12,
+            "damage300": 41189180.01317639,
+            "score": 29000,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          },
+          {
+            "i": 13,
+            "damage300": 48062828.5534842,
+            "score": 30600,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 13,
+            "extra": 8
+          },
+          {
+            "i": 14,
+            "damage300": 32322336.231051758,
+            "score": 28320,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 10,
+            "extra": 8
+          },
+          {
+            "i": 15,
+            "damage300": 44214937.057760835,
+            "score": 28960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 12,
+            "extra": 8
+          }
+        ]
+      },
+      "b": {
+        "damage300": 29836450.337208785,
+        "score": 26775,
+        "cleared": 0,
+        "alive": 16,
+        "ults": 8.625,
+        "extra": 5,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 31039177.253577415,
+            "score": 26400,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 1,
+            "damage300": 30821819.272763588,
+            "score": 27560,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 2,
+            "damage300": 32631031.135721974,
+            "score": 26520,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 3,
+            "damage300": 29317669.83180271,
+            "score": 27000,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 4,
+            "damage300": 23095751.27736709,
+            "score": 26360,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 5,
+            "damage300": 30036966.721991416,
+            "score": 26520,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 6,
+            "damage300": 24865634.504780527,
+            "score": 26360,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 7,
+            "damage300": 26038650.624900762,
+            "score": 27040,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 8,
+            "damage300": 30301527.396226496,
+            "score": 26560,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 9,
+            "damage300": 35961548.56295753,
+            "score": 27840,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 11,
+            "extra": 5
+          },
+          {
+            "i": 10,
+            "damage300": 35487958.38031065,
+            "score": 26600,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 11,
+            "damage300": 27974269.515642755,
+            "score": 27040,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 12,
+            "damage300": 30189738.396858767,
+            "score": 25960,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 13,
+            "damage300": 26633217.558447618,
+            "score": 27200,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 9,
+            "extra": 5
+          },
+          {
+            "i": 14,
+            "damage300": 30475976.873737093,
+            "score": 26880,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          },
+          {
+            "i": 15,
+            "damage300": 32512268.088254172,
+            "score": 26560,
+            "clearAV": null,
+            "alive": true,
+            "ultimates": 8,
+            "extra": 5
+          }
+        ]
+      }
+    },
+    {
+      "key": "ex-eagle-10-as-3022-4-3",
+      "stage": "领航冥茫 · 难度 4 · 星启节点三 · 芒寒色正的银骑士",
+      "delta300": -22.65815461000282,
+      "margin300": 9.758372674183184,
+      "scoreDiff": -1030.8125,
+      "scoreMargin": 568.7571479772423,
+      "labels": [
+        "翔鹰高频残梦",
+        "死水单次爆发"
+      ],
+      "a": {
+        "damage300": 12497731.499199728,
+        "score": 1304.0625,
+        "cleared": 4,
+        "alive": 3,
+        "ults": 17.625,
+        "extra": 13,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 11186809.49757314,
+            "score": 1223,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 33,
+            "extra": 28
+          },
+          {
+            "i": 1,
+            "damage300": 15952361.757609472,
+            "score": 1185,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 14,
+            "extra": 9
+          },
+          {
+            "i": 2,
+            "damage300": 11518990.787379343,
+            "score": 693,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 3,
+            "damage300": 11284612.189372174,
+            "score": 663,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 4,
+            "damage300": 11225579.92479103,
+            "score": 693,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 5,
+            "damage300": 11619765.833669778,
+            "score": 810,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 6,
+            "damage300": 11599338.779822491,
+            "score": 708,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 7,
+            "damage300": 11396471.138693811,
+            "score": 718,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 8,
+            "damage300": 15629026.977777423,
+            "score": 3007,
+            "clearAV": 992.7417460004527,
+            "alive": false,
+            "ultimates": 25,
+            "extra": 16
+          },
+          {
+            "i": 9,
+            "damage300": 11128032.33005451,
+            "score": 666,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          },
+          {
+            "i": 10,
+            "damage300": 14770051.349211996,
+            "score": 3010,
+            "clearAV": 989.2687030766532,
+            "alive": true,
+            "ultimates": 26,
+            "extra": 17
+          },
+          {
+            "i": 11,
+            "damage300": 10539665.645815846,
+            "score": 485,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 6,
+            "extra": 4
+          },
+          {
+            "i": 12,
+            "damage300": 17940123.029616904,
+            "score": 3019,
+            "clearAV": 980.4949780361163,
+            "alive": true,
+            "ultimates": 26,
+            "extra": 17
+          },
+          {
+            "i": 13,
+            "damage300": 14860565.516419288,
+            "score": 3010,
+            "clearAV": 989.2687030766532,
+            "alive": true,
+            "ultimates": 26,
+            "extra": 17
+          },
+          {
+            "i": 14,
+            "damage300": 8119718.639476912,
+            "score": 300,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 6,
+            "extra": 4
+          },
+          {
+            "i": 15,
+            "damage300": 11192590.58991153,
+            "score": 675,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 12
+          }
+        ]
+      },
+      "b": {
+        "damage300": 16159081.072063599,
+        "score": 2334.875,
+        "cleared": 10,
+        "alive": 8,
+        "ults": 22.625,
+        "extra": 11.375,
+        "samples": [
+          {
+            "i": 0,
+            "damage300": 15969318.539959967,
+            "score": 2993,
+            "clearAV": 1006.9106023586471,
+            "alive": false,
+            "ultimates": 22,
+            "extra": 10
+          },
+          {
+            "i": 1,
+            "damage300": 15958699.26426018,
+            "score": 2842,
+            "clearAV": 1157.9647521376594,
+            "alive": true,
+            "ultimates": 27,
+            "extra": 12
+          },
+          {
+            "i": 2,
+            "damage300": 14698511.365358353,
+            "score": 1424,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 19,
+            "extra": 11
+          },
+          {
+            "i": 3,
+            "damage300": 14925907.678955331,
+            "score": 2393,
+            "clearAV": 1606.4322870585224,
+            "alive": false,
+            "ultimates": 26,
+            "extra": 13
+          },
+          {
+            "i": 4,
+            "damage300": 13874683.282244937,
+            "score": 1595,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 30,
+            "extra": 19
+          },
+          {
+            "i": 5,
+            "damage300": 15475350.38510572,
+            "score": 1265,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 18,
+            "extra": 10
+          },
+          {
+            "i": 6,
+            "damage300": 15602661.441321043,
+            "score": 2930,
+            "clearAV": 1069.695109709451,
+            "alive": true,
+            "ultimates": 25,
+            "extra": 12
+          },
+          {
+            "i": 7,
+            "damage300": 17704473.723732356,
+            "score": 3026,
+            "clearAV": 973.8806021318986,
+            "alive": true,
+            "ultimates": 22,
+            "extra": 11
+          },
+          {
+            "i": 8,
+            "damage300": 17411498.132035904,
+            "score": 1918,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 20,
+            "extra": 9
+          },
+          {
+            "i": 9,
+            "damage300": 18559395.1520182,
+            "score": 3035,
+            "clearAV": 964.9706267813831,
+            "alive": true,
+            "ultimates": 23,
+            "extra": 11
+          },
+          {
+            "i": 10,
+            "damage300": 15589878.011798354,
+            "score": 2852,
+            "clearAV": 1147.3492573903404,
+            "alive": true,
+            "ultimates": 26,
+            "extra": 12
+          },
+          {
+            "i": 11,
+            "damage300": 15602862.919457268,
+            "score": 2840,
+            "clearAV": 1159.559381249164,
+            "alive": true,
+            "ultimates": 26,
+            "extra": 13
+          },
+          {
+            "i": 12,
+            "damage300": 16178708.988273345,
+            "score": 2936,
+            "clearAV": 1063.907569384609,
+            "alive": true,
+            "ultimates": 23,
+            "extra": 12
+          },
+          {
+            "i": 13,
+            "damage300": 15743231.394393807,
+            "score": 2965,
+            "clearAV": 1034.4817915584945,
+            "alive": true,
+            "ultimates": 25,
+            "extra": 11
+          },
+          {
+            "i": 14,
+            "damage300": 17863850.998560037,
+            "score": 1190,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 8
+          },
+          {
+            "i": 15,
+            "damage300": 17386265.87554279,
+            "score": 1154,
+            "clearAV": null,
+            "alive": false,
+            "ultimates": 15,
+            "extra": 8
+          }
+        ]
+      }
+    }
+  ]
+}

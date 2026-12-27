@@ -1,0 +1,30 @@
+[Unit]
+Description=星轨推演室 Web 与推演服务
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/hsr-lab/current
+ExecStart=/usr/bin/node --max-old-space-size=256 api/main.mjs
+Environment=NODE_ENV=production
+Environment=PORT=8897
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=512M
+CPUQuota=180%
+TasksMax=64
+Restart=on-failure
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

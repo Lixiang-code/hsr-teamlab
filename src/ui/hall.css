@@ -1,0 +1,464 @@
+.hall-view {
+  min-width: 0;
+}
+.hall-top,
+.hall-teams,
+.hall-controls,
+.hall-score,
+.hall-lineup {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.hall-top {
+  grid-template-columns: minmax(240px, 1fr) 2fr;
+  align-items: end;
+}
+.hall-top select,
+.hall-controls select,
+.hall-controls input,
+.hall-side select {
+  width: 100%;
+  min-width: 0;
+}
+.hall-floors > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hall-floors > div {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+.hall-floors button {
+  flex: 1;
+  min-width: 0;
+  height: 39px;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 9px;
+  background: var(--tool-subtle, #f3f7f5);
+  border: 1px solid var(--tool-line, #e2ebe8);
+}
+.hall-floors button[aria-pressed='true'] {
+  background: var(--tool-active, #146854);
+  color: var(--tool-active-text, white);
+  border-color: var(--tool-active, #146854);
+}
+.hall-floors button:hover,
+.hall-lineup button:hover {
+  border-color: var(--tool-accent-line, #27836c);
+}
+.hall-period {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hall-period a {
+  color: var(--brand);
+  text-decoration: none;
+  font-size: 12px;
+}
+.hall-effect {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 15px;
+  background: var(--tool-subtle, #f0f6f3);
+  border-radius: 12px;
+}
+.hall-effect > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.hall-effect strong {
+  font-size: 13px;
+}
+.hall-effect button {
+  color: var(--tool-muted, #727d79);
+  background: var(--card, white);
+  font-size: 11px;
+  border: 1px solid var(--tool-line, #d5e0dc);
+  border-radius: 14px;
+  padding: 3px 12px;
+}
+.hall-effect button[aria-checked='true'] {
+  color: var(--tool-brand, #0b6d56);
+  background: var(--tool-badge, #d6eee4);
+  border-color: var(--tool-accent-line, #c0e5d5);
+}
+.hall-effect p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--tool-text, #35544e);
+  flex: 1;
+}
+.hall-effect label {
+  max-width: 135px;
+  min-width: 98px;
+}
+.hall-limit,
+.hall-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--tool-muted, #667c76);
+  line-height: 1.7;
+}
+.hall-season > .hall-limit {
+  margin-top: 9px;
+}
+.hall-teams {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+.hall-side {
+  container-type: inline-size;
+}
+.hall-side h2 small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.hall-side .row > select {
+  width: auto;
+  max-width: 160px;
+  font-size: 12px;
+  padding: 7px 9px;
+}
+.hall-roster {
+  margin: 14px 0;
+  border-block: 1px solid var(--line);
+  padding: 6px 0;
+}
+.hall-roster > div {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: baseline;
+  gap: 4px;
+  padding: 5px 0;
+}
+.hall-roster > div > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hall-roster > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.hall-roster summary {
+  cursor: pointer;
+  color: var(--tool-loss, #754435);
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--tool-warning-bg, #f9efea);
+  list-style: none;
+}
+.hall-roster summary b {
+  font-weight: 550;
+}
+.hall-roster details[open] {
+  width: 100%;
+}
+.hall-roster details p {
+  font-size: 12px;
+  padding: 7px 4px;
+  color: var(--tool-muted, #645851);
+  line-height: 1.65;
+}
+.hall-lineup {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.hall-lineup button {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  padding: 10px;
+  gap: 9px;
+}
+.hall-lineup button > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hall-lineup button > svg {
+  margin-left: auto;
+  color: var(--tool-muted, #758d87);
+  flex-shrink: 0;
+}
+.hall-lineup button b {
+  font-size: 13px;
+}
+.hall-lineup button small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.hall-lineup button.clash {
+  border-color: var(--tool-warning-line, #af532e);
+}
+.hall-side .link {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.hall-controls {
+  grid-template-columns: 1fr 0.8fr 1fr auto;
+  align-items: end;
+}
+.hall-controls .row {
+  min-height: 40px;
+  gap: 12px;
+}
+.hall-controls .secondary {
+  font-size: 12px;
+  padding: 9px;
+}
+.hall-score {
+  grid-template-columns: 1fr 1fr 1fr 1.55fr;
+  align-items: center;
+  background: linear-gradient(116deg, #103e38, #14554a);
+  border-radius: 18px;
+  padding: 23px 26px;
+  color: #fff;
+}
+.hall-score > div:not(.hall-stars) {
+  display: grid;
+  gap: 4px;
+}
+.hall-score > div > small,
+.hall-score > div > span {
+  color: #bcdbd0;
+  font-size: 12px;
+}
+.hall-score > div > strong {
+  font-size: clamp(23px, 2.4vw, 34px);
+  letter-spacing: -0.8px;
+}
+.hall-stars {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.hall-stars > div {
+  display: grid;
+  grid-template-columns: 68px 1fr 56px;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+}
+.hall-stars span:first-child {
+  display: flex;
+  gap: 2px;
+  color: #f5d68d;
+}
+.hall-stars span:last-child {
+  text-align: right;
+}
+.hall-stars i,
+.hall-stars b {
+  height: 7px;
+  background: #ffffff20;
+  display: block;
+  border-radius: 6px;
+}
+.hall-stars b {
+  background: #a3d9c7;
+}
+.hall-evidence {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.hall-replay {
+  scroll-margin-top: 95px;
+}
+.hall-replay .seg {
+  width: min(345px, 100%);
+}
+.hall-replay h2 {
+  font-size: 19px;
+}
+.hall-view .track {
+  max-width: none;
+}
+@container (max-width:405px) {
+  .hall-lineup button {
+    padding: 7px;
+    gap: 6px;
+  }
+  .hall-lineup button > svg {
+    display: none;
+  }
+  .hall-lineup .glyph {
+    width: 29px;
+    height: 32px;
+  }
+  .hall-lineup button b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1030px) {
+  .hall-teams {
+    gap: 12px;
+  }
+  .hall-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hall-controls .row {
+    gap: 6px;
+  }
+  .hall-controls .row button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 900px) {
+  .hall-teams,
+  .hall-top {
+    grid-template-columns: 1fr;
+  }
+  nav button {
+    gap: 3px;
+  }
+  .hall-score {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .hall-stars {
+    grid-column: 1/-1;
+  }
+  .hall-effect {
+    flex-wrap: wrap;
+  }
+  .hall-effect p {
+    min-width: min(185px, 100%);
+  }
+}
+@media (max-width: 600px) {
+  .hall-side,
+  .hall-controls,
+  .hall-season {
+    padding: 14px;
+  }
+  .hall-score {
+    padding: 16px;
+    gap: 11px;
+  }
+  .hall-floors > div {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .hall-floors button {
+    height: 32px;
+  }
+  .hall-controls .row {
+    grid-column: 1/-1;
+  }
+  .hall-controls > label:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .hall-score > div > small,
+  .hall-score > div > span {
+    font-size: 11px;
+  }
+  .hall-score > div > strong {
+    font-size: 19px;
+  }
+  .hall-score > div {
+    min-width: 0;
+  }
+  .hall-effect {
+    gap: 8px;
+    padding: 12px;
+  }
+  .hall-effect label {
+    max-width: none;
+    width: 100%;
+  }
+  .hall-effect label input {
+    display: inline-block;
+    margin-left: 10px;
+    width: 85px;
+  }
+  .hall-effect p {
+    font-size: 12px;
+  }
+  .hall-effect > div {
+    flex-direction: row;
+  }
+  .hall-replay {
+    gap: 8px;
+  }
+  .hall-period small {
+    font-size: 11px;
+  }
+  .hall-stars > div {
+    grid-template-columns: 62px 1fr 50px;
+  }
+  header nav button svg {
+    display: none;
+  }
+  header nav button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  header nav button {
+    font-size: 11px;
+  }
+  .hall-lineup {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hall-groups {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.hall-groups select {
+  width: auto;
+}
+.hall-groups small {
+  color: var(--muted);
+}
+
+.hall-starward {
+  gap: 9px;
+  margin-top: 16px;
+}
+.hall-starward small {
+  color: var(--muted);
+}
+@media (min-width: 1080px) {
+  .hall-teams.starward {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (max-width: 550px) {
+  .hall-replay .seg {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .hall-replay .seg button {
+    font-size: 11px;
+    padding: 6px 7px;
+  }
+}
