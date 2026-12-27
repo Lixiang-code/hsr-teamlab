@@ -113,7 +113,10 @@ test('已有叠影与星魂逐级收费，排除四星星魂、开拓者星魂�
   assert.equal(defaultGoldItems(c).length, 0)
   assert.ok(goldMenu(c).every((x) => x.kind === 'eidolon' && x.standard))
   q.input.team[0].eidolonPinned = true
-  assert.ok(!defaultGoldItems(q.input).includes('0-e'))
+  assert.ok(defaultGoldItems(q.input).includes('0-e'))
+  q.input.team[0].conePinned = true
+  assert.ok(!defaultGoldItems(q.input).includes('0-s-23015'))
+  assert.ok(defaultGoldItems(q.input).includes('0-e'))
 })
 
 test('饮月 E2 试两种绳，零金与加金严格配对，不移动站位、不动奇缘与初始资源', () => {

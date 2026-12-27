@@ -37,12 +37,13 @@ const out = process.env.SCREENSHOTS
       assert.match(await card.innerText(), /E1/)
     }
     await btn('+2 金').click()
-    // 编辑星魂会固定当前值，显式勾回可补的下一阶。
+    // 直接使用玩家手选 E1 后的默认投入范围。不能靠脚本手动勾回被遗漏的星魂。
+    assert.match(await p.locator('.joint-scope').innerText(), /星魂 5 项/)
     await btn('可投入项目').click()
-    for (const item of await p.locator('.pool-invest-pick input').all()) {
-      if ((await item.getAttribute('aria-label')).endsWith(' · 星魂')) await item.check()
-    }
-    await btn('应用范围').click()
+    const stars = p.locator('.pool-invest-pick input[aria-label$=" · 星魂"]')
+    assert.equal(await stars.count(), 5)
+    for (const item of await stars.all()) assert.ok(await item.isChecked())
+    await btn('取消').click()
     assert.equal(started.length, 0)
     await p.mouse.move(1, 1)
     if (out) await p.locator('.pool-layout').screenshot({ path: out + '/setup-e1.png' })
@@ -67,6 +68,8 @@ const out = process.env.SCREENSHOTS
     await btn('导出报告').click()
     const report = JSON.parse(fs.readFileSync(await (await file).path(), 'utf8'))
     assert.equal(report.teams.length, 15)
+    assert.equal(report.allocations, 654)
+    assert.equal(report.request.investment.enabled.filter((k) => k.endsWith('/e')).length, 5)
     assert.equal(report.request.members.length, 6)
     assert.ok(
       report.request.members.every((m) => m.eidolon === 1 && m.rank === 1 && m.relicFit.grade === '高'),
@@ -127,6 +130,20 @@ const out = process.env.SCREENSHOTS
         },
       })
     }
+    await btn('查看投入明细').click()
+    const compare = p.locator('.joint-ways')
+    await compare.locator('summary').click()
+    const pureStars = compare.getByRole('button', { name: /只补星魂/ })
+    const pureRanks = compare.getByRole('button', { name: /只升叠影/ })
+    assert.equal(await pureStars.count(), 1)
+    assert.equal(await pureRanks.count(), 1)
+    const currentWorkers = started.length
+    await pureRanks.click()
+    assert.equal(await pureRanks.getAttribute('aria-pressed'), 'true')
+    if (out) await p.getByRole('dialog').screenshot({ path: out + '/gold-way-check.png' })
+    await pureStars.click()
+    assert.equal(await pureStars.getAttribute('aria-pressed'), 'true')
+    assert.equal(started.length, currentWorkers)
     assert.ok(report.samples >= 2)
     assert.ok(peak <= 3)
     assert.ok(progress.length || report.elapsedMs < 900)

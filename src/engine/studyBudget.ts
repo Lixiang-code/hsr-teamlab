@@ -1,4 +1,5 @@
 import { balancedTrials, BudgetTooShort, deadline, type RunBudget } from './budget'
+import { inDamageWindow } from './math'
 import { resolve, type Config } from './model'
 import { run, optimize } from './rotation'
 
@@ -42,6 +43,11 @@ type Screen = {
 }
 export type StudyOption = Pick<StudyPart, 'config' | 'policy' | 'focus' | 'collectTeam'>
 
+// 混沌换波会重排行动条。累计 AV 反映伤害窗口，不能据此推断已消耗的整轮。
+export function zeroClear({ clear, spentCycles }: StudySample) {
+  return clear !== null && (spentCycles === undefined ? inDamageWindow(clear) : spentCycles === 0)
+}
+
 // 工作线程只取排序、同号比较及分队所需的数值。绝对截止时间可跨线程比较。
 export function studyBlock(part: StudyPart, now = () => performance.timeOrigin + performance.now()) {
   const { config, focus, start, count, until } = part
@@ -73,11 +79,9 @@ export function studyBlock(part: StudyPart, now = () => performance.timeOrigin +
       personal: x.damage,
       score: f?.stageScore ?? null,
       clear: f?.clearAV ?? null,
-      ...(part.collectOutfit && f
-        ? {
-            remainingHP: f.remainingHP,
-            ...(config.encounter?.moc ? { spentCycles: f.spentCycles } : {}),
-          }
+      ...(part.collectOutfit && f ? { remainingHP: f.remainingHP } : {}),
+      ...((part.collectTeam || part.collectOutfit) && f && config.encounter?.moc
+        ? { spentCycles: f.spentCycles }
         : {}),
       alive: Number(f?.alive ?? true),
       turns: x.turns,

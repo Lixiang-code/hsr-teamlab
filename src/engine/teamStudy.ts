@@ -1,15 +1,14 @@
 import { softTargets } from './budget'
-import { inDamageWindow } from './math'
 import type { Config } from './model'
 import { summary, critical95 } from './search'
-import type { StudySample } from './studyBudget'
+import { zeroClear, type StudySample } from './studyBudget'
 
 import { difference, type Metric, type TeamGoal } from './teamRanking'
 export { difference, metrics, type TeamGoal } from './teamRanking'
 
 function sampleValue(x: StudySample, key: Metric) {
   if (key === 'win') return Number(x.clear !== null)
-  if (key === 'zero') return Number(x.clear !== null && inDamageWindow(x.clear))
+  if (key === 'zero') return Number(zeroClear(x))
   if (key === 'clearAV') return x.clear == null ? undefined : -x.clear
   return x[key] ?? 0
 }
@@ -54,9 +53,8 @@ export function teamStudy(configs: Config[], rows: Map<number, StudySample[]>, g
     const stats = {
       ...summary(series),
       flawless: series.filter((s) => s.clear !== null && s.alive).length / n,
-      zeroAlive:
-        series.filter((s) => s.clear !== null && s.alive && inDamageWindow(s.clear)).length / n,
-      zero: series.filter((s) => s.clear !== null && inDamageWindow(s.clear)).length / n,
+      zeroAlive: series.filter((s) => s.alive && zeroClear(s)).length / n,
+      zero: series.filter(zeroClear).length / n,
     }
     const units = config.team.map(() => ({ turns: 0, ults: 0, damage: 0 }))
     for (const sample of series)

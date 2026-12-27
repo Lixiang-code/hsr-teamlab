@@ -1,6 +1,5 @@
-import { inDamageWindow } from './math'
 import type { JointState, JointStats } from './jointRanking'
-import type { StudySample } from './studyBudget'
+import { zeroClear, type StudySample } from './studyBudget'
 import type { Member } from './model'
 
 // 一支队伍可能对应几十种付费终点。每个终点的存储大小与试跑场数无关。
@@ -37,7 +36,7 @@ export class JointTotals {
         this.clear++
         this.clearTime += s.clear
         this.flawless += s.alive
-        if (inDamageWindow(s.clear)) {
+        if (zeroClear(s)) {
           this.zero++
           this.zeroAlive += s.alive
         }

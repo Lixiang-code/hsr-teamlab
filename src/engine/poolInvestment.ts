@@ -1,4 +1,4 @@
-import { goldMenu, goldPackages } from './goldMenu'
+import { defaultGoldItem, goldMenu, goldPackages } from './goldMenu'
 import type { GoldItem, GoldRequest } from './goldTypes'
 import type { Config, Member } from './model'
 import type { PoolRequest } from './poolTeams'
@@ -15,7 +15,7 @@ export function poolGoldMenu(members: Member[]): GoldItem[] {
 }
 export function defaultPoolInvestment(members: Member[]): PoolInvestment {
   const enabled = poolGoldMenu(members)
-    .filter((x) => !x.standard && !x.pinned)
+    .filter(defaultGoldItem)
     .map((x) => x.key)
   return { coins: 1, enabled, allowRanks: true, refit: true }
 }
@@ -29,7 +29,7 @@ export function adaptInvestment(
   const enabled = poolGoldMenu(after)
     .filter((x) => {
       const old = prior.get(x.key)
-      if (!old || old.pinned !== x.pinned) return !x.standard && !x.pinned
+      if (!old || (x.kind === 'cone' && old.pinned !== x.pinned)) return defaultGoldItem(x)
       return value.enabled.includes(x.key)
     })
     .map((x) => x.key)
@@ -52,15 +52,27 @@ export function teamGoldRequest(config: Config, req: JointRequest): GoldRequest 
 
 // 仅统计合法投入方式，不创建遗器、策略或战斗。开场点数冲突在正式组队时另行排除。
 export function jointCount(members: Member[], groups: number[][], budget: PoolInvestment) {
+  // 同一个角色出现在多支队伍时，同一种升级入口只计一次。
+  const scope = { stars: 0, newCones: 0, ranks: 0 }
+  const seen = new Set<string>()
   let one = 0,
     two = 0
   for (const ids of groups) {
     const team = ids.map((i) => members[i])
     const request = { ...forTeam(team, budget), input: { team } }
-    one += goldPackages({ ...request, coins: 1 }).length
+    const singles = goldPackages({ ...request, coins: 1 })
+    one += singles.length
+    for (const [{ item }] of singles) {
+      const key = ownedKey(team, item)
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (item.kind === 'eidolon') scope.stars++
+      else if (item.original) scope.ranks++
+      else scope.newCones++
+    }
     if (budget.coins === 2) two += goldPackages(request).length
   }
-  return { one, two }
+  return { one, two, scope }
 }
 
 // 从四人加金页转入联合求解时，把项目绑定从队内位置换成角色形态。

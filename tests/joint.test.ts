@@ -1,13 +1,23 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { chooseStars } from '../src/engine/gearChoices'
+import { poolGroups } from '../src/engine/poolTeams'
 import assert from 'node:assert/strict'
 import { defaultConfig, template, type Member } from '../src/engine/model'
 import { newMember } from '../src/engine/relics'
 import { jointGroups, searchJoint } from '../src/engine/joint'
-import { jointConfig, jointRanks, previewInterval, type JointPreview } from '../src/engine/jointRanking'
+import {
+  jointConfig,
+  jointRanks,
+  jointWays,
+  previewInterval,
+  type JointPreview,
+} from '../src/engine/jointRanking'
 import {
   adaptInvestment,
   defaultPoolInvestment,
   poolGoldMenu,
+  jointCount,
   type JointRequest,
 } from '../src/engine/poolInvestment'
 import type { StudyPart, StudySample } from '../src/engine/studyBudget'
@@ -198,4 +208,53 @@ test('联合汇总只累加完整分块，300 AV 临界点与成员累计量', (
   assert.equal(state.stats.zeroAlive, 0)
   assert.equal(state.stats.clearAV, 299.5)
   assert.deepEqual(state.units[0], { turns: 2, ults: 1, damage: 45 })
+})
+
+test('六人手动 E1 前后都能默认补星魂，主动关掉的项目不受换档保护影响', () => {
+  const q: JointRequest = JSON.parse(
+    readFileSync(new URL('../examples/joint-e1.json', import.meta.url), 'utf8'),
+  )
+  const before = q.members.map((m) => ({ ...m, eidolon: 2, eidolonPinned: undefined }))
+  const after = before.map((m) => chooseStars(m, 1))
+  assert.ok(after.every((m) => m.eidolonPinned))
+  const groups = poolGroups(after, [])
+  const plan = { ...defaultPoolInvestment(after), coins: 2 as const }
+  assert.deepEqual(plan.enabled, q.investment.enabled)
+  assert.deepEqual(adaptInvestment({ ...defaultPoolInvestment(before), coins: 2 }, before, after), plan)
+  const excluded = { ...plan, enabled: plan.enabled.filter((x) => x !== '1506/e') }
+  assert.deepEqual(adaptInvestment(excluded, before, after), excluded)
+  assert.deepEqual(adaptInvestment(excluded, after, before), excluded)
+  assert.deepEqual(jointCount(after, groups, plan), {
+    one: 120,
+    two: 534,
+    scope: { stars: 5, newCones: 1, ranks: 6 },
+  })
+  const old = { ...plan, enabled: plan.enabled.filter((x) => !x.endsWith('/e')) }
+  assert.deepEqual(jointCount(after, groups, old), {
+    one: 70,
+    two: 190,
+    scope: { stars: 0, newCones: 1, ranks: 6 },
+  })
+  const stars = jointCount(after, groups, { ...plan, allowRanks: false })
+  assert.deepEqual(stars.scope, { stars: 5, newCones: 1, ranks: 0 })
+  assert.equal(stars.one, 60)
+})
+test('六选四按真实成绩保留叠影胜出的可能性，同队同费用可回查星魂和混合投入', async () => {
+  const q: JointRequest = JSON.parse(
+    readFileSync(new URL('../examples/joint-e1.json', import.meta.url), 'utf8'),
+  )
+  q.members = q.members.slice(0, 4)
+  q.investment = { ...defaultPoolInvestment(q.members), coins: 2, refit: false }
+  const report = await searchJoint(
+    q,
+    { seconds: 1 },
+    benchmark(100, (team) => team[0].rank * 100 + (team[0].eidolon ?? 0)),
+  )
+  const ranks = jointRanks(report, q.goal)
+  assert.equal(report.allocations, 44)
+  const ways = jointWays(report.teams[0], ranks.perTeam[0], 2)
+  assert.deepEqual([...ways.keys()], ['只升叠影', '混合投入', '只补星魂'])
+  assert.equal(ways.get('只升叠影'), ranks.winner)
+  assert.equal(jointConfig(report, ways.get('只补星魂')!).team[0].eidolon, 3)
+  assert.equal(jointConfig(report, ranks.winner).team[0].rank, 3)
 })

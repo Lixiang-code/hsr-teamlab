@@ -5,6 +5,7 @@ import type { GoldSpend } from '../engine/goldTypes'
 import {
   jointConfig,
   jointRanks,
+  jointWays,
   stateOf,
   type JointPreview,
   type JointReport,
@@ -179,6 +180,7 @@ function JointDetail({
       : []),
   ]
   const ready = selected.state !== 0
+  const ways = jointWays(group, choices, selected.cost)
   return (
     <Modal title="本队投入与配装" close={close} wide>
       <div className="gold-detail joint-detail">
@@ -261,6 +263,24 @@ function JointDetail({
                 同装零金使用加金优选的遗器，去掉新增星魂和光锥。该笔投入共试了 {path.pairs.length}{' '}
                 组前后配装。
               </small>
+            )}
+            {ways.size > 1 && (
+              <details className="joint-ways">
+                <summary>同队投入 {selected.cost} 金 · 各类最佳方案</summary>
+                {[...ways].map(([kind, item]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={item.state === selected.state}
+                    onClick={() => pick(item)}
+                  >
+                    <b>{kind}</b>
+                    <span>{planName(data, item)}</span>
+                    <strong>{value(stateOf(data, item).stats, goal, cfg)}</strong>
+                  </button>
+                ))}
+                <small>按本次目标排序，各方案使用各自入选的遗器。点一行查看收益拆分。</small>
+              </details>
             )}
             <Summary row={{ config: cfg, stats: current.stats }} />
           </>

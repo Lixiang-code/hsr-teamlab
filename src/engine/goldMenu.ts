@@ -51,9 +51,15 @@ export function goldMenu(config: Pick<Config, 'team'>): GoldItem[] {
   return items
 }
 
+// 点选 E 等级就会自动固定换档时的起点。是否在此基础上继续补星魂，由投入范围决定。
+// 光锥则需要玩家单独按下固定按钮，沿用原来的默认保护。
+export function defaultGoldItem(item: GoldItem) {
+  return !item.standard && (item.kind === 'eidolon' || !item.pinned)
+}
+
 export function defaultGoldItems(config: Config) {
   return goldMenu(config)
-    .filter((x) => !x.standard && !x.pinned)
+    .filter(defaultGoldItem)
     .map((x) => x.key)
 }
 

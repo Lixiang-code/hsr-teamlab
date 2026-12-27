@@ -148,3 +148,38 @@
     font-size: 12px;
   }
 }
+
+.joint-ways summary {
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 650;
+}
+.joint-ways button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 8px;
+  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.joint-ways button[aria-pressed='true'],
+.joint-ways button:hover {
+  background: var(--light);
+  color: var(--brand);
+}
+.joint-ways small {
+  display: block;
+  margin: 7px 0;
+}
+@media (max-width: 620px) {
+  .joint-ways button {
+    grid-template-columns: 1fr auto;
+  }
+  .joint-ways span {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}

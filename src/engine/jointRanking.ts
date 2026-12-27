@@ -62,6 +62,24 @@ export function jointConfig(report: JointReport, entry: Placement, state = entry
 }
 export const spendCost = (path: GoldPath) => path.spend.reduce((n, x) => n + x.count, 0)
 
+// 输入为 jointRanks 按当前目标排好的同队方案，逐类取第一项。新购后再升叠视为混合投入。
+export function jointWays(group: JointTeam, placements: Placement[], cost: number) {
+  const best = new Map<string, Placement>()
+  for (const entry of placements) {
+    if (entry.cost !== cost || entry.path < 0) continue
+    const { spend } = group.paths[entry.path]
+    const kind = spend.every((s) => s.item.kind === 'eidolon')
+      ? '只补星魂'
+      : spend.every((s) => s.item.kind === 'cone' && s.item.original > 0)
+        ? '只升叠影'
+        : spend.every((s) => s.item.kind === 'cone' && !s.item.original && s.count === 1)
+          ? '只买新光锥'
+          : '混合投入'
+    if (!best.has(kind)) best.set(kind, entry)
+  }
+  return best
+}
+
 // 排名从已有数据直接读取。精确费用榜与“预算内”区分，持平优先省金、少换装。
 export function jointRanks(report: JointReport, goal: TeamGoal) {
   const stats = (x: Placement) => stateOf(report, x).stats

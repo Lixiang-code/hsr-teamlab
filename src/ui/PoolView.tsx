@@ -398,15 +398,24 @@ export function PoolView({ input, saved, load, cache }: Props) {
               ))}
             </div>
             {estimates && (
-              <small>
-                {groups.length} 队 · 一金 {estimates.one} 种
-                {investment?.coins === 2 ? ' · 两金 ' + estimates.two + ' 种' : ''}，另测原队与换装。
-                {!estimates.one
-                  ? '请勾选可投入项目。'
-                  : investment?.coins === 2 && !estimates.two
-                    ? '当前最多能投入一金。'
-                    : ''}
-              </small>
+              <>
+                <small className="joint-scope" aria-label="已纳入的投入项目">
+                  星魂 {estimates.scope.stars} 项 · 新光锥 {estimates.scope.newCones} 项 · 已有光锥升叠{' '}
+                  {estimates.scope.ranks} 项
+                </small>
+                {!!estimates.one && !estimates.scope.stars && (
+                  <small className="warning">当前只比较光锥。可在「可投入项目」核对星魂范围。</small>
+                )}
+                <small>
+                  {groups.length} 队 · 一金 {estimates.one} 种
+                  {investment?.coins === 2 ? ' · 两金 ' + estimates.two + ' 种' : ''}，另测原队与换装。
+                  {!estimates.one
+                    ? '请勾选可投入项目。'
+                    : investment?.coins === 2 && !estimates.two
+                      ? '当前最多能投入一金。'
+                      : ''}
+                </small>
+              </>
             )}
           </div>
           <PoolGoal input={env} goal={goal} change={setGoal} disabled={busy} />

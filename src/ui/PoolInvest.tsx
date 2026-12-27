@@ -54,7 +54,9 @@ export function PoolInvest({ members, value, save, close }: Props) {
             恢复默认
           </button>
         </div>
-        <small>勾选允许比较的项目。常驻与已固定项默认不选，未勾选的角色仍可入队。</small>
+        <small>
+          手选星魂只固定起点，仍可补星魂。默认跳过常驻和手动固定的光锥。取消勾选只影响投入，不影响入队。
+        </small>
         <div className="pool-invest-toggles">
           <label>
             <input
@@ -105,7 +107,7 @@ export function PoolInvest({ members, value, save, close }: Props) {
                   const note =
                     levels(item, draft) +
                     (item.standard ? ' · 常驻' : '') +
-                    (item.pinned ? ' · 已固定' : '')
+                    (item.pinned ? (item.kind === 'eidolon' ? ' · 换档保留' : ' · 已固定') : '')
                   return (
                     <label
                       key={item.key}

@@ -1,11 +1,10 @@
 import { balancedTrials, softTargets, validBudget, type RunBudget } from './budget'
-import { inDamageWindow } from './math'
 import { version } from './model'
 import { prepareGold, type GoldMatrix } from './goldCandidates'
 import type { GoldRequest, GoldGoal } from './goldTypes'
 import { summary } from './search'
 import { difference, metrics, teamStudy } from './teamStudy'
-import { studyBlock, studyTrials, type StudySample, type StudyClock } from './studyBudget'
+import { studyBlock, studyTrials, zeroClear, type StudySample, type StudyClock } from './studyBudget'
 
 // 从原队、零金换装、投入不换装、投入并换装四类状态中选取同目标下的最优项。
 // 每笔投入独立比较整套终点，不用单金排行剪掉二魂或跨队员组合。
@@ -67,6 +66,7 @@ export async function recommendGold(req: GoldRequest, budget: RunBudget, clock: 
         const part = {
           config,
           focus: 0,
+          collectTeam: true,
           start: 640000 + offset,
           count,
           until: performance.timeOrigin + until,
@@ -80,7 +80,7 @@ export async function recommendGold(req: GoldRequest, budget: RunBudget, clock: 
     )
     const trials = pilots.blocks.map((blocks, i) => {
       const rows = blocks.flat()
-      const zero = rows.filter((x) => x.clear != null && inDamageWindow(x.clear)).length / rows.length
+      const zero = rows.filter(zeroClear).length / rows.length
       return { index: matrix.allFree[i], stats: { ...summary(rows), zero } }
     })
     trials.sort((a, b) => difference(b.stats, a.stats, req.goal).delta)

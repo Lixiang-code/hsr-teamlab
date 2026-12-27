@@ -660,7 +660,7 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
         <Hint title="一金怎么算">
           <p>
             已有五星角色再获得一份加一阶星魂，获得一张跃迁五星光锥从叠影 1
-            开始，已有同锥则升一阶。常驻项目和已固定项默认不选，可单独勾选。四星角色和开拓者不计星魂成本。
+            开始，已有同锥则升一阶。手选星魂是加金前的等级，默认仍可升阶。常驻项目和手动固定的光锥需单独勾选。四星角色和开拓者不计星魂成本。
           </p>
           <p>
             只看本人专光、当前定位的高配推荐和已装备的可叠影五星跃迁锥。不计算兑换材料、星琼、卡池开放时间或仓库里已有的副本。切换光锥不会退还原有投入。
@@ -686,7 +686,7 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
               恢复默认
             </button>
           </div>
-          <small>勾选参与比较的星魂和光锥。默认跳过常驻和已固定项。</small>
+          <small>手选星魂仍可继续升阶。默认跳过常驻和手动固定的光锥。</small>
           {input.team.map((m, i) => {
             const items = menu.filter((t) => t.slot === i)
             return (
@@ -725,7 +725,7 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
                         <span>
                           {item.type} · {label}
                           {item.standard ? ' · 常驻' : ''}
-                          {item.pinned ? ' · 已固定' : ''}
+                          {item.pinned ? (item.kind === 'eidolon' ? ' · 换档保留' : ' · 已固定') : ''}
                         </span>
                         {on && !rankLocked && <Check size={13} />}
                       </button>
@@ -815,7 +815,9 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
             {goal === 'progress'
               ? '优先关卡积分或星级，再比通关率、0T 和通关用时。'
               : goal === 'zero'
-                ? '优先在 300 AV 之前通关。换波沿用整场时钟。'
+                ? input.encounter?.moc
+                  ? '混沌按实际耗轮判定 0T，所有波次都要在首轮内完成。'
+                  : '优先在 300 AV 之前通关。换波沿用整场时钟。'
                 : goal === 'survival'
                   ? '优先全员存活，再看通关和得分。'
                   : '比较前 300 AV 的队伍伤害。提前清场会停止记伤。'}

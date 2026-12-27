@@ -372,7 +372,12 @@ function TeamDetails({
                 </tbody>
               </table>
             </div>
-            <small>通关用时只计通关样本，首次击破只计发生击破的样本。0T 取整场累计 300 AV 之前。</small>
+            <small>
+              通关用时只计通关样本，首次击破只计发生击破的样本。
+              {row.config.encounter?.moc
+                ? '混沌回忆全程消耗 0 轮才计 0T，换波前后分别计轮。'
+                : '整场累计 300 AV 前通关计 0T。'}
+            </small>
           </>
         )}
         <div className="row wrap">
