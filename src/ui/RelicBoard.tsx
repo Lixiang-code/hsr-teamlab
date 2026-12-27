@@ -16,7 +16,8 @@ import {
 } from '../engine/relicTypes'
 import { stat } from './common'
 import { Hint, StatIcon } from './Symbols'
-import { GearValue, emphasis } from './GearValue'
+import { GearValue } from './GearValue'
+import { gearFocus } from './gearFocus'
 import type { RelicEditor } from './useRelicEditor'
 import './relic-board.css'
 
@@ -39,6 +40,8 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
   const kit = useMemo(() => savedKit(m), [m])
   const fit = m.relicFit
   const plan = planFor(m.id, m.relicRole, fit?.profileGrade ?? fit?.grade)
+  const focus = gearFocus(plan, !!kit && subsOnly)
+  const subFocus = gearFocus(plan, true)
   const element = character(m.id).element
   const { draft, error } = editor
   const piece = slot == null ? undefined : kit?.pieces[slot]
@@ -50,7 +53,7 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
         kit && subsOnly
           ? kit.pieces.reduce((n, p) => n + (p.subs[key as SubKey] ?? 0), 0)
           : (m[key] ?? 0),
-      weight: plan.weights[key as SubKey] ?? 0,
+      weight: focus.order(key),
     }))
     .filter((v) => v.value !== 0)
     .sort((a, b) => b.weight - a.weight)
@@ -74,7 +77,9 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
             <p>
               主副属性合计只含六件原始词条。装备面板还会计入基础值、行迹、光锥与常驻效果。期望值允许出现四种以上的副属性，单件实际最多四种。
             </p>
-            <p>按方案的评分强调重点词条。点每行右侧的列表图标可查看单件分布。</p>
+            <p>
+              青色词条按本方案的相对评分和推荐主属性选出，最高分带色条。点每行右侧的列表图标可查看单件分布。
+            </p>
           </Hint>
         </div>
         {kit && (
@@ -186,7 +191,7 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
                         {subKeys
                           .filter((k) => piece.subs[k])
                           .map((k) => (
-                            <div key={k} data-emphasis={emphasis(plan, k)}>
+                            <div key={k} {...subFocus.attrs(k)}>
                               <dt>{name(k, element)}</dt>
                               <dd title={String(piece.subs[k])}>{amount(k, piece.subs[k]!)}</dd>
                             </div>
@@ -223,7 +228,7 @@ export function RelicBoard({ member: m, editor }: { member: Member; editor: Reli
       </div>
       <dl key={label} className="rb-values" aria-label={label} aria-live="polite">
         {values.map(({ key, value }) => (
-          <div key={key} data-stat={key} data-emphasis={emphasis(plan, key)}>
+          <div key={key} data-stat={key} {...focus.attrs(key)}>
             <dt>
               <StatIcon name={key === 'bonus' ? element : key} size={14} />
               {name(key, element)}

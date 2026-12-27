@@ -6,17 +6,46 @@ require('tsx/cjs/api').register()
 const { rankedParty } = require('../src/engine/benchWinners.ts')
 const { lineups } = require('../src/engine/lineups.ts')
 const { eidolonData } = require('../src/engine/eidolonData.ts')
-const { equipGrade, savedKit } = require('../src/engine/relics.ts')
-const { slots: names, subKeys } = require('../src/engine/relicTypes.ts')
+const { equipGrade, savedKit, newMember } = require('../src/engine/relics.ts')
+const { slots: names, subKeys, grades } = require('../src/engine/relicTypes.ts')
 const { itemName } = require('../src/engine/gearChoices.ts')
 const { resolve, template } = require('../src/engine/model.ts')
 const { stat } = require('../src/ui/numbers.ts')
+const { gearFocus } = require('../src/ui/gearFocus.ts')
+const { rolePlans, planFor } = require('../src/engine/relicPlans.ts')
+const { startingSkills } = require('../src/engine/teamBench.ts')
+
+function focusChecks() {
+  let checked = 0
+  for (const [id, options] of Object.entries(rolePlans))
+    for (const option of options)
+      for (const grade of grades) {
+        const plan = planFor(id, option.key, grade)
+        const before = JSON.stringify(plan)
+        const focus = gearFocus(plan)
+        assert.ok(focus.high.size >= 2 && focus.high.size <= 4, [id, option.key, grade].join('/'))
+        const max = Math.max(...Object.values(plan.weights))
+        for (const k of subKeys) {
+          if (plan.weights[k] === max) assert.equal(focus.attrs(k)['data-core'], true)
+          if (['atk', 'def', 'hp'].includes(k)) {
+            assert.deepEqual(focus.attrs(k, true), focus.attrs(k + 'Pct'))
+            assert.equal(focus.high.has(k), false)
+          }
+        }
+        const subs = gearFocus(plan, true)
+        assert.ok([...subs.high].every((k) => subKeys.includes(k) && plan.weights[k] >= 4))
+        assert.equal(JSON.stringify(plan), before)
+        checked++
+      }
+  console.log(checked, '个方案档位重点、固值与百分比独立、评分不变通过')
+}
 const url = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const shots = process.env.SCREENSHOTS
 const format = (k, n) =>
   (n > 0 && n < 0.05 ? '＜0.1' : stat(n)) + (['hp', 'def', 'atk', 'spd'].includes(k) ? '' : '%')
 
 async function check() {
+  focusChecks()
   const b = await chromium.launch({
     executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
@@ -252,6 +281,61 @@ async function check() {
       if (width === 390) await button('夜间模式').click()
       await layout('ex-' + width)
     }
+    const ids = ['1510', '1004', '1512', '1507']
+    const voyage = {
+      ...cfg,
+      team: ids.map((id) => ({
+        ...newMember(id, '高', undefined, id === '1004' ? 6 : 0),
+        eidolonPinned: true,
+      })),
+      encounter: { ...cfg.encounter, techniques: startingSkills(ids) },
+    }
+    await page.evaluate((c) => localStorage.setItem('hsr:last:1', JSON.stringify(c)), voyage)
+    await page.goto(url + '/?view=gear')
+    await button('刷新助战 · 速度鞋').click()
+    const stats = page.locator('.gp-person-panel>.gp-stats')
+    const prominent = (scope) =>
+      scope
+        .locator('[data-emphasis=high]')
+        .evaluateAll((nodes) => nodes.map((e) => e.dataset.stat).sort())
+    assert.deepEqual(await prominent(stats), ['atk', 'cd', 'crit', 'spd'])
+    assert.deepEqual(await prominent(totals), ['atkPct', 'cd', 'crit', 'spd'])
+    assert.equal(await stats.locator('[data-core]').getAttribute('data-stat'), 'crit')
+    assert.equal(await stats.locator('[data-priority]:visible').count(), 4)
+    await page.locator('.gp-root dd[data-change]').first().waitFor({ state: 'detached' })
+    await layout('focus-mobile')
+    await page.setViewportSize({ width: 1360, height: 1060 })
+    await page.locator('.gp-root dd[data-change]').first().waitFor({ state: 'detached' })
+    const colors = await stats.evaluate((node) => {
+      const value = (key, selector) =>
+        getComputedStyle(node.querySelector('[data-stat=' + key + '] ' + selector))
+      return ['hp', 'bonus', 'spd', 'crit'].map((key) => [
+        value(key, 'dd').color,
+        value(key, 'dd').fontWeight,
+        value(key, 'dt>:first-child').opacity,
+      ])
+    })
+    assert.equal(new Set(colors.map(([color]) => color)).size, 3)
+    assert.ok(
+      Number(colors[0][1]) < Number(colors[1][1]) && Number(colors[0][2]) < Number(colors[2][2]),
+    )
+    await layout('focus-night')
+    await button('日间模式').click()
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a instanceof CSSTransition)
+          .map((a) => a.finished.catch(() => {})),
+      ),
+    )
+    await layout('focus-day')
+    await button('拓星助战输出').click()
+    assert.deepEqual(await prominent(stats), ['atk', 'cd', 'crit'])
+    await button('拓星助战 · 充能绳').click()
+    assert.deepEqual(await prominent(stats), ['atk', 'cd', 'crit', 'err'])
+    await subOnly.check()
+    assert.deepEqual(await prominent(totals), ['atkPct', 'cd', 'crit'])
     await page.setViewportSize({ width: 1360, height: 980 })
     await open()
     assert.deepEqual(workers, [])

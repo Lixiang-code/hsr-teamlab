@@ -24,7 +24,8 @@ import { grades, budgets, statNames, subKeys } from '../engine/relicTypes'
 import { exRanks } from '../engine/exRank'
 import { EidolonEffects } from './Eidolons'
 import { useRelicEditor } from './useRelicEditor'
-import { GearValue, emphasis } from './GearValue'
+import { GearValue } from './GearValue'
+import { gearFocus } from './gearFocus'
 import { RelicBoard } from './RelicBoard'
 import { loadoutNotes } from '../engine/loadout'
 import { Modal, stat, fmt } from './common'
@@ -60,15 +61,17 @@ const allPaths = [...new Set(cones.map((c) => c.path))]
 const unit = (k: string) => (['atk', 'hp', 'def', 'spd'].includes(k) ? '' : '%')
 function Attributes({ member: m, full = false }: { member: Member; full?: boolean }) {
   const u = resolve(m)
-  // 窄屏保留速度和三项定位重点。治疗、命中、击破或防御角色无需固定展示双暴。
+  // 窄屏优先给方案重点留位，余位依次展示配速、欢愉度和次要词条。
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? m.relicFit?.grade)
-  const weight = plan.weights
-  const priorities = new Set<string>(['spd'])
-  if (['1506', '1511', '1502', '1513'].includes(m.id)) priorities.add('elation')
-  if (plan.mains[0] === 'heal') priorities.add('heal')
-  if (plan.mains[3] === 'err' && (weight.crit ?? 0) < 4) priorities.add('err')
-  for (const k of subKeys.filter((k) => weight[k]).sort((a, b) => weight[b]! - weight[a]!)) {
-    if (priorities.size === 4) break
+  const focus = gearFocus(plan)
+  const priorities = new Set([...focus.high].map((k) => k.replace('Pct', '')))
+  const extra = [
+    'spd',
+    ...(u.c.path === '欢愉' && u.elation ? ['elation'] : []),
+    ...subKeys.filter((k) => plan.weights[k]).sort((a, b) => focus.order(b) - focus.order(a)),
+  ]
+  for (const k of extra) {
+    if (priorities.size >= 4) break
     priorities.add(k.replace('Pct', ''))
   }
   const rows = (Object.keys(stats) as Array<keyof typeof stats>).filter(
@@ -81,7 +84,8 @@ function Attributes({ member: m, full = false }: { member: Member; full?: boolea
           key={k}
           data-stat={k}
           data-priority={priorities.has(k) || undefined}
-          data-emphasis={emphasis(plan, k, true)}
+          {...focus.attrs(k, true)}
+          data-path-stat={k === 'elation' && u.elation && u.c.path === '欢愉' ? true : undefined}
           title={stats[k] + ' ' + (u[k] ?? 0) + unit(k)}
         >
           <dt>
@@ -338,8 +342,7 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced: ()
           <b>{roles.length > 1 ? plan.title : '副属性评分'}</b>
           <p>{plan.note}</p>
           <p>
-            评分 9–10 的重点属性用青色，6–8
-            分与推荐的充能效率或治疗量加粗。短暂的箭头表示这次调整的增减。
+            青色表示当前方案的重点属性，带色条的是评分最高的词条。重点会随定位、档位和推荐主属性变化。箭头表示本次调整的增减。
           </p>
           <div className="gp-weights">
             {subKeys
