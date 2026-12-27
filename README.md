@@ -9,6 +9,7 @@
     <a href="docs/pool-teams.md">队伍对比</a>　·　
     <a href="docs/speed.md">配速助手</a>　·　
     <a href="docs/guide.md">文档导航</a>　·　
+    <a href="ROADMAP.md">后续计划</a>　·　
     <a href="CONTRIBUTING.md">参与改进</a>
   </p>
   <p>
@@ -181,6 +182,6 @@ npm start
 
 ## 参与开发
 
-[文档导航](docs/guide.md) · [贡献指南](CONTRIBUTING.md) · [开发指引](AGENTS.md) · [版本记录](docs/history.md) · [测试记录](docs/test-output.txt)
+[后续计划](ROADMAP.md) · [文档导航](docs/guide.md) · [贡献指南](CONTRIBUTING.md) · [开发指引](AGENTS.md) · [版本记录](docs/history.md) · [测试记录](docs/test-output.txt)
 
 项目原创代码采用 [MIT 许可证](LICENSE)。游戏名称、商标、素材和第三方数据各自适用相应条款，详见[第三方说明](THIRD_PARTY_NOTICES.md)。本项目与游戏开发方、发行方没有隶属关系。
