@@ -51,7 +51,7 @@ test('旧版精确匹配的通用靶存档升级，改过的血量或敌人不�
   old.encounter!.waves![1][0].hp++
   assert.ok(!configSchema.safeParse(old).success)
 })
-test('卡芙卡首领获得出手机会后正常使用言灵、扩散及群攻', () => {
+test('校准靶首领改为雷单攻，战斗回放不再含言灵和支配', () => {
   const c = buildParty(
     lineups.find((l) => l.id === 'fire-race')!,
     'rating-as',
@@ -60,8 +60,9 @@ test('卡芙卡首领获得出手机会后正常使用言灵、扩散及群攻',
   const team = c.team.map(resolve),
     r = run(c, team, optimize(c, team), 0, true)
   const actions = r.events.filter((e) => e.slot === 4).map((e) => e.action)
-  for (const name of ['言灵', '夜间喧嚣不止', '月光摩挲连绵', '缄默厉声嘲笑'])
-    assert.ok(actions.includes(name), name)
+  assert.ok(actions.includes('夜间喧嚣不止'))
+  assert.ok(actions.includes('基础雷击'))
+  assert.ok(actions.every((name) => !/言灵|支配/.test(name)))
   assert.ok(r.combat!.taken > 0)
 })
 test('无专职生存的三拐一和多核分别标记，带生存对照保留原前三位的实际配装和星魂', () => {

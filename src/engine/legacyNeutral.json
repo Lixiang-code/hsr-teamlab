@@ -1,0 +1,462 @@
+{
+  "moc": {
+    "level": 95,
+    "limit": 550,
+    "waves": [
+      [
+        {
+          "hp": 3100085,
+          "spd": 166.237,
+          "rawDamage": 625.512,
+          "toughness": 144.375,
+          "effectRes": 30,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        },
+        {
+          "hp": 3100085,
+          "spd": 166.237,
+          "rawDamage": 625.512,
+          "toughness": 144.375,
+          "effectRes": 30,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        }
+      ],
+      [
+        {
+          "hp": 16816422,
+          "spd": 168.08,
+          "rawDamage": 625.512,
+          "toughness": 321.667,
+          "effectRes": 37.778,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        }
+      ]
+    ]
+  },
+  "pf": {
+    "level": 85,
+    "limit": 450,
+    "waves": [
+      [
+        {
+          "hp": 185584,
+          "spd": 130.418,
+          "rawDamage": 425.287,
+          "toughness": 27.333,
+          "effectRes": 25.111,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 185584,
+          "spd": 130.418,
+          "rawDamage": 425.287,
+          "toughness": 27.333,
+          "effectRes": 25.111,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 199591,
+          "spd": 159.6,
+          "rawDamage": 425.287,
+          "toughness": 110,
+          "effectRes": 30,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        },
+        {
+          "hp": 185584,
+          "spd": 130.418,
+          "rawDamage": 425.287,
+          "toughness": 27.333,
+          "effectRes": 25.111,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 185584,
+          "spd": 130.418,
+          "rawDamage": 425.287,
+          "toughness": 27.333,
+          "effectRes": 25.111,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        }
+      ],
+      [
+        {
+          "hp": 562274,
+          "spd": 132.055,
+          "rawDamage": 453.317,
+          "toughness": 26.023,
+          "effectRes": 21.364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 562274,
+          "spd": 132.055,
+          "rawDamage": 453.317,
+          "toughness": 26.023,
+          "effectRes": 21.364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 562274,
+          "spd": 132.055,
+          "rawDamage": 453.317,
+          "toughness": 26.023,
+          "effectRes": 21.364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        },
+        {
+          "hp": 562274,
+          "spd": 132.055,
+          "rawDamage": 453.317,
+          "toughness": 26.023,
+          "effectRes": 21.364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 562274,
+          "spd": 132.055,
+          "rawDamage": 453.317,
+          "toughness": 26.023,
+          "effectRes": 21.364,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        }
+      ],
+      [
+        {
+          "hp": 1300432,
+          "spd": 137.711,
+          "rawDamage": 472.541,
+          "toughness": 26.852,
+          "effectRes": 23.704,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 1300432,
+          "spd": 137.711,
+          "rawDamage": 472.541,
+          "toughness": 26.852,
+          "effectRes": 23.704,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 30173481,
+          "spd": 152.229,
+          "rawDamage": 471.461,
+          "toughness": 151.429,
+          "effectRes": 35.714,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        },
+        {
+          "hp": 1300432,
+          "spd": 137.711,
+          "rawDamage": 472.541,
+          "toughness": 26.852,
+          "effectRes": 23.704,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        },
+        {
+          "hp": 1300432,
+          "spd": 137.711,
+          "rawDamage": 472.541,
+          "toughness": 26.852,
+          "effectRes": 23.704,
+          "rank": "normal",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "8011010"
+        }
+      ]
+    ]
+  },
+  "as": {
+    "level": 90,
+    "limit": 2000,
+    "waves": [
+      [
+        {
+          "hp": 13387817,
+          "spd": 163.152,
+          "rawDamage": 642.901,
+          "toughness": 396,
+          "effectRes": 40,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        }
+      ],
+      [
+        {
+          "hp": 13387817,
+          "spd": 163.152,
+          "rawDamage": 642.901,
+          "toughness": 396,
+          "effectRes": 40,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        }
+      ]
+    ]
+  },
+  "king": {
+    "level": 100,
+    "limit": 900,
+    "waves": [
+      [
+        {
+          "hp": 20902751,
+          "spd": 191.62,
+          "rawDamage": 699.861,
+          "toughness": 300.833,
+          "effectRes": 37.5,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        }
+      ],
+      [
+        {
+          "hp": 20902751,
+          "spd": 191.62,
+          "rawDamage": 699.861,
+          "toughness": 300.833,
+          "effectRes": 37.5,
+          "rank": "elite",
+          "weaknesses": [
+            "物理",
+            "火",
+            "冰",
+            "雷",
+            "风",
+            "量子",
+            "虚数"
+          ],
+          "resistance": 0,
+          "enemyId": "2004010"
+        }
+      ]
+    ]
+  }
+}

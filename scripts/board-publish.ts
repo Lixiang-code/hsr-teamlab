@@ -26,7 +26,7 @@ import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking
 import { type BoardManifest } from '../src/engine/liveBoard'
 import { coreResult, halfResult, nodeResult } from './boardAggregate'
 import { specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
-import type { Selector } from './boardPlan'
+import { halfToken, type Selector, type WorkLog } from './boardPlan'
 
 const dir = process.env.BOARD_CACHE,
   destination = process.env.HSR_BOARD_DIR
@@ -132,7 +132,7 @@ function collect(s: Spec) {
   const l = s.line,
     g = s.g,
     n = s.options.length
-  let log: Log
+  let log: WorkLog
   try {
     log = loadLog(dir!, s)
     if (log.id !== l.id || log.tier !== g || !log.nodes || !log.ready || !Array.isArray(log.core))
@@ -142,6 +142,7 @@ function collect(s: Spec) {
     readErrors++
     log = { id: l.id, tier: g, core: [], ready: {}, nodes: {} }
   }
+  const preserved = status?.jobId && status.jobId === log.boardJob ? log.preservedPressure : undefined
   const options: KitResult[] = [],
     indices: number[] = []
   const values: Values = Array.from({ length: n }, () => null)
@@ -149,6 +150,7 @@ function collect(s: Spec) {
   for (let k = 0; k < n; k++) {
     const result = coreResult(s, log, k)
     if (!result) continue
+    if (preserved) result.pressure = preserved.trials[k]
     runs += (result.modes[0].samples ?? benchSamples) * baseStages.length
     indices.push(k)
     options.push(result)
@@ -188,8 +190,11 @@ function collect(s: Spec) {
       if (best) {
         const k = indices[best.picks[8 + half]],
           trial = best.pressure[half]
-        const token = l.id + '-' + g + '-' + half + '-' + k + '-' + digest([trial, s.options[k]])
-        if (log.ready[k] && memory[token]) {
+        const token = halfToken(s, half, k, trial)
+        if (preserved) {
+          assert.equal(k, preserved.slots[half], '迁移后实关的选装编号与成绩不一致')
+          row = preserved.rows[half]
+        } else if (log.ready[k] && memory[token]) {
           row = { ...memory[token] }
           if (!full) {
             row.samples = benchSamples

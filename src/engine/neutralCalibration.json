@@ -1,0 +1,151 @@
+{
+  "moc": {
+    "sources": [
+      "hall-1037-upper",
+      "hall-1037-lower",
+      "hall-1037-third"
+    ],
+    "level": 95,
+    "limit": 550,
+    "speed": 163.9297,
+    "power": 1177.9557,
+    "toughness": 440,
+    "effectRes": 30,
+    "rows": [
+      {
+        "boss": 6005499,
+        "mob": 6005499,
+        "count": 2,
+        "gauge": 0.65
+      },
+      {
+        "boss": 28959692,
+        "mob": 2268783,
+        "count": 5,
+        "gauge": 1.35
+      }
+    ]
+  },
+  "pf": {
+    "sources": [
+      "pf-2028-4-upper",
+      "pf-2028-4-lower",
+      "pf-2028-4-third"
+    ],
+    "level": 85,
+    "limit": 450,
+    "speed": 198.4096,
+    "power": 912.0766,
+    "toughness": 276,
+    "effectRes": 30,
+    "rows": [
+      {
+        "boss": 202321,
+        "mob": 202321,
+        "count": 20,
+        "gauge": 0.45
+      },
+      {
+        "boss": 5611883,
+        "mob": 379859,
+        "count": 17,
+        "gauge": 0.88
+      },
+      {
+        "boss": 18990195,
+        "mob": 568549,
+        "count": 19,
+        "gauge": 1
+      }
+    ]
+  },
+  "as": {
+    "sources": [
+      "as-3023-4-1",
+      "as-3023-4-2",
+      "as-3023-4-3"
+    ],
+    "level": 90,
+    "limit": 2000,
+    "speed": 220.7325,
+    "power": 1074.0453,
+    "toughness": 603,
+    "effectRes": 40,
+    "rows": [
+      {
+        "boss": 19266827,
+        "mob": 2601022,
+        "count": 14,
+        "gauge": 1
+      },
+      {
+        "boss": 19266827,
+        "mob": 2601022,
+        "count": 14,
+        "gauge": 1
+      }
+    ]
+  },
+  "king": {
+    "sources": [
+      "king-48-normal"
+    ],
+    "level": 100,
+    "limit": 900,
+    "speed": 88.8226,
+    "power": 2745.1522,
+    "toughness": 800,
+    "effectRes": 40,
+    "rows": [
+      {
+        "boss": 19348898,
+        "mob": 2728195,
+        "count": 5,
+        "gauge": 1
+      },
+      {
+        "boss": 19348898,
+        "mob": 2728195,
+        "count": 5,
+        "gauge": 1
+      },
+      {
+        "boss": 45469911,
+        "mob": 6411257,
+        "count": 5,
+        "gauge": 1
+      }
+    ]
+  },
+  "plight": {
+    "sources": [
+      "king-48-plight"
+    ],
+    "level": 120,
+    "limit": 500,
+    "speed": 80,
+    "power": 2111.5293,
+    "toughness": 800,
+    "effectRes": 50,
+    "rows": [
+      {
+        "boss": 169060338,
+        "mob": 10819050,
+        "count": 4,
+        "gauge": 1
+      },
+      {
+        "boss": 169060338,
+        "mob": 10819050,
+        "count": 4,
+        "gauge": 1
+      },
+      {
+        "boss": 397291793,
+        "mob": 25424768,
+        "count": 4,
+        "gauge": 1
+      }
+    ]
+  }
+}

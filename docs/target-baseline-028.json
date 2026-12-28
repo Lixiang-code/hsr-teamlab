@@ -1,0 +1,68 @@
+{
+  "version": "0.28.0",
+  "source": "12f453d",
+  "testStart": 840000,
+  "samples": 2,
+  "results": {
+    "moc": {
+      "win": 0.5,
+      "death": 0,
+      "progress": 0.782,
+      "av": 491.0405,
+      "work": 543,
+      "first": 73.4381,
+      "broken": 0.3128,
+      "targets": 1.3158,
+      "attacks": 1.7342,
+      "taken": 1878.4676,
+      "kills": 2.5,
+      "life": 149.6298,
+      "distance": 0.3981
+    },
+    "pf": {
+      "win": 0.1875,
+      "death": 0,
+      "progress": 0.4681,
+      "av": 443.5944,
+      "work": 1244,
+      "first": 7.7182,
+      "broken": 0.4093,
+      "targets": 4.6629,
+      "attacks": 0.502,
+      "taken": 174.7961,
+      "kills": 52.4375,
+      "life": 95.6481,
+      "distance": 0.5282
+    },
+    "as": {
+      "win": 0.8438,
+      "death": 0,
+      "progress": 0.9629,
+      "av": 751.7325,
+      "work": 663,
+      "first": 171.6194,
+      "broken": 0.234,
+      "targets": 0.9883,
+      "attacks": 1.6403,
+      "taken": 2047.4107,
+      "kills": 1.9792,
+      "life": 377.3876,
+      "distance": 0.8234
+    },
+    "king": {
+      "win": 0.375,
+      "death": 0,
+      "progress": 0.7172,
+      "av": 837.6303,
+      "work": 1031,
+      "first": 127.3839,
+      "broken": 0.3047,
+      "targets": 0.9917,
+      "attacks": 2.0146,
+      "taken": 2813.7224,
+      "kills": 1.0417,
+      "life": 521.4254,
+      "distance": 0.5753
+    }
+  }
+}

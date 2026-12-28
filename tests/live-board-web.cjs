@@ -66,6 +66,7 @@ function generation(n) {
     .map((l, i) => {
       const original = monthly?.rows?.[tier]?.find((r) => r.id === l.id)
       const count = i ? 1 : samples
+      const bestAV = seasonTime(n) + (n === 7 ? 0 : i)
       return {
         ...original,
         id: l.id,
@@ -80,7 +81,11 @@ function generation(n) {
         zero: 1,
         score: null,
         // 最后一版两支队伍用时相同，通关率与前 300 AV 伤害不同也应并列。
-        bestAV: seasonTime(n) + (n === 7 ? 0 : i),
+        bestAV,
+        // 每个测试批次重新生成明细，不继承静态快照里同名队伍的旧样本。
+        trials: Array.from({ length: count }, (_, j) =>
+          j === count - 1 ? [null, 0, bestAV, 1] : [null, null, null, 0],
+        ),
         bestTurn: 0,
         damage300: damage(n) + i,
       }

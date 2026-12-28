@@ -1,0 +1,42 @@
+.cal-check {
+  font-size: 12px;
+  line-height: 1.55;
+  min-width: 0;
+  margin: 4px 0 9px;
+}
+.cal-check summary {
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 600;
+}
+.cal-check table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 7px 0;
+  background: var(--card);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cal-check th,
+.cal-check td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 4px;
+  text-align: right;
+}
+.cal-check tr th:first-child {
+  text-align: left;
+}
+.cal-check tbody th {
+  font-weight: 500;
+  color: var(--muted);
+}
+.cal-check tbody td:last-child {
+  font-weight: 600;
+  color: var(--brand);
+}
+.cal-check small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+}

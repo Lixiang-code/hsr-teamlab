@@ -1,6 +1,7 @@
 import { memberEdits, settingEdits } from './editKeys'
 import { exRanks } from './exRank'
-import { getStage, matchesStage, legacyNeutralWaves } from './stages'
+import { challengeCycles, getStage, matchesStage } from './stages'
+import { matchesOldTarget } from './neutralMigration'
 import { pointLimit } from '../engine/capacity'
 import { mocSeasonIds, mocEffects, mocSeasons } from './moc'
 import { bossCatalog } from './bossCatalog'
@@ -25,7 +26,7 @@ import raw from './catalog.json'
 import { profiles } from './profiles'
 import { baseSpeedBonus, equipmentEffects, applies, type Effect } from './equipment'
 
-export const version = '0.28.0'
+export const version = '0.29.0'
 export const catalog = raw
 export function identity(id: string) {
   return id.startsWith('80') ? 'trailblazer' : id === '1224' ? '1001' : id
@@ -302,8 +303,13 @@ export const configSchema = z
   .transform((c) => {
     const f = c.encounter
     const s = getStage(f?.challenge)
-    if (!s || !f || !legacyNeutralWaves(s, f.waves)) return c
-    return { ...c, encounter: { ...f, waves: structuredClone(s.waves) } }
+    if (!s || !f || !matchesOldTarget(s, c.enemyLevel, c.cycles, f.waves)) return c
+    return {
+      ...c,
+      enemyLevel: s.level,
+      cycles: challengeCycles(s.limit),
+      encounter: { ...f, waves: structuredClone(s.waves) },
+    }
   })
   .refine((c) => {
     if (c.sp > pointLimit(c.team)) return false

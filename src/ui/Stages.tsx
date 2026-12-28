@@ -1,3 +1,4 @@
+import { CalibrationCheck } from './CalibrationCheck'
 import { SeasonGuide } from './SeasonGuide'
 import { useId, useState } from 'react'
 import { ArrowLeftRight, Check } from 'lucide-react'
@@ -251,8 +252,13 @@ function objective(stage: Stage) {
   return stage.note
 }
 function mechanism(stage: Stage) {
-  if (stage.neutral)
-    return '普通卡芙卡每波正常出招，含言灵支配、触电、扩散和群攻。其余位置及后备为重子。七属性全弱，基础抗性 0，卡芙卡保留 50% 冻结抵抗。'
+  if (stage.calibrated)
+    return (
+      '七属性全弱，基础抗性为零。卡芙卡保留触电、扩散与群攻，言灵改为单攻，移除专属冻结抵抗。' +
+      (stage.mode === 'as' ? '未击破时承伤减半，击破后翻倍，复韧后重新减半。' : '') +
+      (stage.mode === 'king' && stage.hard ? '绝境单独校准，不计入常规榜。' : '')
+    )
+  if (stage.neutral) return stage.note
   if (stage.mode === 'as') return '坚防首破前首领受伤减半，击破期间翻倍。' + stage.note
   const pf = pfStage(stage.id)
   if (pf) {
@@ -465,19 +471,34 @@ export function StageInfo({
       {compact && <b>{stageTitle(stage)}</b>}
       <div className="stage-top">
         <span className="stage-kind">
-          {stage.neutral ? '去环境化' : stage.peak ? peakName(stage) : '赛期数据'}
+          {stage.calibrated
+            ? '当期校准'
+            : stage.neutral
+              ? '去环境化'
+              : stage.peak
+                ? peakName(stage)
+                : '赛期数据'}
         </span>
         <span>
-          等级 {stage.level} · {stage.limit} AV{stage.mode === 'moc' ? ' 起始预算' : ''} ·{' '}
-          {stage.waves.length} 波
+          等级 {stage.level} · {stage.limit} AV
+          {stage.mode === 'moc' && !stage.neutral ? ' 起始预算' : ''} · {stage.waves.length} 波
         </span>
       </div>
       <RuleText stage={stage} sharedGoal={sharedGoal} />
       <StageBenefit stage={stage} choice={choice} select={select} label={label} disabled={disabled} />
       <details>
         <summary>敌人面板 · {counts.join(' / ')} 名 · 适用范围</summary>
-        {(stage.neutral || stage.mode === 'pf') && <p>{stage.note}</p>}
+        {stage.neutral && (
+          <p>
+            {stage.calibrated ? '校准节点' : '取样节点'}　
+            {neutralSources(stage.mode, stage.hard)
+              .map((s) => s.name)
+              .join('，')}
+          </p>
+        )}
+        {(stage.calibrated || (stage.mode === 'pf' && !stage.neutral)) && <p>{stage.note}</p>}
         {stage.caveat && <p className="stage-limit">{stage.caveat}</p>}
+        {stage.calibrated && <CalibrationCheck stage={stage} />}
         {stage.waves.map((wave, j) => {
           const reserve = stage.reserves?.[j] ?? []
           return (
@@ -516,14 +537,6 @@ export function StageInfo({
             </div>
           )
         })}
-        {stage.neutral ? (
-          <p>
-            取样节点　
-            {neutralSources(stage.mode)
-              .map((s) => s.name)
-              .join('，')}
-          </p>
-        ) : null}
         <a href={stage.source} target="_blank" rel="noreferrer">
           查阅{stage.neutral ? '采样参考' : '关卡来源'} ↗
         </a>

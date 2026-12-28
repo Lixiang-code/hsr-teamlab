@@ -85,7 +85,10 @@ test('兵锋仙客九节点按赛期本身配置，旧通用末日靶不随名�
     assignmentGroups.find((g) => g.id === 'as-3023-4-starward')?.nodes.map((n) => n.id),
     [general, deer, idol],
   )
-  assert.ok(neutralSources('as').every((s) => s.season !== '3023'))
+  assert.deepEqual(
+    neutralSources('as').map((s) => s.id),
+    [general, deer, idol],
+  )
   for (const s of list) {
     for (const choice of s.choices!) {
       const c = config(s.id, choice.key)

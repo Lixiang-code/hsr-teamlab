@@ -96,6 +96,7 @@ export class BossBrain extends EnemyBrain {
   private enhanced = false
   private retaliation = false
   apocalyptic = false
+  neutralKafka = false
   silverPose: '枪尖' | '盾' | '授勋' | undefined
   silverLaurels = 0
   private prepared: BossMove[] | null = null
@@ -288,7 +289,12 @@ export class BossBrain extends EnemyBrain {
       case '2004010': {
         const single = one('夜间喧嚣不止', '雷', 2.5, 10, { effect: shock() })
         const blast = adjacent('月光摩挲连绵', '雷', 3, 2, 10, { effect: shock() })
-        if (n % 3 === 0) return [single, prep('言灵', { special: 'dominate' })]
+        // 校准靶保留同一出招位置，换成无控制、无额外触电的普通单攻。
+        if (n % 3 === 0)
+          return [
+            single,
+            this.neutralKafka ? one('基础雷击', '雷', 2.5, 10) : prep('言灵', { special: 'dominate' }),
+          ]
         if (n % 3 === 1) return [blast]
         return [single, all('缄默厉声嘲笑', '雷', 2.5, 15)]
       }

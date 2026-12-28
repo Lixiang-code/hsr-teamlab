@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { asConfig, preselected, demoBase, sources } from '../src/engine/choices'
-import { getStage } from '../src/engine/stages'
+import { getStage, matchesStage } from '../src/engine/stages'
 import { stageSetup } from '../src/engine/stageSetup'
 import { newMember, relicKit, budgetOf, changeEquipment } from '../src/engine/relics'
 import { planFor } from '../src/engine/relicPlans'
@@ -655,14 +655,39 @@ function extend() {
     console.error(row.key)
   }
 }
-if (process.argv.includes('--check')) {
+const check = process.argv.includes('--check')
+const neutralOnly = process.argv.includes('--neutral-only')
+if (check || neutralOnly) {
   const input: Evidence = JSON.parse(readFileSync(path, 'utf8'))
-  assert.equal(input.version, version)
+  if (check) assert.equal(input.version, version)
+  let measured = 0
   for (const r of input.rows) {
+    const stage = getStage(r.stageId)
+    if (r.stageId) assert.ok(stage, r.key)
+    if (neutralOnly && !stage?.neutral) continue
+    if (stage?.neutral) {
+      // 只针对假想敌改版。按原有队员、站位和种子更新双方关卡，保留原始比较项。
+      for (const side of ['config', 'baseline'] as const) {
+        const c = r[side]
+        assert.equal(c.encounter?.challenge, stage.id, r.key)
+        assert.equal(c.samples, samples, r.key)
+        if (check) assert.ok(matchesStage(stage, c.enemyLevel, c.cycles, c.encounter?.waves), r.key)
+        else r[side] = stageSetup(c, stage.id)
+      }
+      if (!check) r.stage = stage.name
+    }
     const m = measure(r, [r.a.label, r.b.label])
-    assert.deepEqual({ ...r, ...m }, r, r.key)
+    if (check) assert.deepEqual({ ...r, ...m }, r, r.key)
+    else Object.assign(r, m)
+    measured++
   }
-  console.log('固定快照按逐场种子复算通过', input.rows.length)
+  assert.ok(measured > 0, '没有匹配的配装对照')
+  if (check) console.log('固定快照按逐场种子复算通过', measured)
+  else {
+    input.version = version
+    writeFileSync(path, JSON.stringify(input) + '\n')
+    console.log('更新通用假想敌对照', measured, '条，保留', input.rows.length - measured, '条')
+  }
 } else {
   studies()
   annotate()

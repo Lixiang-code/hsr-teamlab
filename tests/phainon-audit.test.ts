@@ -119,7 +119,10 @@ test('顶配军功赠诗的支柱复制跨波重新均分，奇袭只消耗一�
   near(first[0].av, first[1].av)
   assert.equal(first[0].frame!.wave, 1)
   assert.equal(first[1].frame!.wave, 2)
-  near(first[1].segments!.at(-1)!.mult, 495)
+  const enemies = c.encounter!.waves![1].length
+  const finalHits = first[1].segments!.slice(-enemies)
+  assert.equal(finalHits.length, enemies)
+  for (const hit of finalHits) near(hit.mult, 495 / enemies)
   const point = r.timeline.filter((v) => v.av === first[0].av).flatMap((v) => v.stages)
   assert.equal(point.filter((s) => s.label === '毁伤结算').length, 1)
   assert.equal(point.filter((s) => s.label === '白厄 · 二魂').length, 1)

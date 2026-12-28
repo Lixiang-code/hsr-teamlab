@@ -72,4 +72,4 @@
 
 ## 历史关卡面板样本
 
-[历史样本](../src/engine/kingReference.json)逐期列出第 1 至 11 期普通王棋最后一波首领的正式等级、阶段生命、初始速度、攻击基准、初始韧性和效果抵抗。这些记录用于计算王棋假想敌的平均数值，并与实际关卡交叉核对。按已存档的各期普通战斗、队列精英组和等级组还原初始属性，速度与韧性额外计入变体的固定增减，三阶段生命应用该变体的技能覆写。第三期神主日开场三层韧性各 70，样本记总值 210。样本保留血条与面板，历史骑士关、裁决象限、阶段动作和召唤队列由对应正式关卡实现决定。 [历史赛期档案](https://www.hsrarchive.cc/endgame/aa/) [第 3 期韧性对照](https://www.hsrarchive.cc/endgame/aa/3/?encounter=304%3Anormal) [第 7 期初始速度和韧性对照](https://www.hsrarchive.cc/endgame/aa/7/?encounter=704%3Anormal)
+[历史样本](../src/engine/kingReference.json)逐期列出第 1 至 11 期普通王棋最后一波首领的正式等级、阶段生命、初始速度、攻击基准、初始韧性和效果抵抗。0.28.0 及以前用这些记录计算普通王棋平均面板。0.29.0 起，普通和绝境分别按[当期实关反向校准](target-calibration.md)，历史样本继续用于核对正式关卡。按已存档的各期普通战斗、队列精英组和等级组还原初始属性，速度与韧性额外计入变体的固定增减，三阶段生命应用该变体的技能覆写。第三期神主日开场三层韧性各 70，样本记总值 210。样本保留血条与面板，历史骑士关、裁决象限、阶段动作和召唤队列由对应正式关卡实现决定。 [历史赛期档案](https://www.hsrarchive.cc/endgame/aa/) [第 3 期韧性对照](https://www.hsrarchive.cc/endgame/aa/3/?encounter=304%3Anormal) [第 7 期初始速度和韧性对照](https://www.hsrarchive.cc/endgame/aa/7/?encounter=704%3Anormal)

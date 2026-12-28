@@ -36,6 +36,7 @@ npm run typecheck
 
 | 数据 | 生成 | 复核 |
 | --- | --- | --- |
+| [当期通用靶校准](docs/target-calibration.md) | `npm run targets:update` | `npm run targets:check` |
 | [遗器期望](docs/relic-expectation.md) | `npm run relics:update` | `npm run relics:check` |
 | [队伍评分](docs/lineups.md) | `npm run teams:update` | `npm run teams:check` |
 | [本期攻略](docs/season-board.md) | `npm run season:update` | `npm run season:check` |
@@ -43,7 +44,7 @@ npm run typecheck
 
 同定位新增方案时，在 [属性分支](docs/attribute-plans.md) 对应的版本文件中指定参照、变化和适用条件。重建遗器表后可用 `node --import tsx --test tests/role-audit.test.ts` 检查各档成品。若改动影响默认配装或战斗数值，再复核关联的评分和固定对照。固定对照的检查会用已保存的输入复算，更新则会根据当前方案重新生成。
 
-先更新遗器，再更新队伍，最后生成本期榜。完整离线复算耗时较长。普通页面开发可使用现有数据。只验证快照互相匹配时，运行 `node --import tsx --test tests/season-rank.test.ts tests/leaderboard.test.ts`。启动本地服务后用 `npm run test:rank` 和 `npm run test:season` 核对交互。
+先更新遗器，收录新的高难节点后校准通用靶，再更新队伍和本期榜。换靶时重建受影响的配装证据，更新版本并使用全新缓存。若只更新当前关卡，务必一并核对[校准参照](docs/target-calibration.md)。完整离线复算耗时较长。普通页面开发可使用现有数据。只验证快照互相匹配时，运行 `node --import tsx --test tests/season-rank.test.ts tests/leaderboard.test.ts`。启动本地服务后用 `npm run test:rank` 和 `npm run test:season` 核对交互。
 
 ### 分片复算
 

@@ -42,9 +42,10 @@ test('注册关卡、时间轴和实际阵容相符，导入拒绝偷换生命�
     )
   }
 })
-test('通用基准用本模式平均面板，卡芙卡正常出招，无赛期增益或污染，保留连续计时', () => {
+test('通用基准按当期节点校准，卡芙卡正常出招，无赛期增益或污染，保留连续计时', () => {
   assert.equal(neutralStages.length, 4)
-  assert.equal(neutralSources('king').length, 12)
+  assert.equal(neutralSources('king').length, 1)
+  assert.equal(neutralSources('king', true).length, 1)
   for (const s of neutralStages) {
     assert.ok(s.waves.length >= 2)
     for (const v of [...s.waves.flat(), ...(s.reserves?.flat() ?? [])]) {
@@ -52,13 +53,10 @@ test('通用基准用本模式平均面板，卡芙卡正常出招，无赛期�
       assert.equal(v.weaknesses.length, 7)
       assert.ok(!v.pollution && v.toughness > 0 && v.spd > 0 && v.hp > 0 && v.rawDamage > 0)
     }
-    if (s.mode === 'king' || s.mode === 'as') {
-      const pool = neutralSources(s.mode)
-      const expected =
-        pool.reduce((n, s) => n + s.waves[0][0].phaseHP!.reduce((sum, h) => sum + h, 0), 0) /
-        pool.length
-      assert.ok(Math.abs(s.waves.flat().reduce((a, x) => x.hp + a, 0) - expected) <= 2)
-    }
+    const pool = neutralSources(s.mode)
+    assert.equal(pool.length, s.mode === 'king' ? 1 : 3)
+    assert.ok(pool.every((item) => item.mode === s.mode && !item.neutral))
+    assert.equal(s.calibrated, true)
   }
 })
 test('常规榜输出与速通的四类靶子逐波、逐名敌人和后备完全一致', () => {

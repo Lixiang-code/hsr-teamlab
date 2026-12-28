@@ -117,9 +117,10 @@ async function check(b, width) {
     await quiet('打开回放页不触发计算')
     const trace = await replay(v.report)
     assert.ok(
-      trace.events.some((e) => /夜间喧嚣不止|言灵/.test(e.action)),
+      trace.events.some((e) => /夜间喧嚣不止|基础雷击/.test(e.action)),
       '首领未正常释放招式',
     )
+    assert.ok(!trace.events.some((e) => /言灵|支配/.test(e.action)))
     await open(base + '/?view=team&lineup=luna-spark', '.squad-member >> nth=0')
     assert.equal(await p.locator('.squad-member .hsr-face img[src*="character/1217.png"]').count(), 1)
     await snap('team')

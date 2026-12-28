@@ -210,10 +210,11 @@ test('评分靶锁血逐个命中判断，前波、末波其余敌人和后备�
         const cap = e.target.hp
         const hit = e.deal('direct', cap * 3, iterations)
         if (locked && last) {
+          const guard = s.calibrated && s.mode === 'as' ? 0.5 : 1
           assert.equal(e.hp, 1)
-          assert.equal(hit, cap * 3)
+          assert.equal(hit, cap * 3 * guard)
           assert.equal(e.target.hp, cap)
-          assert.equal(e.deal('dot', 10000, iterations), 10000)
+          assert.equal(e.deal('dot', 10000, iterations), 10000 * guard)
           assert.equal(e.hp, 1)
           assert.equal(e.result().kills, expectedKills)
           assert.equal(e.result().clearAV, null)

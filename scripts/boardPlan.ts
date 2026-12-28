@@ -1,4 +1,6 @@
-import { benchGrades, benchSamples } from '../src/engine/teamBench'
+import { createHash } from 'node:crypto'
+import type { SeasonRow } from '../src/engine/seasonRanking'
+import { benchGrades, benchSamples, type Trial } from '../src/engine/teamBench'
 import { baseStages, pilotCount, real, runRound, shot, type Log, type Spec } from './boardRound'
 
 export type Selector = { teams?: string[]; heroes?: string[]; tiers?: number[]; nodes?: string[] }
@@ -16,6 +18,16 @@ export type WorkLog = Log & {
   // 与入选器共用原子日志。只有同一次增量任务的恢复才允许跳过失效处理。
   boardJob?: string
   preservedCore?: Log['core']
+  // 仅跨靶迁移时存在。新靶滚动计算期间，仍沿用已完成的实关全样本。
+  preservedPressure?: { slots: number[]; trials: Trial[][]; rows: SeasonRow[] }
+}
+
+export function halfToken(s: Spec, half: number, k: number, trial: Trial) {
+  const key = createHash('sha256')
+    .update(JSON.stringify([trial, s.options[k]]))
+    .digest('hex')
+    .slice(0, 12)
+  return [s.line.id, s.g, half, k, key].join('-')
 }
 
 export function parseSelector(args: ScopeArgs): Selector {
@@ -82,6 +94,7 @@ export function boardTask(control: Control) {
   if (!allBench) include.shift()
   function reset(log: WorkLog) {
     if (control.kind === 'full' || log.boardJob === control.jobId) return false
+    delete log.preservedPressure
     const fallback = partial.size > 0 && Object.keys(log.ready).length > 0
     if (allBench || partial.size) {
       // 仅有老聚合值的配装无法分解。缺少逐场记录的列按原编号补跑，其余列直接复用。
@@ -101,17 +114,24 @@ export function boardTask(control: Control) {
     const rebuiltBench = reset(log)
     let runs = 0
     if (partial.size) {
-      const rows = (log.core[kit] ??= [])
-      if (rows.length === round) {
-        const before = log.preservedCore?.[kit]?.[round]
+      // 迁移后同一批首次发布要能载入混沌上下半的胜出配装。对应配装轮到时按长度跳过。
+      const warm = round === 0 && kit === 0 && log.preservedPressure
+      const kits = warm ? new Set([kit, ...warm.slots]) : [kit]
+      for (const k of kits) {
+        const rows = (log.core[k] ??= [])
+        if (rows.length !== round) continue
+        const before = log.preservedCore?.[k]?.[round]
         rows.push(
           baseStages.map((stage, j) => {
             if (!partial.has(stage) && before?.[j]) return before[j]
             runs++
-            return shot(s.line, s.g, s.options[kit], stage, round)
+            return shot(s.line, s.g, s.options[k], stage, round)
           }),
         )
-        if (round === benchSamples - 1 && kit === s.options.length - 1) delete log.preservedCore
+        if (round === benchSamples - 1 && k === s.options.length - 1) {
+          delete log.preservedCore
+          delete log.preservedPressure
+        }
       }
     }
     for (const { id, filter } of include) {

@@ -32,6 +32,7 @@ import { Avatar, Hint, Traits, paths, elements } from './Symbols'
 import { fmt, stat, Modal } from './common'
 import { RankToggle, matchesTeam, teamTerms, normalizeSearch, matchesMember } from './RankingFilters'
 import { neutralSources, neutralStages, modeNames } from '../engine/stages'
+import { CalibrationCheck } from './CalibrationCheck'
 import './leaderboard.css'
 
 const sorts = { output: '输出分', sprint: '速通' }
@@ -97,20 +98,31 @@ function TargetNotes() {
     <details className="rk-targets">
       <summary>查看假想敌的样本与面板</summary>
       <p>
-        每波一名普通卡芙卡，其余为重子。全弱点、零基础抗性，不带当期增益。总生命含后备，按锁血前的面板计算。
+        各玩法用固定参考队对照当期高难节点，校准通用靶。输出与速通共用同一套等效面板，总生命含后备。
       </p>
       {neutralStages.map((s) => {
+        const sources = neutralSources(s.mode)
+        const season = sources[0]?.peak?.title ?? sources[0]?.name.split(' · ')[0]
         const hp = [...s.waves.flat(), ...(s.reserves?.flat() ?? [])].reduce((sum, x) => sum + x.hp, 0)
         return (
-          <p key={s.id}>
-            <b>{modeNames[s.mode]}</b> · {neutralSources(s.mode).length} 个样本 · Lv.{s.level} ·{' '}
-            {s.waves.length} 波 · 总生命 {fmt(hp)}
-          </p>
+          <div key={s.id}>
+            <p>
+              <b>
+                {modeNames[s.mode]} · {season}
+              </b>{' '}
+              · 总生命 {fmt(hp)}
+              <br />
+              {sources.length} 个校准节点 · Lv.{s.level} · {s.waves.length} 波
+            </p>
+            <CalibrationCheck stage={s} />
+          </div>
         )
       })}
       <p>
-        游戏换期不会自动改靶。混沌目前取 4.x 编号 1030 起、95
-        级及以上的最高层上下半，虚构取已收录的最高等级节点。新增符合条件的关卡可能改变均值。末日和王棋使用指定样本。
+        每波由卡芙卡领队，保留触电、扩散和群攻，言灵改为单攻，移除专属冻结抵抗。全弱点、零基础抗性，不带赛期增益。末日另有通用击破窗口。
+      </p>
+      <p>
+        游戏换期后需重新校准并发布榜单。王棋只按普通难度校准，绝境可在「挑战 → 通用假想敌」单独试跑。
       </p>
     </details>
   )

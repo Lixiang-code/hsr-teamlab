@@ -65,12 +65,16 @@ console.log(
       stages,
       decisions,
       groups: assignmentGroups,
-      reference: Object.fromEntries(
-        modes.map((mode) => [
+      reference: Object.fromEntries([
+        ...modes.map((mode) => [
           modeNames[mode],
           neutralSources(mode).map((s) => ({ id: s.id, name: s.name, source: s.source })),
         ]),
-      ),
+        [
+          '异相仲裁 · 绝境',
+          neutralSources('king', true).map((s) => ({ id: s.id, name: s.name, source: s.source })),
+        ],
+      ]),
     },
     null,
     2,

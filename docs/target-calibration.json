@@ -1,0 +1,783 @@
+{
+  "version": "0.29.0",
+  "seed": 2026,
+  "styles": [
+    [
+      "直伤",
+      "ellen-dragon",
+      "luna-shield"
+    ],
+    [
+      "追击",
+      "fei-ash-aven",
+      "ratio-forge"
+    ],
+    [
+      "击破",
+      "fire-dahlia",
+      "rappa-fugue"
+    ],
+    [
+      "持续",
+      "dot-wind",
+      "dot-song"
+    ],
+    [
+      "忆灵",
+      "cast-poem",
+      "cast-tribbie"
+    ],
+    [
+      "欢愉",
+      "wolf-aha",
+      "tide-aha"
+    ],
+    [
+      "群攻",
+      "herta-anaxa",
+      "argenti-forge"
+    ],
+    [
+      "反击",
+      "yunli-ult",
+      "blade-jade"
+    ]
+  ],
+  "levels": [
+    "中",
+    "高"
+  ],
+  "trainStart": 830000,
+  "testStart": 840000,
+  "trainTeams": 16,
+  "testTeams": 16,
+  "referenceSamples": 2,
+  "fitSamples": 1,
+  "testSamples": 2,
+  "profiles": {
+    "moc": {
+      "panel": {
+        "sources": [
+          "hall-1037-upper",
+          "hall-1037-lower",
+          "hall-1037-third"
+        ],
+        "level": 95,
+        "limit": 550,
+        "speed": 163.9297,
+        "power": 1177.9557,
+        "toughness": 440,
+        "effectRes": 30,
+        "rows": [
+          {
+            "boss": 6005499,
+            "mob": 6005499,
+            "count": 2,
+            "gauge": 0.65
+          },
+          {
+            "boss": 28959692,
+            "mob": 2268783,
+            "count": 5,
+            "gauge": 1.35
+          }
+        ]
+      },
+      "training": {
+        "reference": {
+          "win": 0.5625,
+          "death": 0.0208,
+          "progress": 0.7543,
+          "av": 472.3657,
+          "work": 611,
+          "first": 123.7832,
+          "broken": 0.1869,
+          "targets": 2.3616,
+          "attacks": 3.1749,
+          "taken": 4497.1882,
+          "kills": 9.7153,
+          "life": 161.5429
+        },
+        "initial": {
+          "vars": {
+            "hp": 39790024,
+            "speed": 174.24,
+            "power": 625.5117,
+            "tough": 160,
+            "adds": 0,
+            "mob": 1
+          },
+          "stats": {
+            "win": 0.4375,
+            "death": 0,
+            "progress": 0.7832,
+            "av": 518.2172,
+            "work": 585,
+            "first": 55.9065,
+            "broken": 0.3974,
+            "targets": 1.2938,
+            "attacks": 2.1572,
+            "taken": 2040.2541,
+            "kills": 2.2083,
+            "life": 145.0881
+          },
+          "loss": 0.2929
+        },
+        "fitted": {
+          "vars": {
+            "hp": 50045823,
+            "speed": 163.9297,
+            "power": 1177.9557,
+            "tough": 440,
+            "adds": 4,
+            "mob": 1.1521
+          },
+          "stats": {
+            "win": 0.3125,
+            "death": 0,
+            "progress": 0.7713,
+            "av": 526.0836,
+            "work": 614,
+            "first": 116.5915,
+            "broken": 0.1414,
+            "targets": 2.0704,
+            "attacks": 3.0249,
+            "taken": 4453.4269,
+            "kills": 5.9583,
+            "life": 122.6245
+          },
+          "loss": 0.0932
+        },
+        "iterations": 21
+      },
+      "validation": {
+        "reference": {
+          "win": 0.4687,
+          "death": 0,
+          "progress": 0.6693,
+          "av": 546.556,
+          "work": 823,
+          "first": 117.827,
+          "broken": 0.1944,
+          "targets": 2.4025,
+          "attacks": 3.1879,
+          "taken": 4555.3371,
+          "kills": 9.0903,
+          "life": 189.8149
+        },
+        "initial": {
+          "win": 0.25,
+          "death": 0,
+          "progress": 0.6304,
+          "av": 526.6491,
+          "work": 850,
+          "first": 55.1356,
+          "broken": 0.4767,
+          "targets": 1.3162,
+          "attacks": 2.2706,
+          "taken": 1868.2718,
+          "kills": 2.0833,
+          "life": 177.4671
+        },
+        "fitted": {
+          "win": 0.25,
+          "death": 0,
+          "progress": 0.6303,
+          "av": 528.1918,
+          "work": 843,
+          "first": 129.206,
+          "broken": 0.2035,
+          "targets": 1.984,
+          "attacks": 2.9807,
+          "taken": 4126.4125,
+          "kills": 5.5417,
+          "life": 154.5112
+        },
+        "before": 0.3068,
+        "after": 0.0964
+      }
+    },
+    "pf": {
+      "panel": {
+        "sources": [
+          "pf-2028-4-upper",
+          "pf-2028-4-lower",
+          "pf-2028-4-third"
+        ],
+        "level": 85,
+        "limit": 450,
+        "speed": 198.4096,
+        "power": 912.0766,
+        "toughness": 276,
+        "effectRes": 30,
+        "rows": [
+          {
+            "boss": 202321,
+            "mob": 202321,
+            "count": 20,
+            "gauge": 0.45
+          },
+          {
+            "boss": 5611883,
+            "mob": 379859,
+            "count": 17,
+            "gauge": 0.88
+          },
+          {
+            "boss": 18990195,
+            "mob": 568549,
+            "count": 19,
+            "gauge": 1
+          }
+        ]
+      },
+      "training": {
+        "reference": {
+          "win": 0.2813,
+          "death": 0,
+          "progress": 0.7908,
+          "av": 429.8217,
+          "work": 518,
+          "first": 51.3551,
+          "broken": 0.193,
+          "targets": 4.9943,
+          "attacks": 2.6226,
+          "taken": 1891.4362,
+          "kills": 50.625,
+          "life": 82.1937
+        },
+        "initial": {
+          "vars": {
+            "hp": 86717928,
+            "speed": 120,
+            "power": 446.5514,
+            "tough": 30,
+            "adds": 0,
+            "mob": 1
+          },
+          "stats": {
+            "win": 0.1875,
+            "death": 0,
+            "progress": 0.5039,
+            "av": 442.1292,
+            "work": 1023,
+            "first": 1.9479,
+            "broken": 0.7578,
+            "targets": 4.5075,
+            "attacks": 0.6708,
+            "taken": 208.1668,
+            "kills": 42.5,
+            "life": 83.852
+          },
+          "loss": 0.6012
+        },
+        "fitted": {
+          "vars": {
+            "hp": 44960128,
+            "speed": 198.4096,
+            "power": 912.0766,
+            "tough": 276,
+            "adds": 0,
+            "mob": 1.3017
+          },
+          "stats": {
+            "win": 0.375,
+            "death": 0,
+            "progress": 0.7447,
+            "av": 425.1233,
+            "work": 515,
+            "first": 41.9508,
+            "broken": 0.1472,
+            "targets": 4.2007,
+            "attacks": 2.4979,
+            "taken": 2049.9143,
+            "kills": 52.75,
+            "life": 73.3182
+          },
+          "loss": 0.0711
+        },
+        "iterations": 17
+      },
+      "validation": {
+        "reference": {
+          "win": 0.2813,
+          "death": 0,
+          "progress": 0.7489,
+          "av": 427.821,
+          "work": 567,
+          "first": 22.0038,
+          "broken": 0.1975,
+          "targets": 4.9848,
+          "attacks": 2.3923,
+          "taken": 1835.0834,
+          "kills": 51.0278,
+          "life": 90.6168
+        },
+        "initial": {
+          "win": 0.1875,
+          "death": 0,
+          "progress": 0.4648,
+          "av": 443.1682,
+          "work": 1189,
+          "first": 0,
+          "broken": 0.7882,
+          "targets": 4.1209,
+          "attacks": 0.7189,
+          "taken": 219.6786,
+          "kills": 39.8333,
+          "life": 106.6686
+        },
+        "fitted": {
+          "win": 0.25,
+          "death": 0,
+          "progress": 0.6905,
+          "av": 432.5183,
+          "work": 598,
+          "first": 7.7182,
+          "broken": 0.1648,
+          "targets": 4.1758,
+          "attacks": 2.8278,
+          "taken": 2460.6655,
+          "kills": 51.7917,
+          "life": 75.7836
+        },
+        "before": 0.5928,
+        "after": 0.1189
+      }
+    },
+    "as": {
+      "panel": {
+        "sources": [
+          "as-3023-4-1",
+          "as-3023-4-2",
+          "as-3023-4-3"
+        ],
+        "level": 90,
+        "limit": 2000,
+        "speed": 220.7325,
+        "power": 1074.0453,
+        "toughness": 603,
+        "effectRes": 40,
+        "rows": [
+          {
+            "boss": 19266827,
+            "mob": 2601022,
+            "count": 14,
+            "gauge": 1
+          },
+          {
+            "boss": 19266827,
+            "mob": 2601022,
+            "count": 14,
+            "gauge": 1
+          }
+        ]
+      },
+      "training": {
+        "reference": {
+          "win": 0.6771,
+          "death": 0.1354,
+          "progress": 0.8583,
+          "av": 969.9153,
+          "work": 1050,
+          "first": 77.0528,
+          "broken": 0.2098,
+          "targets": 4.4712,
+          "attacks": 5.8148,
+          "taken": 7627.65,
+          "kills": 26.1597,
+          "life": 464.3991
+        },
+        "initial": {
+          "vars": {
+            "hp": 36956184,
+            "speed": 158.4,
+            "power": 662.7849,
+            "tough": 480,
+            "adds": 0,
+            "mob": 1
+          },
+          "stats": {
+            "win": 0.875,
+            "death": 0,
+            "progress": 0.9593,
+            "av": 716.7548,
+            "work": 662,
+            "first": 149.3561,
+            "broken": 0.1902,
+            "targets": 0.9967,
+            "attacks": 2.0371,
+            "taken": 1889.1769,
+            "kills": 2,
+            "life": 358.3774
+          },
+          "loss": 0.6513
+        },
+        "fitted": {
+          "vars": {
+            "hp": 106160217,
+            "speed": 220.7325,
+            "power": 1074.0453,
+            "tough": 603,
+            "adds": 13,
+            "mob": 3
+          },
+          "stats": {
+            "win": 0.6875,
+            "death": 0.0625,
+            "progress": 0.9022,
+            "av": 1099.9898,
+            "work": 1063,
+            "first": 63.2069,
+            "broken": 0.15,
+            "targets": 3.8509,
+            "attacks": 6.359,
+            "taken": 7378.9425,
+            "kills": 27.5417,
+            "life": 261.122
+          },
+          "loss": 0.098
+        },
+        "iterations": 22
+      },
+      "validation": {
+        "reference": {
+          "win": 0.5521,
+          "death": 0.1354,
+          "progress": 0.7532,
+          "av": 1134.3004,
+          "work": 1357,
+          "first": 59.0901,
+          "broken": 0.2329,
+          "targets": 4.366,
+          "attacks": 5.7017,
+          "taken": 7466.5919,
+          "kills": 26.8056,
+          "life": 554.3822
+        },
+        "initial": {
+          "win": 0.6563,
+          "death": 0,
+          "progress": 0.8962,
+          "av": 1088.124,
+          "work": 1000,
+          "first": 176.2767,
+          "broken": 0.2489,
+          "targets": 0.9914,
+          "attacks": 2.1539,
+          "taken": 2335.6532,
+          "kills": 1.8542,
+          "life": 552.8135
+        },
+        "fitted": {
+          "win": 0.5313,
+          "death": 0.125,
+          "progress": 0.8065,
+          "av": 1214.0213,
+          "work": 1534,
+          "first": 61.6138,
+          "broken": 0.1772,
+          "targets": 3.7681,
+          "attacks": 6.511,
+          "taken": 8529.8372,
+          "kills": 25.375,
+          "life": 262.5255
+        },
+        "before": 0.5619,
+        "after": 0.118
+      }
+    },
+    "king": {
+      "panel": {
+        "sources": [
+          "king-48-normal"
+        ],
+        "level": 100,
+        "limit": 900,
+        "speed": 88.8226,
+        "power": 2745.1522,
+        "toughness": 800,
+        "effectRes": 40,
+        "rows": [
+          {
+            "boss": 19348898,
+            "mob": 2728195,
+            "count": 5,
+            "gauge": 1
+          },
+          {
+            "boss": 19348898,
+            "mob": 2728195,
+            "count": 5,
+            "gauge": 1
+          },
+          {
+            "boss": 45469911,
+            "mob": 6411257,
+            "count": 5,
+            "gauge": 1
+          }
+        ]
+      },
+      "training": {
+        "reference": {
+          "win": 0.3125,
+          "death": 0.125,
+          "progress": 0.5072,
+          "av": 829.8272,
+          "work": 2069,
+          "first": 129.9322,
+          "broken": 0.1617,
+          "targets": 3.4001,
+          "attacks": 1.6784,
+          "taken": 5647.7154,
+          "kills": 0.5208,
+          "life": 708.2891
+        },
+        "initial": {
+          "vars": {
+            "hp": 112452872,
+            "speed": 211.2,
+            "power": 705.4373,
+            "tough": 320,
+            "adds": 0,
+            "mob": 1
+          },
+          "stats": {
+            "win": 0.1875,
+            "death": 0,
+            "progress": 0.5366,
+            "av": 877.0833,
+            "work": 1826,
+            "first": 102.6674,
+            "broken": 0.3132,
+            "targets": 0.9964,
+            "attacks": 2.8108,
+            "taken": 3171.6832,
+            "kills": 1.7917,
+            "life": 435.4762
+          },
+          "loss": 0.324
+        },
+        "fitted": {
+          "vars": {
+            "hp": 131638294,
+            "speed": 88.8226,
+            "power": 2745.1522,
+            "tough": 800,
+            "adds": 4,
+            "mob": 3
+          },
+          "stats": {
+            "win": 0.1875,
+            "death": 0.25,
+            "progress": 0.4981,
+            "av": 826.3583,
+            "work": 2218,
+            "first": 101.4739,
+            "broken": 0.1665,
+            "targets": 2.8245,
+            "attacks": 1.7952,
+            "taken": 5261.2318,
+            "kills": 7.7917,
+            "life": 148.0275
+          },
+          "loss": 0.1046
+        },
+        "iterations": 19
+      },
+      "validation": {
+        "reference": {
+          "win": 0.3125,
+          "death": 0.0625,
+          "progress": 0.4684,
+          "av": 827.9581,
+          "work": 2665,
+          "first": 106.4149,
+          "broken": 0.234,
+          "targets": 3.4352,
+          "attacks": 1.7233,
+          "taken": 6193.2794,
+          "kills": 0.1667,
+          "life": 819.5558
+        },
+        "initial": {
+          "win": 0.1875,
+          "death": 0,
+          "progress": 0.4256,
+          "av": 883.7293,
+          "work": 2667,
+          "first": 125.7623,
+          "broken": 0.3162,
+          "targets": 0.9986,
+          "attacks": 2.8643,
+          "taken": 3448.4481,
+          "kills": 0.9583,
+          "life": 610.9824
+        },
+        "fitted": {
+          "win": 0.1875,
+          "death": 0.3125,
+          "progress": 0.4123,
+          "av": 780.8271,
+          "work": 3549,
+          "first": 106.6814,
+          "broken": 0.1807,
+          "targets": 2.9405,
+          "attacks": 2.0489,
+          "taken": 6609.2036,
+          "kills": 5.7292,
+          "life": 185.5362
+        },
+        "before": 0.2724,
+        "after": 0.2033
+      }
+    },
+    "plight": {
+      "panel": {
+        "sources": [
+          "king-48-plight"
+        ],
+        "level": 120,
+        "limit": 500,
+        "speed": 80,
+        "power": 2111.5293,
+        "toughness": 800,
+        "effectRes": 50,
+        "rows": [
+          {
+            "boss": 169060338,
+            "mob": 10819050,
+            "count": 4,
+            "gauge": 1
+          },
+          {
+            "boss": 169060338,
+            "mob": 10819050,
+            "count": 4,
+            "gauge": 1
+          },
+          {
+            "boss": 397291793,
+            "mob": 25424768,
+            "count": 4,
+            "gauge": 1
+          }
+        ]
+      },
+      "training": {
+        "reference": {
+          "win": 0.0625,
+          "death": 0.125,
+          "progress": 0.0978,
+          "av": 493.0824,
+          "work": 5000,
+          "first": 189.5073,
+          "broken": 0.1644,
+          "targets": 3.3827,
+          "attacks": 1.6741,
+          "taken": 4685.3651,
+          "kills": 0,
+          "life": 493.0824
+        },
+        "initial": {
+          "vars": {
+            "hp": 580401908,
+            "speed": 240,
+            "power": 897.8293,
+            "tough": 320,
+            "adds": 0,
+            "mob": 1
+          },
+          "stats": {
+            "win": 0,
+            "death": 0,
+            "progress": 0.1271,
+            "av": 500,
+            "work": 4811,
+            "first": 100.6236,
+            "broken": 0.3388,
+            "targets": 1,
+            "attacks": 3.275,
+            "taken": 5862.1879,
+            "kills": 0.0417,
+            "life": 497.5652
+          },
+          "loss": 0.2979
+        },
+        "fitted": {
+          "vars": {
+            "hp": 876601072,
+            "speed": 80,
+            "power": 2111.5293,
+            "tough": 800,
+            "adds": 3,
+            "mob": 1.3616
+          },
+          "stats": {
+            "win": 0,
+            "death": 0.0625,
+            "progress": 0.0944,
+            "av": 500,
+            "work": 4905,
+            "first": 80.9541,
+            "broken": 0.3359,
+            "targets": 3.4776,
+            "attacks": 2.0833,
+            "taken": 4424.4252,
+            "kills": 1.9167,
+            "life": 364.0075
+          },
+          "loss": 0.1398
+        },
+        "iterations": 15
+      },
+      "validation": {
+        "reference": {
+          "win": 0,
+          "death": 0.125,
+          "progress": 0.1121,
+          "av": 500,
+          "work": 4733,
+          "first": 163.3082,
+          "broken": 0.1925,
+          "targets": 3.4462,
+          "attacks": 1.6,
+          "taken": 5682.0258,
+          "kills": 0,
+          "life": 500
+        },
+        "initial": {
+          "win": 0,
+          "death": 0,
+          "progress": 0.077,
+          "av": 500,
+          "work": 4862,
+          "first": 121.6591,
+          "broken": 0.3167,
+          "targets": 1,
+          "attacks": 3.3333,
+          "taken": 6252.4472,
+          "kills": 0,
+          "life": 500
+        },
+        "fitted": {
+          "win": 0,
+          "death": 0.0313,
+          "progress": 0.0676,
+          "av": 500,
+          "work": 4905,
+          "first": 105.1747,
+          "broken": 0.343,
+          "targets": 3.6884,
+          "attacks": 2.05,
+          "taken": 5512.7584,
+          "kills": 0.8958,
+          "life": 406.1756
+        },
+        "before": 0.2474,
+        "after": 0.1198
+      }
+    }
+  }
+}

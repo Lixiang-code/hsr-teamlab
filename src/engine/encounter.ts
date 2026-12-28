@@ -202,6 +202,8 @@ class UnitOnField {
         ? new BossBrain(spec.enemyId, cfg.seed, sample, instance, spec.phases ?? spec.phaseHP?.length)
         : new EnemyBrain(spec.enemyId, cfg.seed, sample, instance)
       : undefined
+    if (spec?.enemyId === '2004010' && brain instanceof BossBrain)
+      brain.neutralKafka = getStage(cfg.encounter?.challenge)?.calibrated === true
     const phaseHealth = Array.from(
       { length: brain instanceof BossBrain ? brain.maxPhase : 1 },
       (_, n) => spec?.phaseHP?.[n] ?? Math.round(target.hp * (profile?.phaseHP[n] ?? 1)),
@@ -1111,7 +1113,9 @@ export class EncounterState {
     if (this.target.enemyId === '8002050' && this.foe.rooted && control) return 0
     if (control && this.boss.control4()) return 0
     const own =
-      this.target.autoId === '802202002' && name === '冻结'
+      name === '冻结' &&
+      (this.target.autoId === '802202002' ||
+        (this.stage?.calibrated && this.target.enemyId === '2004010'))
         ? 0
         : this.target.enemyId
           ? enemyStatusRes(this.target.enemyId, name)
@@ -1331,8 +1335,11 @@ export class EncounterState {
       const target = { phase: this.bossPhase, instance: this.foe.instance }
       value *= this.king.armorMultiplier(target) * this.king.lateDamageMultiplier(av)
     }
-    // 兵锋仙客的鹿群与两个输出端随本体持有守备。只由首领本体的破韧发放一次奖励。
-    if (this.stage && (this.guardTarget || this.boss.siege?.sharesGuard(this.index))) {
+    // 通用末日靶借用坚防守备的两档倍率，每次复韧重启窗口，不触发赛期奖励。
+    if (this.stage?.calibrated && this.stage.mode === 'as') {
+      if (!fixedLoss) value *= this.gauge.broken ? 2 : 0.5
+    } else if (this.stage && (this.guardTarget || this.boss.siege?.sharesGuard(this.index))) {
+      // 兵锋仙客的鹿群与两个输出端随本体持有守备。只由首领本体的破韧发放一次奖励。
       const source = this.foes[this.bossSlot]
       const phase = this.bossPhase
       if (phase !== this.guardPhase) {

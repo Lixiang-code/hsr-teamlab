@@ -1,6 +1,6 @@
 {
   "name": "hsr-teamlab",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "description": "星轨推演室 · 星穹铁道非官方全仿真战斗引擎，支持逐段回放、配速、队伍排行与阵容投入对比",
   "license": "MIT",
@@ -21,6 +21,8 @@
     "test:rank": "node tests/leaderboard-web.cjs",
     "test:web": "node tests/web.cjs",
     "test:manual": "node tests/manual-web.cjs",
+    "targets:update": "node --import tsx scripts/calibrate.ts",
+    "targets:check": "node --import tsx scripts/calibrate.ts --check",
     "boards": "node --import tsx scripts/board-control.ts",
     "boards:publish": "node --import tsx scripts/board-publish.ts",
     "boards:watch": "node --import tsx scripts/board-watch.ts",

@@ -14,6 +14,7 @@ export type Stage = {
     eliteGroups: number[]
   }
   neutral?: boolean
+  calibrated?: boolean
   ratingTarget?: boolean
   sprintTarget?: boolean
   season?: string

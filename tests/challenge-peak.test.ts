@@ -67,7 +67,14 @@ test('001 至 012 期逐一有三骑士、王棋与绝境，关卡、各期增�
   }
 })
 test('与原先独立采集的十二期普通王棋首领总血量逐项核对，假想敌不混入骑士或绝境', () => {
-  assert.equal(neutralSources('king').length, 12)
+  assert.deepEqual(
+    neutralSources('king').map((s) => s.id),
+    ['king-48-normal'],
+  )
+  assert.deepEqual(
+    neutralSources('king', true).map((s) => s.id),
+    ['king-48-plight'],
+  )
   for (const [j, ref] of references.entries()) {
     const s = getStage('peak-' + (j + 1) + '-normal')!
     const boss = s.waves.at(-1)!.find((x) => x.autoId === ref.id)!

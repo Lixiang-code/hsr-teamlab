@@ -445,7 +445,7 @@ export function Laboratory({ input, load }: Props) {
         <p>
           {effects
             ? '选择一个赛期关卡，按当前队伍逐个比较增益。'
-            : '选择赛期节点或通用假想敌。每个环境使用同一组候选，最多四个环境。通用假想敌保留卡芙卡的出招和被动，移除赛期增益。'}
+            : '选择赛期节点或按当期关卡校准的通用假想敌。每个环境使用同一组候选，最多四个环境。通用靶不带赛期增益。'}
         </p>
         <div className="scenario-grid">
           {scenes.map((s, i) => (

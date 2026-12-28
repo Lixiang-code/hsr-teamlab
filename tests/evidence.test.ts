@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import type { Evidence } from '../src/engine/evidence'
 import { querySchema, version, resolve } from '../src/engine/model'
 import { analyze } from '../src/engine/analysis'
+import { getStage, matchesStage } from '../src/engine/stages'
 const e: Evidence = JSON.parse(
   readFileSync(new URL('../public/evidence.json', import.meta.url), 'utf8'),
 )
@@ -15,6 +16,15 @@ test('配装对照只改声明的比较位或双人配速，固定敌人、策�
   assert.equal(e.rows.filter((x) => !x.decision && x.axis !== '关卡增益').length, 70)
   assert.equal(new Set(e.rows.map((x) => x.key)).size, e.rows.length)
   for (const r of e.rows) {
+    const stage = getStage(r.stageId)
+    if (stage?.neutral) {
+      // 页面直接展示快照，不能依赖导入时的旧档迁移掩盖未更新的某一侧。
+      assert.equal(r.stage, stage.name)
+      for (const c of [r.config, r.baseline]) {
+        assert.equal(c.encounter?.challenge, stage.id, r.key)
+        assert.ok(matchesStage(stage, c.enemyLevel, c.cycles, c.encounter?.waves), r.key)
+      }
+    }
     const { config, baseline } = querySchema.parse({ config: r.config, baseline: r.baseline })
     const field = r.axis === '关卡增益'
     if (field) {
