@@ -3,10 +3,11 @@ const { mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const { chromium } = require('playwright-core')
 require('tsx/cjs/api').register()
-const { lineups } = require('../src/engine/lineups.ts')
-const { publishedTargets } = require('../src/engine/seasonTargets.ts')
+const { lineups, lineupById: teams, installDiscoveries } = require('../src/engine/lineups.ts')
+const { seasonTargets: current, outgoingTargets } = require('../src/engine/seasonTargets.ts')
+const { appendFindings } = require('../src/engine/discoveries.ts')
+const fallback = require('../src/engine/seasonPicks.json')
 const { seasonOrder } = require('../src/engine/seasonRanking.ts')
-const seasonTargets = publishedTargets()
 const { character, identity } = require('../src/engine/model.ts')
 const { modeNames, modes } = require('../src/engine/stages.ts')
 const { benchGrades } = require('../src/engine/teamBench.ts')
@@ -15,7 +16,6 @@ const root = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, ''
 const folder = process.env.SCREENSHOTS
 // 中期发布只校验已就绪的行。完整产物额外检查分队、挑战载入与主动选装。
 const partial = process.env.SEASON_PARTIAL === '1'
-const teams = new Map(lineups.map((line) => [line.id, line]))
 const labels = ['低配', '高配', '顶配', '中配']
 const changed = (row) => {
   const line = teams.get(row.id)
@@ -32,6 +32,8 @@ async function check(browser, width, runOnce) {
   const errors = [],
     workers = [],
     snapshots = new Map()
+  let monthly = Promise.resolve(fallback)
+  let seasonTargets = current
   const btn = (name, scope = p) => scope.getByRole('button', { name, exact: true })
   const head = p.locator('.sb-group > .sb-row').first()
   const filter = p.getByLabel('本期成绩筛选')
@@ -58,6 +60,7 @@ async function check(browser, width, runOnce) {
   p.on('response', (r) => {
     const path = new URL(r.url()).pathname
     if (r.status() >= 400) errors.push(r.status() + ' ' + path)
+    if (path.endsWith('/seasonPicks.json') && path.startsWith('/api/') && r.ok()) monthly = r.json()
     const match = path.match(/\/season\/([^/]+)\.json$/)
     if (match && r.status() === 200)
       snapshots.set(
@@ -84,19 +87,32 @@ async function check(browser, width, runOnce) {
       assert.equal(await p.locator('.sb-group').count(), 0)
       return []
     }
-    const data = await snapshots.get(stage)
-    assert.equal(data?.id, stage)
+    const raw = await snapshots.get(stage)
+    assert.equal(raw?.id, stage)
+    const index = await monthly
+    installDiscoveries(index.discoveries ?? [], index.defense, index.findings)
+    const data = index.findings ? appendFindings(raw, index.findings) : raw
+    const target = seasonTargets.find((t) => t.id === stage)
+    const denominator = (i) => {
+      const paused = (index.lifecycle ?? []).filter(
+        (e) => e.mode === target.mode && e.tier === i && e.misses >= 3 && !e.review,
+      )
+      const ids = new Set(index.ids.filter((id) => !paused.some((p) => p.id === id)))
+      for (const item of index.findings?.items ?? [])
+        if (item.tier === i && item.node === stage) ids.add(item.line.id)
+      return ids.size
+    }
     assert.equal(data.rows.length, 4)
     // 冷启动允许先显示静态缓存，再切换到同一节点的动态快照。
     await p.locator('.sb-coverage[data-stamp="' + data.stamp + '"]').waitFor()
-    for (const rows of data.rows) {
-      assert.ok(partial ? rows.length <= lineups.length : rows.length === lineups.length)
+    for (const [i, rows] of data.rows.entries()) {
+      assert.ok(partial ? rows.length <= denominator(i) : rows.length === denominator(i))
       assert.equal(new Set(rows.map((r) => r.id)).size, rows.length)
       assert.ok(rows.every((r) => teams.has(r.id)))
     }
     assert.ok(
       (await p.locator('.sb-coverage').innerText()).includes(
-        data.rows[tier].length + '/' + lineups.length,
+        data.rows[tier].length + '/' + denominator(tier),
       ),
     )
     return data.rows[tier]
@@ -141,8 +157,11 @@ async function check(browser, width, runOnce) {
     const names = await row
       .locator('.team-faces > span')
       .evaluateAll((list) => list.map((x) => x.title))
-    const line = lineups.find((l) => l.team.every((id, i) => character(id).name === names[i]))
-    assert.ok(line, names.join('/'))
+    const line = teams.get(await row.getAttribute('data-lineup'))
+    assert.deepEqual(
+      names,
+      line.team.map((id) => character(id).name),
+    )
     return line
   }
   async function node(target) {
@@ -152,9 +171,10 @@ async function check(browser, width, runOnce) {
     return rows
   }
   try {
-    const [first, second, third] = seasonTargets
     await p.goto(root + '/?view=season&stage=invalid&tier=9&filter=invalid&pick=invalid')
     await p.waitForLoadState('networkidle')
+    seasonTargets = (await monthly).stamps['as-3022-4-1'] ? outgoingTargets : current
+    const [first, second, third] = seasonTargets
     await waitStage(first.id, 1)
     assert.equal(url().has('pick'), false)
     assert.equal(await filter.inputValue(), 'all')
@@ -174,8 +194,15 @@ async function check(browser, width, runOnce) {
             const row = rows.find((r) => r.id === line.id)
             const n = row.samples ?? (await snapshots.get(t.id)).samples
             const fit = await head.locator('.sb-tested').innerText()
-            assert.ok(fit.includes((row.tested ?? row.candidates) + '/' + row.candidates + ' 套'), fit)
-            assert.ok(fit.includes(n + ' 场'), fit)
+            if (!row.pending) {
+              assert.ok(
+                fit.includes(
+                  (row.tested ?? row.candidates - (row.screened ?? 0)) + '/' + row.candidates + ' 套',
+                ),
+                fit,
+              )
+              assert.ok(fit.includes(n + ' 场'), fit)
+            }
             if (row.clear)
               assert.ok(
                 (await head.locator('.sb-score').innerText()).includes(
@@ -193,9 +220,9 @@ async function check(browser, width, runOnce) {
     }
     for (const tier of [0, 3, 1, 2]) {
       await btn(labels[tier], p.locator('.sb-bar')).click()
-      await waitStage(first.id, tier)
+      const rows = await waitStage(first.id, tier)
       assert.equal(await btn(labels[tier], p.locator('.sb-bar')).getAttribute('aria-pressed'), 'true')
-      await count(lineups.length)
+      await count(rows.length)
     }
     await layout('overview')
     assert.equal(await absolute.isChecked(), false)
@@ -250,7 +277,9 @@ async function check(browser, width, runOnce) {
     await absolute.check()
 
     // 锁定开拓者队。排除时把其他命途也视为同一身份。
-    const pick = lineups.find((l) => l.team.some((id) => id.startsWith('80')))
+    const pick = lineups.find(
+      (l) => l.team.some((id) => id.startsWith('80')) && firstRows.some((r) => r.id === l.id),
+    )
     await query.fill(pick.team.join(' '))
     await count(1)
     await head.locator('.sb-pin').click()
@@ -259,11 +288,11 @@ async function check(browser, width, runOnce) {
     const occupied = new Set(pick.team.map(identity))
     const free = (line) => line.team.every((id) => !occupied.has(identity(id)))
     const secondRows = await node(second)
-    await count(lineups.filter(free).length)
+    await count(secondRows.filter((r) => free(teams.get(r.id))).length)
     assert.ok(free(await teamOf(head)))
     await checkRanks(second, secondRows)
     await p.locator('.sb-toggle').click()
-    await count(lineups.length)
+    await count(secondRows.length)
     await query.fill(pick.team.join(' '))
     assert.ok(await head.locator('.sb-pin').isDisabled())
     await checkRanks(second, secondRows)
@@ -271,21 +300,21 @@ async function check(browser, width, runOnce) {
     await p.locator('.sb-toggle').click()
     const pick2 = await teamOf(head)
     await head.locator('.sb-pin').click()
-    await node(third)
+    const thirdBefore = await node(third)
     for (const id of pick2.team) occupied.add(identity(id))
     assert.equal(occupied.size, 8)
-    await count(lineups.filter(free).length)
+    await count(thirdBefore.filter((r) => free(teams.get(r.id))).length)
     assert.equal(url().get('absolute'), '1')
     await p.reload()
     const thirdRows = await waitStage(third.id)
     assert.ok(await absolute.isChecked())
     await checkRanks(third, thirdRows)
     await absolute.uncheck()
-    await count(lineups.filter(free).length)
+    await count(thirdRows.filter((r) => free(teams.get(r.id))).length)
     await layout('third')
     await btn('取消' + first.label + '选队').click()
     await btn('取消' + second.label + '选队').click()
-    await count(lineups.length)
+    await count(thirdRows.length)
 
     // 校对全部节点的成绩筛选。使用真正返回的快照，允许某些节点无队达标。
     for (const mode of modes) {

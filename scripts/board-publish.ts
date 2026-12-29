@@ -6,6 +6,9 @@ import assert from 'node:assert/strict'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
 import { readRegistry } from './boardRoster'
+import { currentFrontier } from './board-discover'
+import { admission } from './discoveryVerify'
+import { rosterKey } from './scoutGroups'
 import { summarizeLife } from '../src/engine/seasonLife'
 import { lineups } from '../src/engine/lineups'
 import {
@@ -290,6 +293,35 @@ const state = readErrors
       : status?.state === 'done'
         ? 'ready'
         : (status?.state ?? 'ready')
+// 单关成绩独立发布。名册新增、正式复测或近邻改变后，按同一批榜单重新判断优势。
+if (state === 'done' && status?.jobId && !status.errorCount) {
+  const feed = currentFrontier(dir, status.jobId).feed
+  const registered = new Map(lineups.map((l) => [rosterKey(l.team), l]))
+  if (feed.updatedAt)
+    index.findings = {
+      ...feed,
+      items: feed.items.flatMap((d) => {
+        const found = targets.find(({ t }) => t.id === d.node)
+        const formal = registered.get(rosterKey(d.line.team))
+        if (!found || (formal && formal.id !== d.line.id)) return []
+        const { t: target, rows, runs } = found
+        const tier = d.tier,
+          line = formal ?? d.line
+        const row = formal ? rows[tier]?.find((r) => r.id === line.id) : d.row
+        if (
+          !row ||
+          row.pending ||
+          row.screened ||
+          (row.samples ?? benchSamples) !== benchSamples ||
+          row.trials?.length !== benchSamples
+        )
+          return []
+        const history = { rows, runs, samples: benchSamples, id: d.node, version }
+        const { qualified, reference, reason } = admission({ line, tier, target, history }, row)
+        return qualified ? [{ ...d, line, row, reference, reason }] : []
+      }),
+    }
+}
 const manifest: BoardManifest = {
   active: true,
   version,

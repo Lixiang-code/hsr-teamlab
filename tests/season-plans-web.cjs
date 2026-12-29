@@ -2,9 +2,9 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const { join } = require('node:path')
 require('tsx/cjs/api').register()
-const { lineups } = require('../src/engine/lineups.ts')
+const { lineupById, installDiscoveries } = require('../src/engine/lineups.ts')
 const { identity } = require('../src/engine/model.ts')
-const map = new Map(lineups.map((l) => [l.id, l.team.map(identity)]))
+const { boardTiers } = require('../src/engine/teamBench.ts')
 const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
 const folder = process.env.SCREENSHOTS
 async function check(browser, width) {
@@ -15,6 +15,11 @@ async function check(browser, width) {
   })
   const errors = [],
     workers = []
+  let monthly = Promise.resolve(require('../src/engine/seasonPicks.json'))
+  page.on('response', (r) => {
+    const path = new URL(r.url()).pathname
+    if (path.endsWith('/seasonPicks.json') && path.startsWith('/api/') && r.ok()) monthly = r.json()
+  })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
     if (r.method() !== 'GET') errors.push(r.method())
@@ -38,8 +43,10 @@ async function check(browser, width) {
         rows.map((row) => [...row.querySelectorAll('.sp-team')].map((el) => el.dataset.lineup)),
       )
     assert.equal(ids.length, 4)
+    const index = await monthly
+    installDiscoveries(index.discoveries ?? [], index.defense, index.findings)
     for (const teams of ids) {
-      const roster = teams.flatMap((id) => map.get(id))
+      const roster = teams.flatMap((id) => lineupById.get(id).team.map(identity))
       assert.equal(new Set(roster).size, count * 4)
     }
     const overflow = await page.evaluate(() =>
@@ -55,6 +62,7 @@ async function check(browser, width) {
     return ids
   }
   await page.goto(root + '/?view=season&stage=as-3023-4-1&tier=1')
+  await page.waitForLoadState('networkidle')
   await page.locator('.sb-row[data-lineup]').first().waitFor()
   await btn('整套推荐').click()
   await ready(3)
@@ -87,7 +95,22 @@ async function check(browser, width) {
   await page.locator('.sb-modal').waitFor()
   await page.keyboard.press('Escape')
   await btn('整套推荐').click()
-  for (const r of await ready(3)) assert.deepEqual(r, teams[2])
+  const locked = await ready(3)
+  const index = await monthly
+  for (const [i, row] of locked.entries()) {
+    const tier = boardTiers[i]
+    query.getAll('pick').forEach((v, position) => {
+      const [node, id] = v.split('~')
+      const paused = index.lifecycle?.some(
+        (e) => e.id === id && e.mode === 'as' && e.tier === tier && e.misses >= 3 && !e.review,
+      )
+      const available =
+        (index.ids.includes(id) && !paused) ||
+        index.findings?.items.some((d) => d.node === node && d.tier === tier && d.line.id === id)
+      if (available) assert.equal(row[position], id)
+      else assert.notEqual(row[position], id)
+    })
+  }
   await page.getByRole('checkbox', { name: /保留已选/ }).uncheck()
   await btn('常规双队').click()
   await ready(2)

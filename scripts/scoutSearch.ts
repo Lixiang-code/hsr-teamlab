@@ -36,6 +36,8 @@ export type ScoutRequest = {
   gate?: boolean
   source?: Lineup[]
   history?: SeasonSnapshot
+  skipKnown?: boolean
+  excludeTeams?: string[]
 }
 
 export type Candidate = { line: Lineup; roles: Outfit; choice?: string }
@@ -183,6 +185,11 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const blocked = new Set(avoid.map(identity))
   const visible = training(input, target)
   const registered = new Set(visible.map((l) => rosterKey(l.team)))
+  const excluded = new Set(input.excludeTeams)
+  const omitted = (team: string[]) => {
+    const key = rosterKey(team)
+    return excluded.has(key) || (input.skipKnown && registered.has(key))
+  }
   const source = visible.filter((l) => !l.team.some((id) => blocked.has(identity(id))))
   const pool =
     input.pool?.filter((id) => !blocked.has(identity(id))) ??
@@ -197,6 +204,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     ? source.filter(
         (l) =>
           l.style === 'rush' &&
+          !omitted(l.team) &&
           l.team.every((id) => pool.includes(id)) &&
           required.every((id) => l.team.includes(id)),
       )
@@ -227,12 +235,20 @@ export function scout(input: ScoutRequest, simulate = shot) {
     gateDeferred: 0,
     gateSkipped: 0,
     gateSaved: 0,
+    skippedKnown: 0,
+    skippedHistory: 0,
     pending: 0,
     firstPass: null as number | null,
     firstPassMs: null as number | null,
     ms: 0,
   }
   const elapsed = () => Math.round(performance.now() - started)
+  function skip(team: string[]) {
+    if (!omitted(team)) return false
+    if (input.skipKnown && registered.has(rosterKey(team))) stats.skippedKnown++
+    else stats.skippedHistory++
+    return true
+  }
   const order = (a: { best: Shot }, b: { best: Shot }) => seasonOrder(target, a.best, b.best)
   const verified: Verified[] = []
   const screened: Preview[] = []
@@ -245,8 +261,13 @@ export function scout(input: ScoutRequest, simulate = shot) {
     const remaining = searchLimit - stats.runs - normal - verifyCount
     if (remaining < 0) return
     // 窗口里连续付出额外试算而没有省回成本时，回到普通分支比较。
-    if (input.gate && method === 'directed' && outfits.length > 1 && remaining > 0 &&
-      (stats.gateRuns < 12 || stats.gateSaved > -4)) {
+    if (
+      input.gate &&
+      method === 'directed' &&
+      outfits.length > 1 &&
+      remaining > 0 &&
+      (stats.gateRuns < 12 || stats.gateSaved > -4)
+    ) {
       const gate = gateTeam({ line, tier, target, seed, simulate, remaining })
       if (gate.runs < 0 || gate.runs > remaining || !Number.isSafeInteger(gate.runs))
         throw Error('队伍预筛超出预算')
@@ -344,7 +365,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
         exhausted = true
         break
       }
-      enumerateReal(propose(next.value))
+      if (!skip(next.value)) enumerateReal(propose(next.value))
       if (stats.pending) break
       continue
     }
@@ -359,6 +380,8 @@ export function scout(input: ScoutRequest, simulate = shot) {
     stats.groups++
     const fresh: Preview[] = []
     for (const team of batch.teams) {
+      // 已登记和已测队仍可作为下一组六选的起点，过滤发生在真正使用预算之前。
+      if (skip(team)) continue
       const probe = preview(byTeam.get(rosterKey(team)) ?? propose(team))
       if (probe === null) continue
       if (!probe) {

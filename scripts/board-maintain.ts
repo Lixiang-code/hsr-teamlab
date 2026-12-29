@@ -33,6 +33,7 @@ import { loadLog, rollSchema, runRound, storeLog, type Spec, type Log } from './
 import { coreResult, halfResult, nodeResult } from './boardAggregate'
 import { addDefense, defensePilots } from './boardDefense'
 import { scout, getTarget, rescueRegistered } from './scoutSearch'
+import { currentFrontier, promotion } from './board-discover'
 import { rosterKey, propose } from './scoutGroups'
 
 type Queue = {
@@ -42,6 +43,7 @@ type Queue = {
   proposed?: import('../src/engine/lineups').DefensePlan[]
   node?: string
   tier?: number
+  promotionJob?: string
   endurance?: number
   fitting?: { id: string; tier: number; node: string; roles: Record<string, string>; jobId: string }
   day: string
@@ -89,6 +91,8 @@ function main() {
       rescue: { type: 'boolean' },
       gate: { type: 'boolean' },
       publish: { type: 'boolean' },
+      promote: { type: 'boolean' },
+      slice: { type: 'string' },
     },
   })
   const action = positionals[0]
@@ -144,7 +148,12 @@ function main() {
       q.day = day
       q.runs = 0
     }
+    if (q.promotionJob && q.promotionJob !== initial?.jobId) {
+      q.pending = []
+      delete q.promotionJob
+    }
     const daily = integer(v.daily, 12000)
+    const ceiling = v.slice ? Math.min(daily, q.runs + integer(v.slice, 320)) : daily
     const budget = integer(v.budget, action === 'survival' ? 90 : 500)
     const publish = () => {
       if (!v.publish) return
@@ -237,10 +246,10 @@ function main() {
       )
       if (requireBench || targets === seasonTargets) active.add('bench')
       for (let round = 0; round < benchSamples; round++) {
-        if (!idle() || q.runs >= daily) return
+        if (!idle() || q.runs >= ceiling) return
         let extra = 0
         for (let k = 0; k < spec.options.length; k++) {
-          if (!idle() || q.runs >= daily) break
+          if (!idle() || q.runs >= ceiling) break
           const n = runRound(spec, log, round, k, active)
           extra += n
           q.runs += n
@@ -277,9 +286,7 @@ function main() {
           (e) =>
             e.id === active.id && e.tier === active.tier && e.mode === active.mode && misses(e) >= 3,
         )
-      const queue = prior
-        ? [prior, ...list.filter((e) => e !== prior)].slice(0, limit)
-        : list
+      const queue = prior ? [prior, ...list.filter((e) => e !== prior)].slice(0, limit) : list
       for (const entry of queue) {
         const line = lineups.find((l) => l.id === entry.id)
         if (!line) continue
@@ -327,7 +334,10 @@ function main() {
       }
       return
     }
-    if (q.runs >= daily) return console.log('今日探索预算已用完')
+    if (q.runs >= daily) {
+      if (process.send) process.exitCode = 3
+      return console.log('今日探索预算已用完')
+    }
     if (action === 'survival') {
       if (q.fitting?.jobId !== initial!.jobId) delete q.fitting
       if (!q.fitting) {
@@ -424,6 +434,19 @@ function main() {
       (l) => !lineups.some((a) => rosterKey(l.team) === rosterKey(a.team)),
     )
     q.pending = pending
+    if (!q.pending.length && v.promote && action === 'idle') {
+      const feed = currentFrontier(dir, initial!.jobId).feed
+      const candidate = promotion(feed, lineups, (id) => existsSync(join(work, id + '.json')))
+      if (!candidate) return console.log('等待新的单关复核结果')
+      q.pending = [candidate.line]
+      q.proposed = []
+      q.node = candidate.node
+      q.tier = candidate.tier
+      q.promotionJob = initial!.jobId
+      q.cycle++
+      save(path, q)
+      console.log('从本期发现转入全榜复核', candidate.line.id, candidate.reason)
+    }
     if (!q.pending.length) {
       if (q.runs + budget > daily) return console.log('剩余预算不足以启动一次搜索')
       const node = v.node
@@ -493,6 +516,7 @@ function main() {
           }
           reg.cursor = q.cycle
           q.pending.shift()
+          if (!q.pending.length) delete q.promotionJob
         })
       )
         return

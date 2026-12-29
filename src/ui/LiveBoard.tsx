@@ -111,6 +111,46 @@ function update() {
       )
     )
       throw Error('探索阵容校验失败')
+    if (season.findings) {
+      const { items, checked, verified, runs } = season.findings
+      const known = new Map(roster.map((l) => [[...l.team].sort().join('/'), l.id]))
+      const seen = new Set<string>()
+      if (
+        !Array.isArray(items) ||
+        ![checked, verified, runs].every((n) => Number.isSafeInteger(n) && n >= 0)
+      )
+        throw Error('探索统计格式无效')
+      for (const d of items) {
+        const { node, tier, line, row, reference } = d
+        const group = [...line.team].sort().join('/')
+        const token = node + '/' + tier + '/' + group
+        if (
+          !Object.hasOwn(season.targets, node) ||
+          !Number.isInteger(tier) ||
+          !benchGrades[tier] ||
+          line.team.length !== 4 ||
+          line.team.some((id) => !character(id)) ||
+          new Set(line.team.map(identity)).size !== 4 ||
+          line.id !== 'scout-' + line.team.join('-') ||
+          row.id !== line.id ||
+          !row.roles ||
+          !line.name ||
+          row.pending ||
+          row.screened ||
+          row.trials?.length !== benchSamples ||
+          (row.samples ?? benchSamples) !== benchSamples ||
+          !Number.isSafeInteger(d.at) ||
+          !Number.isFinite(new Date(d.at).getTime()) ||
+          (known.has(group) && known.get(group) !== line.id) ||
+          seen.has(token) ||
+          !reference ||
+          reference.id === line.id ||
+          !season.ids.includes(reference.id)
+        )
+          throw Error('发现队与当前榜单不匹配')
+        seen.add(token)
+      }
+    }
     for (const fit of season.defense ?? []) {
       const line = roster.find((l) => l.id === fit.id)
       const grade = benchGrades.find((g) => g === fit.grade)

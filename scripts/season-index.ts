@@ -49,7 +49,14 @@ for (const target of seasonTargets) {
 }
 const discoveries = lineups.slice(builtInLineups.length).map(({ defense, ...line }) => line)
 const path = new URL('../src/engine/seasonPicks.json', import.meta.url)
-const lifecycle = JSON.parse(readFileSync(path, 'utf8')).lifecycle
+const previous = JSON.parse(readFileSync(path, 'utf8'))
+const lifecycle = previous.lifecycle
+// 离线重算不能沿用上一份配装、对照或赛期；动态发布器会从同批复核记录重新构建。
+const findings =
+  Object.keys(stamps).length === Object.keys(previous.stamps ?? {}).length &&
+  Object.entries(stamps).every(([key, stamp]) => previous.stamps?.[key] === stamp)
+    ? previous.findings
+    : undefined
 const defense = lineups.flatMap((l) => l.defense ?? [])
 const index = {
   ...(defense.length ? { defense } : {}),
@@ -57,6 +64,7 @@ const index = {
   targets,
   stamps,
   ...(discoveries.length ? { discoveries } : {}),
+  ...(findings ? { findings } : {}),
   ...(lifecycle ? { lifecycle } : {}),
 }
 if (process.argv.includes('--check')) assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), index)

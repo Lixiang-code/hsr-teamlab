@@ -29,7 +29,7 @@ type Props = {
   bias: PlanBias
   pair: boolean
   free: boolean
-  locks: Record<string, string>
+  locks: Record<string, string>[]
   change: (patch: { target?: SeasonTarget; pair?: boolean; free?: boolean; tier?: number }) => void
   preview: (p: PlanEntry, g: number) => void
   use: (p: PlanEntry[], g: number) => void
@@ -194,7 +194,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
   const plans = useMemo(
     () =>
       data &&
-      boardTiers.map((g) => recommendSeason(targets, data, g, bias, free ? {} : locks, oldRecords)),
+      boardTiers.map((g) => recommendSeason(targets, data, g, bias, free ? {} : locks[g], oldRecords)),
     [data, bias, free, locks, key],
   )
   if (failed && !plans)
@@ -300,7 +300,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
               </button>
               {!plan ? (
                 <div className="sp-no">
-                  {!free && targets.some((t) => locks[t.id])
+                  {!free && targets.some((t) => locks[g][t.id])
                     ? '已选阵容暂时无法补齐，试试取消保留。'
                     : '暂无完整且不重复的阵容。'}
                 </div>
@@ -333,7 +333,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                         </span>
                         <span className="sp-points">
                           <span>
-                            {!free && locks[t.id] && <Pin size={12} />}
+                            {!free && locks[g][t.id] === l.id && <Pin size={12} />}
                             {p.alternate ? '备选光锥 · ' : ''}
                             {skill ?? l.name}
                           </span>
@@ -401,7 +401,8 @@ export function SeasonPlans(props: Props) {
   const king = target.mode === 'king'
   const solo = king && getStage(target.id)?.peak?.role !== 'knight'
   const targets = solo ? [target] : nodes.slice(0, !king && pair ? 2 : 3)
-  const pinned = targets.filter((t) => locks[t.id])
+  const pinned = targets.filter((t) => locks.some((p) => p[t.id]))
+  const missing = pinned.some((t) => locks.some((p) => !p[t.id]))
   return (
     <section className="sp" aria-label="整套分队">
       <div className="sp-scope">
@@ -433,7 +434,7 @@ export function SeasonPlans(props: Props) {
         {!!pinned.length && (
           <label>
             <input type="checkbox" checked={!free} onChange={() => change({ free: !free })} />
-            保留已选 {pinned.length} 队
+            保留已选 {pinned.length} 队{missing && ' · 无成绩的档位另选'}
           </label>
         )}
       </div>

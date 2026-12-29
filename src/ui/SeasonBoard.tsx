@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CornerDownRight,
+  Compass,
   Pin,
   Search,
   Trophy,
@@ -44,6 +45,14 @@ import './leaderboard.css'
 import './season-board.css'
 import { SeasonPlans } from './SeasonPlans'
 import type { PlanBias, PlanEntry } from '../engine/seasonPlans'
+import { discoveryAt, getDiscoveries } from '../engine/discoveries'
+import {
+  SeasonDiscoveries,
+  discoveryRows,
+  readDiscovery,
+  writeDiscovery,
+  type DiscoveryFilters,
+} from './SeasonDiscoveries'
 
 type Props = {
   apply: (party: Config) => void
@@ -53,6 +62,7 @@ type Entry = { line: Lineup; row: SeasonRow }
 type Filter = 'all' | 'clear' | 'zero' | 'goal' | 'full'
 type Selection = {
   plan?: PlanBias
+  discovery?: DiscoveryFilters
   pair: boolean
   free: boolean
   target: SeasonTarget
@@ -109,6 +119,29 @@ function taken(picks: Selection['picks'], target: SeasonTarget) {
     }
   return occupied
 }
+
+// 临时发现只占用有复核记录的关卡和档位。切回原档仍可继续使用原先选中的队。
+function tierPicks(picks: Selection['picks']) {
+  const registered = new Set(lineups.map((l) => l.id))
+  return benchGrades.map((_, tier) => {
+    const selected: Selection['picks'] = {}
+    for (const [id, team] of Object.entries(picks)) {
+      const target = targets.get(id)
+      const line = teams.get(team)
+      if (!target || !line || !shared(target)) continue
+      const active =
+        registered.has(team) &&
+        !seasonLife()?.some(
+          (e) =>
+            e.id === team && e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review,
+        )
+      if (!active && !discoveryAt(team, tier, id)) continue
+      const occupied = taken(selected, target)
+      if (!line.team.some((m) => occupied.has(identity(m)))) selected[id] = team
+    }
+    return selected
+  })
+}
 // 只保存经榜单核验过的索引和增益。载入 URL 时重新匹配，不把参数作为装备配置执行。
 function kitToken(line: Lineup, tier: number, row: SeasonRow) {
   const index = teamOutfits(line, benchGrades[tier]).findIndex((o) =>
@@ -123,22 +156,27 @@ function initial(): Selection {
   const kits: Selection['kits'] = {}
   for (const item of params.getAll('pick')) {
     const [stage, id, kit] = item.split('~')
-    const t = targets.get(stage),
-      line = teams.get(id)
-    if (!t || !line || !shared(t) || picks[stage]) continue
-    const occupied = taken(picks, t)
-    if (!line.team.some((m) => occupied.has(identity(m)))) {
-      picks[stage] = id
-      if (kit && /^[0-3]\.\d{1,3}\.[\w-]*$/.test(kit)) kits[stage] = kit
-    }
+    const t = targets.get(stage)
+    if (!t || !shared(t) || picks[stage]) continue
+    // 动态榜单可能还未就绪。只保留编号，核对榜单后才允许占位。
+    if (!teams.has(id) && !/^scout-(?:\d{4}-){3}\d{4}$/.test(id)) continue
+    picks[stage] = id
+    if (kit && /^[0-3]\.\d{1,3}\.[\w-]*$/.test(kit)) kits[stage] = kit
   }
   const page = Number(params.get('page'))
+  const discovery = readDiscovery(params, activeList())
   return {
     target,
     picks,
     kits,
-    plan:
-      params.get('plan') === 'steady' ? 'steady' : params.get('plan') === 'rush' ? 'rush' : undefined,
+    discovery,
+    plan: discovery
+      ? undefined
+      : params.get('plan') === 'steady'
+        ? 'steady'
+        : params.get('plan') === 'rush'
+          ? 'rush'
+          : undefined,
     pair: params.get('scope') === 'pair',
     free: params.get('lock') === '0',
     tier: boardTiers.find((t) => String(t) === params.get('tier')) ?? 1,
@@ -155,6 +193,7 @@ function remember(state: Selection) {
   const p = url.searchParams
   p.set('stage', state.target.id)
   p.set('tier', String(state.tier))
+  if (state.discovery) writeDiscovery(p, state.discovery)
   if (state.plan) {
     p.set('plan', state.plan)
     if (state.pair && state.target.mode !== 'king') p.set('scope', 'pair')
@@ -211,6 +250,7 @@ function Result({ entry, target, samples }: { entry: Entry; target: SeasonTarget
 type Context = {
   target: SeasonTarget
   samples: number
+  discoveries: Set<string>
   absoluteRanks?: ReadonlyMap<string, number>
   active?: string
   occupied: Set<string>
@@ -224,6 +264,7 @@ function SeasonLine({
   rank: relativeRank,
   base,
   variants,
+  newVariants,
   expanded,
   toggle,
 }: {
@@ -232,6 +273,7 @@ function SeasonLine({
   rank?: number
   base?: Lineup
   variants?: number
+  newVariants?: number
   expanded?: boolean
   toggle?: () => void
 }) {
@@ -241,6 +283,7 @@ function SeasonLine({
   const samples = row.samples ?? ctx.samples
   const unavailable = line.team.filter((id) => occupied.has(identity(id)))
   const selected = active === line.id
+  const found = ctx.discoveries.has(line.id)
   const changes = changed(entry)
   const names = (ids: string[]) => ids.map((id) => character(id).name).join(' / ')
   const change = base
@@ -249,7 +292,11 @@ function SeasonLine({
       names(line.team.filter((id) => !base.team.includes(id)))
     : names(line.team)
   return (
-    <div className={'sb-row' + (selected ? ' is-picked' : '')} data-lineup={line.id}>
+    <div
+      className={'sb-row' + (selected ? ' is-picked' : '')}
+      data-lineup={line.id}
+      data-discovery={found || undefined}
+    >
       <span className="rk-position" data-pos={rank}>
         {rank ?? <CornerDownRight size={15} />}
       </span>
@@ -262,11 +309,17 @@ function SeasonLine({
         <TeamFaces ids={line.team} size={36} muted={unavailable} />
         <span>
           <span className="sb-name">
+            {found && (
+              <em className="sd-badge">
+                <Compass size={12} />
+                本期发现
+              </em>
+            )}
             <b>{line.name}</b>
             <TeamStyle line={line} />
             {!!line.ex?.length && <em>奇缘</em>}
           </span>
-          <small>{change}</small>
+          {(!found || base) && <small>{change}</small>}
         </span>
       </button>
       <button type="button" className="sb-fit" onClick={() => ctx.detail(entry)}>
@@ -300,8 +353,15 @@ function SeasonLine({
           <button
             type="button"
             className="sb-expand"
+            data-discoveries={newVariants || undefined}
             aria-expanded={expanded}
-            aria-label={line.name + ' 派生 ' + variants}
+            aria-label={
+              line.name +
+              ' 派生 ' +
+              variants +
+              (newVariants ? '，含 ' + newVariants + ' 支本期发现' : '')
+            }
+            title={newVariants ? '含 ' + newVariants + ' 支本期发现' : undefined}
             onClick={toggle}
           >
             派生 {variants}
@@ -361,6 +421,7 @@ function Group({
         rank={rank}
         ctx={ctx}
         variants={variants.length}
+        newVariants={variants.filter(({ line }) => ctx.discoveries.has(line.id)).length}
         expanded={expanded}
         toggle={toggle}
       />
@@ -383,11 +444,13 @@ function Explanation({
   entry,
   ctx,
   tier,
+  startAt,
   close,
 }: {
   entry: Entry
   ctx: Context
   tier: number
+  startAt?: number
   close: () => void
 }) {
   const { line, row } = entry
@@ -395,7 +458,7 @@ function Explanation({
   const samples = row.samples ?? ctx.samples
   const choice = choiceOf(target, row)
   const changes = changed(entry)
-  const [start, preview] = useState<number>()
+  const [start, preview] = useState(startAt)
   const label = target.season + ' · ' + target.label
   const selectedGear = teamCones(line, tier, row.roles)
   const token = row.roles.$survival
@@ -429,6 +492,18 @@ function Explanation({
     </>,
     row.choice,
   )
+  const gear = start != null && (
+    <RankGear
+      line={line}
+      tier={tier}
+      start={start}
+      pages={[page]}
+      initial={page.id}
+      close={startAt == null ? () => preview(undefined) : close}
+      use={(_, cfg) => ctx.enter(entry, cfg)}
+    />
+  )
+  if (startAt != null) return gear
   return (
     <Modal title={line.name} close={close}>
       <div className="sb-modal">
@@ -513,17 +588,7 @@ function Explanation({
             带入本关挑战 <ArrowRight size={16} />
           </button>
         </div>
-        {start != null && (
-          <RankGear
-            line={line}
-            tier={tier}
-            start={start}
-            pages={[page]}
-            initial={page.id}
-            close={() => preview(undefined)}
-            use={(_, cfg) => ctx.enter(entry, cfg)}
-          />
-        )}
+        {gear}
       </div>
     </Modal>
   )
@@ -564,12 +629,14 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const [loaded, save] = useState<Record<string, { data?: Data; failed?: boolean; revision: string }>>(
     {},
   )
-  const [detail, inspect] = useState<{ entry: Entry; ctx: Context; tier: number }>()
+  const [detail, inspect] = useState<{ entry: Entry; ctx: Context; tier: number; startAt?: number }>()
   const [expanded, expand] = useState<Set<string>>(() => new Set())
   const [attempt, retry] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const seasonTargets = activeList()
-  const { filter, query, tier, picks, includeUsed, plan } = state
+  const { filter, query, tier, includeUsed, plan, discovery } = state
+  const byTier = useMemo(() => tierPicks(state.picks), [state.picks, revision])
+  const picks = byTier[tier]
   const target =
     seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
     state.target
@@ -608,7 +675,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
   useEffect(() => warn(''), [target, tier])
   const stamp = seasonStamp(target.id)
   useEffect(() => {
-    if (!stamp || plan) return
+    if (!stamp || plan || discovery) return
     let active = true
     loadSeason(target, revision)
       .then((data) => {
@@ -624,7 +691,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
     return () => {
       active = false
     }
-  }, [target, stamp, revision, attempt, plan])
+  }, [target, stamp, revision, attempt, plan, discovery])
 
   // 已读节点刷新时保留上一批内容，任何时候都不借用其他档位或节点的行。
   const source = loaded[target.id]
@@ -632,13 +699,26 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const data = source?.data
   const samples = data?.samples ?? benchSamples
   const rows = data?.rows[tier] ?? []
+  const feed = getDiscoveries()
+  const discoveries = useMemo(() => discoveryRows(feed, seasonTargets), [feed, seasonTargets, revision])
+  const localIds = new Set(
+    discoveries.filter((d) => d.target.id === target.id && d.tier === tier).map((d) => d.line.id),
+  )
+  // 仅参加这一关这一档的新队不计入其他关的分母，晋升为常规阵容后也只计一次。
+  const retired = new Set(
+    (seasonLife() ?? [])
+      .filter((e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review)
+      .map((e) => e.id),
+  )
+  const expected = new Set(lineups.filter((l) => !retired.has(l.id)).map((l) => l.id))
+  for (const row of rows) expected.add(row.id)
   const retryButton = (
     <button className="link" type="button" onClick={() => retry((x) => x + 1)}>
       重试
     </button>
   )
   const nodes = seasonTargets.filter((t) => t.mode === target.mode)
-  const selections = nodes.filter((t) => picks[t.id])
+  const selections = nodes.filter((t) => teams.has(picks[t.id]))
   const occupied = taken(picks, target)
   // 只按本关当前档的实测行计算全榜，队伍编号仅稳定同分顺序。不要原地改动动态快照。
   const { ordered, absoluteRanks } = useMemo(() => {
@@ -656,7 +736,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
       ordered: entries,
       absoluteRanks: new Map(entries.map(({ line }, i) => [line.id, ranks[i]] as const)),
     }
-  }, [target, rows])
+  }, [target, rows, revision])
   const terms = teamTerms(query)
   const visible = ordered.filter(
     ({ line, row }) =>
@@ -681,6 +761,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const ctx: Context = {
     target,
     samples,
+    discoveries: localIds,
     absoluteRanks: state.absolute ? absoluteRanks : undefined,
     active: picks[target.id],
     occupied,
@@ -693,11 +774,12 @@ export function SeasonBoard({ apply, ranking }: Props) {
       apply(preview ?? presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice))
     },
   }
-  function openPlan(p: PlanEntry, grade: number) {
+  function openPlan(p: PlanEntry, grade: number, startAt?: number) {
     const entry = { line: p.line, row: p.row }
     inspect({
       entry,
       tier: grade,
+      startAt,
       ctx: {
         ...ctx,
         target: p.target,
@@ -768,6 +850,8 @@ export function SeasonBoard({ apply, ranking }: Props) {
       free: false,
     })
   }
+  const showDiscovery = (filters: DiscoveryFilters) =>
+    change({ plan: undefined, discovery: filters, page: state.page })
   return (
     <div className="rk season-board" ref={root}>
       <div className="rk-title">
@@ -777,199 +861,242 @@ export function SeasonBoard({ apply, ranking }: Props) {
             本期攻略 <SeasonRules target={target} />
           </h1>
           <p>
-            {plan ? '横向看分队，点队伍查看配装或挑战。' : '按单场最佳成绩排名。点队名查看增益和配装。'}
+            {discovery
+              ? '后台探索的新阵容，按发现时间排列。点头像看配装。'
+              : plan
+                ? '横向看分队，点队伍查看配装或挑战。'
+                : '按单场最佳成绩排名。点队名查看增益和配装。'}
           </p>
         </div>
         <div className="sp-navigation">
           <div role="group" aria-label="攻略视图">
-            <button type="button" aria-pressed={!plan} onClick={() => change({ plan: undefined })}>
+            <button
+              type="button"
+              aria-pressed={!plan && !discovery}
+              onClick={() => change({ plan: undefined, discovery: undefined, page: state.page })}
+            >
               <ListOrdered size={16} />
               单关选队
             </button>
             <button
               type="button"
               aria-pressed={!!plan}
-              onClick={() => change({ plan: plan ?? 'rush' })}
+              onClick={() => change({ plan: plan ?? 'rush', discovery: undefined })}
             >
               <LayoutGrid size={16} />
               整套推荐
             </button>
+            <button
+              type="button"
+              className="sd-toggle"
+              aria-pressed={!!discovery}
+              onClick={() => showDiscovery(discovery ?? {})}
+            >
+              <Compass size={16} />
+              本期发现
+              {!!discoveries.length && <span aria-hidden>{discoveries.length}</span>}
+            </button>
           </div>
-          <SeasonLife
-            targets={nodes}
-            tier={tier}
-            onReplay={(line) => apply(presetParty(line, tier, target.id))}
-          />
+          {!discovery && (
+            <SeasonLife
+              targets={nodes}
+              tier={tier}
+              onReplay={(line) => apply(presetParty(line, tier, target.id))}
+            />
+          )}
           <button type="button" className="sb-rank" onClick={ranking}>
             <Trophy size={16} />
             常规排行榜 <ChevronRight size={15} />
           </button>
         </div>
       </div>
-      <div className="sb-bar">
-        <div className="sb-pick">
-          <div className="sb-tabs" role="group" aria-label="本期玩法">
-            {modes.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={mode === target.mode}
-                onClick={() => choose(seasonTargets.find((t) => t.mode === mode)!)}
-              >
-                {mode === 'king' ? '异相仲裁' : modeNames[mode]}
-              </button>
-            ))}
-          </div>
-          {plan ? (
-            <div className="sp-choice" role="group" aria-label="推荐倾向">
-              <button
-                type="button"
-                aria-pressed={plan === 'rush'}
-                onClick={() => change({ plan: 'rush' })}
-              >
-                冲分
-              </button>
-              <button
-                type="button"
-                aria-pressed={plan === 'steady'}
-                onClick={() => change({ plan: 'steady' })}
-              >
-                稳定通关
-              </button>
-            </div>
-          ) : (
-            <GradePicker four tier={tier} change={(tier) => change({ tier })} />
-          )}
-        </div>
-        {!plan && (
-          <>
-            <div className="sb-pick">
-              <div className="sb-nodes" role="group" aria-label="本期节点">
-                <b>{target.season}</b>
-                {nodes.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    aria-pressed={t === target}
-                    onClick={() => choose(t)}
-                  >
-                    {t.label}
-                    {picks[t.id] && <Check size={13} aria-hidden />}
-                  </button>
-                ))}
-              </div>
-              <div className="sb-search">
-                <select
-                  aria-label="本期成绩筛选"
-                  value={filter}
-                  onChange={(e) => change({ filter: e.target.value as Filter })}
+      {!discovery && (
+        <div className="sb-bar">
+          <div className="sb-pick">
+            <div className="sb-tabs" role="group" aria-label="本期玩法">
+              {modes.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={mode === target.mode}
+                  onClick={() => choose(seasonTargets.find((t) => t.mode === mode)!)}
                 >
-                  {available(target).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <div className="rk-search">
-                  <Search size={15} aria-hidden />
-                  <input
-                    type="search"
-                    aria-label="筛选本期队员"
-                    placeholder="搜索队名或队员，空格分隔"
-                    maxLength={60}
-                    value={query}
-                    onChange={(e) => change({ query: e.target.value })}
-                  />
-                </div>
-              </div>
+                  {mode === 'king' ? '异相仲裁' : modeNames[mode]}
+                </button>
+              ))}
             </div>
-            {shared(target) && !!selections.length && (
-              <div className="sb-pins" aria-label="已选定阵容">
-                {selections.map((t) => {
-                  const line = teams.get(picks[t.id])!
-                  return (
-                    <span key={t.id}>
-                      <button
-                        type="button"
-                        title={line.name}
-                        aria-label={'查看已选' + t.label + ' ' + line.name}
-                        onClick={() => choose(t)}
-                      >
-                        {t.label}
-                        <TeamFaces ids={line.team} size={24} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={'取消' + t.label + '选队'}
-                        onClick={() => pin(t.id)}
-                      >
-                        <X size={14} />
-                      </button>
-                    </span>
-                  )
-                })}
-                {occupied.size > 0 && (
-                  <button
-                    type="button"
-                    className="sb-toggle"
-                    aria-pressed={!includeUsed}
-                    onClick={() => change({ includeUsed: !includeUsed })}
-                  >
-                    {includeUsed
-                      ? '排除其他节点已选队员'
-                      : '已排除 ' + occupied.size + ' 人 · 显示占用队伍'}
-                  </button>
-                )}
-              </div>
-            )}
-            {shared(target) && conflict && (
-              <div className="sp-locked" role="alert">
-                {conflict}
+            {plan ? (
+              <div className="sp-choice" role="group" aria-label="推荐倾向">
                 <button
                   type="button"
-                  onClick={() => {
-                    warn('')
-                    change({ plan: 'rush' })
-                  }}
+                  aria-pressed={plan === 'rush'}
+                  onClick={() => change({ plan: 'rush' })}
                 >
-                  整套推荐
+                  冲分
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={plan === 'steady'}
+                  onClick={() => change({ plan: 'steady' })}
+                >
+                  稳定通关
                 </button>
               </div>
+            ) : (
+              <GradePicker four tier={tier} change={(tier) => change({ tier })} />
             )}
-            {shared(target) && !!conflicts.size && (
-              <div className="sp-locked" role="alert">
-                {[...conflicts].map((c) => coneName(c)).join('、')}有重复占用，请重新分配。
-                <button type="button" onClick={() => change({ plan: 'rush' })}>
-                  整套推荐
-                </button>
+          </div>
+          {!plan && (
+            <>
+              <div className="sb-pick">
+                <div className="sb-nodes" role="group" aria-label="本期节点">
+                  <b>{target.season}</b>
+                  {nodes.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={t === target}
+                      onClick={() => choose(t)}
+                    >
+                      {t.label}
+                      {picks[t.id] && <Check size={13} aria-hidden />}
+                    </button>
+                  ))}
+                </div>
+                <div className="sb-search">
+                  <select
+                    aria-label="本期成绩筛选"
+                    value={filter}
+                    onChange={(e) => change({ filter: e.target.value as Filter })}
+                  >
+                    {available(target).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="rk-search">
+                    <Search size={15} aria-hidden />
+                    <input
+                      type="search"
+                      aria-label="筛选本期队员"
+                      placeholder="搜索队名或队员，空格分隔"
+                      maxLength={60}
+                      value={query}
+                      onChange={(e) => change({ query: e.target.value })}
+                    />
+                  </div>
+                </div>
               </div>
-            )}
-            {shared(target) && picks[target.id] && data && !pinned && (
-              <div role="status" className="sp-locked">
-                原配装已更新或退役，请重新选队。
-                <button type="button" onClick={() => pin(target.id)}>
-                  取消选定
-                </button>
-              </div>
-            )}
-            {pinned && shared(target) && (
-              <div className="sp-locked">
-                <b>
-                  {target.label}已选 · {pinned.line.name}
-                  {pinned.row !== picked?.row ? ' · 光锥备选' : ''}
-                </b>
-                <button type="button" onClick={() => ctx.detail(pinned)}>
-                  查看已选配装
-                </button>
-                <button type="button" disabled={!!conflicts.size} onClick={() => ctx.enter(pinned)}>
-                  用已选队挑战
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-      {plan ? (
+              {shared(target) && !!selections.length && (
+                <div className="sb-pins" aria-label="已选定阵容">
+                  {selections.map((t) => {
+                    const line = teams.get(picks[t.id])!
+                    return (
+                      <span key={t.id}>
+                        <button
+                          type="button"
+                          title={line.name}
+                          aria-label={'查看已选' + t.label + ' ' + line.name}
+                          onClick={() => choose(t)}
+                        >
+                          {t.label}
+                          <TeamFaces ids={line.team} size={24} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={'取消' + t.label + '选队'}
+                          onClick={() => pin(t.id)}
+                        >
+                          <X size={14} />
+                        </button>
+                      </span>
+                    )
+                  })}
+                  {occupied.size > 0 && (
+                    <button
+                      type="button"
+                      className="sb-toggle"
+                      aria-pressed={!includeUsed}
+                      onClick={() => change({ includeUsed: !includeUsed })}
+                    >
+                      {includeUsed
+                        ? '排除其他节点已选队员'
+                        : '已排除 ' + occupied.size + ' 人 · 显示占用队伍'}
+                    </button>
+                  )}
+                </div>
+              )}
+              {shared(target) && conflict && (
+                <div className="sp-locked" role="alert">
+                  {conflict}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      warn('')
+                      change({ plan: 'rush' })
+                    }}
+                  >
+                    整套推荐
+                  </button>
+                </div>
+              )}
+              {shared(target) && !!conflicts.size && (
+                <div className="sp-locked" role="alert">
+                  {[...conflicts].map((c) => coneName(c)).join('、')}有重复占用，请重新分配。
+                  <button type="button" onClick={() => change({ plan: 'rush' })}>
+                    整套推荐
+                  </button>
+                </div>
+              )}
+              {shared(target) && picks[target.id] && data && !pinned && (
+                <div role="status" className="sp-locked">
+                  原配装已更新或退役，请重新选队。
+                  <button type="button" onClick={() => pin(target.id)}>
+                    取消选定
+                  </button>
+                </div>
+              )}
+              {pinned && shared(target) && (
+                <div className="sp-locked">
+                  <b>
+                    {target.label}已选 · {pinned.line.name}
+                    {pinned.row !== picked?.row ? ' · 光锥备选' : ''}
+                  </b>
+                  <button type="button" onClick={() => ctx.detail(pinned)}>
+                    查看已选配装
+                  </button>
+                  <button type="button" disabled={!!conflicts.size} onClick={() => ctx.enter(pinned)}>
+                    用已选队挑战
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {discovery ? (
+        <SeasonDiscoveries
+          feed={feed}
+          entries={discoveries}
+          targets={seasonTargets}
+          filters={discovery}
+          change={showDiscovery}
+          preview={openPlan}
+          use={(p) => acceptPlan([p], p.tier)}
+          locate={(p) =>
+            change({
+              discovery: undefined,
+              target: p.target,
+              tier: p.tier,
+              query: p.line.team.map((id) => character(id).name).join(' '),
+              filter: 'all',
+              includeUsed: true,
+              absolute: true,
+            })
+          }
+        />
+      ) : plan ? (
         <SeasonPlans
           key={nodes.map((n) => n.id).join()}
           nodes={nodes}
@@ -979,7 +1106,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
           bias={plan}
           pair={state.pair}
           free={state.free}
-          locks={picks}
+          locks={byTier}
           change={change}
           preview={openPlan}
           use={acceptPlan}
@@ -1022,13 +1149,17 @@ export function SeasonBoard({ apply, ranking }: Props) {
                   onChange={(absolute) => change({ absolute, page: state.page })}
                 />
                 <small className="sb-coverage" data-stamp={data.stamp}>
-                  本档已测 {rows.length}/
-                  {lineups.length -
-                    (seasonLife() ?? []).filter(
-                      (e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review,
-                    ).length}{' '}
-                  队
+                  本档已测 {rows.length}/{expected.size} 队
                 </small>
+                {!!localIds.size && (
+                  <button
+                    type="button"
+                    className="sd-jump"
+                    onClick={() => showDiscovery({ mode: target.mode, node: target.id, tier })}
+                  >
+                    <Compass size={14} /> 本关发现 {localIds.size} 支新队 <ChevronRight size={14} />
+                  </button>
+                )}
                 <small>
                   {points(target)
                     ? '最高分优先'

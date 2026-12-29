@@ -1,3 +1,4 @@
+import { appendFindings, getDiscoveries } from './discoveries'
 import { seasonStamp } from './benchWinners'
 import { lineupById } from './lineups'
 import { version } from './model'
@@ -63,10 +64,12 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
   if (!stamp) return Promise.reject(Error('本节点等待首批成绩'))
   const old = pending.get(target.id)
   if (old?.stamp === stamp && old.revision === revision) return old.request
+  const feed = getDiscoveries()
   const request: Promise<SeasonSnapshot> = fetch(boardUrl('/season/' + target.id + '.json', revision))
     .then(async (r) => {
       if (!r.ok) throw Error('赛期数据未载入')
-      const d: SeasonSnapshot = await r.json()
+      const raw: SeasonSnapshot = await r.json()
+      const d = appendFindings(raw, feed)
       const stage = getStage(target.id)
       if (
         !stage ||

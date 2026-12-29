@@ -10,19 +10,32 @@ const waitMs = 180_000
 const until = process.argv.includes('--until-done')
 const explore = process.argv.includes('--explore')
 let slot = 0
-let lastIdle = 0
+let nextIdle = 0
+let nextPublish = 0
+const searchDelay = 12000
+const day = () => new Date(Date.now() + 28800000).toISOString().slice(0, 10)
+let searchedOut = '',
+  reviewedOut = ''
 async function advance() {
-  const action = (['survival', 'idle', 'idle', 'idle'] as const)[slot++ % 4]
-  // 维护命令还会再检查任务锁及当日配额，批次未完成时只保存断点。
+  // 独立于三分钟发布间隔。单线程轮流推进新队搜索、全榜复核和保命，正式任务随时优先。
+  const n = slot++ % 8
+  const discover = searchedOut !== day() && (reviewedOut === day() || n % 2 === 0 || n === 5)
+  if (!discover && reviewedOut === day()) return
+  const action = n === 7 ? 'survival' : 'idle'
+  const args = discover ? [] : [action, '--slice', '320', ...(action === 'idle' ? ['--promote'] : [])]
+  const script = discover ? 'board-discover' : 'board-maintain'
   const result = await new Promise<number>((resolve, reject) => {
-    const p = fork(new URL('./board-maintain.ts', import.meta.url), [action, '--publish'], {
+    const child = fork(new URL('./' + script + '.ts', import.meta.url), args, {
       execArgv: ['--import', 'tsx'],
       stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
     })
-    p.once('error', reject)
-    p.once('close', (code) => resolve(code ?? 1))
+    child.once('error', reject)
+    child.once('close', (code) => resolve(code ?? 1))
   })
-  if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
+  if (result === 3) {
+    if (discover) searchedOut = day()
+    else reviewedOut = day()
+  } else if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
 }
 let last = ''
 let quit = false
@@ -34,7 +47,6 @@ function stop() {
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 async function tick() {
-  const start = Date.now()
   try {
     const file = join(cache!, 'status.json')
     if (!existsSync(file)) throw Error('等待调度器的第一批成绩')
@@ -45,10 +57,14 @@ async function tick() {
       status.state,
       status.completed,
       status.runs,
+      existsSync(join(cache!, 'discovery.json'))
+        ? statSync(join(cache!, 'discovery.json')).mtimeMs
+        : '',
       status.state === 'running' && Date.now() - status.updatedAt > 300000,
       existsSync(join(cache!, 'roster.json')) ? statSync(join(cache!, 'roster.json')).mtimeMs : '',
     ].join('/')
-    if (token !== last) {
+    if (token !== last && (Date.now() >= nextPublish || !explore || until)) {
+      nextPublish = Date.now() + waitMs
       const code = await new Promise<number>((resolve, reject) => {
         const p = fork(new URL('./board-publish.ts', import.meta.url), [], {
           execArgv: ['--import', 'tsx'],
@@ -75,15 +91,31 @@ async function tick() {
       !quit &&
       status.state === 'done' &&
       !status.errorCount &&
-      Date.now() - lastIdle >= waitMs
+      !until &&
+      Date.now() >= nextIdle &&
+      !existsSync(join(cache!, 'control.lock')) &&
+      (searchedOut !== day() || reviewedOut !== day())
     ) {
-      lastIdle = Date.now()
+      nextIdle = Date.now() + waitMs
       await advance()
+      nextIdle = Date.now() + searchDelay
     }
     if (until && done) return
   } catch (e) {
     console.warn(new Date().toISOString(), e instanceof Error ? e.message : '等待下一次发布')
   }
-  if (!quit) timer = setTimeout(tick, Math.max(1000, waitMs - (Date.now() - start)))
+  if (!quit)
+    timer = setTimeout(
+      tick,
+      explore
+        ? Math.max(
+            1000,
+            Math.min(
+              searchDelay,
+              nextPublish - Date.now() > 0 ? nextPublish - Date.now() : searchDelay,
+            ),
+          )
+        : waitMs,
+    )
 }
 void tick()

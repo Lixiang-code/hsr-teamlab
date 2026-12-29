@@ -1,7 +1,8 @@
 import { resolve, type Config } from './model'
 import { buildGrade } from './gradeStars'
-import { installDiscoveries, type Lineup, type DefensePlan } from './lineups'
-import { teamOutfits, type Outfit } from './benchKits'
+import { installDiscoveries, lineupById, type Lineup, type DefensePlan } from './lineups'
+import { discoveryAt, type DiscoveryFeed } from './discoveries'
+import { sameOutfit, teamOutfits, type Outfit } from './benchKits'
 import {
   benchGrades,
   benchModes,
@@ -62,6 +63,7 @@ export type BenchIndex = {
   picks: Record<string, number[][]>
 }
 export type SeasonIndex = {
+  findings?: DiscoveryFeed
   discoveries?: Lineup[]
   defense?: DefensePlan[]
   lifecycle?: import('./seasonLife').LifeSummary
@@ -76,7 +78,7 @@ export const seasonLife = () => seasonData.lifecycle
 export const seasonStamp = (id: string) => seasonData.stamps?.[id]
 export function installIndexes(next: BenchIndex, monthly: SeasonIndex) {
   const index = new Map(monthly.ids.map((id, i) => [id, i]))
-  installDiscoveries(monthly.discoveries ?? [], monthly.defense)
+  installDiscoveries(monthly.discoveries ?? [], monthly.defense, monthly.findings)
   picks = next
   seasonData = monthly
   slots = index
@@ -85,7 +87,16 @@ export function knownStage(stage: string) {
   return fitStages.includes(stage) || Object.hasOwn(seasonData.targets, stage)
 }
 function seasonPick(id: string, tier: number, stage: string) {
-  return seasonData.targets[stage]?.[tier]?.[slots.get(id) ?? -1]
+  const slot = slots.get(id)
+  if (slot !== undefined) return seasonData.targets[stage]?.[tier]?.[slot]
+  const found = discoveryAt(id, tier, stage)
+  if (!found) return
+  const line = lineupById.get(id) ?? found.line
+  const k = teamOutfits(line, benchGrades[tier]).findIndex((o) =>
+    sameOutfit(line.team, o, found.row.roles),
+  )
+  if (k < 0) throw Error('本期发现的配装已过期，请刷新页面')
+  return [k, found.row.choice ?? null] as const
 }
 export function kitIndex(id: string, tier: number, stage: string) {
   return picks.picks[id]?.[tier]?.[fitStages.indexOf(stage)] ?? seasonPick(id, tier, stage)?.[0] ?? 0

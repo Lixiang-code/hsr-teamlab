@@ -1,6 +1,6 @@
 // 4.8 单队候选。四位按站位排列，整队有稳定编号，替换一人也分别给出理由。
 // focus 仅控制推荐入口，保留冷门角色本人的适配方案，不让其占据热门辅助的推荐位。
-export type DefensePlan = {id:string; grade:string; roles:Record<string,string>}
+export type DefensePlan = { id: string; grade: string; roles: Record<string, string> }
 export type Lineup = {
   // 定向复验通过的保命方案置于固有配装末尾，已有成绩的下标不变。
   defense?: DefensePlan[]
@@ -1133,6 +1133,7 @@ import { auditedLate } from './lineupAuditLate'
 import { rushEarly } from './rushEarly'
 import { rushLate } from './rushLate'
 import monthly from './seasonPicks.json'
+import { installFindings, type DiscoveryFeed } from './discoveries'
 export const builtInLineups: Lineup[] = [
   ...referenceLineups,
   ...[...rushEarly, ...rushLate].map((l) => ({ ...l, style: l.style ?? ('rush' as const) })),
@@ -1142,15 +1143,28 @@ export const builtInLineups: Lineup[] = [
 
 // 随包镜像和在线批次共用一份阵容目录。数组及索引的引用保持稳定。
 export const lineups = [...builtInLineups]
-export const lineupById = new Map(lineups.map(l=>[l.id,l]))
-export function installDiscoveries(additions: Lineup[], defense:DefensePlan[]=[]){
-  const all=[...builtInLineups,...additions]
-  lineups.splice(0,lineups.length,...all.map(l=>{
-    const extra=defense.filter(b=>b.id===l.id)
-    return extra.length?{...l,defense:extra}:l
-  }))
+export const lineupById = new Map(lineups.map((l) => [l.id, l]))
+export function installDiscoveries(
+  additions: Lineup[],
+  defense: DefensePlan[] = [],
+  findings?: DiscoveryFeed,
+) {
+  const all = [...builtInLineups, ...additions]
+  lineups.splice(
+    0,
+    lineups.length,
+    ...all.map((l) => {
+      const extra = defense.filter((b) => b.id === l.id)
+      return extra.length ? { ...l, defense: extra } : l
+    }),
+  )
   lineupById.clear()
-  for (const l of lineups) lineupById.set(l.id,l)
+  for (const l of lineups) lineupById.set(l.id, l)
+  installFindings(lineupById, findings)
 }
-const contents=monthly as unknown as {discoveries?:Lineup[],defense?:DefensePlan[]}
-installDiscoveries(contents.discoveries ?? [],contents.defense)
+const contents = monthly as unknown as {
+  discoveries?: Lineup[]
+  defense?: DefensePlan[]
+  findings?: DiscoveryFeed
+}
+installDiscoveries(contents.discoveries ?? [], contents.defense, contents.findings)

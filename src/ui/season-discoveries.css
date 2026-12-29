@@ -1,0 +1,286 @@
+.sp-navigation [role='group'] .sd-toggle[aria-pressed='false'],
+.sd-actions button,
+.sd-top b,
+.sd-compare strong,
+.sd-compare div b,
+.sd-empty svg,
+.sd-result strong {
+  color: var(--brand);
+}
+.sd-compare .sd-cost {
+  color: var(--muted);
+}
+.sd-toggle span,
+.sd-jump,
+.sb-name .sd-badge {
+  color: var(--brand);
+  background: var(--light);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.sd-toggle[aria-pressed='true'] span {
+  background: var(--card);
+}
+.sb-row[data-discovery]:not(.is-picked) {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.sb-name .sd-badge,
+.sb-actions .sb-expand[data-discoveries] {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.sb-actions .sb-expand[data-discoveries]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.sd-jump,
+.sd-top,
+.sd-result,
+.sd-actions,
+.sd-actions button,
+.sd-stat,
+.sd-progress,
+.sd-compare button,
+.sd-compare div,
+.sd-reason,
+.sd-board .rk-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sd-jump {
+  padding: 6px 8px;
+}
+.sd-jump:hover,
+.sd-members button:hover,
+.sd-actions button:hover {
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.sd-board .rk-search {
+  width: min(100%, 320px);
+}
+.sd-board .rk-summary {
+  scroll-margin-top: 90px;
+}
+.sd-board .rk-summary span {
+  padding: 0;
+}
+.sd-board .rk-summary .link {
+  margin-left: 8px;
+}
+.sd-progress {
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.sd-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.sd-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 18px 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sd-top,
+.sd-result,
+.sd-compare button,
+.sd-compare div {
+  justify-content: space-between;
+}
+.sd-top,
+.sd-stat,
+.sd-period,
+.sd-members small,
+.sd-compare button,
+.sd-compare div {
+  color: var(--muted);
+  font-size: 12px;
+}
+.sd-top b {
+  margin-right: 6px;
+}
+.sd-top time,
+.sd-result strong,
+.sd-compare strong,
+.sd-compare button > span:last-child {
+  white-space: nowrap;
+}
+.sd-compare button:hover b {
+  text-decoration: underline;
+  color: var(--brand);
+}
+.sd-result strong {
+  font-size: 17px;
+}
+.sd-members {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.sd-members button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+  border-radius: 10px;
+  padding: 7px 2px;
+  background: var(--subtle);
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sd-members small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.sd-stat {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sd-reason {
+  font-size: 15px;
+}
+.sd-compare {
+  margin-top: auto;
+  padding: 9px 10px;
+  display: grid;
+  gap: 5px;
+  border-radius: 9px;
+  background: var(--subtle);
+}
+.sd-compare button {
+  text-align: left;
+}
+.sd-compare button b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sd-compare svg {
+  vertical-align: middle;
+}
+.sd-actions {
+  justify-content: end;
+}
+.sd-actions button {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 4px;
+  min-height: 33px;
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.sd-actions button:first-child {
+  margin-right: auto;
+  color: var(--muted);
+}
+.sd-actions button:last-child {
+  background: var(--light);
+}
+.sd-board .sd-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
+@media (max-width: 1030px) {
+  .sd-board .sb-tabs button {
+    padding-inline: 10px;
+  }
+  .sd-card {
+    padding: 13px;
+  }
+}
+@media (max-width: 900px) {
+  .sd-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sd-board .sb-tabs,
+  .sd-board .rk-search {
+    width: 100%;
+  }
+  .sd-board .sb-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 760px) {
+  .season-board .sp-navigation [role='group'] {
+    width: 100%;
+  }
+  .season-board .sp-navigation [role='group'] button {
+    flex: 1;
+    gap: 4px;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .sd-toggle span {
+    font-size: 11px;
+    padding: 1px 4px;
+  }
+  .sd-progress {
+    line-height: 1.6;
+  }
+}
+@media (max-width: 480px) {
+  .sd-card {
+    gap: 7px;
+    padding: 11px 10px 8px;
+  }
+  .sd-reason {
+    font-size: 13px;
+  }
+  .sd-result strong {
+    font-size: 15px;
+  }
+  .sd-actions button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .sd-stat,
+  .sd-top,
+  .sd-members button {
+    font-size: 11px;
+  }
+  .sd-members {
+    gap: 3px;
+  }
+  .sd-members button {
+    gap: 2px;
+  }
+  .sd-compare {
+    padding: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .sd-board .sb-tabs button {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  .sd-top,
+  .sd-result,
+  .sd-compare button,
+  .sd-compare div {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .sd-actions button {
+    padding-inline: 4px;
+  }
+}

@@ -140,7 +140,7 @@ async function check(browser, width) {
   }
 }
 ;(async () => {
-  assert.equal(scores.rows.length, 303)
+  assert.deepEqual(scores.rows.map((r) => r.id).sort(), [...require('../src/engine/seasonPicks.json').ids].sort())
   const b = await chromium.launch({
     executablePath: '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

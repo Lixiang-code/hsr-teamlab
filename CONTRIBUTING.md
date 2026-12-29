@@ -32,7 +32,7 @@ npm run typecheck
 
 ## 更新预计算数据
 
-涉及多队配装、名册或选队试算时，请同时阅读[后台维护](docs/board-maintenance.md)和[初筛规则](docs/optimistic.md)。快照必须由正式规则生成。发布候选前运行 `node --import tsx scripts/season-index.ts --check`，并核对探索队名册、退役范围、单份光锥和保命配装的重放结果。
+涉及多队配装、名册或选队试算时，请同时阅读[后台维护](docs/board-maintenance.md)和[初筛规则](docs/optimistic.md)。快照必须由正式规则生成。发布候选前运行 `node --import tsx scripts/season-index.ts --check` 和 `npm run boards:check-discoveries -- --replay`，并核对探索队名册、退役范围、单份光锥和保命配装的重放结果。
 
 这些命令会执行较多计算，日常浏览和界面开发可以直接使用仓库中的快照。先改来源，再按影响范围重建并检查差异。
 

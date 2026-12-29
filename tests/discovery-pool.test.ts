@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { identity } from '../src/engine/model'
+import { profiles } from '../src/engine/profiles'
+import { seasonTargets } from '../src/engine/seasonTargets'
+import type { SeasonRow, SeasonSnapshot } from '../src/engine/seasonRanking'
+import { discoveryPool } from '../scripts/discoveryPool'
+import { scout } from '../scripts/scoutSearch'
+import { enumerate, propose, rosterKey } from '../scripts/scoutGroups'
+
+const target = seasonTargets.find((t) => t.id === 'hall-1037-upper')!
+const main = propose(['1510', '1004', '1313', '1512'])
+const alt = propose(['1510', '1004', '1512', '8007'])
+const other = propose(['1408', '1412', '1415', '1313'])
+const support = propose(['1512', '1313', '1306', '1202'])
+const lines = [other, alt, main, support]
+function row(id: string, bestAV: number): SeasonRow {
+  return {
+    id,
+    bestAV,
+    bestTurn: 0,
+    score: null,
+    sample: 0,
+    damage300: 1000,
+    clear: 6,
+    zero: 6,
+    flawless: 6,
+    roles: {},
+    candidates: 2,
+  }
+}
+const high = [row(main.id, 80), row(alt.id, 90), row(other.id, 120), row(support.id, 50)]
+const low = [row(other.id, 100), row(main.id, 150)]
+const history: SeasonSnapshot = {
+  id: target.id,
+  version: 'fixture',
+  samples: 6,
+  rows: [low, high, high, low],
+  runs: 72,
+}
+const input = { lines, history, target, tier: 1, cycle: 0, seen: [] }
+
+test('以本关本档实际强队为种子，保留站位和姬子二魂的巡猎三月七机会', () => {
+  const result = discoveryPool(input)
+  assert.deepEqual(result.required, ['1510'])
+  assert.deepEqual(result.pool.slice(0, 4), main.team)
+  assert.ok(result.pool.includes('1224'))
+  assert.ok(result.pool.includes('8007'))
+  assert.match(result.why, /E2/)
+  assert.deepEqual(discoveryPool({ ...input, tier: 0 }).required, ['1408'])
+  assert.deepEqual(discoveryPool({ ...input, seen: ['1510'] }).required, ['1408'])
+  assert.throws(() => discoveryPool({ ...input, target: { ...target, id: 'other' } }), /关卡/)
+  assert.deepEqual(discoveryPool(input), result)
+})
+
+test('轮换覆盖冷门核心，名单不重复、不堆双生存且不锁纯辅助带队', () => {
+  const seen: string[] = []
+  for (let cycle = 0; cycle < 10; cycle++) {
+    const { pool, required } = discoveryPool({ ...input, cycle, seen })
+    assert.equal(pool.length, 8)
+    assert.deepEqual(required, [pool[0]])
+    assert.ok(!required.includes('1512'))
+    assert.equal(new Set(pool.map(identity)).size, pool.length)
+    assert.equal(pool.filter((id) => profiles[id].role === '生存').length, 1)
+    seen.push(pool[0])
+  }
+  assert.ok(new Set(seen).size > 2)
+  const blank = discoveryPool({ ...input, lines: [], history: { ...history, rows: [[], [], [], []] } })
+  assert.equal(profiles[blank.pool[0]].role, '输出')
+})
+
+test('已登记的种子和历史换位组合不会消耗普通、预筛、救援或换装预算', () => {
+  const pool = [...main.team, '1224', '8007']
+  const required = ['1510']
+  const keys = [...enumerate(pool, required)].map(rosterKey)
+  const request = {
+    node: target.id,
+    tier: 1,
+    pool,
+    required,
+    budget: 60,
+    source: [main],
+    skipKnown: true,
+    excludeTeams: keys.filter((k) => k !== rosterKey(main.team)),
+    rescue: true,
+    gate: true,
+  }
+  const excluded = scout(request, () => {
+    throw Error('不应发起重复推演')
+  })
+  assert.equal(excluded.stats.skippedKnown, 1)
+  assert.equal(excluded.stats.skippedHistory, keys.length - 1)
+  assert.equal(excluded.stats.runs, 0)
+  assert.equal(excluded.stats.groups, 1)
+  const key = rosterKey([...alt.team].reverse())
+  const result = scout(
+    { ...request, excludeTeams: request.excludeTeams.filter((k) => k !== key) },
+    (l, _tier, _roles, _target, sample) => {
+      assert.equal(rosterKey(l.team), key)
+      return { ...row(l.id, 100), sample, intact: true, wipe: false, kills: 1 }
+    },
+  )
+  assert.equal(result.stats.teams, 1)
+  assert.equal(result.candidates.length, 1)
+  assert.equal(rosterKey(result.candidates[0].team), key)
+})
