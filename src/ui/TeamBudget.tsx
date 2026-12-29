@@ -13,8 +13,9 @@ import { teamCones } from '../engine/stock'
 import { gearCode } from './investment'
 import { coneName } from './ConeFit'
 import { gradeLabel, gradeStars, starGroup } from '../engine/gradeStars'
-import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
+import { benchGrades, benchModes, buildParty, pressureStages } from '../engine/teamBench'
 import { fitStages, knownStage, picks, seasonLife, winningLine } from '../engine/benchWinners'
+import { isRetired } from '../engine/seasonLife'
 import { discoveryAt } from '../engine/discoveries'
 import { equipGrade } from '../engine/relics'
 import type { Grade } from '../engine/relicTypes'
@@ -38,20 +39,18 @@ export function budgetPreset(team: Member[], grade: Grade, stage?: Stage) {
   const found = discoveryAt(id, tier, node)
   const source = line ?? (found && lineupById.get(id))
   if (!source) return
-  if (
-    !found &&
-    (fitStages.includes(node)
-      ? !picks.picks[source.id]?.[tier]
-      : seasonLife()?.some(
-          (e) =>
-            e.id === source.id &&
-            e.tier === tier &&
-            e.mode === stage?.mode &&
-            e.misses >= 3 &&
-            !e.review,
-        ))
-  )
-    return
+  if (!found) {
+    const bench = fitStages.includes(node)
+    if (bench && !picks.picks[source.id]?.[tier]) return
+    // 混沌上下半复用常规榜计算，仍应遵守实关该档的退役状态。
+    if (
+      (!bench || pressureStages.some((id) => id === node)) &&
+      seasonLife()?.some(
+        (e) => e.id === source.id && e.tier === tier && e.mode === stage?.mode && isRetired(e),
+      )
+    )
+      return
+  }
   const winner = winningLine(source, tier, node)
   const preset = buildParty(winner, node, grade)
   return {

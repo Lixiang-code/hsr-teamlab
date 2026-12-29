@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { lineups } from '../src/engine/lineups'
+import { isRetired } from '../src/engine/seasonLife'
 import { version } from '../src/engine/model'
 import { getStage } from '../src/engine/stages'
 import {
@@ -143,7 +144,7 @@ export function seasonSpecs(
 ) {
   const skip = new Set(
     history
-      .filter((e) => e.mode === target.mode && e.tier === g && e.misses >= 3 && !e.review)
+      .filter((e) => e.mode === target.mode && e.tier === g && isRetired(e))
       .map((e) => e.id),
   )
   return lineups.flatMap((line, i) => {

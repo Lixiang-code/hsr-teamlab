@@ -574,8 +574,8 @@ test('自动复测每个玩法每期限两组，已测、未退役、当期刚�
     history: [
       entry,
       other,
-      { ...entry, tier: 1, history: entry.history.slice(0, 2) },
-      { ...entry, tier: 2, history: [...entry.history, { period, result: 'miss' }] },
+      { ...entry, tier: 1, history: entry.history.slice(0, 1) },
+      { ...entry, id: 'other-team', tier: 2, history: [...entry.history, { period, result: 'miss' }] },
     ],
   }
   assert.deepEqual(dueReviews(reg), [entry, other])

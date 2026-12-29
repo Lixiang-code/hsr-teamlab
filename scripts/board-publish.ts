@@ -332,7 +332,11 @@ if (replayDir) {
   index.replays = {
     [siegeNode]: replaceNode(entry.t, data, list, priorReplays?.[siegeNode], entry.old),
   }
-  entry.rows = data.rows
+  // 独立复算文件可能仍有整份旧名册，不能让它把暂停的队伍重新放回攻略。
+  const paused = new Set(
+    list.filter((s) => s.paused?.includes(siegeNode)).map((s) => s.line.id + '/' + s.g),
+  )
+  entry.rows = data.rows.map((rows, g) => rows.filter((row) => !paused.has(row.id + '/' + g)))
   entry.runs = data.runs
 } else if (priorReplays?.[siegeNode] && priorReplays[siegeNode].engine !== rollSchema) {
   throw Error('本期节点已升级，旧规则发布器需要 BOARD_NODE_REPLAYS')

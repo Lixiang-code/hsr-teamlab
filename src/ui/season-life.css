@@ -55,6 +55,12 @@ button.life-open:hover,
   color: var(--muted);
   margin-top: 4px;
 }
+.life-help summary {
+  cursor: pointer;
+  margin-top: 6px;
+  color: var(--brand);
+  font-weight: 600;
+}
 .life-filter,
 .life-history {
   flex-wrap: wrap;
@@ -106,7 +112,8 @@ button.life-open:hover,
 .life-history {
   grid-column: 1 / -1;
 }
-.life-history [data-status='退役'],
+.life-history [data-status='玩法退役'],
+.life-history [data-status='综合退役'],
 .life-history [data-result='unknown'],
 .life-history [data-result='miss'] {
   color: var(--muted);

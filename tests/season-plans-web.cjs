@@ -2,6 +2,7 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const { join } = require('node:path')
 require('tsx/cjs/api').register()
+const { isRetired } = require('../src/engine/seasonLife.ts')
 const { lineupById, installDiscoveries } = require('../src/engine/lineups.ts')
 const { identity } = require('../src/engine/model.ts')
 const { boardTiers } = require('../src/engine/teamBench.ts')
@@ -102,7 +103,7 @@ async function check(browser, width) {
     query.getAll('pick').forEach((v, position) => {
       const [node, id] = v.split('~')
       const paused = index.lifecycle?.some(
-        (e) => e.id === id && e.mode === 'as' && e.tier === tier && e.misses >= 3 && !e.review,
+        (e) => e.id === id && e.mode === 'as' && e.tier === tier && isRetired(e),
       )
       const available =
         (index.ids.includes(id) && !paused) ||

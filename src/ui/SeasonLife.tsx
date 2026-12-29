@@ -4,7 +4,13 @@ import { ArrowRight, History, Search } from 'lucide-react'
 import { seasonLife } from '../engine/benchWinners'
 import { lineupById, type Lineup } from '../engine/lineups'
 import { character } from '../engine/model'
-import type { LifeRecord } from '../engine/seasonLife'
+import {
+  isRetired,
+  retention,
+  retireAfter,
+  type LifeRecord,
+  type LifeSummary,
+} from '../engine/seasonLife'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { getStage, modeNames } from '../engine/stages'
 import { TeamFaces } from './HeroIndex'
@@ -17,33 +23,53 @@ type Props = {
   tier: number
   onReplay: (line: Lineup) => void
 }
-const statuses = ['全部', '观察', '退役', '复核中'] as const
+const statuses = ['全部', '观察', '玩法退役', '综合退役', '复核中'] as const
 const grades = ['低配', '高配', '顶配', '中配']
 const outcomes = { pass: '达标', needed: '分队保留', miss: '未达标', unknown: '样本不足' }
 const pageSize = 6
 
-function goal(targets: SeasonTarget[]) {
-  const target = targets[0]
-  switch (target.mode) {
-    case 'moc':
-      return '单队 5 轮内通关'
-    case 'pf':
-      return '单队达到 ' + target.goal?.toLocaleString('zh-CN') + ' 分'
-    case 'as':
-      return '单队通关且达到 ' + target.goal?.toLocaleString('zh-CN') + ' 分'
-    case 'king':
-      return '骑士或王棋取得三星，或绝境通关'
-  }
+const keepGoal = {
+  moc: `单队在 ${retention.moc}T 以内通关`,
+  pf: `单队达到 ${retention.pf.toLocaleString('zh-CN')} 分`,
+  as: `单队通关且达到 ${retention.as.toLocaleString('zh-CN')} 分`,
+  king: `骑士或王棋至少 ${retention.king} 星，或绝境通关`,
 }
 
-function RecordTag({ item }: { item: LifeRecord }) {
+function RecordTag({ item, source }: { item: LifeRecord; source?: string }) {
   const id = item.period.split('|')[0]
   const stage = getStage(id)
   const name = stage?.peak?.title ?? stage?.name.split(' · ')[0] ?? id
+  const text = [source, name, outcomes[item.result]].filter(Boolean).join(' · ')
   return (
-    <span data-result={item.result} title={name + ' · ' + outcomes[item.result]}>
-      {name} · {outcomes[item.result]}
+    <span data-result={item.result} title={text}>
+      {text}
     </span>
+  )
+}
+
+function StatusHistory({ row, label }: { row: LifeSummary[number]; label: string }) {
+  const source = row.inheritedFrom === undefined ? undefined : grades[row.inheritedFrom]
+  if (source)
+    return (
+      <div className="life-history">
+        <b data-status={label}>
+          {row.review && '复核中 · '}随{source}
+          {row.comprehensive ? '综合退役' : '退役'}
+        </b>
+        <RecordTag item={row.last} source={source + '记录'} />
+      </div>
+    )
+  const records = row.comprehensive || !row.recent?.length ? [row.last] : row.recent.slice(-3)
+  return (
+    <div className="life-history">
+      <b data-status={label}>
+        {label}
+        {row.comprehensive ? ' · 四种玩法均未过线' : row.misses > 0 && ` · 连续 ${row.misses} 期未达标`}
+      </b>
+      {records.map((item) => (
+        <RecordTag item={item} key={item.period} />
+      ))}
+    </div>
   )
 }
 
@@ -57,7 +83,13 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
   const entries = (seasonLife() ?? []).flatMap((row) => {
     if (row.tier !== tier || row.mode !== target.mode) return []
     const line = lineupById.get(row.id)
-    const label = row.review ? '复核中' : row.misses >= 3 ? '退役' : '观察'
+    const label = row.review
+      ? '复核中'
+      : row.comprehensive
+        ? '综合退役'
+        : isRetired(row)
+          ? '玩法退役'
+          : '观察'
     return line ? [{ row, line, label }] : []
   })
   function close() {
@@ -84,11 +116,23 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
           <Modal title={'观察与退役 · ' + mode + ' · ' + grades[tier]} wide close={close}>
             <div className="life-list">
               <div className="life-help">
-                <strong>任一节点达标即保留 · {goal(targets)}</strong>
+                <strong>玩法保留线 · {keepGoal[target.mode]}</strong>
                 <p>
-                  同一玩法、同一档位连续 2 期未达标进入观察，连续 3
-                  期退役，暂停该档玩法的常规复算。样本不足会中断连续计数。整套通关方案需要的队伍会保留。
+                  本档任一节点过线即达标。首次未达标进入观察，连续 {retireAfter}{' '}
+                  期未达标暂停该玩法复算。 样本不足中断计数，整套通关需要的队伍会保留。
+                  {target.mode === 'moc' && '混沌按实际耗轮判定，榜单时限不足时单独补测。'}
                 </p>
+                <details>
+                  <summary>综合退役与档位联动</summary>
+                  <p>
+                    同一档位取四种玩法各自最新一期的最佳成绩。混沌各路均未通关、虚构不足 20,000
+                    分、末日未通关或不足 2,600
+                    分、仲裁所有骑士和王棋均未通关，四项同时满足才暂停该档四种玩法的常规复算。
+                  </p>
+                  <p>
+                    两种退役都同步到所有更低档位，范围相同。跟随退役的档位不再单独复测，记录来自触发退役的档位。
+                  </p>
+                </details>
               </div>
               {entries.length > 0 ? (
                 <>
@@ -126,7 +170,7 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
                       />
                     </label>
                   </div>
-                  <small>最近三期记录从旧到新排列。载入后可在挑战页试打，不会修改榜单。</small>
+                  <small>赛期记录从旧到新排列。载入后可在挑战页试打，不会修改榜单。</small>
                   <div className="life-rows">
                     {filtered
                       .slice(index * pageSize, (index + 1) * pageSize)
@@ -147,14 +191,7 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
                           >
                             载入试打 <ArrowRight size={14} />
                           </button>
-                          <div className="life-history">
-                            <b data-status={label}>
-                              {label} · 连续 {row.misses} 期未达标
-                            </b>
-                            {(row.recent?.length ? row.recent.slice(-3) : [row.last]).map((item) => (
-                              <RecordTag item={item} key={item.period} />
-                            ))}
-                          </div>
+                          <StatusHistory row={row} label={label} />
                         </div>
                       ))}
                     {!filtered.length && <p className="life-empty">没有符合筛选条件的队伍</p>}

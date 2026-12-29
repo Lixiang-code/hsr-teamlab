@@ -1,6 +1,7 @@
 // 由发布所用的节点文件生成轻量索引。换关只读该索引，不启用战斗工作线程。
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { isRetired } from '../src/engine/seasonLife'
 import { version } from '../src/engine/model'
 import { lineups, builtInLineups } from '../src/engine/lineups'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
@@ -29,7 +30,7 @@ for (const target of seasonTargets) {
   targets[target.id] = data.rows.map((rows, g) => {
     const paused = new Set(
       (seasonLife() ?? [])
-        .filter((e) => e.mode === target.mode && e.tier === g && e.misses >= 3 && !e.review)
+        .filter((e) => e.mode === target.mode && e.tier === g && isRetired(e))
         .map((e) => e.id),
     )
     assert.deepEqual(

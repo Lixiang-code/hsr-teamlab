@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { teamOutfits } from '../src/engine/benchKits'
-import { picks } from '../src/engine/benchWinners'
+import { installIndexes, picks, type SeasonIndex } from '../src/engine/benchWinners'
+import monthly from '../src/engine/seasonPicks.json'
+import type { LifeSummary } from '../src/engine/seasonLife'
 import { getDiscoveries } from '../src/engine/discoveries'
 import { seasonEntries } from '../src/engine/boardVariants'
 import { heroPicks } from '../src/engine/heroRecommendations'
@@ -43,6 +45,35 @@ function node(stage: string, tier: number, values: SeasonRow[]) {
   return { target, data }
 }
 const [upper, lower] = seasonTargets.filter((t) => t.mode === 'moc').map((t) => t.id)
+test('角色推荐按玩法与档位排除两期退役及综合退役，保留观察和复查中的记录', (t) => {
+  const index = monthly as unknown as SeasonIndex
+  t.after(() => installIndexes(picks, index))
+  const query = { kind: 'season' as const, nodes: [node(upper, middle, [row()])] }
+  const count = (status: Partial<LifeSummary[number]>) => {
+    installIndexes(picks, {
+      ...index,
+      lifecycle: [
+        {
+          id: main,
+          tier: middle,
+          mode: 'moc',
+          misses: 0,
+          last: { period: upper, result: 'miss' },
+          ...status,
+        },
+      ],
+    })
+    return heroPicks(wolf, 2, 'all', query, middle).length
+  }
+  assert.equal(count({ misses: 1 }), 1)
+  assert.equal(count({ misses: 2 }), 0)
+  assert.equal(count({ comprehensive: true }), 0)
+  assert.equal(count({ inheritedFrom: 1 }), 0)
+  assert.equal(count({ inheritedFrom: 1, comprehensive: true }), 0)
+  assert.equal(count({ misses: 2, review: true }), 1)
+  assert.equal(count({ comprehensive: true, tier: 1 }), 1)
+  assert.equal(count({ misses: 2, mode: 'as' }), 1)
+})
 test('所有站位都可检索，队员不受 focus 限制。仅正式成绩参与，库存替补、乐观结果不补星魂', () => {
   const speed = row({ id: 'wolf-speed', roles: {}, samples: 2, tested: 1, budgetPending: true })
   const other = row({ roles: {}, alternatives: [row({ bestAV: 1 })], optimistic: row({ bestAV: 2 }) })

@@ -3,6 +3,7 @@ const { mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const { chromium } = require('playwright-core')
 require('tsx/cjs/api').register()
+const { isRetired } = require('../src/engine/seasonLife.ts')
 const { lineups, lineupById: teams, installDiscoveries } = require('../src/engine/lineups.ts')
 const { seasonTargets: current, outgoingTargets } = require('../src/engine/seasonTargets.ts')
 const { appendFindings } = require('../src/engine/discoveries.ts')
@@ -96,7 +97,7 @@ async function check(browser, width, runOnce) {
     const target = seasonTargets.find((t) => t.id === stage)
     const denominator = (i) => {
       const paused = (index.lifecycle ?? []).filter(
-        (e) => e.mode === target.mode && e.tier === i && e.misses >= 3 && !e.review,
+        (e) => e.mode === target.mode && e.tier === i && isRetired(e),
       )
       const ids = new Set(index.ids.filter((id) => !paused.some((p) => p.id === id)))
       for (const item of index.findings?.items ?? [])

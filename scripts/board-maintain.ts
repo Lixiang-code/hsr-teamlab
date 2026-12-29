@@ -20,15 +20,18 @@ import { optimalKits } from '../src/engine/benchWinners'
 import { seasonChoices, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import {
-  misses,
   recordSeason,
   reviewQueue,
   seasonVerdict,
-  settleSeason,
+  isRetired,
+  lifeKey,
+  meets,
+  summarizeLife,
 } from '../src/engine/seasonLife'
 import type { WorkLog } from './boardPlan'
 import { cacheDirectory, claim } from './boardLock'
-import { dueReviews, readRegistry, reviewPeriod, saveRegistry } from './boardRoster'
+import { assessLife, extendHall, hallCheck, type CheckCache } from './boardLife'
+import { dueReviews, reviewable, readRegistry, reviewPeriod, saveRegistry } from './boardRoster'
 import { loadLog, rollSchema, runRound, storeLog, type Spec, type Log } from './boardRound'
 import { coreResult, halfResult, nodeResult } from './boardAggregate'
 import { addDefense, defensePilots } from './boardDefense'
@@ -137,6 +140,7 @@ function main() {
       top: { type: 'string' },
       limit: { type: 'string' },
       auto: { type: 'boolean' },
+      assess: { type: 'boolean' },
       seconds: { type: 'string' },
       heroes: { type: 'string' },
       teams: { type: 'string' },
@@ -151,6 +155,7 @@ function main() {
   if (positionals.length !== 1 || !['idle', 'review', 'settle', 'stage', 'survival'].includes(action))
     throw Error('请选择 idle、review、settle、survival 或 stage')
   if (v.auto && action !== 'review') throw Error('--auto 仅用于退役复查')
+  if (v.assess && !v.auto) throw Error('--assess 仅在自动复查窗口可用')
   const dir = cacheDirectory()
   const stage = action === 'stage'
   if (stage && v.publish) throw Error('离线复核不能直接发布')
@@ -234,7 +239,21 @@ function main() {
         unlock()
       }
     }
-    if (action === 'settle') {
+    const proofFile = join(work, 'hall-life.json')
+    const proofs: CheckCache =
+      (action === 'settle' || action === 'review') && existsSync(proofFile) ? read(proofFile) : {}
+    let checked = 0
+    const check = hallCheck(proofs, shouldYield, () => {
+      checked++
+      q.runs++
+    })
+    const saveChecks = () => {
+      if (!checked) return
+      save(proofFile, proofs)
+      save(path, q)
+    }
+    function assess(automatic: boolean) {
+      if (!output || resolve(output) === dir) throw Error('请设置独立发布目录')
       const manifest = read<{
         state: string
         version: string
@@ -257,37 +276,59 @@ function main() {
         (mode) => !v.mode || mode === v.mode,
       )
       if (!modes.length) throw Error('未知玩法')
-      const archive = join(dir, 'archive', manifest.revision)
-      mkdirSync(archive, { recursive: true })
-      const source = join(output!, manifest.revision)
-      for (const mode of modes) {
-        const targets = seasonTargets.filter((t) => t.mode === mode)
-        const snapshots = targets.map((t) => {
-          const file = t.id + '.json'
-          const original = join(source, 'season', file)
-          const snapshot = read<SeasonSnapshot>(original)
-          if (
-            snapshot.version !== version ||
-            snapshot.samples !== benchSamples ||
-            snapshot.rows.length !== benchGrades.length
-          )
-            throw Error('缺少正式成绩 ' + t.id)
-          copyFileSync(original, join(archive, file))
-          return snapshot
-        })
-        reg.history = settleSeason(reg.history, lineups, targets, snapshots)
+      const source = join(output, manifest.revision)
+      const targets = seasonTargets.filter((t) => modes.includes(t.mode))
+      const snapshots = targets.map((t) => {
+        const snapshot = read<SeasonSnapshot>(join(source, 'season', t.id + '.json'))
+        if (
+          snapshot.id !== t.id ||
+          snapshot.version !== version ||
+          snapshot.samples !== benchSamples ||
+          snapshot.rows.length !== benchGrades.length
+        )
+          throw Error('缺少正式成绩 ' + t.id)
+        return snapshot
+      })
+      const result = assessLife(reg.history, lineups, targets, snapshots, check, !automatic)
+      saveChecks()
+      if (result.postponed) {
+        console.log('混沌补测已保存，下一轮继续', checked)
+        if (!automatic || !result.overall.length) return
       }
-      save(join(archive, 'history.json'), reg)
-      if (!commit(() => {})) throw Error('已让位新任务，请重新结算')
-      return console.log(
-        '已结算',
+      const before = JSON.stringify(reg.history)
+      const previous = JSON.stringify(summarizeLife(reg.history))
+      reg.history = result.entries
+      if (automatic && before === JSON.stringify(reg.history)) return empty('本期退役判断无变化')
+      const summary = summarizeLife(reg.history)
+      if (
+        !commit(() => {
+          if (!automatic || JSON.stringify(summary) !== previous) {
+            const archive = join(dir, 'archive', manifest.revision)
+            mkdirSync(archive, { recursive: true })
+            if (!automatic)
+              for (const t of targets) {
+                const file = t.id + '.json'
+                copyFileSync(join(source, 'season', file), join(archive, file))
+              }
+            save(join(archive, 'history.json'), reg)
+          }
+        })
+      )
+        throw Error('已让位新任务，请重新结算')
+      console.log(
+        automatic ? '已检查本期' : '已结算',
         modes,
+        '混沌补测',
+        checked,
         '观察',
-        reg.history.filter((e) => misses(e) === 2).length,
-        '退役',
-        reg.history.filter((e) => misses(e) >= 3).length,
+        summary.filter((e) => !isRetired(e)).length,
+        '退役项',
+        summary.filter(isRetired).length,
+        '新综合退役',
+        result.overall,
       )
     }
+    if (action === 'settle') return assess(false)
     function test(
       line: Lineup,
       g: number,
@@ -332,18 +373,17 @@ function main() {
       const key = (entry: NonNullable<Queue['review']>) => [entry.mode, entry.id, entry.tier].join('/')
       const due = automatic
         ? dueReviews(reg).filter((entry) => q.inconclusive?.[key(entry)] !== reviewPeriod(entry))
-        : reg.history
+        : reviewable(reg)
       const limit = automatic ? 1 : integer(v.limit, 2)
       const active = q.review
       const list = reviewQueue(due, lineups, reg.reviewCursor, limit, v.heroes?.split(','))
       const prior =
         active &&
         due.find(
-          (e) =>
-            e.id === active.id && e.tier === active.tier && e.mode === active.mode && misses(e) >= 3,
+          (e) => e.id === active.id && e.tier === active.tier && e.mode === active.mode && isRetired(e),
         )
       const queue = prior ? [prior, ...list.filter((e) => e !== prior)].slice(0, limit) : list
-      if (automatic && !queue.length) return empty('没有到期的退役复查')
+      if (automatic && !queue.length) return v.assess ? assess(true) : empty('没有到期的退役复查')
       for (const entry of queue) {
         if (shouldYield()) return
         const line = lineups.find((l) => l.id === entry.id)
@@ -358,11 +398,18 @@ function main() {
           join(work, 'review', entry.mode + '-' + reg.reviewCursor),
         )
         if (!result) return console.log('复测已保存，下一轮继续', entry.id)
-        const event = seasonVerdict(
+        const rows = result.results.map((r, i) => (independent(nodes[i].id) ? undefined : r))
+        const event = extendHall(
+          check,
+          line,
+          entry.tier,
           nodes,
-          result.results.map((r, i) => (independent(nodes[i].id) ? undefined : r)),
+          rows,
+          seasonVerdict(nodes, rows, false),
           false,
         )
+        saveChecks()
+        if (!event) return console.log('混沌补测已保存，下一轮继续', checked)
         if (
           !commit(() => {
             if (event.result === 'pass') {
@@ -381,7 +428,7 @@ function main() {
               }
               storeLog(dir, log)
             }
-            Object.assign(entry, recordSeason({ ...entry, review: true }, event))
+            reg.history[reg.history.indexOf(entry)] = recordSeason({ ...entry, review: true }, event)
             reg.reviewCursor++
             if (automatic) {
               const spent = (reg.reviewBudget ??= {})
@@ -398,6 +445,7 @@ function main() {
       return
     }
     if (action === 'survival') {
+      const paused = new Set(reg.history.filter(isRetired).map((e) => lifeKey(e.id, e.tier, e.mode)))
       if (q.fitting?.jobId !== initial!.jobId) delete q.fitting
       if (!q.fitting) {
         const automatic = !v.teams && !v.node && v.tier === undefined
@@ -426,9 +474,7 @@ function main() {
             (line) =>
               line.style === 'rush' &&
               (!teams || teams.includes(line.id)) &&
-              !reg.history.some(
-                (e) => e.id === line.id && e.mode === target.mode && e.tier === g && misses(e) >= 3,
-              ),
+              !paused.has(lifeKey(line.id, g, target.mode)),
           )
           if (!source.length) continue
           const cell = (q.coverage.cells[target.id + '/' + g] ??= { cursor: 0, next: {} })
@@ -481,6 +527,14 @@ function main() {
       const item = q.fitting!
       const line = lineups.find((l) => l.id === item.id)!
       const g = item.tier
+      if (
+        !line ||
+        seasonTargets.some((t) => t.id === item.node && paused.has(lifeKey(line.id, g, t.mode)))
+      ) {
+        delete q.fitting
+        save(path, q)
+        return
+      }
       const fit = addDefense(line, g, item.roles)
       if (!fit) {
         delete q.fitting
@@ -497,12 +551,7 @@ function main() {
         log.core.every((rows) => rows?.length === benchSamples)
       if (detailed && !existsSync(join(destination, line.id + '-' + g + '.json')))
         storeLog(destination, defensePilots(log))
-      const active = seasonTargets.filter(
-        (t) =>
-          !reg.history.some(
-            (e) => e.id === line.id && e.mode === t.mode && e.tier === g && misses(e) >= 3,
-          ),
-      )
+      const active = seasonTargets.filter((t) => !paused.has(lifeKey(line.id, g, t.mode)))
       const measured = test(fit.next, g, active, destination, true)
       if (!measured) return console.log('保命复核已保存')
       const changes = active.flatMap((t, i) => {
@@ -607,8 +656,13 @@ function main() {
         logs.push(data.log)
         for (const [i, t] of seasonTargets.entries()) {
           if (independent(t.id)) continue
-          const r = seasonVerdict([t], [data.results[i]], false)
-          if (r.result === 'pass') reasons.push({ tier: g, node: t.id, best: r.best })
+          const row = data.results[i]
+          if (row && !row.pending && meets(t, row))
+            reasons.push({
+              tier: g,
+              node: t.id,
+              best: (t.mode === 'moc' ? row.bestTurn : row.score) ?? undefined,
+            })
         }
       }
       save(join(work, line.id + '.json'), { line, reasons })

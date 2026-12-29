@@ -25,6 +25,7 @@ import {
   readComparison,
 } from '../src/engine/benchWinners'
 import { bestRace, comparePriority, racePriority, trialStage } from '../src/engine/rush'
+import { isRetired } from '../src/engine/seasonLife'
 import { seasonTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, seasonOrder } from '../src/engine/seasonRanking'
 import { optimize, run } from '../src/engine/rotation'
@@ -181,7 +182,7 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     for (const [g, rows] of d.rows.entries()) {
       const paused = new Set(
         (seasonLife() ?? [])
-          .filter((e) => e.mode === target.mode && e.tier === g && e.misses >= 3 && !e.review)
+          .filter((e) => e.mode === target.mode && e.tier === g && isRetired(e))
           .map((e) => e.id),
       )
       const active = lineups.filter((l) => !paused.has(l.id))

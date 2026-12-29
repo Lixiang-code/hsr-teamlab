@@ -14,6 +14,7 @@ export type IdleInputs = {
   jobId: string
   maintenance: boolean
   plan?: number
+  assessment?: number
   roster: number
   discovery: number
 }
@@ -24,7 +25,11 @@ export function idleCommand(kind: IdleKind) {
   if (kind === 'order') return { script: 'board-order', args: time }
   if (kind === 'discover') return { script: 'board-discover', args: time }
   const action =
-    kind === 'review' ? ['review', '--auto'] : kind === 'promote' ? ['idle', '--promote'] : ['survival']
+    kind === 'review'
+      ? ['review', '--auto', '--assess']
+      : kind === 'promote'
+        ? ['idle', '--promote']
+        : ['survival']
   return { script: 'board-maintain', args: [...action, '--slice', '320', ...time] }
 }
 
@@ -33,6 +38,7 @@ function revision(kind: IdleKind, input: IdleInputs) {
   if (kind === 'order') return plan === undefined ? undefined : jobId + '/' + plan
   if (!maintenance) return
   const generation = jobId + '/' + roster
+  if (kind === 'review') return generation + '/' + (input.assessment ?? 0)
   return kind === 'promote' ? generation + '/' + discovery : generation
 }
 

@@ -4,6 +4,7 @@ import { benchIndices, picks, seasonLife, seasonStamp } from './benchWinners'
 import { starGroup } from './gradeStars'
 import { lineupById, type Lineup } from './lineups'
 import { comparePriority, ranking, styleOf, type StyleFilter } from './rush'
+import { isRetired } from './seasonLife'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from './seasonRanking'
 import type { SeasonTarget } from './seasonTargets'
 import { modes } from './stages'
@@ -80,9 +81,7 @@ export function heroPicks(
   if (query.kind === 'season') {
     // 同一玩法的节点使用相同的通关/积分口径。loadSeason 已合并正式复核的单关发现。
     const retired = new Set(
-      (seasonLife() ?? [])
-        .filter((e) => e.misses >= 3 && !e.review)
-        .map((e) => [e.mode, e.tier, e.id].join('/')),
+      (seasonLife() ?? []).filter(isRetired).map((e) => [e.mode, e.tier, e.id].join('/')),
     )
     for (const { target, data } of query.nodes) {
       if (data.id !== target.id || (data.stamp && data.stamp !== seasonStamp(target.id))) continue

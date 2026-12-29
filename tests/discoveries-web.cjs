@@ -5,6 +5,7 @@ const { join } = require('node:path')
 const { mkdirSync } = require('node:fs')
 const { chromium } = require('playwright-core')
 require('tsx/cjs/api').register()
+const { isRetired } = require('../src/engine/seasonLife.ts')
 const fallback = require('../src/engine/seasonPicks.json')
 const { character, identity } = require('../src/engine/model.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
@@ -167,7 +168,7 @@ async function check(browser, width) {
     const measured = new Map(raw.rows[tier].map((r) => [r.id, r]))
     for (const p of local) if (!measured.has(p.line.id)) measured.set(p.line.id, p.row)
     const retired = (index.lifecycle ?? []).filter(
-      (e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review,
+      (e) => e.mode === target.mode && e.tier === tier && isRetired(e),
     )
     const total = new Set([
       ...index.ids.filter((id) => !retired.some((r) => r.id === id)),

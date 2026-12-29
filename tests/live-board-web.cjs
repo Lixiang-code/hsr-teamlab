@@ -93,10 +93,24 @@ function generation(n) {
     })
     .reverse()
   const tag = stamp(n)
+  // 只在这次浏览器测试中模拟状态。跟随退役的队没有本档连续未达标记录。
+  const extra = ids.filter((id) => !duo.some((l) => l.id === id))
+  const lifecycle = [
+    { misses: 1 },
+    { misses: 2 },
+    { misses: 0, inheritedFrom: 2, comprehensive: true },
+  ].map((state, i) => ({
+    ...state,
+    id: extra[i],
+    mode: stage.mode,
+    tier,
+    last: { period: stage.id, result: 'miss' },
+  }))
   const pick = {
     ...index,
     // 合成批次只包含下方的单关双队，不能沿用别的关卡和四档的发现记录。
     findings: undefined,
+    lifecycle,
     ids,
     targets: { [stage.id]: rows.map(() => ids.map(() => [0, null])) },
     stamps: { [stage.id]: seasonStamp(n) },
@@ -316,6 +330,19 @@ async function check(browser, width) {
     await p.getByRole('button', { name: '攻略', exact: true }).click()
     await p.getByRole('group', { name: '本期玩法' }).locator('[data-mode=moc]').click()
     await season(4)
+    await p.locator('.life-open').click()
+    const life = p.locator('.life-list')
+    await life.waitFor()
+    assert.equal(await life.locator('.life-item').count(), 3)
+    await life.getByRole('button', { name: /^玩法退役\s+1$/ }).click()
+    assert.match(await life.locator('.life-history').innerText(), /连续 2 期未达标/)
+    await life.getByRole('button', { name: /^综合退役\s+1$/ }).click()
+    const inherited = await life.locator('.life-history').innerText()
+    assert.match(inherited, /随顶配综合退役/)
+    assert.match(inherited, /顶配记录/)
+    assert.doesNotMatch(inherited, /连续/)
+    await layout('retirement')
+    await p.keyboard.press('Escape')
     await btn('中配').click()
     await p.locator('.sb-waiting').waitFor()
     assert.equal(await p.locator('.sb-group').count(), 0)

@@ -9,7 +9,7 @@ import {
 } from '../src/engine/lineups'
 import { character, identity } from '../src/engine/model'
 import { exRanks } from '../src/engine/exRank'
-import { lifeKey, misses, type LifeEntry } from '../src/engine/seasonLife'
+import { descendingTiers, lifeKey, isRetired, type LifeEntry } from '../src/engine/seasonLife'
 import { seasonTargets } from '../src/engine/seasonTargets'
 import { benchGrades, buildParty } from '../src/engine/teamBench'
 import bundled from '../src/engine/seasonPicks.json'
@@ -23,6 +23,12 @@ export type Registry = {
   reviewBudget?: Record<string, number>
 }
 const name = z.string().trim().min(1)
+const lifeRecord = z.strictObject({
+  period: name,
+  result: z.enum(['pass', 'needed', 'miss', 'unknown']),
+  node: name.optional(),
+  best: z.number().optional(),
+})
 const rosterSchema = z.strictObject({
   cursor: z.int().nonnegative(),
   reviewCursor: z.int().nonnegative(),
@@ -58,14 +64,19 @@ const rosterSchema = z.strictObject({
         .max(benchGrades.length - 1),
       mode: z.enum(['moc', 'as', 'pf', 'king']),
       review: z.boolean().optional(),
-      history: z.array(
-        z.strictObject({
-          period: name,
-          result: z.enum(['pass', 'needed', 'miss', 'unknown']),
-          node: name.optional(),
-          best: z.number().optional(),
-        }),
-      ),
+      history: z.array(lifeRecord),
+      preview: lifeRecord.optional(),
+      pause: z
+        .strictObject({
+          last: lifeRecord,
+          inheritedFrom: z
+            .int()
+            .min(0)
+            .max(benchGrades.length - 1)
+            .optional(),
+          comprehensive: z.boolean().optional(),
+        })
+        .optional(),
     }),
   ),
 })
@@ -125,7 +136,7 @@ export function readRegistry(dir?: string) {
       ? JSON.parse(readFileSync(path, 'utf8'))
       : {
           discoveries: 'discoveries' in bundled ? bundled.discoveries : [],
-          ...('defense' in bundled ? {defense:bundled.defense}:{}),
+          ...('defense' in bundled ? { defense: bundled.defense } : {}),
           history: [],
           cursor: 0,
           reviewCursor: 0,
@@ -141,11 +152,7 @@ export function saveRegistry(dir: string, registry: Registry) {
   renameSync(temp, file)
 }
 export function inactive(entries: LifeEntry[]) {
-  const paused = new Set(
-    entries
-      .filter((entry) => !entry.review && misses(entry) >= 3)
-      .map((e) => lifeKey(e.id, e.tier, e.mode)),
-  )
+  const paused = new Set(entries.filter(isRetired).map((e) => lifeKey(e.id, e.tier, e.mode)))
   return (id: string, tier: number) =>
     seasonTargets.filter((t) => paused.has(lifeKey(id, tier, t.mode))).map((t) => t.id)
 }
@@ -156,11 +163,22 @@ export function reviewPeriod(entry: LifeEntry) {
     .map((t) => t.id)
     .join('|')
 }
+// 来源档未恢复时，下档不占复测名额。来源恢复后先补下档实测，再开放对应节点。
+export function reviewable(reg: Registry) {
+  const off = new Set(reg.history.filter(isRetired).map((e) => lifeKey(e.id, e.tier, e.mode)))
+  return reg.history.filter(
+    (e) =>
+      isRetired(e) &&
+      !descendingTiers
+        .slice(0, descendingTiers.indexOf(e.tier))
+        .some((g) => off.has(lifeKey(e.id, g, e.mode))),
+  )
+}
 export function dueReviews(reg: Registry, limit = 2) {
-  return reg.history.filter((entry) => {
-    if (entry.review || misses(entry) < 3) return false
+  return reviewable(reg).filter((entry) => {
     const period = reviewPeriod(entry)
     return (
+      (entry.pause?.inheritedFrom !== undefined || entry.pause?.last.period !== period) &&
       (reg.reviewBudget?.[period] ?? 0) < limit &&
       !entry.history.some((record) => record.period === period)
     )

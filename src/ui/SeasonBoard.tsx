@@ -18,6 +18,7 @@ import {
 import { RankGear, PreviewButton, benchOutfit, gearPage, presetParty } from './RankGear'
 import { OrderTag, tunedSlot } from './BoardOrder'
 import { SeasonLife } from './SeasonLife'
+import { isRetired } from '../engine/seasonLife'
 import { seasonStamp, seasonLife } from '../engine/benchWinners'
 import { LiveBoard, prepareBoards, useBoardRevision } from './LiveBoard'
 import { getRevision } from '../engine/liveBoard'
@@ -150,8 +151,7 @@ function tierPicks(picks: Selection['picks']) {
       const active =
         registered.has(team) &&
         !seasonLife()?.some(
-          (e) =>
-            e.id === team && e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review,
+          (e) => e.id === team && e.mode === target.mode && e.tier === tier && isRetired(e),
         )
       if (!active && !discoveryAt(team, tier, id)) continue
       const occupied = taken(selected, target)
@@ -929,7 +929,7 @@ export function SeasonBoard({ apply }: Props) {
       // 仅参加这一关这一档的新队不计入其他关的分母，晋升为常规阵容后也只计一次。
       const retired = new Set(
         (seasonLife() ?? [])
-          .filter((e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review)
+          .filter((e) => e.mode === target.mode && e.tier === tier && isRetired(e))
           .map((e) => e.id),
       )
       for (const line of lineups) if (!retired.has(line.id)) expected.add(line.id)

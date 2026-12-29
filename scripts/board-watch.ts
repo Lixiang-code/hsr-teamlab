@@ -151,6 +151,8 @@ async function tick() {
       const job = rotation.take({
         jobId: status.jobId,
         maintenance: status.schema === rollSchema,
+        // 空转时只让复查定期对照新快照。同一期重复评估不会增加期数。
+        assessment: Math.floor(Date.now() / 21_600_000),
         plan:
           tuning && orderCompatible(status.schema)
             ? statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
