@@ -7,6 +7,8 @@ export type DefensePlan = {
   afterBudget?: boolean
 }
 export type Lineup = {
+  // 只存在于客户端展示行，按发布批次和档位保存同一分金组的胜出配装下标。
+  variantIndices?: (number[] | undefined)[]
   // 定向复验通过的保命方案置于固有配装末尾，已有成绩的下标不变。
   defense?: DefensePlan[]
   id: string

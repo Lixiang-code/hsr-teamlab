@@ -12,7 +12,7 @@ import {
 import {
   buildLeaderboard,
   compareTeams,
-  competitionRanks,
+  visiblePeers,
   rankHeroes,
   type BoardOptions,
   type BoardTeam,
@@ -23,7 +23,8 @@ import { character, type Config } from '../engine/model'
 import { benchOutfit, lockBench, lockedParty, type LockedBench } from './RankGear'
 import { OptimisticFit } from './BenchFits'
 import { BudgetRules, BudgetNote, BudgetTag } from './TeamBudget'
-import { lineups, type Lineup } from '../engine/lineups'
+import { rankedEntries } from '../engine/boardVariants'
+import { lineupById, type Lineup } from '../engine/lineups'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
 import {
   benchGrades,
@@ -58,6 +59,7 @@ import { activeSeasons } from './seasonOrder'
 import { LiveBoard } from './LiveBoard'
 import { rememberQuery } from './sectionHistory'
 import './leaderboard.css'
+import './leaderboard-peers.css'
 import './optimistic-rank.css'
 
 const sorts = { output: '输出分', sprint: '速通' }
@@ -194,6 +196,10 @@ function RankingHelp() {
       </p>
       <TargetNotes />
       <p>
+        <b>分金方案</b>
+        　原分配继续参赛。金数分配变体在当前环境和排行依据下严格优于原分配时，两套都参与排名。同一代表队的两套成绩放在一起，名次按各自成绩计算。按星魂筛选可分别找到两套配装。角色榜按同一组搭配计数。
+      </p>
+      <p>
         <b>队伍榜</b>
         　按成绩从高到低处理。与已有代表队共享至少两名角色就归入派生，优先归给共同成员更多的队，再看代表排名。只和代表比，派生不再吸收其他队。不同形态分开计算。派生队的分差和均伤变化都相对本组代表队。
       </p>
@@ -309,6 +315,9 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
     </div>
   )
 }
+function variantLabel(team: BoardTeam) {
+  return team.row.variant === 'gold' ? '金数分配变体' : team.row.variant === 'base' ? '原分配' : ''
+}
 function Identity({
   team,
   hero,
@@ -336,7 +345,7 @@ function Identity({
       type="button"
       className="rk-identity"
       onClick={() => actions.open(team, hero)}
-      aria-label={'查看分项 ' + line.name}
+      aria-label={['查看分项', line.name, variantLabel(team)].filter(Boolean).join(' ')}
     >
       <TeamFaces
         ids={line.team}
@@ -348,6 +357,11 @@ function Identity({
         <span>
           <b>{line.name}</b>
           <TeamStyle line={line} />
+          {team.row.variant && (
+            <span className="rk-allocation" data-kind={team.row.variant}>
+              {variantLabel(team)}
+            </span>
+          )}
           {line.ex?.length ? <em>奇缘</em> : null}
         </span>
         <small>{changes ?? names(line.team)}</small>
@@ -361,7 +375,7 @@ function LoadButton({ team, hero, actions }: { team: BoardTeam; hero?: string; a
     <button
       type="button"
       className="rk-load"
-      aria-label={'载入队伍 ' + team.line.name}
+      aria-label={['载入队伍', team.line.name, variantLabel(team)].filter(Boolean).join(' ')}
       onClick={() => actions.load(team, hero)}
     >
       载入
@@ -373,20 +387,22 @@ function LoadButton({ team, hero, actions }: { team: BoardTeam; hero?: string; a
 function TeamRow({
   group,
   rank,
+  peerRank,
   hero,
   actions,
 }: {
-  group: BoardGroup
+  group: BoardGroup & { peer?: BoardTeam }
   rank?: number
+  peerRank?: number
   hero?: string
   actions: Actions
 }) {
-  const { lead, variants } = group
+  const { lead, peer, variants } = group
   const [expanded, show] = useState(false)
   const title = lead.line.name
   return (
     <div className="rk-group">
-      <div className="rk-line" data-lineup={lead.line.id}>
+      <div className="rk-line" data-lineup={lead.line.id} data-variant={lead.row.variant}>
         <span className="rk-position" data-pos={rank}>
           {rank ?? <CornerDownRight size={15} />}
         </span>
@@ -408,10 +424,26 @@ function TeamRow({
         )}
         <LoadButton team={lead} hero={hero} actions={actions} />
       </div>
+      {peer && (
+        <div className="rk-line rk-peer" data-lineup={peer.line.id} data-variant={peer.row.variant}>
+          <span className="rk-position" data-pos={peerRank}>
+            {peerRank ?? <CornerDownRight size={15} />}
+          </span>
+          <Identity team={peer} hero={hero} actions={actions} />
+          <Measure team={peer} filter={actions.filter} />
+          <small className="rk-overlap">同一阵容</small>
+          <LoadButton team={peer} hero={hero} actions={actions} />
+        </div>
+      )}
       {expanded && (
         <div className="rk-derived" role="region" aria-label={title + ' 的派生队伍'} tabIndex={0}>
           {variants.map((team) => (
-            <div className="rk-line" key={team.line.id} data-lineup={team.line.id}>
+            <div
+              className="rk-line"
+              key={team.line.id}
+              data-lineup={team.line.id}
+              data-variant={team.row.variant}
+            >
               <span className="rk-position" data-pos={actions.absoluteRanks?.get(team.line.id)}>
                 {actions.absoluteRanks?.get(team.line.id) ?? <CornerDownRight size={14} />}
               </span>
@@ -471,7 +503,7 @@ function HeroRow({ hero, rank, actions }: { hero: HeroEntry; rank: number; actio
           <small>
             {name} · {groups.length} 组独立搭配，其中 {strong} 组达到强队线
           </small>
-          {groups.map((group) => (
+          {visiblePeers(groups, compareTeams).groups.map((group) => (
             <TeamRow key={group.lead.line.id} group={group} hero={id} actions={actions} />
           ))}
         </section>
@@ -510,18 +542,18 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const members = filter.members
   const searching = !heroes && (terms.length > 0 || !!members?.length)
   const absolute = !heroes && filter.absolute
-  const ranked = useMemo(
-    () => (scores && optimistic ? optimisticScores(scores, tier) : scores),
-    [scores, optimistic, tier],
-  )
+  const ranked = useMemo(() => {
+    if (!scores) return
+    if (optimistic) return optimisticScores(scores, tier)
+    return { ...scores, rows: rankedEntries(scores, tier, kind, mode) }
+  }, [scores, optimistic, tier, kind, mode])
   const full = useMemo(() => {
     if (!ranked) return
-    const available = new Set(ranked.rows.map((r) => r.id))
-    return buildLeaderboard(
-      ranked,
-      { tier, mode, style, kind },
-      lineups.filter((l) => available.has(l.id)),
-    )
+    const candidates = ranked.rows.flatMap(({ id }) => {
+      const line = lineupById.get(id)
+      return line ? [line] : []
+    })
+    return buildLeaderboard(ranked, { tier, mode, style, kind }, candidates)
   }, [ranked, tier, mode, style, kind])
   const board = useMemo(() => {
     if (!ranked || !full || !review) return full
@@ -547,8 +579,10 @@ export function Leaderboard({ apply }: { apply: Apply }) {
           board.ordered.filter(eligible).map((t) => t.line),
         ).heroes
       : (board?.heroes ?? [])
-  const groups = hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? []
-  const ranks = hits ? competitionRanks(hits, compareTeams) : (board?.ranks ?? [])
+  const { groups, ranks, peerCount } = visiblePeers(
+    hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? [],
+    compareTeams,
+  )
   const visibleHeroes = rankHeroes(heroEntries, breadth).filter(({ hero }) => {
     const c = character(hero.id)
     return (
@@ -735,12 +769,19 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                 </>
               ) : searching ? (
                 <>
-                  匹配 <b>{total}</b> 支队伍 <span>·</span> 已含派生队
+                  匹配 <b>{total}</b> {hits?.some((team) => team.row.variant) ? '套方案' : '支队伍'}{' '}
+                  <span>·</span> 已含派生队
                 </>
               ) : (
                 <>
-                  <b>{board.teams.length}</b> 支代表队 <span>·</span> {board.count - board.teams.length}{' '}
-                  套派生 <span>·</span> 共 {board.count} 套预设
+                  <b>{board.teams.length}</b> 支代表队 <span>·</span>{' '}
+                  {peerCount > 0 && (
+                    <>
+                      {peerCount} 组双方案 <span>·</span>{' '}
+                    </>
+                  )}
+                  {board.count - board.teams.length - peerCount} 套派生 <span>·</span> 共 {board.count}{' '}
+                  套{peerCount ? '方案' : '预设'}
                 </>
               )}
             </div>
@@ -833,11 +874,14 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                     ))
                 : groups
                     .slice(start, start + pageSize)
-                    .map((group, i) => (
+                    .map((group) => (
                       <TeamRow
                         key={group.lead.line.id}
                         group={group}
-                        rank={actions.absoluteRanks?.get(group.lead.line.id) ?? ranks[start + i]}
+                        rank={(actions.absoluteRanks ?? ranks).get(group.lead.line.id)}
+                        peerRank={
+                          group.peer && (actions.absoluteRanks ?? ranks).get(group.peer.line.id)
+                        }
                         actions={actions}
                       />
                     ))}
@@ -875,7 +919,11 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       {detail && (
         <Modal
           wide
-          title={detail.official ? '正式与乐观对照' : '队伍分项'}
+          title={
+            detail.official
+              ? '正式与乐观对照'
+              : ['队伍分项', variantLabel(detail.team)].filter(Boolean).join(' · ')
+          }
           close={() => inspect(undefined)}
         >
           {detail.official ? (

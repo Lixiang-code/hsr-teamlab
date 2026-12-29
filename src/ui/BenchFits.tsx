@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronDown, Shirt } from 'lucide-react'
+import { originalId } from '../engine/boardVariants'
 import { boardUrl } from '../engine/liveBoard'
 import {
   RankGear,
@@ -277,7 +278,7 @@ export function BenchFits({
       active = false
     }
   }, [open, stamp, revision, attempt])
-  const scores = info?.stamp === stamp ? info.scores[line.id]?.[tier] : undefined
+  const scores = info?.stamp === stamp ? info.scores[originalId(line.id)]?.[tier] : undefined
   const rows =
     scores &&
     kits

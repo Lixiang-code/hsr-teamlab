@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   buildLeaderboard,
+  visiblePeers,
+  boardTeam,
   compareHeroes,
   compareTeams,
   competitionRanks,
@@ -11,9 +13,18 @@ import {
   type BoardGroup,
   type BoardTeam,
 } from '../src/engine/leaderboard'
-import { lineups, type Lineup } from '../src/engine/lineups'
+import { rankedEntries } from '../src/engine/boardVariants'
+import { benchIndices, fitStages, kitIndex, winningLine, rankedParty } from '../src/engine/benchWinners'
+import { teamOutfits, invested } from '../src/engine/benchKits'
+import { lineupById, lineups, type Lineup } from '../src/engine/lineups'
 import { ranking, styleOf } from '../src/engine/rush'
-import { benchGrades, benchModes, pressureStages, type BenchData } from '../src/engine/teamBench'
+import {
+  benchGrades,
+  buildParty,
+  benchModes,
+  pressureStages,
+  type BenchData,
+} from '../src/engine/teamBench'
 
 const data: BenchData = JSON.parse(
   readFileSync(new URL('../public/team-scores.json', import.meta.url), 'utf8'),
@@ -113,6 +124,139 @@ function fixture(candidates: Lineup[], gaps: number[]): BenchData {
   }))
   return { ...data, rows }
 }
+
+test('同一阵容的原分配与更优分金都可见，名次各算一次，搭配数和强队数不重复', () => {
+  const candidates = [
+    make('a~gold', '1234'),
+    make('b~gold', '1256'),
+    make('c', '789a'),
+    make('b~base', '1256'),
+    make('a~base', '1234'),
+    make('d', 'bcde'),
+  ]
+  const scores = fixture(candidates, [0, 1, 2, 3, 4, 4])
+  const board = buildLeaderboard(scores, options, candidates)
+  const visible = visiblePeers(board.teams, compareTeams)
+  const { groups, ranks } = visible
+  assert.equal(visible.peerCount, 1)
+  assert.deepEqual(
+    groups.map(({ lead }) => lead.line.id),
+    ['a~gold', 'c', 'd'],
+  )
+  assert.equal(groups[0].peer?.line.id, 'a~base')
+  assert.deepEqual(
+    groups[0].variants.map((v) => v.line.id),
+    ['b~gold', 'b~base'],
+  )
+  assert.deepEqual(
+    [...ranks],
+    [
+      ['a~gold', 1],
+      ['c', 2],
+      ['a~base', 3],
+      ['d', 3],
+    ],
+  )
+  assert.equal(board.absoluteRanks.get('a~base'), 5)
+  assert.equal(board.absoluteRanks.get('d'), 5)
+  assert.equal(board.teams[0].variants.length, 3)
+  const hero = board.heroes.find(({ id }) => id === '1')!
+  assert.equal(hero.groups.length, 1)
+  assert.equal(hero.strong, 1)
+  assert.equal(hero.groups[0].lead.line.id, 'a~gold')
+  // 搜索时按成绩平铺，星魂筛选只剩同一阵容的原分配也能单独占位。
+  const baseOnly = board.ordered.filter((v) => v.line.id.endsWith('~base'))
+  const filtered = visiblePeers(
+    baseOnly.map((lead) => ({ lead, variants: [] })),
+    compareTeams,
+  )
+  assert.equal(filtered.peerCount, 0)
+  assert.deepEqual(
+    [...filtered.ranks],
+    [
+      ['b~base', 1],
+      ['a~base', 2],
+    ],
+  )
+})
+
+test('分金与原分配对比使用榜单同样的未舍入输出与速通排序口径', () => {
+  const lines = [make('a~gold', '1234'), make('a~base', '1234')]
+  const scores = fixture(lines, [0, 1])
+  for (const kind of ['output', 'sprint'] as const) {
+    const filter = { ...options, kind, mode: 0 }
+    const [gold, base] = lines.map((l, i) => boardTeam(scores, scores.rows[i], l, filter))
+    assert.equal(Math.round(gold.score), Math.round(base.score))
+    if (kind === 'output') assert.ok(compareTeams(gold, base) < 0)
+    const board = buildLeaderboard(scores, filter, lines)
+    assert.deepEqual(
+      board.ordered.find((t) => t.line === lines[0]),
+      gold,
+    )
+    assert.deepEqual(
+      board.ordered.find((t) => t.line === lines[1]),
+      base,
+    )
+  }
+})
+
+test('分金只在严格胜出时进入对应单靶或综合榜，每行按其十个环境的下标载入', (t) => {
+  const line = lineupById.get('wolf-aha')!
+  const pair = ['base', 'gold'] as const
+  const keys = pair.map((side) => line.id + '~' + side)
+  const before = keys.map((key) => lineupById.get(key))
+  t.after(() =>
+    keys.forEach((key, i) => {
+      const old = before[i]
+      if (old) lineupById.set(key, old)
+      else lineupById.delete(key)
+    }),
+  )
+  const scores = fixture([line], [0])
+  const tier = 1
+  const record = scores.rows[0].tiers[tier]
+  const options = teamOutfits(line, benchGrades[tier])
+  const asSide = (gold: boolean) => {
+    const slots = options.flatMap((o, k) => (invested(o) === gold ? [k] : []))
+    assert.ok(slots.length >= 2)
+    const mark = structuredClone(record)
+    const picks = fitStages.map((_, i) => slots[i % slots.length])
+    for (const [i, m] of mark.modes.entries()) {
+      const time = gold ? [70, 100, null, 140][i] : [80, 100, null, 120][i]
+      m.sprint = { ...m.sprint, clear: time == null ? 0 : 1, bestAV: time }
+      if (gold) m.front *= [1.001, 1, 1.2, 0.98][i]
+    }
+    return { mark, picks }
+  }
+  const variants = { base: asSide(false), gold: asSide(true) }
+  record.variants = variants
+  for (const kind of ['output', 'sprint'] as const) {
+    for (const mode of [-1, 0, 1, 2, 3]) {
+      const rows = rankedEntries(scores, tier, kind, mode)
+      const wins = mode < 1 || (mode === 2 && kind === 'output')
+      assert.deepEqual(
+        rows.map((r) => r.variant),
+        wins ? ['gold', 'base'] : ['base'],
+        kind + ' / ' + mode,
+      )
+    }
+  }
+  for (const row of rankedEntries(scores, tier, 'output', 0)) {
+    const chosen = lineupById.get(row.id)!
+    const { picks } = variants[row.variant!]
+    assert.deepEqual(benchIndices(chosen, tier), picks)
+    for (const [i, target] of fitStages.entries()) {
+      assert.equal(kitIndex(chosen.id, tier, target), picks[i])
+      const selected = winningLine(chosen, tier, target)
+      const roles = options[picks[i]]
+      assert.deepEqual(selected.roles ?? {}, roles)
+      const team = buildParty({ ...line, roles }, target, benchGrades[tier]).team
+      assert.deepEqual(rankedParty(chosen, tier, target).team, team)
+    }
+  }
+  assert.ok(!lineups.some((l) => keys.includes(l.id)))
+  assert.equal(lineupById.get(line.id), line)
+})
 
 test('派生只与代表比。重合三人优先，再看代表排名，派生之间的相似不传递', () => {
   const candidates = [

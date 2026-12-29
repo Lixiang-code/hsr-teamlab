@@ -19,6 +19,8 @@ export type StageRecord = {
 // 数组下标为从零开始的样本号。按行保留积分、耗轮、通关 AV、是否无减员。
 export type SeasonTrial = [number | null, number | null, number | null, 0 | 1]
 export type SeasonRow = StageRecord & {
+  variant?: 'base' | 'gold'
+  paired?: SeasonRow
   trials?: SeasonTrial[]
   id: string
   roles: Outfit
@@ -136,6 +138,8 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
           }
           return rows.some((row) => {
             if (!row || !lineupById.has(row.id) || seen.has(row.id) || invalid(row)) return true
+            if (row.paired && (row.paired.id !== row.id || row.paired.paired || invalid(row.paired)))
+              return true
             seen.add(row.id)
             return (
               row.alternatives !== undefined &&

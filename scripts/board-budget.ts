@@ -28,6 +28,7 @@ import {
   type Spec,
   type Log,
 } from './boardRound'
+import { pairedResult } from './boardVariants'
 import { nodeResult, portfolio } from './boardAggregate'
 
 type Unit = { index: number; from: number; end: number }
@@ -83,7 +84,7 @@ export function mergeBudgetResults(t: SeasonTarget, s: Spec, a: SeasonRow, b: Se
   const alternate = new Map<string, SeasonRow>()
   const main = key(best)
   const clean = (r: SeasonRow) => {
-    const { alternatives, ...row } = r
+    const { alternatives, paired, variant, ...row } = r
     return { ...row, candidates: s.options.length }
   }
   for (const r of [a, ...(a.alternatives ?? []), b, ...(b.alternatives ?? [])]) {
@@ -92,7 +93,12 @@ export function mergeBudgetResults(t: SeasonTarget, s: Spec, a: SeasonRow, b: Se
     const old = alternate.get(k)
     if (!old || seasonOrder(t, r, old) < 0) alternate.set(k, clean(r))
   }
-  return { ...clean(best), ...(alternate.size ? { alternatives: [...alternate.values()] } : {}) }
+  const result = {
+    ...clean(best),
+    ...(alternate.size ? { alternatives: [...alternate.values()] } : {}),
+  }
+  // 下一小批次若再次换冠军，仍以首次分金前的原配为对照。
+  return pairedResult(result, a.paired ?? a)
 }
 function extend(dir: string, s: Spec, { from, end }: Unit) {
   const old: CostLog = loadLog(dir, s)

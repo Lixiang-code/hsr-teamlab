@@ -45,6 +45,18 @@ function validate(data: BenchData, stamp: string, roster = lineups) {
         r.tiers.length !== benchGrades.length ||
         r.tiers.some(
           (t) =>
+            (t.variants &&
+              (['base', 'gold'] as const).some((side) => {
+                const part = t.variants?.[side]
+                return (
+                  !part ||
+                  part.picks?.length !== 10 ||
+                  part.picks.some((k) => !Number.isInteger(k) || k < 0 || k >= (t.candidates ?? 100)) ||
+                  part.mark?.pressure?.length !== 2 ||
+                  part.mark.modes?.length !== 4 ||
+                  part.mark.modes.some((m) => !m.sprint || !Number.isFinite(m.front))
+                )
+              })) ||
             t.pressure?.length !== 2 ||
             t.modes?.length !== 4 ||
             t.modes.some((m) => !m.sprint || !Number.isFinite(m.front)),

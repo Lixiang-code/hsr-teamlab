@@ -360,7 +360,7 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced?: (
           <b>{roles.length > 1 ? plan.title : '副属性评分'}</b>
           <p>{plan.note}</p>
           <p>
-            高亮显示当前方案的重点属性，带色条的是评分最高的词条。队伍页取全部重点属性，并始终显示速度。重点会随定位、档位和推荐主属性变化。
+            高亮显示当前方案的重点属性，带色条的是评分最高的词条。队伍页始终显示速度和全部重点属性，不足四项时按遗器评分从高到低补齐。重点会随定位、档位和推荐主属性变化。
             {openAdvanced && '箭头表示本次调整的增减。'}
           </p>
           <div className="gp-weights">

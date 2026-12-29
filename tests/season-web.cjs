@@ -8,6 +8,7 @@ const { seasonTargets: current, outgoingTargets } = require('../src/engine/seaso
 const { appendFindings } = require('../src/engine/discoveries.ts')
 const fallback = require('../src/engine/seasonPicks.json')
 const { seasonOrder } = require('../src/engine/seasonRanking.ts')
+const { seasonEntries, originalId } = require('../src/engine/boardVariants.ts')
 const { character, identity } = require('../src/engine/model.ts')
 const { modeNames, modes } = require('../src/engine/stages.ts')
 const { benchGrades } = require('../src/engine/teamBench.ts')
@@ -18,7 +19,7 @@ const folder = process.env.SCREENSHOTS
 const partial = process.env.SEASON_PARTIAL === '1'
 const labels = ['低配', '高配', '顶配', '中配']
 const changed = (row) => {
-  const line = teams.get(row.id)
+  const line = teams.get(originalId(row.id))
   return line.team.some((id) => (line.roles?.[id] ?? 'main') !== (row.roles[id] ?? 'main'))
 }
 
@@ -115,7 +116,7 @@ async function check(browser, width, runOnce) {
         data.rows[tier].length + '/' + denominator(tier),
       ),
     )
-    return data.rows[tier]
+    return seasonEntries(data.rows[tier], tier, target.mode)
   }
   async function layout(name, shot = true) {
     const bad = await p.evaluate(() =>
@@ -135,8 +136,8 @@ async function check(browser, width, runOnce) {
   }
   async function count(expected) {
     const text = await p.locator('.season-board .rk-summary [aria-live]').innerText()
-    const [representatives, variants = 0] = text.match(/\d+/g).map(Number)
-    assert.equal(representatives + variants, expected, text)
+    const [representatives, variants = 0, peers = 0] = text.match(/\d+/g).map(Number)
+    assert.equal(representatives + variants + peers, expected, text)
   }
   async function checkRanks(target, rows) {
     const shown = await p
@@ -157,7 +158,8 @@ async function check(browser, width, runOnce) {
     const names = await row
       .locator('.team-faces > span')
       .evaluateAll((list) => list.map((x) => x.title))
-    const line = teams.get(await row.getAttribute('data-lineup'))
+    const id = await row.getAttribute('data-lineup')
+    const line = { ...teams.get(originalId(id)), id }
     assert.deepEqual(
       names,
       line.team.map((id) => character(id).name),
@@ -247,7 +249,7 @@ async function check(browser, width, runOnce) {
 
     // 原来共用两名以上队员的白厄队会折叠。搜索要逐支显示，且全榜名次与过滤无关。
     const phainon = firstRows
-      .filter((r) => teams.get(r.id).team.includes('1408'))
+      .filter((r) => teams.get(originalId(r.id)).team.includes('1408'))
       .sort((a, b) => seasonOrder(first, a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     assert.ok(phainon.length >= 2)
     const ids = phainon.slice(0, 10).map((r) => r.id)
@@ -263,7 +265,7 @@ async function check(browser, width, runOnce) {
     await absolute.uncheck()
     assert.deepEqual(await checkRanks(first, phainon), ids)
     await query.fill('白厄 盾丹')
-    const shield = phainon.filter((r) => teams.get(r.id).team.includes('1414'))
+    const shield = phainon.filter((r) => teams.get(originalId(r.id)).team.includes('1414'))
     assert.deepEqual(
       await checkRanks(first, shield),
       shield.slice(0, 10).map((r) => r.id),
@@ -294,7 +296,7 @@ async function check(browser, width, runOnce) {
     const occupied = new Set(pick.team.map(identity))
     const free = (line) => line.team.every((id) => !occupied.has(identity(id)))
     const secondRows = await node(second)
-    await count(secondRows.filter((r) => free(teams.get(r.id))).length)
+    await count(secondRows.filter((r) => free(teams.get(originalId(r.id)))).length)
     assert.ok(free(await teamOf(head)))
     await checkRanks(second, secondRows)
     await p.locator('.sb-toggle').click()
@@ -309,14 +311,14 @@ async function check(browser, width, runOnce) {
     const thirdBefore = await node(third)
     for (const id of pick2.team) occupied.add(identity(id))
     assert.equal(occupied.size, 8)
-    await count(thirdBefore.filter((r) => free(teams.get(r.id))).length)
+    await count(thirdBefore.filter((r) => free(teams.get(originalId(r.id)))).length)
     assert.equal(url().get('absolute'), '1')
     await p.reload()
     const thirdRows = await waitStage(third.id)
     assert.ok(await absolute.isChecked())
     await checkRanks(third, thirdRows)
     await absolute.uncheck()
-    await count(thirdRows.filter((r) => free(teams.get(r.id))).length)
+    await count(thirdRows.filter((r) => free(teams.get(originalId(r.id)))).length)
     await layout('third')
     await btn('取消' + first.label + '选队').click()
     await btn('取消' + second.label + '选队').click()
@@ -350,8 +352,8 @@ async function check(browser, width, runOnce) {
     const rows = await node(target)
     const options = rows.filter((r) => r.choice && changed(r))
     assert.ok(options.length, '绝境中至少应有一套含增益和非原配的预设')
-    const row = options.find((r) => teams.get(r.id).team.includes('1513')) ?? options[0]
-    const line = teams.get(row.id)
+    const row = options.find((r) => teams.get(originalId(r.id)).team.includes('1513')) ?? options[0]
+    const line = teams.get(originalId(row.id))
     await query.fill(line.team.join(' '))
     await count(1)
     await head.locator('.sb-fit').click()

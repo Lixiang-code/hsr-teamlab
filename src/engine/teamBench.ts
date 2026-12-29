@@ -44,7 +44,10 @@ export type RecordMode = {
   alive: number
   sprint: Trial
 }
+export type FundingSide = 'base' | 'gold'
 export type TierMark = {
+  variant?: FundingSide
+  variants?: Record<FundingSide, { mark: TierMark; picks: number[] }>
   optimistic?: TierMark
   optimisticBelow?: string[]
   screened?: number
@@ -56,7 +59,7 @@ export type TierMark = {
   modes: RecordMode[]
   pressure: Trial[]
 }
-export type BenchRow = { id: string; tiers: TierMark[]; specialties: number[] }
+export type BenchRow = { variant?: FundingSide; id: string; tiers: TierMark[]; specialties: number[] }
 export type BenchData = {
   version: string
   seed: number

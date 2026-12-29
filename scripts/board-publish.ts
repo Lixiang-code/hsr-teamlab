@@ -32,6 +32,7 @@ import {
 import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
+import { splitKits, originalSource, pairSeason, variantMarks, type KitGroups } from './boardVariants'
 import { budgetPair, finishMirror } from './boardBudgetMirror'
 import { verifyBudgetLog } from './board-budget'
 import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
@@ -90,6 +91,9 @@ if (pair && status) Object.assign(status, pair.status)
 if (status?.schema && status.schema !== rollSchema) throw Error('不能发布与当前模型版本不一致的缓存')
 if (status?.budget && status.budgetRule !== highBudgetRule)
   throw Error('分金遗器规则已变更，请用原始基线重新试装')
+const original = status?.budget
+  ? originalSource(dir, status.jobId, process.env.BOARD_BASE_CACHE)
+  : undefined
 const registry = readRegistry(dir)
 const ids = lineups.map((l) => l.id)
 const list = specs()
@@ -117,6 +121,7 @@ const targets = publishedTargets().map((t) => {
 })
 type Values = ((number | null)[] | null)[]
 type BoardPart = {
+  groups?: KitGroups
   modes: TierMark['modes']
   pressure: TierMark['pressure']
   picks: number[]
@@ -218,7 +223,10 @@ function collect(s: Spec) {
         pending: !full,
       }
     : prior(s)
+  const groups = best && !stale && !preserved ? splitKits(s, options, indices) : undefined
+  const pairRow = pairSeason(s, log, groups, original)
   if (part) {
+    if (groups) part.groups = groups
     if (!parts.has(l.id)) parts.set(l.id, [])
     parts.get(l.id)![g] = part
   }
@@ -283,7 +291,7 @@ function collect(s: Spec) {
       else if (row) row = { ...row, pending: true }
     }
     if (row) {
-      const result = portfolio(t, s, log, row)
+      const result = pairRow(t, portfolio(t, s, log, row), half)
       // 本批次只追加新选装，历史六场仍然有效。标明有多少组预算方案尚未比较。
       if (status?.budget && !full && options.length) {
         const updated = (r: SeasonRow) => ({
@@ -324,6 +332,7 @@ const board: BenchData = {
 for (const row of board.rows)
   row.tiers.forEach((t, g) => {
     const q = parts.get(row.id)![g]
+    if (q.groups) t.variants = variantMarks(q.groups, board.anchors, q.pending)
     if (!q.pending && q.candidates > q.tested) t.screened = q.candidates - q.tested
     if (q.pending) Object.assign(t, { tested: q.tested, candidates: q.candidates, pending: true })
   })

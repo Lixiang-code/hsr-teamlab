@@ -35,6 +35,7 @@ async function check(browser, width) {
   try {
     for (const [line, tier] of [
       ['cast-poem', 1],
+      ['cast-mem', 3],
       ['wolf-aha', 3],
       ['rush-luna-astra', 0],
     ]) {
@@ -60,7 +61,13 @@ async function check(browser, width) {
         const shown = await fields(member.locator('.stat-pairs > [data-stat]'))
         assert.equal(shown[0].key, 'spd')
         assert.equal(shown.filter((v) => v.key === 'spd').length, 1)
-        assert.ok(shown.slice(1).every((v) => v.highlight === 'high'))
+        assert.ok(shown.length >= 4)
+        assert.equal(new Set(shown.map((v) => v.key)).size, shown.length)
+        if (line === 'cast-mem' && i === 2)
+          assert.deepEqual(
+            shown.map((v) => v.key),
+            ['spd', 'err', 'cd', 'hp'],
+          )
         if (shown[0].highlight !== 'high') forceSpeed++
         distinct.add(shown.map((v) => v.key).join('/'))
         if (line === 'cast-poem' && i === 0) assert.ok(shown.some((v) => v.key === 'hp'))
@@ -71,7 +78,13 @@ async function check(browser, width) {
         const visible = expected
           .filter((v) => v.key === 'spd' || v.highlight === 'high')
           .sort((a, b) => Number(b.key === 'spd') - Number(a.key === 'spd'))
-        assert.deepEqual(shown, visible, line + ' 第 ' + (i + 1) + ' 位')
+        assert.deepEqual(shown.slice(0, visible.length), visible, line + ' 第 ' + (i + 1) + ' 位')
+        assert.equal(shown.length, Math.max(4, visible.length))
+        for (const item of shown.slice(visible.length))
+          assert.deepEqual(
+            item,
+            expected.find((v) => v.key === item.key),
+          )
         await page.locator('.squad-nav .link').click()
         await cards.nth(3).waitFor()
       }
@@ -79,7 +92,7 @@ async function check(browser, width) {
     assert.ok(distinct.size >= 3)
     assert.ok(forceSpeed > 0, '非速度重点配装也必须展示一次速度')
     assert.deepEqual(errors, [])
-    console.log(width, '十二名队员的速度、生命、重点属性和对应面板逐项一致，未启动推演')
+    console.log(width, '十六名队员的速度、重点属性和补齐项与配装面板逐项一致，未启动推演')
   } finally {
     await page.close()
   }

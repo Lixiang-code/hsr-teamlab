@@ -18,7 +18,8 @@ import { SeasonLife } from './SeasonLife'
 import { seasonStamp, winningLine, seasonLife } from '../engine/benchWinners'
 import { LiveBoard, useBoardRevision } from './LiveBoard'
 import { rememberQuery } from './sectionHistory'
-import { competitionRanks, groupRanked } from '../engine/leaderboard'
+import { competitionRanks, groupRanked, visiblePeers } from '../engine/leaderboard'
+import { originalId, seasonEntries } from '../engine/boardVariants'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
 import { matchesSelected, readSelected, writeSelected } from './RankingFilters'
 import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
@@ -48,6 +49,7 @@ import { Avatar, Hint } from './Symbols'
 import { fmt, Modal, stat } from './common'
 import './leaderboard.css'
 import './season-board.css'
+import './season-budget-pair.css'
 import { SeasonPlans } from './SeasonPlans'
 import type { PlanBias, PlanEntry } from '../engine/seasonPlans'
 import { discoveryAt, getDiscoveries } from '../engine/discoveries'
@@ -288,6 +290,9 @@ type Context = {
   detail: (e: Entry) => void
   enter: (e: Entry, preview?: Config) => void
 }
+function variantLabel(row: SeasonRow) {
+  return row.variant === 'gold' ? '金数分配变体' : row.variant === 'base' ? '原分配' : ''
+}
 function SeasonLine({
   entry,
   ctx,
@@ -314,7 +319,9 @@ function SeasonLine({
   const samples = row.samples ?? ctx.samples
   const unavailable = line.team.filter((id) => occupied.has(identity(id)))
   const selected = active === line.id
-  const found = ctx.discoveries.has(line.id)
+  const found = ctx.discoveries.has(originalId(line.id))
+  const badge = variantLabel(row)
+  const description = badge ? line.name + ' · ' + badge : line.name
   const changes = changed(entry)
   const names = (ids: string[]) => ids.map((id) => character(id).name).join(' / ')
   const change = base
@@ -326,6 +333,7 @@ function SeasonLine({
     <div
       className={'sb-row' + (selected ? ' is-picked' : '')}
       data-lineup={line.id}
+      data-variant={row.variant}
       data-discovery={found || undefined}
       data-optimistic={!!entry.formal || undefined}
       data-below={row.optimisticBelow || undefined}
@@ -336,7 +344,7 @@ function SeasonLine({
       <button
         type="button"
         className="sb-team"
-        aria-label={'查看本关配装 ' + line.name}
+        aria-label={'查看本关配装 ' + description}
         onClick={() => ctx.detail(entry)}
       >
         <TeamFaces
@@ -354,6 +362,11 @@ function SeasonLine({
               </em>
             )}
             <b>{line.name}</b>
+            {badge && (
+              <span className="sb-budget-kind" data-kind={row.variant}>
+                {badge}
+              </span>
+            )}
             <TeamStyle line={line} />
             <BudgetTag line={line} tier={tier} roles={row.roles} compact />
             {!!line.ex?.length && <em>奇缘</em>}
@@ -421,7 +434,7 @@ function SeasonLine({
             type="button"
             className="sb-pin"
             aria-pressed={selected}
-            aria-label={(selected ? '取消选定 ' : '选定 ') + line.name}
+            aria-label={(selected ? '取消选定 ' : '选定 ') + description}
             disabled={!!unavailable.length}
             title={
               unavailable.length
@@ -438,7 +451,7 @@ function SeasonLine({
           type="button"
           className="sb-go"
           onClick={() => ctx.enter(entry)}
-          aria-label={(entry.formal ? '正式挑战 ' : '挑战 ') + line.name}
+          aria-label={(entry.formal ? '正式挑战 ' : '挑战 ') + description}
         >
           {entry.formal ? '正式挑战' : '挑战'}
           <ArrowRight size={13} />
@@ -450,14 +463,18 @@ function SeasonLine({
 function Group({
   lead,
   variants,
+  peer,
   rank,
+  peerRank,
   ctx,
   expanded,
   toggle,
 }: {
   lead: Entry
   variants: Entry[]
-  rank: number
+  peer?: Entry
+  rank?: number
+  peerRank?: number
   ctx: Context
   expanded: boolean
   toggle: () => void
@@ -469,10 +486,15 @@ function Group({
         rank={rank}
         ctx={ctx}
         variants={variants.length}
-        newVariants={variants.filter(({ line }) => ctx.discoveries.has(line.id)).length}
+        newVariants={
+          new Set(
+            variants.map(({ line }) => originalId(line.id)).filter((id) => ctx.discoveries.has(id)),
+          ).size
+        }
         expanded={expanded}
         toggle={toggle}
       />
+      {peer && <SeasonLine entry={peer} rank={peerRank} ctx={ctx} />}
       {expanded && variants.length > 0 && (
         <div
           className="sb-derived"
@@ -507,7 +529,8 @@ function Explanation({
   const choice = choiceOf(target, row)
   const changes = changed(entry)
   const [start, preview] = useState(startAt)
-  const label = target.season + ' · ' + target.label
+  const badge = variantLabel(row)
+  const label = [target.season, target.label, badge].filter(Boolean).join(' · ')
   const selectedGear = teamCones(line, tier, row.roles)
   const delta = budgetChange({ line, tier, roles: row.roles })
   const token = row.roles.$survival
@@ -557,7 +580,7 @@ function Explanation({
   )
   if (startAt != null) return gear
   return (
-    <Modal title={line.name} close={close}>
+    <Modal title={badge ? line.name + ' · ' + badge : line.name} close={close}>
       <div className="sb-modal">
         {benchGrades[tier] && (
           <div className="tb-strip">
@@ -704,6 +727,9 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
         默认按筛选结果排名。与更高名次代表队有至少两名相同角色的阵容收进派生。搜索队名或队员时，所有匹配队伍按成绩单独列出，多个关键词用空格分隔。
       </p>
       <p>
+        低、中、高配均保留原分配。重新分金后成绩更好时，另列一套「金数分配变体」。同一代表队的两套配装相邻显示，名次按各自成绩计算。筛选星魂时分别匹配两套实装。
+      </p>
+      <p>
         勾选「绝对排名」后，名次按本关、本档已有成绩的全部队伍计算，包括派生队。筛选和其他节点占用的角色只影响显示范围，同成绩并列。
       </p>
       <p>
@@ -747,7 +773,7 @@ export function SeasonBoard({ apply }: Props) {
     const kits = { ...state.kits }
     delete kits[stage]
     const next = { ...picks }
-    if (!id || next[stage] === id) delete next[stage]
+    if (!id || pinned?.line.id === id) delete next[stage]
     else {
       const entry = ordered.find((e) => e.line.id === id)
       if (!entry) return
@@ -762,8 +788,10 @@ export function SeasonBoard({ apply }: Props) {
         )
         return
       }
-      if (available !== entry.row) kits[stage] = kitToken(entry.line, tier, available)
-      next[stage] = id
+      // 虚拟显示编号不写入链接和跨关锁队。固定配装编号与增益，下一批换位也不会切成另一套。
+      if (entry.row.variant || available !== entry.row)
+        kits[stage] = kitToken(entry.line, tier, available)
+      next[stage] = originalId(id)
     }
     change({ picks: next, kits, page: stage === target.id ? state.page : 0 })
   }
@@ -826,9 +854,10 @@ export function SeasonBoard({ apply }: Props) {
   // 只按本关当前档的实测行计算全榜，队伍编号仅稳定同分顺序。不要原地改动动态快照。
   const { ordered, absoluteRanks } = useMemo(() => {
     const entries: Entry[] = []
-    for (const formal of rows) {
-      const line = teams.get(formal.id)
-      if (!line) continue
+    for (const formal of optimistic ? rows : seasonEntries(rows, tier, target.mode)) {
+      const source = teams.get(originalId(formal.id))
+      if (!source) continue
+      const line = source.id === formal.id ? source : { ...source, id: formal.id }
       if (!optimistic) entries.push({ line, row: formal })
       else {
         const row = optimisticRow(line.team, formal)
@@ -844,7 +873,7 @@ export function SeasonBoard({ apply }: Props) {
       ordered: entries,
       absoluteRanks: new Map(entries.map(({ line }, i) => [line.id, ranks[i]] as const)),
     }
-  }, [target, rows, revision, optimistic])
+  }, [target, rows, tier, revision, optimistic])
   const terms = teamTerms(query)
   const searching = !!(terms.length || state.members?.length || reviewOnly)
   const matched = ordered.filter(
@@ -856,11 +885,10 @@ export function SeasonBoard({ apply }: Props) {
   )
   const flagged = matched.filter(({ row }) => row.optimisticBelow)
   const visible = reviewOnly ? flagged : matched
-  const groups = searching
-    ? visible.map((lead) => ({ lead, variants: [] as Entry[] }))
-    : groupRanked(visible)
-  const ranks = competitionRanks(groups, (a, b) => seasonOrder(target, a.lead.row, b.lead.row))
-  const ranked = groups.map((group, i) => ({ ...group, rank: ranks[i] }))
+  const { groups, ranks, peerCount } = visiblePeers(
+    searching ? visible.map((lead) => ({ lead, variants: [] as Entry[] })) : groupRanked(visible),
+    (a, b) => seasonOrder(target, a.row, b.row),
+  )
   const pages = Math.max(1, Math.ceil(groups.length / pageSize))
   const page = rows.length ? Math.min(state.page, pages - 1) : state.page
   useEffect(() => {
@@ -870,13 +898,21 @@ export function SeasonBoard({ apply }: Props) {
     change({ page })
     root.current?.scrollIntoView({ block: 'start' })
   }
+  const token = state.kits[target.id]
+  const choices = ordered.filter((e) => originalId(e.line.id) === picks[target.id])
+  // 同队的两种分配也可能互为单份光锥替补，先查对应行，再查同一行的备选。
+  const picked =
+    token && token.startsWith(tier + '.')
+      ? (choices.find((e) => kitToken(e.line, tier, e.row) === token) ??
+        choices.find((e) => e.row.alternatives?.some((r) => kitToken(e.line, tier, r) === token)))
+      : choices[0]
   const ctx: Context = {
     target,
     tier,
     samples,
     discoveries: localIds,
     absoluteRanks: state.absolute ? absoluteRanks : undefined,
-    active: picks[target.id],
+    active: picked?.line.id,
     occupied,
     // 详情与配装使用同一批次，保留跨赛期切换前的节点和增益。
     detail: ({ line, row, formal }) =>
@@ -922,8 +958,6 @@ export function SeasonBoard({ apply }: Props) {
       if (t.id !== target.id) claimed.set(cone, t.label)
     }
   }
-  const picked = ordered.find((e) => e.line.id === picks[target.id])
-  const token = state.kits[target.id]
   const chosen =
     picked && token && token.startsWith(tier + '.')
       ? [picked.row, ...(picked.row.alternatives ?? [])].find(
@@ -1183,6 +1217,7 @@ export function SeasonBoard({ apply }: Props) {
                 <div className="sp-locked">
                   <b>
                     {target.label}已选 · {pinned.line.name}
+                    {variantLabel(pinned.row) && ' · ' + variantLabel(pinned.row)}
                     {pinned.row !== picked?.row ? ' · 光锥备选' : ''}
                   </b>
                   <button type="button" onClick={() => ctx.detail(pinned)}>
@@ -1262,12 +1297,18 @@ export function SeasonBoard({ apply }: Props) {
                 <div aria-live="polite">
                   {searching ? (
                     <>
-                      匹配 <b>{visible.length}</b> 支队伍
+                      匹配 <b>{visible.length}</b>{' '}
+                      {visible.some((entry) => entry.row.variant) ? '套方案' : '支队伍'}
                     </>
                   ) : (
                     <>
-                      <b>{groups.length}</b> 支代表队 <span>·</span> {visible.length - groups.length}{' '}
-                      套派生
+                      <b>{groups.length}</b> 支代表队 <span>·</span>{' '}
+                      {peerCount > 0 && (
+                        <>
+                          {peerCount} 组双方案 <span>·</span>{' '}
+                        </>
+                      )}
+                      {visible.length - groups.length - peerCount} 套派生
                     </>
                   )}
                 </div>
@@ -1344,7 +1385,7 @@ export function SeasonBoard({ apply }: Props) {
                     <span>{optimistic ? '乐观试算' : '最佳成绩'}</span>
                     <span>{optimistic ? '正式挑战' : searching ? '选队与挑战' : '派生与选队'}</span>
                   </div>
-                  {ranked.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
+                  {groups.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
                     // 原代表可能在下一批成为派生。按该组成员找回手动展开状态。
                     const keys = [g.lead, ...g.variants].map((item) =>
                       [target.id, tier, item.line.id].join('/'),
@@ -1358,7 +1399,15 @@ export function SeasonBoard({ apply }: Props) {
                         return next
                       })
                     return (
-                      <Group key={g.lead.line.id} {...g} ctx={ctx} expanded={opened} toggle={toggle} />
+                      <Group
+                        key={g.lead.line.id}
+                        {...g}
+                        rank={ranks.get(g.lead.line.id)}
+                        peerRank={g.peer && ranks.get(g.peer.line.id)}
+                        ctx={ctx}
+                        expanded={opened}
+                        toggle={toggle}
+                      />
                     )
                   })}
                 </div>

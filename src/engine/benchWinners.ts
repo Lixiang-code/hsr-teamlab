@@ -99,7 +99,12 @@ function seasonPick(id: string, tier: number, stage: string) {
   if (k < 0) throw Error('本期发现的配装已过期，请刷新页面')
   return [k, found.row.choice ?? null] as const
 }
+export function benchIndices(line: Lineup, tier: number) {
+  return line.variantIndices?.[tier] ?? picks.picks[line.id]?.[tier]
+}
 export function kitIndex(id: string, tier: number, stage: string) {
+  const indices = lineupById.get(id)?.variantIndices?.[tier]
+  if (indices) return indices[fitStages.indexOf(stage)] ?? 0
   return picks.picks[id]?.[tier]?.[fitStages.indexOf(stage)] ?? seasonPick(id, tier, stage)?.[0] ?? 0
 }
 export function winningLine(line: Lineup, tier: number, stage: string): Lineup {

@@ -51,5 +51,16 @@ export function gearFocus(plan: RelicPlan, subsOnly = false) {
       'data-core': (high.has(k) && weight(k) === best && best > 0) || undefined,
     }
   }
-  return { attrs, order, high }
+  // 队伍卡片先列速度和面板重点，再按当前定位的原始评分补齐。同分保留面板顺序。
+  function partyRows<T extends { key: string }>(rows: T[]) {
+    const required = rows
+      .filter(({ key }) => key === 'spd' || high.has(panelKey(key)))
+      .sort((a, b) => Number(b.key === 'spd') - Number(a.key === 'spd'))
+    if (required.length >= 4) return required
+    const extra = rows
+      .filter((row) => !required.includes(row))
+      .sort((a, b) => weight(panelKey(b.key)) - weight(panelKey(a.key)))
+    return required.concat(extra.slice(0, 4 - required.length))
+  }
+  return { attrs, order, high, partyRows }
 }

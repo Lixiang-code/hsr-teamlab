@@ -224,12 +224,9 @@ export function Party({ a }: { a: PartyActions }) {
       )}
       <div className="four-cards">
         {cfg.team.map((m, i) => {
-          const { u, plan, rows } = panelAttributes(m)
+          const { u, plan, focus, rows } = panelAttributes(m)
           const name = u.c.name
-          // 速度用于全队横向比较。其余仅保留配装页的重点项，顺序与面板一致。
-          const priority = rows
-            .filter(({ key, emphasis }) => key === 'spd' || emphasis['data-emphasis'] === 'high')
-            .sort((a, b) => Number(b.key === 'spd') - Number(a.key === 'spd'))
+          const priority = focus.partyRows(rows)
           const gear = () => {
             select(i)
             go(9)

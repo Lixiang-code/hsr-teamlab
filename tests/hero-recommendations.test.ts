@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { teamOutfits } from '../src/engine/benchKits'
 import { picks } from '../src/engine/benchWinners'
 import { getDiscoveries } from '../src/engine/discoveries'
+import { seasonEntries } from '../src/engine/boardVariants'
 import { heroPicks } from '../src/engine/heroRecommendations'
 import { lineupById, lineups } from '../src/engine/lineups'
 import { version } from '../src/engine/model'
@@ -95,6 +96,32 @@ test('开拓者和四星只按队伍档位过滤，瓦尔特登记六魂可用�
     assert.deepEqual(heroPicks(id, 6, 'all', query, middle), [])
     if (id === '1004') assert.deepEqual(heroPicks(id, 1, 'all', query, 0), [])
   }
+})
+test('变体仅比原配更优时共同上榜。星魂筛选不会复活落败方案，原配始终可查', () => {
+  const base = row({ roles: {}, variant: 'base', bestAV: 132, bestTurn: 0, score: 3800 })
+  const gold = row({
+    roles: { '#1506': '6', '#1502': '0', '#1503': '0' },
+    variant: 'gold',
+    paired: base,
+    bestAV: 111,
+    bestTurn: 0,
+    score: 3800,
+  })
+  const sides = (pick: SeasonRow, mode: 'as' | 'moc' | 'pf' | 'king') =>
+    seasonEntries([pick], 1, mode).map((r) => r.variant)
+  assert.deepEqual(sides(gold, 'as'), ['base'])
+  assert.deepEqual(sides({ ...gold, score: 3799 }, 'as'), ['base'])
+  assert.deepEqual(sides({ ...gold, score: 3801 }, 'pf'), ['gold', 'base'])
+  assert.deepEqual(sides(gold, 'king'), ['gold', 'base'])
+  assert.deepEqual(sides({ ...gold, bestTurn: 1 }, 'moc'), ['base'])
+  assert.deepEqual(sides({ ...gold, bestAV: 132 }, 'moc'), ['base'])
+  const query = { kind: 'season' as const, nodes: [node(upper, 1, [gold])] }
+  assert.equal(heroPicks(wolf, 2, 'all', query, 1)[0].row?.bestAV, 132)
+  assert.equal(heroPicks(wolf, 6, 'all', query, 1)[0].row?.bestAV, 111)
+  assert.equal(heroPicks('1502', 0, 'all', query, 1)[0].row?.bestAV, 111)
+  gold.bestAV = 150
+  assert.equal(heroPicks('1502', 0, 'all', query, 1).length, 0)
+  assert.equal(heroPicks(wolf, 6, 'all', query, 1)[0].row?.bestAV, 132)
 })
 test('本期发现采用对应节点实测，未发布和过期待更新的结果不参与', () => {
   const finding = getDiscoveries().items.find((d) => seasonTargets.some((t) => t.id === d.node))

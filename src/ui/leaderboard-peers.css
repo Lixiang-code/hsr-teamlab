@@ -1,0 +1,30 @@
+.rk-names .rk-allocation {
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 5px;
+  padding: 2px 5px;
+  color: var(--muted);
+  background: var(--subtle);
+}
+.rk-names .rk-allocation[data-kind='gold'] {
+  background: var(--light);
+  color: var(--brand);
+}
+.rk .rk-peer {
+  background: color-mix(in srgb, var(--subtle) 60%, var(--card));
+  border-top: 1px dashed var(--line);
+  padding-block: 10px;
+}
+.rk .rk-peer .rk-overlap {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .rk .rk-peer .rk-overlap {
+    display: none;
+  }
+  .rk .rk-peer .rk-load {
+    grid-column: 4;
+  }
+}

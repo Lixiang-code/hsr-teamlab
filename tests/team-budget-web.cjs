@@ -5,6 +5,7 @@ const { mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 require('tsx/cjs/api').register()
 const { lineupById } = require('../src/engine/lineups.ts')
+const { rankedEntries, seasonEntries, originalId } = require('../src/engine/boardVariants.ts')
 const { installIndexes, winningLine } = require('../src/engine/benchWinners.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
 const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
@@ -87,19 +88,27 @@ async function check(browser, width) {
   })
   p.on('response', (r) => {
     const path = new URL(r.url()).pathname
-    if (r.ok() && path.startsWith('/api/') && /\/(benchPicks|seasonPicks)\.json$/.test(path))
-      documents.set(path.split('/').at(-1), r.json())
+    if (!r.ok()) return
+    const file = path.split('/').at(-1)
+    if (/^(benchPicks|seasonPicks|team-scores)\.json$/.test(file) || file === target + '.json')
+      documents.set(file, r.json())
   })
   const btn = (name, scope = p) => scope.getByRole('button', { name, exact: true })
   const group = (name) => p.getByRole('group', { name, exact: true })
   const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')))
   async function open(path) {
+    documents.clear()
     await p.goto(root + '/?' + path)
     await p.waitForLoadState('networkidle')
     const season =
       (await documents.get('seasonPicks.json')) ?? require('../src/engine/seasonPicks.json')
     const bench = (await documents.get('benchPicks.json')) ?? require('../src/engine/benchPicks.json')
     installIndexes(bench, season)
+    if (path.startsWith('view=rank')) {
+      const data = (await documents.get('team-scores.json')) ?? require('../public/team-scores.json')
+      assert.equal(data.stamp, bench.stamp)
+      for (const tier of [0, 1, 3]) rankedEntries(data, tier, 'output', 0)
+    }
     return season
   }
   async function layout(k) {
@@ -117,9 +126,19 @@ async function check(browser, width) {
   }
   async function validate(row, tier, stageId = stage, lineId) {
     const id = lineId ?? (await row.getAttribute('data-lineup'))
-    const source = lineupById.get(id)
+    const derived = stageId === target && (await row.getAttribute('data-variant'))
+    const source = lineupById.get(derived ? originalId(id) : id)
     assert.ok(source, id)
-    const line = winningLine(source, tier, stageId)
+    let line
+    if (derived) {
+      const snapshot =
+        (await documents.get(target + '.json')) ?? require('../public/season/' + target + '.json')
+      const ranked = seasonEntries(snapshot.rows[tier], tier, 'moc').find(
+        (v) => v.id === id && v.variant === derived,
+      )
+      assert.ok(ranked, id)
+      line = { ...source, roles: ranked.roles }
+    } else line = winningLine(source, tier, stageId)
     const expected = buildParty(line, stageId, benchGrades[tier])
     checkRelics(expected.team, benchGrades[tier], line.roles)
     const badges = await row.locator('.tb-member').evaluateAll((items) =>
@@ -197,7 +216,7 @@ async function check(browser, width) {
         .evaluateAll((ns) => ns.map((e) => e.textContent.split(' · ')[0])),
       team.map((m) => memberCode(m)),
     )
-    const line = lineupById.get(id)
+    const line = lineupById.get(originalId(id))
     assert.deepEqual(
       await p.locator('.squad-member').evaluateAll((ns) => ns.map((e) => e.dataset.relicGrade)),
       team.map((m) => m.relicFit.grade),

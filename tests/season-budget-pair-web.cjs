@@ -1,0 +1,131 @@
+// 只使用浏览器内的只读样本，核对分金、星魂和选队交互，不提交模拟请求。
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+require('tsx/cjs/api').register()
+const { lineupById } = require('../src/engine/lineups.ts')
+const { teamOutfits } = require('../src/engine/benchKits.ts')
+const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
+const { seasonTargets } = require('../src/engine/seasonTargets.ts')
+
+const root = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
+const stage = seasonTargets.find((t) => t.mode === 'moc')
+const snapshot = structuredClone(require('../public/season/' + stage.id + '.json'))
+const main = lineupById.get('voyage-march')
+const tier = 1
+const outfits = teamOutfits(main, benchGrades[tier])
+const roles = outfits.find((o) => o['#1510'] === '6')
+assert.ok(roles)
+const row = (id, av, roles = {}) => ({
+  id,
+  roles,
+  bestAV: av,
+  bestTurn: 0,
+  samples: 1,
+  candidates: 1,
+  sample: 0,
+  score: null,
+  damage300: 3000000,
+  clear: 1,
+  flawless: 1,
+  zero: 1,
+  trials: [[null, 0, av, 1]],
+})
+const original = row(main.id, 4, outfits[0])
+const win = { ...row(main.id, 1, roles), paired: { ...original, variant: 'base' }, variant: 'gold' }
+const peer = row('wolf-aha', 3)
+const derived = row('voyage-fire', 2)
+snapshot.rows[tier] = [peer, win, derived]
+const baseId = main.id + '~base'
+const codes = (team) => team.map((m) => [m.id, m.eidolon ?? 0, m.cone, m.rank, m.relicFit.grade])
+const expected = (roles) => codes(buildParty({ ...main, roles }, stage.id, benchGrades[tier]).team)
+
+async function check(b, width) {
+  const p = await b.newPage({ viewport: { width, height: 900 }, locale: 'zh-CN', colorScheme: 'dark' })
+  p.setDefaultTimeout(8000)
+  const errors = []
+  p.on('worker', (w) => errors.push(w.url()))
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('request', (r) => {
+    if (r.method() !== 'GET') errors.push(r.url())
+  })
+  await p.route('**/api/boards', (r) => r.fulfill({ json: { active: false } }))
+  await p.route('**/season/' + stage.id + '.json', (r) => r.fulfill({ json: snapshot }))
+  const open = async (suffix = '') => {
+    await p.goto(root + '/?view=season&tier=1&stage=' + stage.id + suffix)
+    await p.locator('.sb-group').first().waitFor()
+  }
+  const entry = (id) => p.locator('.sb-row[data-lineup="' + id + '"]')
+  const gold = entry(main.id),
+    base = entry(baseId)
+  const rank = async (row) => Number(await row.locator('.rk-position').innerText())
+  const selected = async (row) => row.locator('.sb-pin').getAttribute('aria-pressed')
+  const button = (name) => p.getByRole('button', { name, exact: true })
+  const layout = async () => {
+    const overflow = await p
+      .locator('.sb-row,.sb-team,.sb-score,.sb-actions,.sb-name,.rk-summary,.season-board,dialog[open]')
+      .evaluateAll((nodes) =>
+        nodes.filter((n) => n.scrollWidth > n.clientWidth + 2).map((n) => n.className),
+      )
+    assert.deepEqual(overflow, [])
+  }
+  try {
+    await open()
+    assert.equal(await p.locator('.sb-group').first().locator(':scope > .sb-row').count(), 2)
+    assert.equal(await gold.locator('.sb-budget-kind').innerText(), '金数分配变体')
+    assert.equal(await base.locator('.sb-budget-kind').innerText(), '原分配')
+    assert.equal(await rank(gold), 1)
+    assert.equal(await rank(base), 3)
+    assert.equal(await rank(entry(peer.id)), 2)
+    await layout()
+    await p.getByRole('checkbox', { name: '绝对排名' }).check()
+    assert.equal(await rank(base), 4)
+    await gold.locator('.sb-expand').click()
+    assert.equal(await rank(entry(derived.id)), 2)
+    await gold.locator('.sb-pin').click()
+    assert.equal(await selected(gold), 'true')
+    await base.locator('.sb-pin').click()
+    assert.equal(await selected(gold), 'false')
+    assert.equal(await selected(base), 'true')
+    const pinned = new URL(p.url()).searchParams.get('pick')
+    assert.equal(pinned, stage.id + '~' + main.id + '~1.0.')
+    await p.reload()
+    await base.waitFor()
+    assert.equal(await selected(base), 'true')
+    await button('查看已选配装').click()
+    await button('查看配装').click()
+    await p.locator('dialog.rank-gear-view').waitFor()
+    assert.equal(await p.locator('.gp-preview').getAttribute('data-eidolon'), '2')
+    await layout()
+    await button('使用这套配装').click()
+    await p.locator('.battle-start').waitFor()
+    const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')).team)
+    assert.deepEqual(codes(await read()), expected(outfits[0]))
+    await open('&member=1510-2&member=1224')
+    assert.equal(await gold.count(), 0)
+    assert.equal(await rank(base), 1)
+    await open('&member=1510-6&member=1224')
+    assert.equal(await base.count(), 0)
+    assert.equal(await rank(gold), 1)
+    await gold.locator('.sb-go').click()
+    await p.locator('.battle-start').waitFor()
+    assert.deepEqual(codes(await read()), expected(roles))
+    assert.deepEqual(errors, [])
+    console.log(width, '本期攻略分金双榜、名次、筛选、锁队、原配与变体实装载入通过')
+  } finally {
+    await p.close()
+  }
+}
+;(async () => {
+  const b = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  })
+  try {
+    for (const w of (process.env.W || '1360,390,320').split(',').map(Number)) await check(b, w)
+  } finally {
+    await b.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

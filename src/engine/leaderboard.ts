@@ -90,6 +90,25 @@ export function groupRanked<T extends { line: Lineup }>(ordered: T[]) {
   return groups
 }
 
+// 同一个四人阵容至多有原分配和胜出的分金变体两行。二者各自参与名次，
+// 展示时并排在同一组。保留原始分组计算角色搭配数与强队线。
+export function visiblePeers<T extends { line: Lineup }>(
+  source: readonly { lead: T; variants: T[] }[],
+  compare: (a: T, b: T) => number,
+) {
+  const visible: T[] = []
+  const groups = source.map(({ lead, variants }) => {
+    visible.push(lead)
+    const peer = variants.find((team) => lead.line.team.every((id, i) => id === team.line.team[i]))
+    if (peer) visible.push(peer)
+    return { lead, peer, variants: peer ? variants.filter((team) => team !== peer) : variants }
+  })
+  visible.sort(compare)
+  const positions = competitionRanks(visible, compare)
+  const ranks = new Map(visible.map((team, i) => [team.line.id, positions[i]] as const))
+  return { groups, ranks, peerCount: visible.length - groups.length }
+}
+
 export function compareHeroes(a: HeroEntry, b: HeroEntry, breadth: boolean) {
   const best = compareTeams(a.groups[0].lead, b.groups[0].lead)
   // 最佳成绩榜只衡量最佳队表现。强队数仅在用户选择广度排序时参与比较。
@@ -110,6 +129,24 @@ export function rankHeroes(heroes: readonly HeroEntry[], breadth: boolean) {
   return ordered.map((hero, i) => ({ hero, rank: ranks[i] }))
 }
 
+export function boardTeam(
+  data: BenchData,
+  row: BenchRow,
+  line: Lineup,
+  { tier, mode, kind }: Omit<BoardOptions, 'style'>,
+): BoardTeam {
+  const mark = row.tiers[tier]
+  const exact = mark.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
+  const score =
+    mode < 0 || kind === 'pressure'
+      ? exact.reduce((sum, value) => sum + value, 0) / exact.length
+      : exact[mode]
+  // 只在输出榜和未清场的速通队之间比较输出。成功通关时同成绩并列。
+  const priority = ranking(mark, mode, kind)
+  if (kind === 'output' || (kind === 'sprint' && !priority[0])) priority[priority.length - 1] = score
+  return { line, row, score, priority }
+}
+
 export function buildLeaderboard(
   data: BenchData,
   { tier, mode, kind, style }: BoardOptions,
@@ -120,16 +157,7 @@ export function buildLeaderboard(
   for (const line of candidates) {
     const row = rows.get(line.id)
     if (!row) throw new Error('缺少队伍评分 ' + line.id)
-    const mark = row.tiers[tier]
-    const exact = mark.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
-    const score =
-      mode < 0 || kind === 'pressure'
-        ? exact.reduce((sum, value) => sum + value, 0) / exact.length
-        : exact[mode]
-    // 只在输出榜和未清场的速通队之间比较输出。成功通关时同成绩并列。
-    const priority = ranking(mark, mode, kind)
-    if (kind === 'output' || (kind === 'sprint' && !priority[0])) priority[priority.length - 1] = score
-    all.push({ line, row, score, priority })
+    all.push(boardTeam(data, row, line, { tier, mode, kind }))
   }
   // 全体名次包含所有派生和队伍类型。筛选后的名次、强队线与每人的独立搭配另算。
   all.sort((a, b) => compareTeams(a, b) || byId(a.line.id, b.line.id))

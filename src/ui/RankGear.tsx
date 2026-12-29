@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Shirt, LockKeyhole } from 'lucide-react'
 import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
 import { teamOutfits, type Outfit } from '../engine/benchKits'
-import { picks, fitStages, kitIndex } from '../engine/benchWinners'
+import { picks, fitStages, kitIndex, benchIndices } from '../engine/benchWinners'
 import { chooseStars } from '../engine/gearChoices'
 import { recordMember } from './manualChanges'
 import { memberCode, coneSuffix } from './investment'
@@ -31,7 +31,7 @@ export function lockBench(line: Lineup, tier: number) {
   return {
     stamp: picks.stamp,
     revision: getRevision(),
-    indices: [...(picks.picks[line.id]?.[tier] ?? [])],
+    indices: [...(benchIndices(line, tier) ?? [])],
   }
 }
 export type LockedBench = ReturnType<typeof lockBench>

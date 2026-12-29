@@ -192,7 +192,7 @@ function Entry({
           <span className="hr-copy">
             <strong>{line.name}</strong>
             <span className="hr-tags">
-              {tierName[tier]}
+              {(row?.variant ?? score?.variant) === 'gold' ? '金数分配变体' : tierName[tier]}
               <TeamStyle line={line} />
               {line.ex?.length ? <em>奇缘</em> : null}
             </span>

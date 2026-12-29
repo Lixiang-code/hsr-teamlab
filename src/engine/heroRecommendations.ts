@@ -1,5 +1,6 @@
 import { teamOutfits, type Outfit } from './benchKits'
-import { picks, seasonLife, seasonStamp } from './benchWinners'
+import { rankedEntries, seasonEntries, originalId } from './boardVariants'
+import { benchIndices, picks, seasonLife, seasonStamp } from './benchWinners'
 import { starGroup } from './gradeStars'
 import { lineupById, type Lineup } from './lineups'
 import { comparePriority, styleOf, type StyleFilter } from './rush'
@@ -34,7 +35,7 @@ export type HeroQuery =
 // 单靶的配装编号来自同批发布索引。换榜会重建阵容对象，不跨对象复用编号。
 const kits = new WeakMap<Lineup, Map<number, Outfit[]>>()
 function benchRoles(line: Lineup, tier: number, slot: number) {
-  const index = picks.picks[line.id]?.[tier]?.[slot]
+  const index = benchIndices(line, tier)?.[slot]
   if (index == null) return
   if (!index) return line.roles ?? {}
   const cache = kits.get(line) ?? new Map<number, Outfit[]>()
@@ -78,8 +79,9 @@ export function heroPicks(
     if (pick.samples < 1 || outfitStars(hero, grade, roles) > limit) return
     const cost = budgetCap(grade) ? outfitCost(line.team, grade, roles) : Infinity
     const entry = { pick, priority, cost }
-    const old = best.get(line.id)
-    if (!old || compare(entry, old) < 0) best.set(line.id, entry)
+    const key = originalId(line.id)
+    const old = best.get(key)
+    if (!old || compare(entry, old) < 0) best.set(key, entry)
   }
 
   if (query.kind === 'season') {
@@ -92,8 +94,9 @@ export function heroPicks(
     for (const { target, data } of query.nodes) {
       if (data.id !== target.id || (data.stamp && data.stamp !== seasonStamp(target.id))) continue
       const mode = modes.indexOf(target.mode)
-      for (const row of data.rows[tier] ?? []) {
-        const line = eligible(row.id)
+      const pool = (data.rows[tier] ?? []).filter((row) => eligible(row.id))
+      for (const row of seasonEntries(pool, tier, target.mode)) {
+        const line = eligible(originalId(row.id))
         if (!line || retired.has([target.mode, tier, line.id].join('/'))) continue
         if (row.pending || row.optimisticSample != null || (row.tested ?? row.candidates) < 1) continue
         offer({
@@ -112,7 +115,8 @@ export function heroPicks(
     const { data, mode, kind } = query
     if (data.stamp && data.stamp !== picks.stamp) return []
     const sprint = kind === 'sprint'
-    for (const score of data.rows) {
+    const pool = data.rows.filter((row) => eligible(row.id))
+    for (const score of rankedEntries({ ...data, rows: pool }, tier, kind, mode)) {
       const line = eligible(score.id)
       if (!line) continue
       const mark = score.tiers[tier]
