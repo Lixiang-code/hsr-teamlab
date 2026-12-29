@@ -2,7 +2,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
   activate,
-  boardUrl,
   budgetRule,
   highBudgetRule,
   getBoardStatus,
@@ -18,6 +17,7 @@ import {
   type BenchIndex,
   type SeasonIndex,
 } from '../engine/benchWinners'
+import { boardData } from '../engine/boardDelivery'
 import { topWarehouseSchema, extraWarehouseSchema } from '../engine/warehouse'
 import { sameWarehouse } from './warehouseDisplay'
 import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine/teamBench'
@@ -29,16 +29,37 @@ import './live-board.css'
 
 export const useBoardRevision = () => useSyncExternalStore(subscribeBoards, getRevision)
 let loaded: BenchData | undefined
-let fetching: Promise<BenchData> | undefined
+let fetching: { revision: string; task: Promise<BenchData> } | undefined
+let sizes: Map<string, number> | undefined
+let scoreReaders = 0
 const refreshMs = 180000
 const number = (n: number) => n.toLocaleString('zh-CN')
 
-async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const r = await fetch(url, { signal, cache: url === '/api/boards' ? 'no-store' : 'default' })
-  if (!r.ok) throw Error('未能读取本期成绩')
-  return r.json()
+function validPicks(bench: BenchIndex, sizes: Map<string, number>, roster: Set<string>) {
+  return (
+    bench.picks &&
+    Object.entries(bench.picks).every(
+      ([id, tiers]) =>
+        roster.has(id) &&
+        tiers.length === benchGrades.length &&
+        tiers.every(
+          (row, i) =>
+            row.length === 10 &&
+            row.every(
+              (k) => Number.isInteger(k) && k >= 0 && k < (sizes.get(id + '/' + i) ?? Infinity),
+            ),
+        ),
+    )
+  )
 }
-function validate(data: BenchData, stamp: string, roster = lineups, orderSizes?: Map<string, number>) {
+
+function validate(
+  data: BenchData,
+  stamp: string,
+  bench: BenchIndex,
+  roster = lineups,
+  orderSizes?: Map<string, number>,
+) {
   const known = new Set(roster.map((l) => l.id))
   const ids = new Set(data.rows.map((r) => r.id))
   if (
@@ -49,6 +70,20 @@ function validate(data: BenchData, stamp: string, roster = lineups, orderSizes?:
     data.anchors.some((v) => !Number.isFinite(v) || v <= 0) ||
     !ids.size ||
     ids.size !== data.rows.length ||
+    data.rows.some(
+      (row) =>
+        bench.picks[row.id]?.length !== benchGrades.length ||
+        bench.picks[row.id].some(
+          (ks, i) =>
+            ks.length !== 10 ||
+            ks.some(
+              (k) =>
+                !Number.isInteger(k) ||
+                k < 0 ||
+                k >= (orderSizes?.get(row.id + '/' + i) ?? row.tiers[i].candidates ?? 100),
+            ),
+        ),
+    ) ||
     data.rows.some(
       (r) =>
         !known.has(r.id) ||
@@ -100,21 +135,24 @@ export function prepareBoards() {
     })
   })
 }
-export async function requestScores() {
+export async function requestScores(): Promise<BenchData> {
   const ready = prepareBoards()
   if (!loaded) await ready
   if (loaded) return loaded
   const revision = getRevision()
   const stamp = picks.stamp
-  return (fetching ??= json<BenchData>(boardUrl('/team-scores.json', revision) + '?v=' + stamp)
+  if (fetching?.revision === revision) return fetching.task
+  const task = boardData<BenchData>('team-scores.json', revision, { suffix: '?v=' + stamp })
     .then((data) => {
-      if (getRevision() !== revision && loaded) return loaded
-      loaded = validate(data, stamp)
+      if (getRevision() !== revision) return loaded ?? requestScores()
+      loaded = validate(data, stamp, picks, lineups, sizes)
       return loaded
     })
     .finally(() => {
-      fetching = undefined
-    }))
+      if (fetching?.task === task) fetching = undefined
+    })
+  fetching = { revision, task }
+  return task
 }
 let updating: Promise<void> | undefined
 function update() {
@@ -122,10 +160,17 @@ function update() {
   lastCheck = Date.now()
   const signal = AbortSignal.timeout(30000)
   updating = (async () => {
-    const info = await json<BoardManifest | { active: false }>('/api/boards', signal)
+    const prior = getBoardStatus()
+    const known = prior?.transfer && prior.fileSet
+    const response = await fetch('/api/boards', {
+      cache: 'no-store',
+      signal,
+      headers: known ? { 'X-Board-Files': known } : undefined,
+    })
+    if (!response.ok) throw Error('未能读取榜单进度')
+    const info: BoardManifest | { active: false } = await response.json()
     if (!info.active) return
     const rev = info.revision
-    if (rev === getRevision()) return
     if (
       info.version !== version ||
       (info.budgetRule !== budgetRule && info.budgetRule !== highBudgetRule) ||
@@ -161,10 +206,24 @@ function update() {
       !(info.completed >= 0 && info.completed <= info.total)
     )
       throw Error('排行榜清单尚未就绪')
+    // 只更新进度时保留数据版本，避免列表重排和攻略节点重复解析。
+    if (
+      prior &&
+      info.stamp === prior.stamp &&
+      info.budgetRule === prior.budgetRule &&
+      ((known && known === info.fileSet) || prior.revision === rev)
+    ) {
+      info.transfer ??= prior.transfer
+      activate(info, false)
+      return
+    }
+    // 攻略和英雄推荐只需要选装索引。旧发布没有文件摘要，仍执行原来的三表联检。
+    const options = { manifest: info, signal }
+    const needScores = scoreReaders > 0 || !info.transfer
     const [team, bench, season] = await Promise.all([
-      json<BenchData>(boardUrl('/team-scores.json', rev), signal),
-      json<BenchIndex>(boardUrl('/benchPicks.json', rev), signal),
-      json<SeasonIndex>(boardUrl('/seasonPicks.json', rev), signal),
+      needScores ? boardData<BenchData>('team-scores.json', rev, options) : undefined,
+      boardData<BenchIndex>('benchPicks.json', rev, options),
+      boardData<SeasonIndex>('seasonPicks.json', rev, options),
     ])
     const roster = [...builtInLineups, ...(season.discoveries ?? [])]
     const groups = new Set(roster.map((l) => [...l.team].sort().join('/')))
@@ -277,30 +336,18 @@ function update() {
       buildParty({ ...line, roles: fit.roles }, undefined, grade)
     }
     const orderSizes = await validateOrderBatches(roster, season)
-    validate(team, info.stamp, roster, orderSizes)
+    if (team) validate(team, info.stamp, bench, roster, orderSizes)
     if (
       bench.version !== version ||
-      bench.stamp !== team.stamp ||
+      bench.stamp !== info.stamp ||
+      !validPicks(bench, orderSizes, new Set(season.ids)) ||
       season.ids.length !== roster.length ||
       season.ids.some((v, i) => v !== roster[i].id) ||
-      !season.stamps ||
-      team.rows.some(
-        (row) =>
-          bench.picks[row.id]?.length !== benchGrades.length ||
-          bench.picks[row.id].some(
-            (ks, i) =>
-              ks.length !== 10 ||
-              ks.some(
-                (k) =>
-                  !Number.isInteger(k) ||
-                  k < 0 ||
-                  k >= (orderSizes.get(row.id + '/' + i) ?? row.tiers[i].candidates ?? 100),
-              ),
-          ),
-      )
+      !season.stamps
     )
       throw Error('本轮成绩和配装尚未同步')
     installIndexes(bench, season)
+    sizes = orderSizes
     loaded = team
     activate(info)
   })()
@@ -316,31 +363,34 @@ function update() {
 
 export function useScores(need: boolean) {
   const revision = useBoardRevision()
-  const [scores, set] = useState<BenchData | undefined>(currentScores)
+  const [, redraw] = useState(0)
   const [error, fail] = useState(false)
   const [again, retry] = useState(0)
   useEffect(() => {
     if (!need) return
+    scoreReaders++
+    let alive = true
+    const leave = () => {
+      alive = false
+      scoreReaders--
+    }
     fail(false)
     // 动态批次的 activate 已通知订阅者，无需把同一份完整榜单再写入组件状态。
     if (currentScores()) {
       void prepareBoards()
-      return
+      return leave
     }
-    let alive = true
     requestScores().then(
-      (data) => {
-        if (alive) set(data)
+      () => {
+        if (alive) redraw((n) => n + 1)
       },
       () => {
         if (alive) fail(true)
       },
     )
-    return () => {
-      alive = false
-    }
+    return leave
   }, [need, revision, again])
-  return { scores: currentScores() ?? scores, error, retry: () => retry((n) => n + 1) }
+  return { scores: currentScores(), error, retry: () => retry((n) => n + 1) }
 }
 
 function optimizationLabel(s: BoardManifest) {

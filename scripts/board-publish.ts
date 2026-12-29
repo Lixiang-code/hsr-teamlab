@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { tuneBoard, type Values, type BoardPart } from './boardOrderFeed'
 import { warehouseFeed } from './boardWarehouseFeed'
+import { prepareTransfers } from './boardTransfers'
 import { getWarehouseCache, saveWarehousePlan } from './boardWarehouse'
 import { planTactics } from './boardTacticFeed'
 import { saveTacticPlan, getTacticCache } from './boardTactic'
@@ -572,6 +573,15 @@ try {
     })
   }
   write(join(stage, 'seasonPicks.json'), index)
+  try {
+    manifest.transfer = prepareTransfers(
+      stage,
+      manifest,
+      previous && old ? { folder: previous, manifest: old } : undefined,
+    )
+  } catch (error) {
+    console.warn('本批改用完整榜单', error instanceof Error ? error.message : '')
+  }
   const review = join(dir, 'outlook-review.json')
   write(review + '.' + id, { revision: id, version, items: outlook.review })
   renameSync(review + '.' + id, review)

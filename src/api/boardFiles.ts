@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { constants } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { open, readlink, realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
@@ -9,7 +10,7 @@ import { createGzip } from 'node:zlib'
 
 const revisionPattern = /^[A-Za-z0-9_-]{1,64}$/
 const filePattern =
-  /^(?:team-scores|outfit-scores|benchPicks|seasonPicks|season\/(?:hall|as|king|peak|pf)-[a-z0-9-]+)\.json$/
+  /^(?:delta\/)?(?:team-scores|outfit-scores|benchPicks|seasonPicks|season\/(?:hall|as|king|peak|pf)-[a-z0-9-]+)\.json$/
 const inactive = Buffer.from('{"active":false}')
 
 // 路由直接匹配未经解码的请求路径，不对用户输入做路径规范化或二次解码。
@@ -42,17 +43,23 @@ async function openPublished(directory: string, name: string) {
   }
 }
 
-async function manifest(directory: string) {
+async function manifest(directory: string, knownFiles?: string | string[]) {
   const { file, size } = await openPublished(directory, 'manifest.json')
   try {
     if (size > 1024 * 1024) return inactive
     const buffer = await file.readFile()
     const data = JSON.parse(buffer.toString('utf8'))
-    return data?.active === true &&
-      typeof data.revision === 'string' &&
-      revisionPattern.test(data.revision)
-      ? buffer
-      : inactive
+    if (
+      data?.active !== true ||
+      typeof data.revision !== 'string' ||
+      !revisionPattern.test(data.revision)
+    )
+      return inactive
+    if (data.transfer?.v !== 1 || !data.transfer.files) return buffer
+    // 同一组文件只需同步进度，避免每三分钟重发全部文件摘要和五批差异索引。
+    data.fileSet = createHash('sha256').update(JSON.stringify(data.transfer.files)).digest('hex')
+    if (knownFiles === data.fileSet) delete data.transfer
+    return Buffer.from(JSON.stringify(data))
   } finally {
     await file.close()
   }
@@ -97,7 +104,10 @@ export async function serveBoards(
   }
   try {
     // 不跨请求缓存清单。大快照只通过同一文件句柄流式读取，不进静态资源表。
-    const body = index && directory ? await manifest(directory).catch(() => inactive) : inactive
+    const body =
+      index && directory
+        ? await manifest(directory, req.headers['x-board-files']).catch(() => inactive)
+        : inactive
     if (input) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     const gzip = acceptsGzip(req.headers['accept-encoding'] ?? '')
     if (gzip) res.setHeader('Content-Encoding', 'gzip')

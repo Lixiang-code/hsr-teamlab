@@ -3,7 +3,18 @@
 export const budgetRule = 'relic-step-1'
 // 第一版高配六魂沿用高配遗器，不能把那批分金成绩套在顶配遗器上。
 export const highBudgetRule = 'high-16-2'
+// 以文件内容建立链，允许浏览器漏过中间发布。无可用差异的文件只保留完整入口。
+export type BoardTransfer = {
+  v: 1
+  files: Record<string, string>
+  history: {
+    revision: string
+    changes: Record<string, [from: string, to: string, patch: string]>
+  }[]
+}
 export type BoardManifest = {
+  transfer?: BoardTransfer
+  fileSet?: string
   highBudget?: boolean
   highDone?: number
   highTotal?: number
@@ -43,17 +54,19 @@ export type BoardManifest = {
   budget?: boolean
 }
 let current: BoardManifest | undefined
+let installed = ''
 const watchers = new Set<() => void>()
 export const getBoardStatus = () => current
-export const getRevision = () => current?.revision ?? ''
+export const getRevision = () => installed
 export function subscribeBoards(fn: () => void) {
   watchers.add(fn)
   return () => {
     watchers.delete(fn)
   }
 }
-export function activate(manifest: BoardManifest) {
+export function activate(manifest: BoardManifest, dataChanged = true) {
   current = manifest
+  if (dataChanged) installed = manifest.revision
   for (const fn of watchers) fn()
 }
 export const boardUrl = (path: string, revision = getRevision()) =>

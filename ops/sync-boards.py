@@ -7,12 +7,34 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 
 REVISION = re.compile(r'[0-9]{13}-[a-f0-9]{8}')
 SEASON = re.compile(r'season/(?:hall|as|king|peak|pf)-[a-z0-9-]+\.json')
 CORE = {'team-scores.json', 'outfit-scores.json', 'benchPicks.json', 'seasonPicks.json'}
+
+
+def prepare_transfer(folder, manifest, dest, meta):
+    # 本机可能跳过源站的好几次发布。只基于本站成功接收的两批生成差异。
+    meta.pop('transfer', None)
+    meta.pop('fileSet', None)
+    manifest.write_text(json.dumps(meta), encoding='utf-8')
+    tool = Path(os.getenv('BOARD_TRANSFER_TOOL', '/opt/hsr-lab/current/api/board-transfers.mjs'))
+    if not tool.is_file():
+        return
+    try:
+        raw = subprocess.check_output(
+            ['node', '--max-old-space-size=256', str(tool), str(folder), str(manifest), str(dest)],
+            timeout=45, umask=0o022)
+        data = json.loads(raw)
+        if not isinstance(data, dict) or data.get('v') != 1 or not data.get('files'):
+            raise ValueError('无效的增量索引')
+        meta['transfer'] = data
+        manifest.write_text(json.dumps(meta, separators=(',', ':')), encoding='utf-8')
+    except (OSError, ValueError, subprocess.SubprocessError) as err:
+        print('本次同步使用完整文件', err, file=sys.stderr)
 
 
 def sync():
@@ -75,11 +97,11 @@ def sync():
                 raise ValueError('节点与索引不匹配')
         folder.chmod(0o755)
         (folder / 'season').chmod(0o755)
+        manifest = Path(work) / 'manifest.json'
+        prepare_transfer(folder, manifest, dest, meta)
+        manifest.chmod(0o644)
         if not (dest / rev).exists():
             folder.rename(dest / rev)
-        manifest = Path(work) / 'manifest.json'
-        manifest.write_bytes(raw)
-        manifest.chmod(0o644)
         manifest.replace(current)
     print('已切换到', rev, meta['completed'], '/', meta['total'])
     # 浏览器在读旧版明细时仍可请求前几轮的文件。

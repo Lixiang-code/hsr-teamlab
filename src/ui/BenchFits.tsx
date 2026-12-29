@@ -3,7 +3,7 @@ import type { Trial } from '../engine/teamBench'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
 import { boardOutfits, originalId } from '../engine/boardVariants'
-import { boardUrl } from '../engine/liveBoard'
+import { boardData } from '../engine/boardDelivery'
 import {
   RankGear,
   gearPage,
@@ -284,10 +284,8 @@ function read(stamp: string, revision: string) {
     pending = undefined
     requested = key
   }
-  return (pending ??= fetch(boardUrl('/outfit-scores.json', revision) + '?run=' + stamp)
-    .then(async (r) => {
-      if (!r.ok) throw Error()
-      const data: Details = await r.json()
+  return (pending ??= boardData<Details>('outfit-scores.json', revision, { suffix: '?run=' + stamp })
+    .then((data) => {
       if (data.stamp !== stamp) throw Error()
       return data
     })

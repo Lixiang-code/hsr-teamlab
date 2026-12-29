@@ -13,7 +13,8 @@ import { assertPublishedOrder, type Outfit } from './benchKits'
 import { benchGrades } from './teamBench'
 import { comparePriority } from './rush'
 import type { SeasonTarget } from './seasonTargets'
-import { boardUrl, getRevision } from './liveBoard'
+import { getRevision } from './liveBoard'
+import { boardData } from './boardDelivery'
 import { getStage } from './stages'
 
 export type StageRecord = {
@@ -96,10 +97,11 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
   if (old?.stamp === stamp && old.revision === revision) return old.request
   const feed = getDiscoveries()
   const roster = new Map(lineupById)
-  const request: Promise<SeasonSnapshot> = fetch(boardUrl('/season/' + target.id + '.json', revision))
-    .then(async (r) => {
-      if (!r.ok) throw Error('赛期数据未载入')
-      const raw: SeasonSnapshot = await r.json()
+  const request: Promise<SeasonSnapshot> = boardData<SeasonSnapshot>(
+    'season/' + target.id + '.json',
+    revision,
+  )
+    .then((raw) => {
       const d = appendFindings(raw, feed)
       const stage = getStage(target.id)
       if (

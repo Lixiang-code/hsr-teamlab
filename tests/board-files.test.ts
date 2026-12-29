@@ -25,7 +25,7 @@ async function fixture(t: TestContext) {
   const address = server.address()
   assert.ok(address && typeof address !== 'string')
   const port = address.port
-  function read(suffix = '', method = 'GET', accept = 'identity') {
+  function read(suffix = '', method = 'GET', accept = 'identity', known = '') {
     return new Promise<Reply>((ok, fail) => {
       // 原样发送路径，避免 URL 解析器提前消去 .. 等非法段。
       const req = request(
@@ -34,7 +34,7 @@ async function fixture(t: TestContext) {
           port,
           method,
           path: '/api/boards' + suffix,
-          headers: { 'Accept-Encoding': accept },
+          headers: { 'Accept-Encoding': accept, 'X-Board-Files': known },
         },
         (res) => {
           const chunks: Buffer[] = []
@@ -136,6 +136,31 @@ test('允许已发布的榜单和节点文件，按请求协商压缩和 HEAD，
   assert.equal((await read('', 'PUT')).status, 405)
   disable()
   assert.equal((await read(path)).status, 404)
+})
+
+test('已知文件摘要时只发进度，补丁和完整文件使用同一目录白名单', async (t) => {
+  const { read, index, release, revision } = await fixture(t)
+  const transfer = { v: 1, files: { 'team-scores.json': 'a'.repeat(64) }, history: [] }
+  await writeFile(index, JSON.stringify({ active: true, revision, completed: 1, transfer }))
+  const first = JSON.parse((await read()).body.toString())
+  assert.deepEqual(first.transfer, transfer)
+  assert.match(first.fileSet, /^[a-f0-9]{64}$/)
+  await writeFile(index, JSON.stringify({ active: true, revision, completed: 2, transfer }))
+  const small = JSON.parse((await read('', 'GET', 'identity', first.fileSet)).body.toString())
+  assert.equal(small.completed, 2)
+  assert.equal(small.transfer, undefined)
+  assert.equal(small.fileSet, first.fileSet)
+  await mkdir(join(release, 'delta', 'season'), { recursive: true })
+  for (const key of ['team-scores.json', 'season/as-3023-4-3.json', 'secret.json']) {
+    await writeFile(join(release, 'delta', key), '["="]')
+    const r = await read('/' + revision + '/delta/' + key, 'GET', 'gzip')
+    if (key === 'secret.json') assert.equal(r.status, 404)
+    else {
+      assert.match(r.headers['cache-control']!, /immutable/)
+      assert.equal(gunzipSync(r.body).toString(), '["="]')
+    }
+  }
+  assert.equal((await read('/' + revision + '/delta/../team-scores.json')).status, 404)
 })
 
 test('拒绝非名单文件、异常路径、目录和失效批次，不向其他批次回退', async (t) => {
