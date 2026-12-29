@@ -42,6 +42,7 @@ export type ScoutRequest = {
 }
 
 export type Candidate = { line: Lineup; roles: Outfit; choice?: string }
+export type PendingReview = Candidate & { reason: 'deferred' | 'budget' | 'gate' }
 export type Verified = Candidate & {
   best: Shot
   clear: number
@@ -156,6 +157,35 @@ export function resources(line: Lineup, roles: Outfit, tier: number) {
     .sort()
 }
 
+// 暂缓队保留当时的站位、配装与增益。续算时只补同编号的真实样本，不重跑乐观初筛。
+export function verifyPreview(
+  { line, roles, choice }: Candidate,
+  target: SeasonTarget,
+  tier: number,
+  simulate = shot,
+): Verified | undefined {
+  const started = performance.now()
+  const single = resources(line, roles, tier)
+  if (!single) return
+  const trials = Array.from({ length: verifyCount }, (_, i) =>
+    simulate(line, tier, roles, target.id, realSample + i, choice, false),
+  )
+  const best = [...trials].sort((a, b) => seasonOrder(target, a, b))[0]
+  return {
+    line,
+    roles,
+    choice,
+    single,
+    trials,
+    best,
+    samples: trials.length,
+    clear: trials.filter((t) => t.bestAV !== null).length,
+    cost: trials.length,
+    ms: Math.round(performance.now() - started),
+    qualified: meets(target, best),
+  }
+}
+
 function rosterBranches(
   lines: Lineup[],
   target: SeasonTarget,
@@ -196,6 +226,22 @@ export function rescueRegistered(
     { target, tier, budget, top, pilot: pilotSample + (seed % 500), real: realSample },
     simulate,
   )
+}
+
+// 输入是已达标且按成绩排序的未登记队伍。
+export function selectNominees<T extends Verified>(novel: T[], top: number) {
+  // 第二席及以后优先为其他队让出单份光锥与热门队员。
+  const picks: T[] = []
+  const occupied = new Set<string>()
+  const usage = (v: Verified) => [...v.line.team.map(identity), ...v.single]
+  while (picks.length < top && novel.length) {
+    const overlap = (v: Verified) => usage(v).filter((id) => occupied.has(id)).length
+    const selected = novel.reduce((a, b) => (overlap(a) <= overlap(b) ? a : b))
+    picks.push(selected)
+    for (const id of usage(selected)) occupied.add(id)
+    novel.splice(novel.indexOf(selected), 1)
+  }
+  return picks
 }
 
 export function scout(input: ScoutRequest, simulate = shot) {
@@ -273,6 +319,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const order = (a: { best: Shot }, b: { best: Shot }) => seasonOrder(target, a.best, b.best)
   const verified: Verified[] = []
   const screened: Preview[] = []
+  const pendingReviews: PendingReview[] = []
   const gates: (ReturnType<typeof gateTeam> & { line: Lineup; skipped: number })[] = []
   const preview = (line: Lineup): Preview | undefined | null => {
     const all = teamOutfits(line, benchGrades[tier])
@@ -302,7 +349,11 @@ export function scout(input: ScoutRequest, simulate = shot) {
       stats.gateDeferred += Number(gate.defer)
       stats.gateSkipped += skipped
       stats.gateSaved += skipped - gate.runs
-      if (gate.defer) return null
+      if (gate.defer) {
+        // 鞋绳试探没有选出实装方案。保留原队，后续需先补常规初筛。
+        pendingReviews.push({ line, roles: all[0], choice: choices[0], reason: 'gate' })
+        return null
+      }
     }
     const take = (roles: Outfit, choice?: string) => {
       const best = simulate(line, tier, roles, target.id, pilotSample, choice, true)
@@ -325,34 +376,19 @@ export function scout(input: ScoutRequest, simulate = shot) {
     stats.teams++
     return { ...winner, deferred }
   }
-  function evaluate({ line, roles, choice }: Candidate): Verified | undefined {
-    const single = resources(line, roles, tier)
-    if (!single) return
-    const trials: Shot[] = []
-    for (let i = 0; i < verifyCount; i++) {
-      const trial = simulate(line, tier, roles, target.id, realSample + i, choice, false)
-      trials.push(trial)
+  function evaluate(candidate: Candidate): Verified | undefined {
+    const result = verifyPreview(candidate, target, tier, (...args) => {
+      const trial = simulate(...args)
       stats.runs++
       stats.real++
       if (stats.firstPass === null && meets(target, trial)) {
         stats.firstPass = stats.runs
         stats.firstPassMs = elapsed()
       }
-    }
-    const best = [...trials].sort((a, b) => seasonOrder(target, a, b))[0]
-    return {
-      line,
-      roles,
-      choice,
-      single,
-      trials,
-      best,
-      samples: trials.length,
-      clear: trials.filter((t) => t.bestAV !== null).length,
-      cost: stats.runs,
-      ms: elapsed(),
-      qualified: meets(target, best),
-    }
+      return trial
+    })
+    if (!result) return
+    return { ...result, cost: stats.runs, ms: elapsed() }
   }
   function verify(p: Preview) {
     const result = evaluate(p)
@@ -537,17 +573,11 @@ export function scout(input: ScoutRequest, simulate = shot) {
   }
   verified.sort(order)
   const novel = verified.filter((v) => v.qualified && !registered.has(rosterKey(v.line.team)))
-  // 第二席及以后优先为其他队让出单份光锥与热门队员。
-  const picks: Verified[] = []
-  const occupied = new Set<string>()
-  const usage = (v: Verified) => [...v.line.team.map(identity), ...v.single]
-  while (picks.length < top && novel.length) {
-    const overlap = (v: Verified) => usage(v).filter((id) => occupied.has(id)).length
-    const selected = novel.reduce((a, b) => (overlap(a) <= overlap(b) ? a : b))
-    picks.push(selected)
-    for (const id of usage(selected)) occupied.add(id)
-    novel.splice(novel.indexOf(selected), 1)
-  }
+  const picks = selectNominees(novel, top)
+  // 计入组内抽查、尾部补测和生存复测。已按真实规则跑过的队伍即使未达标也不再入队。
+  const completed = new Set(verified.map((v) => rosterKey(v.line.team)))
+  for (const { line, roles, choice, deferred } of screened)
+    pendingReviews.push({ line, roles, choice, reason: deferred ? 'deferred' : 'budget' })
   stats.ms = elapsed()
   return {
     version,
@@ -558,6 +588,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     stats,
     exhausted,
     screened: screened.map((x) => x.line.team),
+    pendingReviews: pendingReviews.filter((p) => !completed.has(rosterKey(p.line.team))),
     best: verified[0],
     candidates: picks.map((x) => x.line),
     gates,

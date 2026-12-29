@@ -6,19 +6,28 @@ import { parseArgs } from 'node:util'
 import { version } from '../src/engine/model'
 import { lineups, type Lineup } from '../src/engine/lineups'
 import { appendFindings, type Discovery, type DiscoveryFeed } from '../src/engine/discoveries'
-import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
+import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import { seasonOrder, type SeasonSnapshot } from '../src/engine/seasonRanking'
-import { teamOutfits } from '../src/engine/benchKits'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
 import { highBudgetRule } from '../src/engine/liveBoard'
 import { budgetCap } from '../src/engine/teamBudget'
 import { cacheDirectory, claim } from './boardLock'
-import { rollSchema } from './boardRound'
+import { rollSchema, shot } from './boardRound'
 import { readRegistry } from './boardRoster'
 import { discoveryPool } from './discoveryPool'
-import { rosterKey } from './scoutGroups'
-import { scout } from './scoutSearch'
-import { verifyDiscovery } from './discoveryVerify'
+import { propose, rosterKey } from './scoutGroups'
+import { scout, selectNominees } from './scoutSearch'
+import {
+  type DiscoveryQueue,
+  discoveryScope,
+  legacyQueue,
+  reviewPending,
+  saveSuggestion,
+  skipRegistered,
+} from './discoveryQueue'
+import { discoveryRunLimit, verifyDiscovery } from './discoveryVerify'
+
+export { discoveryScope } from './discoveryQueue'
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8'))
 export type Frontier = {
@@ -28,6 +37,7 @@ export type Frontier = {
   spent: number
   feed: DiscoveryFeed
   checked: Record<string, string[]>
+  queues: Record<string, DiscoveryQueue>
   leads: Record<string, string[]>
 }
 export const frontierName = 'discovery.json'
@@ -38,6 +48,7 @@ export function newFrontier(jobId: string): Frontier {
     day: '',
     spent: 0,
     checked: {},
+    queues: {},
     leads: {},
     feed: { items: [], checked: 0, runs: 0, verified: 0, visits: {} },
   }
@@ -45,7 +56,16 @@ export function newFrontier(jobId: string): Frontier {
 export function currentFrontier(dir: string, jobId: string) {
   const file = join(dir, frontierName)
   const data = existsSync(file) ? read<Frontier>(file) : undefined
-  return data?.jobId === jobId && data.schema === rollSchema ? data : newFrontier(jobId)
+  if (data?.jobId !== jobId || data.schema !== rollSchema) return newFrontier(jobId)
+  if (!data.queues) {
+    data.queues = {}
+    for (const [scope, keys] of Object.entries(data.checked)) {
+      const cell = scope.split('/').slice(0, 2).join('/')
+      data.queues[scope] = legacyQueue(keys, data.leads[cell] ?? [])
+    }
+    data.checked = {}
+  }
+  return data
 }
 // 首轮交叉覆盖四种玩法和各档，避免先把一个玩法的所有配装刷完。
 export function nextCell(visits: Record<string, number>) {
@@ -93,6 +113,166 @@ export function promotion(feed: DiscoveryFeed, lines: Lineup[], tried: (id: stri
     d.row.clear
   return candidates.sort((a, b) => priority(b) - priority(a) || a.at - b.at)[0]
 }
+export function resetDaily(state: Frontier, day: string) {
+  if (state.day !== day) {
+    state.day = day
+    state.spent = 0
+  }
+}
+
+type Batch = {
+  state: Frontier
+  target: SeasonTarget
+  tier: number
+  history: SeasonSnapshot
+  source: Lineup[]
+  pool: string[]
+  required: string[]
+  why: string
+  budget: number
+  top: number
+  daily: number
+  idle?: () => boolean
+}
+
+export function discoveryBatch(input: Batch, simulate = shot) {
+  const {
+    state,
+    target,
+    tier,
+    history,
+    source,
+    pool,
+    required,
+    why,
+    budget,
+    top,
+    daily,
+    idle = () => true,
+  } = input
+  const { feed } = state
+  const key = target.id + '/' + tier
+  const cycle = feed.visits![key] ?? 0
+  const scope = discoveryScope(target, tier)
+  const queue: DiscoveryQueue = (state.queues[scope] ??= { pending: [], nominated: [] })
+  const done = new Set(state.checked[scope])
+  skipRegistered(queue, source, done)
+  const accepted: string[] = []
+  let runs = 0,
+    verified = 0,
+    checked = 0,
+    retried = 0,
+    reviewRuns = 0,
+    investments = 0
+  const remaining = () => daily - state.spent - runs
+
+  // 提名保留到完整单关复核完成。跨日优先接着做，不重花初筛和两场抽查的费用。
+  function finishNominations() {
+    while (queue.nominated.length && verified < top) {
+      if (!idle()) {
+        for (const item of queue.nominated) item.reason = 'pause'
+        return
+      }
+      const item = queue.nominated[0]
+      const line = propose(item.team)
+      if (discoveryRunLimit(line, tier, target) > remaining()) {
+        for (const waiting of queue.nominated) waiting.reason = 'daily'
+        return
+      }
+      const trial = verifyDiscovery({ line, tier, target, history, suggestion: item }, simulate)
+      runs += trial.runs
+      verified++
+      queue.nominated.shift()
+      done.add(rosterKey(line.team))
+      if (!trial.qualified) continue
+      const { row, reference, reason } = trial
+      const finding = {
+        line,
+        node: target.id,
+        tier,
+        why: item.why,
+        row,
+        reference,
+        reason,
+        at: Date.now(),
+      }
+      feed.items = shortlist([...feed.items, finding], target, tier)
+      accepted.push(line.id + ' ' + reason)
+    }
+  }
+  finishNominations()
+  const allowance = Math.min(budget, remaining())
+  if (allowance > 0 && queue.nominated.length < top && idle()) {
+    const { reviewed, runs: cost } = reviewPending(queue, target, tier, allowance, simulate)
+    reviewRuns = cost
+    retried = reviewed.length
+    runs += cost
+    // 已排队、刚补查和已结束的阵容均不重新初筛。去重不依赖站位。
+    const result = scout(
+      {
+        node: target.id,
+        tier,
+        history: appendFindings(history, feed),
+        source,
+        pool,
+        required,
+        seed: cycle,
+        budget: allowance - cost,
+        top,
+        gate: tier === 0,
+        skipKnown: true,
+        excludeTeams: [
+          ...done,
+          ...reviewed.map((p) => rosterKey(p.line.team)),
+          ...queue.nominated.map((p) => rosterKey(p.team)),
+          ...queue.pending.map((p) => rosterKey(p.team)),
+        ],
+      },
+      simulate,
+    )
+    runs += result.stats.runs
+    investments = result.stats.investments
+    checked = result.screened.length + result.stats.gateDeferred
+    for (const p of result.pendingReviews)
+      queue.pending.push({ ...saveSuggestion(p, why), reason: p.reason })
+
+    // 新旧队伍在相同的真实样本上竞争同一批提名，沿用单件光锥和角色让位规则。
+    const candidates = [...reviewed, ...result.verified.map((v) => ({ ...v, why }))]
+    const ranked = candidates
+      .filter((v) => v.qualified)
+      .sort((a, b) => seasonOrder(target, a.best, b.best))
+    const picks = new Set(selectNominees(ranked, top - queue.nominated.length))
+    for (const v of candidates) if (!picks.has(v)) done.add(rosterKey(v.line.team))
+    for (const v of picks) queue.nominated.push({ ...saveSuggestion(v, v.why), reason: 'quota' })
+    finishNominations()
+    const leads = (state.leads[key] ??= [])
+    leads.push(required[0])
+  }
+  state.checked[scope] = [...done]
+  feed.visits![key] = cycle + 1
+  feed.checked += checked
+  feed.runs += runs
+  feed.verified += verified
+  state.spent += runs
+  feed.updatedAt = Date.now()
+  return {
+    key,
+    cycle,
+    why,
+    checked,
+    investments,
+    retried,
+    reviewRuns,
+    pending: queue.pending.length,
+    nominated: queue.nominated.length,
+    runs,
+    verified,
+    accepted,
+    kept: feed.items.length,
+    spent: state.spent,
+  }
+}
+
 function positive(s: string | undefined, fallback: number) {
   const n = Number(s ?? fallback)
   if (!Number.isSafeInteger(n) || n <= 0) throw Error('预算应为正整数')
@@ -122,7 +302,7 @@ function main() {
   function idle() {
     const s = status()
     return (
-      jobId &&
+      !!jobId &&
       s.jobId === jobId &&
       s.schema === rollSchema &&
       s.state === 'done' &&
@@ -139,13 +319,10 @@ function main() {
     const file = join(dir, frontierName)
     for (let i = 0; i < batches && idle(); i++) {
       const day = new Date(Date.now() + 28800000).toISOString().slice(0, 10)
-      if (state.day !== day) {
-        state.day = day
-        state.spent = 0
-      }
+      resetDaily(state, day)
       const { target, tier, key, cycle } = nextCell(feed.visits!)
       const capped = budgetCap(benchGrades[tier]) !== undefined
-      const budget = positive(v.budget, capped ? 180 : 120)
+      const budget = Math.min(daily, positive(v.budget, capped ? 180 : 120))
       if (state.spent + budget > daily) {
         if (process.send) process.exitCode = 3
         return console.log('今日单关探索已到预算')
@@ -198,73 +375,27 @@ function main() {
         cycle,
         seen: [...siblings, ...seen],
       })
-      // 旧均摊搜索没有测过集中投入，不能拿当时的未入围名单跳过新版配装。
-      const scope = tier === 1 ? key + '/' + highBudgetRule : capped ? key + '/team-gold' : key
-      const checked = (state.checked[scope] ??= [])
-      const result = scout({
-        node: target.id,
+      const result = discoveryBatch({
+        state,
+        target,
         tier,
-        history: training,
+        history,
         source,
         pool,
         required,
-        seed: cycle,
+        why,
         budget,
         top,
-        gate: tier === 0,
-        skipKnown: true,
-        excludeTeams: checked,
+        daily,
+        idle,
       })
-      if (!idle()) return
-      let runs = result.stats.runs,
-        verified = 0
-      const accepted: string[] = []
-      for (const line of result.candidates) {
-        if (!idle()) return
-        const kits = teamOutfits(line, benchGrades[tier])
-        if (
-          state.spent + runs + benchSamples * (kits.length + seasonChoices(target, line).length + 1) >
-          daily
-        )
-          break
-        const suggestion = result.verified.find((p) => p.line.id === line.id)
-        const trial = verifyDiscovery({ line, tier, target, history, suggestion })
-        runs += trial.runs
-        verified++
-        if (!trial.qualified) continue
-        const { row, reference, reason } = trial
-        const item = { line, node: target.id, tier, why, row, reference, reason, at: Date.now() }
-        feed.items = shortlist([...feed.items, item], target, tier)
-        accepted.push(line.id + ' ' + reason)
-      }
-      if (!idle()) return
-      const fresh = new Set(result.screened.map(rosterKey))
-      // 仅被乐观门槛暂缓的组合不写入已测名单，以后仍有再次验证的机会。
-      checked.push(...fresh)
-      seen.push(required[0])
-      feed.visits![key] = cycle + 1
-      feed.checked += fresh.size
-      feed.runs += runs
-      feed.verified += verified
-      state.spent += runs
-      feed.updatedAt = Date.now()
+      // 正式任务抢占时也保存已消费的场次与待核提名，但绝不覆盖新任务。
+      const latest = status()
+      if (latest.jobId !== jobId || latest.schema !== rollSchema) return
       const temp = file + '.' + process.pid + '.tmp'
       writeFileSync(temp, JSON.stringify(state) + '\n')
       renameSync(temp, file)
-      console.log(
-        JSON.stringify({
-          key,
-          cycle,
-          why,
-          checked: fresh.size,
-          investments: result.stats.investments,
-          runs,
-          verified,
-          accepted,
-          kept: feed.items.length,
-          spent: state.spent,
-        }),
-      )
+      console.log(JSON.stringify(result))
     }
   } finally {
     release()

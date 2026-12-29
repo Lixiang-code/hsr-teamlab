@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { type Shot, type shot, pilotCount } from '../scripts/boardRound'
-import { admission, verifyDiscovery } from '../scripts/discoveryVerify'
+import { admission, discoveryRunLimit, verifyDiscovery } from '../scripts/discoveryVerify'
 import { lineupById } from '../src/engine/lineups'
 import { propose } from '../scripts/scoutGroups'
 import { sameOutfit, teamOutfits } from '../src/engine/benchKits'
@@ -128,6 +128,7 @@ test('定向建议按真实样本重新竞争，未覆盖组合增加六场，�
   const base = verifyDiscovery(request, simulate)
   const result = verifyDiscovery({ ...request, suggestion }, simulate)
   assert.equal(result.runs, base.runs + 6)
+  assert.equal(discoveryRunLimit(line, grade, target), result.runs)
   assert.equal(result.row.score, 3950)
   assert.equal(result.row.sample, 5)
   assert.equal(result.row.choice, choices[1])
@@ -157,6 +158,7 @@ test('混沌上下半每套完整六场，按耗轮优先，保留不同单件�
     },
   )
   assert.equal(result.runs, kits.length * benchSamples)
+  assert.equal(discoveryRunLimit(team, tier, half), result.runs)
   assert.equal(result.row.sample, 4)
   assert.equal(result.row.zero, 1)
   assert.equal(result.row.bestAV, 210)
@@ -165,6 +167,29 @@ test('混沌上下半每套完整六场，按耗轮优先，保留不同单件�
   assert.deepEqual(new Set(records.map((r) => limitedCones(team, tier, r.roles).join('/'))), signatures)
   for (const r of records) assert.equal(r.trials?.length, 6)
   assert.ok(!result.qualified)
+})
+
+test('预留场次只补未跑的样本，单配装或单增益不重复预留整组', () => {
+  const third = seasonTargets.find((t) => t.mode === 'moc' && t.id.endsWith('-third'))!
+  const single = propose(['1104', '1105', '1106', '1108'])
+  const tier = benchGrades.indexOf('极高')
+  for (const [team, node] of [
+    [single, third],
+    [single, target],
+    [line, third],
+  ] as const) {
+    const kits = teamOutfits(team, benchGrades[tier])
+    const choices = seasonChoices(node, team)
+    assert.equal(kits.length === 1, team === single)
+    assert.equal(choices.length === 1, node === third)
+    const suggestion = { roles: kits.at(-1)!, choice: choices.at(-1) }
+    const result = verifyDiscovery(
+      { line: team, tier, target: node, history: history([], tier, node.id), suggestion },
+      (_l, _g, _o, _node, sample) =>
+        node === third ? { ...as(sample, 3700), score: null, bestTurn: 1 } : as(sample, 3700),
+    )
+    assert.equal(discoveryRunLimit(team, tier, node), result.runs)
+  }
 })
 
 test('达标不给自动入围，近似打法比较不受其他体系的最高分或未完成行干扰', () => {

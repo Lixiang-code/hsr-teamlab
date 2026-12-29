@@ -128,6 +128,26 @@ export function admission({ line, tier, target, history }: Input, row: SeasonRow
   return result(false, '已达标，未见明确冲分、通关稳定性或阵容占用优势')
 }
 
+function fullHalf(target: SeasonTarget) {
+  return pressureStages.some((stage) => stage === target.id)
+}
+
+// 按带定向建议时的最坏情况预留场次，结算时只扣 verifyDiscovery 实际执行的 runs。
+export function discoveryRunLimit(line: Lineup, tier: number, target: SeasonTarget): number {
+  const grade = benchGrades[tier]
+  if (!grade) throw Error('复测档位无效')
+  const kits = teamOutfits(line, grade).length
+  if (fullHalf(target)) return kits * benchSamples
+  const choices = seasonChoices(target, line).length
+  // 每套先试默认增益，初胜者再试其余增益，最佳组合补满。
+  const pilots = kits + choices - 1
+  const topUp = benchSamples - pilotCount
+  const base = pilots * pilotCount + topUp
+  if (pilots === 1) return base
+  // 只有配装和增益都可变时，建议组合才可能完全没试过。
+  return base + (kits > 1 && choices > 1 ? benchSamples : topUp)
+}
+
 export function verifyDiscovery(input: Input, simulate = shot): DiscoveryResult {
   const { line, tier, target, history, suggestion } = input
   const grade = benchGrades[tier]
@@ -194,7 +214,7 @@ export function verifyDiscovery(input: Input, simulate = shot): DiscoveryResult 
       zero: passed.filter((r) => r.bestTurn === 0).length,
     }
   }
-  const half = pressureStages.some((stage) => stage === target.id)
+  const half = fullHalf(target)
   const primary = kits.map((_, k) => take(k, 0, half ? benchSamples : pilotCount))
   if (!half) {
     const start = chooseNode(target, { sets: primary, extras: [] }).k

@@ -4,7 +4,15 @@ import { type Lineup } from '../src/engine/lineups'
 import type { SeasonRow, SeasonSnapshot } from '../src/engine/seasonRanking'
 import { type Shot, type shot } from '../scripts/boardRound'
 import { Groups, enumerate, propose, rosterKey, validatePool } from '../scripts/scoutGroups'
-import { scout, initialVariants, pilotSample, realSample } from '../scripts/scoutSearch'
+import {
+  getTarget,
+  scout,
+  initialVariants,
+  pilotSample,
+  realSample,
+  verifyPreview,
+  verifyCount,
+} from '../scripts/scoutSearch'
 import { holdOut, hiddenBenchmark, compareSearch } from '../scripts/scoutBenchmark'
 import { teamOutfits } from '../src/engine/benchKits'
 
@@ -120,6 +128,89 @@ test('隐藏队的换位、其他档记录和原始分数同时隔离，裁判�
   assert.equal(result.cases[0].recovered?.bestAV, 92)
   assert.equal(result.judgeRuns, 12)
   assert.ok(result.results.stats.runs <= request.budget)
+})
+
+const reviewInput = {
+  ...request,
+  pool: [...pool, '1306', '1217'],
+  budget: 180,
+  skipKnown: true,
+  seed: 0,
+}
+const miss: typeof shot = (_line, _tier, _roles, _node, sample) => ({
+  sample,
+  bestAV: null,
+  bestTurn: null,
+  damage300: 1000,
+  score: null,
+  intact: false,
+  wipe: true,
+  kills: 0,
+})
+
+test('乐观初筛后仅未复核队进入暂缓名单，已抽查且未达标的队不再入队', () => {
+  const result = scout(reviewInput, miss)
+  const completed = new Set(result.verified.map((v) => rosterKey(v.line.team)))
+  const pending = result.pendingReviews.map((p) => rosterKey(p.line.team))
+  assert.ok(completed.size && pending.length)
+  assert.equal(result.stats.deferred, result.screened.length)
+  assert.ok(result.pendingReviews.every((p) => p.reason === 'deferred'))
+  assert.deepEqual(
+    pending,
+    result.screened.map(rosterKey).filter((k) => !completed.has(k)),
+  )
+  assert.equal(result.stats.runs, result.stats.real + result.stats.optimistic)
+})
+
+test('预算不足时保存优选配装、关卡增益和站位，续算只用两个正式规则样本', () => {
+  const target = getTarget('as-3023-4-2')
+  const { tier } = reviewInput
+  const result = scout({ ...reviewInput, node: target.id }, (...args) => ({
+    ...miss(...args),
+    bestAV: 100,
+    score: 3450 + Number(args[2]['1510'] === 'active') * 100 + Number(args[5] === '3111041') * 10,
+    intact: true,
+    wipe: false,
+  }))
+  const pending = result.pendingReviews.find((p) => p.roles['1510'] === 'active')
+  assert.ok(pending)
+  assert.equal(pending.reason, 'budget')
+  assert.equal(pending.choice, '3111041')
+  const calls: number[] = []
+  const verified = verifyPreview(JSON.parse(JSON.stringify(pending)), target, tier, (...args) => {
+    const [line, grade, roles, node, sample, choice, optimistic, rescue, boost] = args
+    assert.deepEqual(
+      [line.team, grade, roles, node, choice],
+      [pending.line.team, tier, pending.roles, target.id, pending.choice],
+    )
+    assert.deepEqual([optimistic, rescue, boost], [false, undefined, undefined])
+    calls.push(sample)
+    return miss(...args)
+  })
+  assert.deepEqual(calls, [realSample, realSample + 1])
+  assert.equal(verified?.cost, verifyCount)
+  assert.equal(verified?.qualified, false)
+  assert.equal(verified?.best.bestAV, null)
+  assert.throws(
+    () => verifyPreview({ ...pending, roles: { '#1510': '3' } }, target, tier, miss),
+    /整队预算/,
+  )
+})
+
+test('鞋绳试探暂缓单列，保留原装供后续比较全部关键分支', () => {
+  const team = ['1510', '1004', '1313', '1512']
+  const result = scout({ ...request, pool: team, tier: 2, gate: true }, (...args) => ({
+    ...miss(...args),
+    bossLeft: 0.9,
+    wipe: false,
+  }))
+  assert.equal(result.stats.gateDeferred, 1)
+  assert.equal(result.stats.real, 0)
+  assert.deepEqual(result.screened, [])
+  const [pending] = result.pendingReviews
+  assert.equal(pending.reason, 'gate')
+  assert.deepEqual(pending.line.team, team)
+  assert.deepEqual(pending.roles, teamOutfits(pending.line, '极高')[0])
 })
 
 test('小池对照给四种策略相同场次上限；只比较有真实记录的组合', () => {

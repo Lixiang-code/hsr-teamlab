@@ -4,10 +4,6 @@
 
 这里记录待讨论的方向和已经落地的提案。欢迎在对应的 Issue 里补充使用场景、反例和建议。
 
-## 待修复
-
-[#8 后台探索可能跳过待复查的阵容](https://github.com/Lixiang-code/hsr-teamlab/issues/8)　同一任务里，部分只做过乐观初筛的阵容会进入已测名单。下一批需要在去重的同时，给这些候选保留复查机会。Issue 附有固定样例和验收条件。
-
 ## 我的角色能怎么打？
 
 [提案 #1 · 个人 BOX 与整套推荐](https://github.com/Lixiang-code/hsr-teamlab/issues/1)
@@ -17,6 +13,8 @@
 可以先录入角色、星魂、光锥、叠影和持有份数。缺少逐件遗器数据时，用[遗器期望](docs/relic-expectation.md)估算并标明来源。分队时优先解决角色和装备冲突。以后再把[加金比较](docs/joint.md)接进来，看看新增一金或两金会怎样改变选人。
 
 ## 0.30.0 已实现
+
+**已修复 [#8 后台探索漏复查](https://github.com/Lixiang-code/hsr-teamlab/issues/8)**　[暂缓的阵容按批补查](docs/board-maintenance.md#暂缓阵容如何复查)，沿用已选配装与增益。单关提名可以跨日续算，已完成的组合不重复推演。
 
 以下五项已按首版范围结案。最后一列列出后续验证方向。
 
