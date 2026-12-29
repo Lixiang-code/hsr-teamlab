@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { depth, planTactics } from '../scripts/boardTacticFeed'
+import { depth, planTactics, urgency } from '../scripts/boardTacticFeed'
 import { tacticSchema, type TacticCache } from '../scripts/boardTactic'
 import { type Spec, type Shot } from '../scripts/boardRound'
 import type { SeasonRow } from '../src/engine/seasonRanking'
@@ -117,4 +117,28 @@ test('改变顺序、增益或关卡时操作失效，只有两人都就绪时�
   assert.deepEqual(rule.order([0, 1], state), [1, 0])
   state[0].energy = 0
   assert.deepEqual(rule.order([0, 1], state), [0, 1])
+})
+
+test('上档余量、差距与未通关影响顺序，每四个名额仍向普通队伍开放一个', () => {
+  const list: Spec[] = [],
+    rows: SeasonRow[][] = [[], [], [], []]
+  for (let i = 0; i < 6; i++) {
+    const l = { ...line, id: 'q' + i, team: [...line.team] as typeof line.team }
+    for (const g of [1, 3]) {
+      list.push({ line: l, index: i, g, options: [{}] })
+      rows[g].push({ ...score(g === 1 ? 3751 : 3300 - i * 10), id: l.id })
+    }
+  }
+  const out = planTactics('q', list, [{ t: target, rows }], undefined, {
+    schema: tacticSchema,
+    records: {},
+  })
+  assert.deepEqual(
+    out.plan.tasks.filter((x) => x.tier === 3).map((x) => x.id),
+    ['q5', 'q4', 'q3', 'q0', 'q2', 'q1'],
+  )
+  assert.ok(
+    urgency(target, 3, score(1200, null), score(3751))[0] >
+      urgency(target, 3, score(3300), score(3751))[0],
+  )
 })

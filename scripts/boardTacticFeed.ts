@@ -6,7 +6,7 @@ import type { SeasonTarget } from '../src/engine/seasonTargets'
 import { benchGrades, benchSamples, boardTiers } from '../src/engine/teamBench'
 import { outfitPaidCone, outfitStars } from '../src/engine/teamBudget'
 import { tacticSchema as policySchema } from '../src/engine/tactic'
-import { orderBest, orderPriority } from './boardOrder'
+import { better, orderBest, orderPriority } from './boardOrder'
 import { seasonResult } from './boardOrderFeed'
 import {
   tacticKey,
@@ -55,6 +55,53 @@ export function depth(t: SeasonTarget, g: number, r: SeasonRow, higher?: SeasonR
   if (t.mode === 'king' && (higher.score ?? 0) < Math.min(t.maxScore ?? 3, i === 2 ? 2 : 3))
     return 'defer'
   return r.bestAV === null || r.bestAV - higher.bestAV > gap ? 'deep' : 'close'
+}
+// 只决定已入选项的先后。同节点、同档位内比较，优先救未通关，随后比较
+// 超出差距门槛的倍数及上档余量。未通关没有用时，计时关只按上档余量区分。
+export function urgency(t: SeasonTarget, g: number, r: SeasonRow, upper: SeasonRow) {
+  const i = boardTiers.length - 2 - boardTiers.findIndex((tier) => tier === g)
+  const { line, gap } = depthRules[t.mode]
+  const timed = t.mode === 'moc' || t.mode === 'king'
+  const headroom = timed ? line[i] - upper.bestAV! : upper.score! - line[i]
+  const difference = timed
+    ? r.bestAV === null
+      ? gap[i]
+      : r.bestAV - upper.bestAV!
+    : upper.score! - r.score!
+  return [
+    Number(t.mode !== 'pf' && r.bestAV === null),
+    (difference - gap[i]) / gap[i],
+    headroom / gap[i],
+  ]
+}
+
+type Scheduled = { task: TacticTask; weight: number; urgency: number[] }
+// 各节点、档位独立取队首。每四个计划项按原名册取一个，避免新高分持续插队。
+function fairOrder(bucket: Scheduled[]) {
+  const scored = bucket
+    .slice()
+    .sort(
+      (a, b) =>
+        a.weight - b.weight ||
+        (better(a.urgency, b.urgency) ? -1 : better(b.urgency, a.urgency) ? 1 : 0) ||
+        (better(a.task.priority!, b.task.priority!)
+          ? -1
+          : better(b.task.priority!, a.task.priority!)
+            ? 1
+            : 0),
+    )
+  const used = new Set<Scheduled>()
+  const output: Scheduled[] = []
+  let head = 0,
+    fifo = 0
+  for (let n = 0; n < bucket.length; n++) {
+    while (used.has(scored[head])) head++
+    while (used.has(bucket[fifo])) fifo++
+    const item = n % 4 === 3 ? bucket[fifo] : scored[head]
+    used.add(item)
+    output.push(item)
+  }
+  return output
 }
 function keepStock(t: SeasonTarget, s: Spec, old: SeasonRow, next: SeasonRow) {
   if (sameOutfit(s.line.team, old.roles, next.roles)) return next
@@ -157,7 +204,7 @@ export function planTactics(
   cache: TacticCache,
 ) {
   const specs = new Map(list.map((s) => [s.line.id + '/' + s.g, s]))
-  const groups = new Map<string, { task: TacticTask; weight: number }[]>()
+  const groups = new Map<string, Scheduled[]>()
   let done = 0,
     wins = 0,
     mismatch = 0,
@@ -196,7 +243,11 @@ export function planTactics(
             const k = t.id + '/' + g
             let items = groups.get(k)
             if (!items) groups.set(k, (items = []))
-            items.push({ task, weight: secondary ? 3 : alternate ? 2 : level === 'deep' ? 0 : 1 })
+            items.push({
+              task,
+              urgency: level === 'deep' && upper ? urgency(t, g, row, upper) : [0, 0, 0],
+              weight: secondary ? 3 : alternate ? 2 : level === 'deep' ? 0 : 1,
+            })
             const record = cache.schema === tacticSchema ? cache.records[task.key] : undefined
             if (record) done++
             return { task, record }
@@ -265,13 +316,7 @@ export function planTactics(
   }
   const rounds: TacticTask[][] = []
   for (const bucket of groups.values()) {
-    bucket.sort(
-      (a, b) =>
-        a.weight - b.weight ||
-        Number(b.task.priority![0]) - Number(a.task.priority![0]) ||
-        (b.task.priority![1] ?? 0) - (a.task.priority![1] ?? 0),
-    )
-    for (const [i, { task }] of bucket.entries()) {
+    for (const [i, { task }] of fairOrder(bucket).entries()) {
       task.rank = i + 1
       ;(rounds[i] ??= []).push(task)
     }
