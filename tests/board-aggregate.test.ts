@@ -72,6 +72,7 @@ test('首轮不借用其他配装的分母，已有完整旧统计优先，空�
       zero: 0,
       meanAV: 90,
       bestAV: 90,
+      sample: 0,
       samples: 1,
     },
   })
@@ -137,6 +138,7 @@ test('完整汇总区分快速通关、最少轮和最高伤害，半场只读�
       zero: 0,
       meanAV: (90 + 240 + 128) / 4,
       bestAV: 0,
+      sample: 5,
     },
   })
   const [a, b] = kit.pressure

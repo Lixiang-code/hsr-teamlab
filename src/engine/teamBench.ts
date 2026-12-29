@@ -98,7 +98,8 @@ export function startingSkills(ids: string[]) {
     return true
   })
 }
-export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade = '高'): Config {
+// 同一套装备反复换关时只装配一次，每次仍走正式关卡校验并生成新配置。
+export function prepareParty(l: Lineup, grade: Grade) {
   const cap = budgetCap(grade)
   if (cap !== undefined && outfitCost(l.team, grade, l.roles) > cap)
     throw Error('队伍超出星魂或光锥预算，或装配不合法')
@@ -115,19 +116,23 @@ export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade
       ...(paid || l.roles?.['#' + id] !== undefined ? { manualFields: [] } : {}),
     }
   })
-  const config = stageSetup(
-    {
-      ...defaultConfig(),
-      team: allocateCones(team, outfitCones(l.roles)),
-      seed: benchSeed,
-      strategy: 'auto',
-      samples: benchSamples,
-      encounter: { ...defaultEncounter(), techniques: startingSkills(l.team) },
-    },
-    mode,
-  )
+  const base: Config = {
+    ...defaultConfig(),
+    team: allocateCones(team, outfitCones(l.roles)),
+    seed: benchSeed,
+    strategy: 'auto',
+    samples: benchSamples,
+    encounter: { ...defaultEncounter(), techniques: startingSkills(l.team) },
+  }
   const token = l.roles?.$survival
-  return token === undefined ? config : restoreSurvivalGear(config, token)
+  return (mode: string, choice?: string) => {
+    if (token === undefined) return stageSetup(base, mode, choice)
+    const config = restoreSurvivalGear(stageSetup(base, mode), token)
+    return choice ? stageSetup(config, mode, choice) : config
+  }
+}
+export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade = '高'): Config {
+  return prepareParty(l, grade)(mode)
 }
 // 保留未取整的分数，给预设快照和排行榜共用。
 export function outputMark(front: number, anchor: number) {

@@ -17,12 +17,16 @@ import monthly from '../src/engine/seasonPicks.json'
 import { baseStages, shot, type Log, type Shot } from '../scripts/boardRound'
 import { outlookFile, outlookKey, readOutlook, runOutlook } from '../scripts/board-outlook'
 import { outlookRanking } from '../scripts/outlookRanking'
+import { sampleBoard } from '../scripts/board-roles'
 import { resolve, version } from '../src/engine/model'
 import { run, optimize } from '../src/engine/rotation'
 import { invested, teamOutfits } from '../src/engine/benchKits'
 import { outfitStars } from '../src/engine/teamBudget'
 import {
   benchModes,
+  benchGrades,
+  benchSeed,
+  benchSamples,
   sprintModes,
   buildParty,
   pressureStages,
@@ -281,4 +285,86 @@ test('乐观新记录保留定位，旧七项记录和坏定位均沿用成绩�
   assert.equal(board.optimistic.roles?.[1], null)
   assert.equal(board.optimistic.roles?.[2], null)
   assert.equal(board.optimistic.modes[2].front, 310)
+})
+
+test('同耗时最快场只认实际编号，缺号和超出发布进度的记录不能替代', (t) => {
+  const { save } = fixture(t)
+  const board = mark()
+  const sprint = board.modes[0].sprint
+  sprint.sample = 3
+  const apply = (records: (RoleSample | null)[]) => {
+    save({ [key(sprintModes[0])]: records })(line, 1, board, options, picks(0))
+    return board.roles![4]!
+  }
+  const rows = [sample(10, sprint.bestAV), null, null, sample(40, sprint.bestAV)]
+  assert.equal(apply(rows).total, 49)
+  assert.equal(apply(rows).best, true)
+  assert.equal(apply(rows.slice(0, 3)).best, undefined)
+  sprint.samples = 3
+  assert.equal(apply(rows).best, undefined)
+  delete sprint.sample
+  assert.equal(apply(rows).total, 19)
+})
+
+test('个人贡献补采定向跳到正式冠军，同号乐观独立缓存，切换编号填空位且不反复补算', async (t) => {
+  const original = monthly as unknown as SeasonIndex
+  t.after(() => installDiscoveries(original.discoveries ?? [], original.defense, original.findings))
+  const { dir } = fixture(t)
+  const revision = '1700000000000-aaaaaaaa'
+  const folder = join(dir, revision)
+  mkdirSync(folder)
+  const meta = { version, revision, stamp: revision, errors: 0 }
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(meta))
+  writeFileSync(join(folder, 'seasonPicks.json'), '{}')
+  writeFileSync(
+    join(folder, 'benchPicks.json'),
+    JSON.stringify({ ...meta, picks: { [line.id]: benchGrades.map(() => picks(0)) } }),
+  )
+  const marks = benchGrades.map(() => mark())
+  const normal = marks[1]
+  const optional = mark()
+  normal.optimistic = optional
+  const winner = normal.modes[0].sprint
+  const estimate = optional.modes[0].sprint
+  const point = sprintModes[0]
+  const calls: string[] = []
+  const update = async () => {
+    writeFileSync(
+      join(folder, 'team-scores.json'),
+      JSON.stringify({
+        ...meta,
+        samples: benchSamples,
+        seed: benchSeed,
+        rows: [{ id: line.id, tiers: marks }],
+      }),
+    )
+    calls.length = 0
+    await sampleBoard(
+      dir,
+      dir,
+      () => false,
+      Infinity,
+      ({ optimistic, g, stage }, id) => {
+        if (g === 1 && stage === point) calls.push((optimistic ? 'o' : 'n') + id)
+        return sample(id * 10, 70.012345)
+      },
+    )
+    return [...calls].sort()
+  }
+  winner.sample = estimate.sample = 4
+  assert.deepEqual(await update(), ['n4', 'o4'])
+  assert.deepEqual(await update(), [])
+  const load = () => JSON.parse(readFileSync(join(dir, roleFile), 'utf8')).records
+  const formal = key(point)
+  assert.deepEqual(load()[formal], [null, null, null, null, sample(40, winner.bestAV)])
+  winner.sample = estimate.sample = 1
+  assert.deepEqual(await update(), ['n1', 'o1'])
+  assert.equal(load()[formal][4][0], 40)
+  readRoleFeed(dir)(line, 1, normal, options, picks(0))
+  assert.equal(normal.roles![4]?.total, 19)
+  assert.equal(optional.roles![4]?.total, 19)
+  // 转为无通关记录，需要全体样本均值，之前的缺号只能逐一填回对应位置。
+  winner.bestAV = null
+  assert.deepEqual(await update(), ['n0', 'n2', 'n3', 'n5'])
+  assert.deepEqual(await update(), [])
 })

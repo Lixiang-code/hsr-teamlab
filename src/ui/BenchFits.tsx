@@ -202,7 +202,14 @@ export function OptimisticFit({
             const m = official.modes[i]
             const samples = (output ? m.samples : m.sprint.samples) ?? benchSamples
             const result = sprintMetric(m.sprint, i)
-            const forecast = sprintMetric(estimate.modes[i].sprint, i)
+            const projected = estimate.modes[i].sprint
+            const forecast = sprintMetric(projected, i)
+            const pair =
+              m.sprint.sample != null && projected.sample != null
+                ? m.sprint.sample === projected.sample
+                  ? '同号 · 第 ' + (projected.sample + 1) + ' 场'
+                  : '旧版异号 · 第 ' + (projected.sample + 1) + ' 场'
+                : undefined
             const note =
               result.state === 'clear'
                 ? (result.fast ? '300 内 · ' : '') + '通关 ' + m.sprint.clear + '/' + samples
@@ -226,6 +233,7 @@ export function OptimisticFit({
                 <span>
                   {metric(estimate, i)}
                   {!output && forecast.note && <small>{forecast.note}</small>}
+                  {!output && pair && <small>{pair}</small>}
                 </span>
               </button>
             )
@@ -234,7 +242,7 @@ export function OptimisticFit({
         <details className="rd-info">
           <summary>乐观试算与待复查</summary>
           <p>
-            各靶分别选装。乐观试算沿用正式上榜配装，让首场的随机结果偏向玩家。试算不计入正式成绩，低于正式表现时标记为「待复查」。
+            各靶分别选装。乐观试算沿用正式上榜配装，输出用首场，速通优先沿用正式最佳场的样本号。试算不计入正式成绩，低于正式表现时标记为「待复查」。
           </p>
         </details>
       </section>

@@ -104,8 +104,8 @@ export function automaticPool(
     : [leads.length ? leads[seed % leads.length] : available[0]]
   const { weight } = relations(visible, tier)
   const others = available.filter((id) => !anchors.includes(id))
-  const score = (id: string) => anchors.reduce((v, x) => v + weight(x, id), 0)
-  others.sort((a, b) => score(b) - score(a))
+  const scores = new Map(others.map((id) => [id, anchors.reduce((v, x) => v + weight(x, id), 0)]))
+  others.sort((a, b) => scores.get(b)! - scores.get(a)!)
   const pool = [...anchors, ...others.slice(0, 10)]
   // 同轮另外两席独立轮询，覆盖历史上少见的拍档。
   const rest = others.slice(10)
@@ -189,10 +189,17 @@ export class Groups {
           ids.reduce((sum, a) => sum + this.affinity.weight(id, a), 0) -
           Math.log1p(this.coverage.get(id) ?? 0)
     while (ids.length < 4) {
-      const first = options
-        .filter((x) => !ids.some((a) => identity(a) === identity(x.id)))
-        .sort((a, b) => novelty(b) - novelty(a))[0]
-      ids.push(first.id)
+      let first = '',
+        best = -Infinity
+      for (const x of options) {
+        if (ids.some((a) => identity(a) === identity(x.id))) continue
+        const score = novelty(x)
+        if (score > best) {
+          first = x.id
+          best = score
+        }
+      }
+      ids.push(first)
     }
     return ids as Quartet
   }
@@ -265,7 +272,8 @@ export class Groups {
           (extra.length === 2 && extra.every((id) => team.includes(id))
             ? this.affinity.weight(extra[0], extra[1])
             : 0)
-        teams.sort((a, b) => value(b) - value(a))
+        const scores = new Map(teams.map((t) => [t, value(t)]))
+        teams.sort((a, b) => scores.get(b)! - scores.get(a)!)
         if (seed === this.economy) {
           const i = teams.findIndex((t) => rosterKey(t) === rosterKey(seed))
           if (i > 0) teams.unshift(...teams.splice(i, 1))

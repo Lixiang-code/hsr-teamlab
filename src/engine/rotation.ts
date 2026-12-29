@@ -5818,6 +5818,12 @@ function simulate(
     if (damage300 === undefined && !inDamageWindow(offsetAV + av + dt)) {
       damage300 = total
       meter?.capture300(states)
+      if (meter?.ratingWindow && fight)
+        meter.ratingWindow.at300 = {
+          intact: fight.aliveRate,
+          wipe: fight.boss.partyGone(),
+          kills: fight.kills,
+        }
       if (life?.roleMeter) life.roleMeter = undefined
       if (fight) damageTags300 = { ...fight.damageTags }
       // 与前 300 AV 输出共用边界，先取血量快照再处理恰好 300 的技能或轮次效果。

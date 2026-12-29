@@ -119,3 +119,15 @@ test('实战对照，低配四欢愉的速通靶在 300 后继续推进，但前
   assert.equal(sprint.role![9], sprint.bestAV)
   assert.ok(sprint.progress! > sprint.damage300 / sprintHealth('sprint-pf'))
 })
+
+test('旧短窗只恢复真实最快编号，不伪造完整时限和未过推进度', () => {
+  const records = [sample(0, null, 42), sample(1, 265, 80), sample(2, 206, 86), sample(3, 206, 90)].map(
+    ({ limit, progress, ...row }) => row,
+  )
+  const winner = sprintTrial(records)
+  assert.equal(winner.sample, 2)
+  assert.equal(winner.bestAV, 206)
+  assert.equal(winner.limit, undefined)
+  assert.equal(winner.progress, undefined)
+  assert.equal(sprintTrial([records[0]]).sample, undefined)
+})

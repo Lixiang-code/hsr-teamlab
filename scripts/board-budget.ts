@@ -45,9 +45,11 @@ const signature = (s: Spec, n: number) =>
     )
     .digest('hex')
 export function verifyBudgetLog(s: Spec, log: CostLog) {
+  return checkLog(s, log, baseOutfits(s.line, benchGrades[s.g]))
+}
+function checkLog(s: Spec, log: CostLog, base: Spec['options']) {
   assert.equal(log.id, s.line.id)
   assert.equal(log.tier, s.g)
-  const base = baseOutfits(s.line, benchGrades[s.g])
   const n = log.core.length
   const deferred = new Set(log.screen?.bench?.deferred)
   assert.ok(
@@ -179,7 +181,7 @@ export function planBudget(list: Spec[], tiers: number[], read?: (s: Spec) => Co
       '存在超预算或非法配装 ' + s.line.id,
     )
     const log = read?.(s)
-    const from = log ? verifyBudgetLog(s, log) : original
+    const from = log ? checkLog(s, log, base) : original
     origins.set(s.index, { spec: s, original })
     total += s.options.length - original
     completed += from - original
@@ -189,15 +191,18 @@ export function planBudget(list: Spec[], tiers: number[], read?: (s: Spec) => Co
       const left = { ...s, options: s.options.slice(0, from) }
       for (const t of targets) measured(t, left, log)
     }
+    const perKit = baseStages.length * benchSamples + targets.length * pilotCount
+    const perBatch = targets.reduce(
+      (sum, target) =>
+        sum + pilotCount * (seasonChoices(target, s.line).length - 1) + benchSamples - pilotCount,
+      0,
+    )
     // 按广度先覆盖最有意义的分配；后续每组至多十二套，支持原子断点。
     const first = original + Math.min(3, s.options.length - original)
     for (let begin = from; begin < s.options.length;) {
       const end = begin < first ? first : Math.min(s.options.length, begin + 12)
       const count = end - begin
-      estimatedRuns += count * baseStages.length * benchSamples
-      for (const t of targets)
-        estimatedRuns +=
-          pilotCount * (count + seasonChoices(t, s.line).length - 1) + benchSamples - pilotCount
+      estimatedRuns += count * perKit + perBatch
       tasks.push({ index: s.index, from: begin, end })
       begin = end
     }

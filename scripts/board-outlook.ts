@@ -23,9 +23,11 @@ import {
   benchSeed,
   boardTiers,
   sprintModes,
+  type BenchData,
 } from '../src/engine/teamBench'
 import { outfitRelicGrade, outfitStars } from '../src/engine/teamBudget'
 import { parseSelector } from './boardPlan'
+import { projectedSample } from './outlookRanking'
 import { cacheDirectory, claim } from './boardLock'
 import { rollSchema, shot, type Shot } from './boardRound'
 
@@ -177,9 +179,9 @@ export function readOutlook(dir: string) {
     return unpack(records[outlookKey(t, true)], t.sample)
   }
   return {
-    bench(line: Lineup, g: number, stage: string, roles: Outfit): Shot[] | undefined {
+    bench(line: Lineup, g: number, stage: string, roles: Outfit, sample = 0): Shot[] | undefined {
       if (!stages.some((id) => id === stage)) return
-      const item = find({ line, g, stage, roles, sample: 0 })
+      const item = find({ line, g, stage, roles, sample })
       return item ? [item] : undefined
     },
     season(
@@ -242,12 +244,25 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
   const index = read<SeasonIndex>(join(folder, 'seasonPicks.json'))
   const bench = read<BenchIndex>(join(folder, 'benchPicks.json'))
   if (bench.version !== version || bench.stamp !== m.stamp) throw Error('常规榜批次不一致')
+  // 各靶的原配和分金赢家可能不同。按队伍编号和当前列的总冠军取样，不按行号或分金标签猜测。
+  // 老版本只有配装下标或未记速通样本号，此时才能沿用 0 号。
+  const path = join(folder, 'team-scores.json')
+  const board = existsSync(path) ? read<BenchData>(path) : undefined
+  if (
+    board &&
+    (board.stamp !== m.stamp ||
+      board.version !== version ||
+      board.seed !== benchSeed ||
+      board.samples !== benchSamples)
+  )
+    throw Error('常规榜与冠军样本批次不一致')
+  const scores = board && new Map(board.rows.map((row) => [row.id, row.tiers]))
   installDiscoveries(index.discoveries ?? [], index.defense ?? [], index.findings)
   const important = new Map(priority.map((id) => [id, [] as Task[]]))
   const queues = new Map<string, Task[]>()
   function add(t: Task) {
     if (!Number.isSafeInteger(t.sample) || t.sample < 0 || t.sample >= benchSamples)
-      throw Error('实关冠军样本编号错误')
+      throw Error('冠军样本编号错误')
     const urgent = important.get(t.line.id)
     if (urgent) {
       urgent.push(t)
@@ -262,11 +277,14 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
     const line = champion(id)
     for (const g of tiers) {
       const options = teamOutfits(line, benchGrades[g])
+      const mark = scores?.get(id)?.[g]
+      if (scores && (!mark || mark.modes.length !== benchModes.length))
+        throw Error('常规榜缺少冠军成绩 ' + id + ' ' + g)
       for (const [i, stage] of stages.entries()) {
         const k = picks[g]?.[i]
         if (!Number.isSafeInteger(k) || !options[k])
           throw Error('冠军配装编号错误 ' + id + ' ' + g + ' ' + stage)
-        add({ line, g, stage, roles: options[k], sample: 0 })
+        add({ line, g, stage, roles: options[k], sample: mark ? projectedSample(mark, i) : 0 })
       }
     }
   }

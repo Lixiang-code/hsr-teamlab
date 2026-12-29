@@ -1,3 +1,4 @@
+import { invested } from '../src/engine/benchKits'
 import { limitedCones } from '../src/engine/stock'
 import { screenCandidate } from '../src/engine/optimistic'
 import { seasonOrder } from '../src/engine/seasonRanking'
@@ -17,7 +18,9 @@ const occupations = new WeakMap<Spec, string[]>()
 function coneKeys(s: Spec) {
   let keys = occupations.get(s)
   if (!keys) {
-    keys = s.options.map((roles) => limitedCones(s.line, s.g, roles).join('/'))
+    keys = s.options.map((roles) =>
+      [Number(invested(roles)), ...limitedCones(s.line, s.g, roles)].join('/'),
+    )
     occupations.set(s, keys)
   }
   return keys
@@ -59,7 +62,22 @@ function objective(stage: string, column: number) {
     }
     return screenCandidate({ optimistic, target: threshold }).decision === 'keep'
   }
-  return { compare, near }
+  // 与正式比较器同方向。不同轮次不强行量化，短窗或未知推进度不用于激进暂缓。
+  function closeness(row: Shot[], leader: Shot[]) {
+    if (compare(row, leader) <= 0) return 1
+    const a = row[column],
+      b = leader[column]
+    if (rating) return b.damage300 > 0 ? a.damage300 / b.damage300 : 1
+    if (sprint >= 0 && (a.limit == null || b.limit !== a.limit)) return 1
+    if (b.bestAV !== null) {
+      if (a.bestAV === null) return sprint >= 0 ? (a.progress ?? 1) : 0
+      if (target?.mode === 'moc' && a.bestTurn !== b.bestTurn) return 0
+      return (b.bestAV + 1) / (a.bestAV + 1)
+    }
+    if (sprint >= 0) return a.progress != null && b.progress ? a.progress / b.progress : 1
+    return b.damage300 > 0 ? a.damage300 / b.damage300 : 1
+  }
+  return { compare, near, closeness }
 }
 
 // 先跑完所有关键分支再决定。常规榜的十个目标共用记录，任意一列有竞争力均须留在整组。
@@ -126,7 +144,7 @@ export function finishScreen(
   log: Log,
   stages: readonly string[],
   count: number,
-  probe: (stage: string, kit: number) => Shot,
+  probe: (stage: string, kit: number, sample: number) => Shot,
 ) {
   const entry = log.screen?.bench
   if (!entry?.pilots || entry.deferred) return
@@ -141,35 +159,52 @@ export function finishScreen(
       return { ...best, damage300: records.reduce((sum, r) => sum + r[j].damage300, 0) / count }
     })
   })
-  const { deferred, reasons } = shortlist(rows, stages, coneKeys(s), s.index)
-  const leaders = metrics.map((m) => rows.reduce((a, b) => (m.compare(a, b) <= 0 ? a : b)))
+  // 原配和重新分金各有独立上榜机会。让出单份光锥的备选也只与同占用的方案竞争。
+  const stock = coneKeys(s)
+  const { deferred, reasons } = shortlist(rows, stages, stock, s.index)
+  const records = [log.core[0], ...pilots.slice(1)]
+  const floors = new Map<string, Shot[][]>()
+  const ceilings = records.map((trials, k) => {
+    let leaders = floors.get(stock[k])
+    if (!leaders) floors.set(stock[k], (leaders = []))
+    return metrics.map(({ compare }, j) => {
+      const weak = trials.reduce((a, b) => (compare(a, b) >= 0 ? a : b))
+      if (!leaders[j] || compare(weak, leaders[j]) < 0) leaders[j] = weak
+      return trials.reduce((a, b) => (compare(a, b) <= 0 ? a : b))
+    })
+  })
   const deferredSet = new Set(deferred)
   for (const k of deferred) {
-    // 优先复核最接近领先的目标。每类最多一场，任一列追平即恢复整套实测。
-    const groups = new Map<string, { j: number; gap: number }>()
-    for (const [j, stage] of stages.entries()) {
-      const a = rows[k][j],
-        b = leaders[j][j]
-      const group = stage.split('-')[0]
-      const gap =
-        group === 'rating' || b.bestAV === null
-          ? 1 - a.damage300 / Math.max(1, b.damage300)
-          : (a.bestAV ?? Infinity) / Math.max(1, b.bestAV) - 1
-      const prev = groups.get(group)
-      if (!prev || gap < prev.gap) groups.set(group, { j, gap })
-    }
-    const forecasts: Record<string, Shot> = {}
-    for (const { j } of [...groups.values()].sort((a, b) => a.gap - b.gap)) {
-      const check = [...rows[k]]
-      check[j] = forecasts[stages[j]] = probe(stages[j], k)
-      if (metrics[j].near(check, leaders[j])) {
-        deferredSet.delete(k)
-        reasons[k] = stages[j] + ' 乐观复核后恢复'
-        break
+    // 候选的最好一场对比竞争者较差的一场。只有十列都稳定落后才收缩预算。
+    const leaders = floors.get(stock[k])!
+    let closest = -1
+    let j = 0
+    for (const [i, m] of metrics.entries()) {
+      const ratio = m.closeness(ceilings[k][i], leaders[i])
+      if (ratio > closest) {
+        closest = ratio
+        j = i
       }
     }
-    entry.forecasts[k] = forecasts
-    if (deferredSet.has(k)) reasons[k] += '，乐观复核未追上，可恢复完整实测'
+    if (!Number.isFinite(closest) || closest < 0 || closest >= 0.9) {
+      deferredSet.delete(k)
+      reasons[k] = stages[j] + ' 仍有竞争力或初测波动'
+      continue
+    }
+    if (closest < 0.8) {
+      reasons[k] = '两场实测各项均明显落后，跳过额外试算，可恢复'
+      continue
+    }
+    // 灰区最多补一次。复用最接近那列的原样本号，乐观反降时交还正式复核。
+    const best = ceilings[k][j]
+    const check = [...best]
+    const forecast = probe(stages[j], k, best[j].sample)
+    entry.forecasts[k] = { [stages[j]]: forecast }
+    check[j] = forecast
+    if (metrics[j].compare(check, best) > 0 || metrics[j].closeness(check, leaders[j]) >= 0.9) {
+      deferredSet.delete(k)
+      reasons[k] = stages[j] + ' 乐观复核后恢复'
+    } else reasons[k] += '，同号乐观复核仍落后，可恢复完整实测'
   }
   entry.deferred = [...deferredSet]
   entry.reasons = reasons

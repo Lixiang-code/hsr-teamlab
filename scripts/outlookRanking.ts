@@ -1,7 +1,13 @@
 import type { Lineup } from '../src/engine/lineups'
 import type { RoleSample } from '../src/engine/roleMeter'
 import type { Outfit } from '../src/engine/benchKits'
-import { outputMark, benchModes, sprintModes, type TierMark } from '../src/engine/teamBench'
+import {
+  outputMark,
+  benchModes,
+  benchSamples,
+  sprintModes,
+  type TierMark,
+} from '../src/engine/teamBench'
 import { seasonOrder, type SeasonRow } from '../src/engine/seasonRanking'
 import type { SeasonTarget } from '../src/engine/seasonTargets'
 import { aggregateModes } from './boardAggregate'
@@ -16,9 +22,35 @@ type Slice = {
   sample: number
   choice?: string
 }
-export type Review = Slice & { normal: unknown; optimistic: unknown }
+export type Review = Slice & {
+  normal: unknown
+  optimistic: unknown
+  comparison: 'single-vs-mean' | 'same-sample' | 'legacy-best'
+  metric: 'damage300' | 'clearAV' | 'progress' | 'score' | 'turn'
+  normalSample: number | null
+  normalSamples: number
+  optimisticSample: number
+  normalProgress?: number
+  optimisticProgress?: number
+}
+
+// 常规输出保留第 0 场。全时限速通以最快通关或最高推进的实际样本号为准。
+export function projectedSample(mark: TierMark, column: number) {
+  if (column < benchModes.length) return 0
+  const trial = mark.modes[column - benchModes.length].sprint
+  const sample = trial.sample ?? 0
+  if (!Number.isSafeInteger(sample) || sample < 0 || sample >= (trial.samples ?? benchSamples))
+    throw Error('速通冠军样本编号错误')
+  return sample
+}
 type Reader = {
-  bench: (line: Lineup, tier: number, stage: string, roles: Outfit) => Shot[] | undefined
+  bench: (
+    line: Lineup,
+    tier: number,
+    stage: string,
+    roles: Outfit,
+    sample: number,
+  ) => Shot[] | undefined
   season: (line: Lineup, tier: number, t: SeasonTarget, row: SeasonRow) => SeasonRow | undefined
 }
 
@@ -35,8 +67,9 @@ export function outlookRanking(cache: Reader) {
   ) {
     const samples: Shot[][] = []
     for (const [j, stage] of stages.entries()) {
-      const records = cache.bench(line, g, stage, roles[j])
-      if (records?.length !== 1) return
+      const sample = projectedSample(normal, j)
+      const records = cache.bench(line, g, stage, roles[j], sample)
+      if (records?.length !== 1 || records[0].sample !== sample) return
       samples.push(records)
     }
     if (roleSamples) for (const [j, [record]] of samples.entries()) roleSamples[j] = record.role
@@ -66,6 +99,14 @@ export function outlookRanking(cache: Reader) {
           sample: samples[j][0].sample,
           normal: a,
           optimistic: b,
+          comparison: !sprint ? 'single-vs-mean' : nt.sample == null ? 'legacy-best' : 'same-sample',
+          metric: !sprint ? 'damage300' : a == null ? 'progress' : 'clearAV',
+          normalSample: sprint ? (nt.sample ?? null) : null,
+          normalSamples: (sprint ? nt : normal.modes[i]).samples ?? benchSamples,
+          optimisticSample: samples[j][0].sample,
+          ...(sprint && a == null
+            ? { normalProgress: nt.progress, optimisticProgress: ot.progress }
+            : {}),
         })
       }
     }
@@ -80,7 +121,11 @@ export function outlookRanking(cache: Reader) {
   }
   function season(line: Lineup, tier: number, target: SeasonTarget, normal: SeasonRow) {
     const projected = cache.season(line, tier, target, normal)
-    if (!projected) return
+    if (
+      !projected ||
+      (projected.optimisticSample != null && projected.optimisticSample !== normal.sample)
+    )
+      return
     const below = seasonOrder(target, projected, normal) > 0
     const summary = (r: SeasonRow) => ({
       score: r.score,
@@ -98,6 +143,20 @@ export function outlookRanking(cache: Reader) {
         choice: normal.choice,
         normal: summary(normal),
         optimistic: summary(projected),
+        comparison: 'same-sample',
+        metric:
+          (target.mode === 'pf' || target.mode === 'as') && normal.score !== projected.score
+            ? 'score'
+            : normal.bestAV == null
+              ? 'damage300'
+              : target.mode === 'moc' &&
+                  projected.bestAV != null &&
+                  normal.bestTurn !== projected.bestTurn
+                ? 'turn'
+                : 'clearAV',
+        normalSample: normal.sample,
+        normalSamples: normal.samples ?? benchSamples,
+        optimisticSample: normal.sample,
       })
     return { ...projected, optimisticBelow: below }
   }

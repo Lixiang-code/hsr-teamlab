@@ -116,31 +116,67 @@ test('实关保留完整候选与增益测试，不为两场初测追加乐观�
   assert.deepEqual(log.screen?.bench?.deferred, [1])
 })
 
-test('常规榜用前两场真实样本初评，只给落后分支乐观复查，复查成功保留原始实测', () => {
-  const log: WorkLog = { id: spec.line.id, tier: spec.g, ready: {}, nodes: {}, core: [] }
+test('十项都稳定落后才暂缓。灰区只试最接近的一列，乐观变差或追上时均回到正式实测', () => {
+  const s = { ...spec, index: 1, options: Array.from({ length: 8 }, () => ({})) }
+  const log: WorkLog = { id: s.line.id, tier: s.g, ready: {}, core: [], nodes: {} }
   for (let round = 0; round < pilotCount; round++) {
-    for (const k of spec.options.keys()) {
-      const rows = benchRecords(spec, log, round, k)!
+    for (const k of s.options.keys()) {
+      const rows = benchRecords(s, log, round, k)!
       rows.push(
-        baseStages.map(() => ({ ...record(k === 1 ? 100 : 10, k === 1 ? 100 : 200), sample: round })),
+        baseStages.map((_, j) => {
+          const dmg = [25, 100, 83 + round, 50, round ? 92 : 12, 84, 81, 50][k]
+          const result = { ...record(dmg), sample: round }
+          if (j >= 4 && j < 8)
+            return { ...result, limit: 800, progress: k === 1 ? 1 : k === 7 && j === 6 ? 0.86 : 0.2 }
+          return result
+        }),
       )
     }
   }
   assert.equal(log.core.length, 1)
-  let probes = 0
-  finishScreen(spec, log, baseStages, pilotCount, (_, k) => {
-    assert.ok(k > 1)
-    probes++
-    return k === 2 ? record(110, 90) : record(20, 180)
+  const calls: number[] = []
+  finishScreen(s, log, baseStages, pilotCount, (stage, k, sample) => {
+    calls.push(k)
+    if (k === 7) {
+      assert.equal(stage, baseStages[6])
+      return { ...record(5), limit: 800, progress: 0.87 }
+    }
+    assert.equal(stage, baseStages[0])
+    assert.equal(sample, k === 2 ? 1 : 0)
+    return { ...record(k === 2 ? 110 : k === 5 ? 60 : 85), sample }
   })
   const entry = log.screen!.bench
-  assert.ok(entry.deferred!.length)
-  assert.ok(probes <= 3 * (spec.options.length - 2))
-  assert.ok(entry.reasons![2].includes('乐观复核'))
-  assert.equal(log.core[2][0][0].damage300, 10)
-  assert.equal(log.core[2].length, pilotCount)
-  assert.equal(benchRecords(spec, log, pilotCount, entry.deferred![0]), undefined)
-  finishScreen(spec, log, baseStages, pilotCount, () => assert.fail('不应重复试算'))
+  assert.deepEqual(calls, [2, 5, 6, 7])
+  assert.deepEqual(entry.deferred, [3, 6, 7])
+  for (const k of [2, 5]) assert.match(entry.reasons![k], /乐观复核/)
+  assert.equal(log.core[2][0][0].damage300, 83)
+  assert.equal(log.core[2][1][0].damage300, 84)
+  assert.equal(log.core[4].length, pilotCount)
+  assert.equal(entry.pilots![3].length, pilotCount)
+  assert.equal(benchRecords(s, log, pilotCount, 3), undefined)
+  finishScreen(s, log, baseStages, pilotCount, () => assert.fail('断点恢复不应重复试算'))
+})
+
+test('分金冠军与原配冠军分别保护。旧短窗缺进度不能成为暂缓依据', () => {
+  const gold = spec.options.find((o) => Object.keys(o).some((k) => /^[!#]/.test(k))) ?? {
+    ['#' + spec.line.team[0]]: '2',
+  }
+  const s = { ...spec, index: 1, options: [{}, {}, gold, gold, {}] }
+  const log: WorkLog = { id: s.line.id, tier: s.g, ready: {}, core: [], nodes: {} }
+  for (let round = 0; round < 2; round++)
+    for (const k of s.options.keys()) {
+      benchRecords(s, log, round, k)!.push(
+        baseStages.map((_, j) => ({
+          ...record([40, 100, 20, 5, 5][k]),
+          sample: round,
+          ...(j >= 4 && j < 8 && k !== 4 ? { limit: 800, progress: [0.4, 1, 0.2, 0.05, 0.05][k] } : {}),
+        })),
+      )
+    }
+  finishScreen(s, log, baseStages, 2, () => assert.fail('无需额外试算'))
+  assert.equal(log.core[2].length, 2)
+  assert.equal(log.core[4].length, 2)
+  assert.deepEqual(log.screen!.bench.deferred, [3])
 })
 
 test('退役节点不初筛。常规榜单列增量清理旧初筛，其余节点不变', () => {
@@ -156,4 +192,32 @@ test('退役节点不初筛。常规榜单列增量清理旧初筛，其余节�
   assert.equal(run(spec, log, 0, 0).runs, baseStages.length)
   assert.equal(log.screen?.bench, undefined)
   assert.deepEqual(log.screen?.[target.id]?.deferred, [3])
+})
+
+test('单列增量复用暂缓配装的同号真实初测，禁止把乐观预测带进正式列', () => {
+  const s = { ...spec, options: spec.options.slice(0, 2) }
+  const pilots = Array.from({ length: 2 }, (_, sample) =>
+    baseStages.map((_, j) => ({ ...record(100 + j), sample })),
+  )
+  const log: WorkLog = {
+    id: s.line.id,
+    tier: s.g,
+    ready: {},
+    core: [[], []],
+    nodes: {},
+    screen: {
+      bench: {
+        pilots: [[], pilots],
+        deferred: [1],
+        forecasts: [{}, { [baseStages[1]]: record(999) }],
+      },
+    },
+  }
+  const run = boardTask({ ...control, selector: { nodes: [baseStages[0]] }, jobId: 'partial' })
+  assert.equal(run(s, log, 0, 1).runs, 1)
+  assert.equal(run(s, log, 0, 1).runs, 0)
+  assert.equal(log.core[1][0][1].damage300, 101)
+  const resumed = JSON.parse(JSON.stringify(log))
+  assert.equal(run(s, resumed, 1, 1).runs, 1)
+  assert.equal(run(s, resumed, 2, 1).runs, baseStages.length)
 })

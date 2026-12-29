@@ -6,11 +6,12 @@ import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/s
 import { type Outfit, teamOutfits, sameOutfit } from '../src/engine/benchKits'
 import { benchGrades, buildParty } from '../src/engine/teamBench'
 import { budgetCap, outfitPaidCone, outfitStars } from '../src/engine/teamBudget'
-import { singleCopy, coneConflicts } from '../src/engine/coneAllocation'
+import { limitedCones } from '../src/engine/stock'
 import { screenCandidate } from '../src/engine/optimistic'
 import { shot, type Shot } from './boardRound'
-import { checkSurvival } from './scoutRescue'
+import { checkSurvival, type Branch } from './scoutRescue'
 import { gateTeam } from './scoutGate'
+import { pairedMisses, reviewPriority } from './scoutRisk'
 import { checkInvestment, investmentKey, investmentPilots, scoutPlan } from './scoutBudget'
 import {
   Groups,
@@ -149,12 +150,11 @@ function training(s: ScoutRequest, target: SeasonTarget) {
 
 export function resources(line: Lineup, roles: Outfit, tier: number) {
   checkInvestment(line, tier, roles)
-  const team = buildParty({ ...line, roles }, undefined, benchGrades[tier]).team
-  if (coneConflicts(team).length) return
-  return team
-    .map((m) => m.cone)
-    .filter(singleCopy)
-    .sort()
+  // 生存快照仍须重建并校验部位。普通配装与正式复核共用同一光锥分配，省去整队遗器重建。
+  if (roles.$survival !== undefined) buildParty({ ...line, roles }, undefined, benchGrades[tier])
+  const single = limitedCones(line, tier, roles)
+  if (new Set(single).size !== single.length) return
+  return [...single]
 }
 
 // 暂缓队保留当时的站位、配装与增益。续算时只补同编号的真实样本，不重跑乐观初筛。
@@ -186,19 +186,25 @@ export function verifyPreview(
   }
 }
 
+// 缓存只活在本次搜索的同一关卡、档位内。复用目录也让救援可以按原配装对象精确取回样本。
+function prepare(line: Lineup, tier: number, target: SeasonTarget) {
+  const all = teamOutfits(line, benchGrades[tier])
+  return { all, fits: initialVariants(line, tier, all), choices: seasonChoices(target, line) }
+}
+
 function rosterBranches(
   lines: Lineup[],
   target: SeasonTarget,
   tier: number,
   seed: number,
   cap: number,
+  read = (line: Lineup) => prepare(line, tier, target),
 ) {
   const queue = lines.filter((l) => l.style === 'rush')
   if (!queue.length) return []
   const first = seed % queue.length
   const groups = [...queue.slice(first), ...queue.slice(0, first)].slice(0, cap).map((line) => {
-    const fits = initialVariants(line, tier, teamOutfits(line, benchGrades[tier]))
-    const choices = seasonChoices(target, line)
+    const { fits, choices } = read(line)
     const round =
       Math.floor(seed / queue.length) + (budgetCap(benchGrades[tier]) === undefined ? 0 : first)
     return fits.map((_, index) => ({
@@ -250,6 +256,10 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const { tier, budget, seed = 0, top = 2, required = [], method = 'directed', avoid = [] } = input
   const blocked = new Set(avoid.map(identity))
   const visible = training(input, target)
+  const recovery =
+    method === 'directed'
+      ? reviewPriority(target, pairedMisses(target, tier, input.history, visible))
+      : undefined
   const registered = new Set(visible.map((l) => rosterKey(l.team)))
   const excluded = new Set(input.excludeTeams)
   const omitted = (team: string[]) => {
@@ -295,6 +305,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     doubleSwaps: 0,
     deferred: 0,
     audited: 0,
+    riskReviews: 0,
     refinements: 0,
     gateRuns: 0,
     gateAudited: 0,
@@ -318,13 +329,43 @@ export function scout(input: ScoutRequest, simulate = shot) {
   }
   const order = (a: { best: Shot }, b: { best: Shot }) => seasonOrder(target, a.best, b.best)
   const verified: Verified[] = []
+  const frontier: Verified[] = []
   const screened: Preview[] = []
   const pendingReviews: PendingReview[] = []
   const gates: (ReturnType<typeof gateTeam> & { line: Lineup; skipped: number })[] = []
+  const prepared = new WeakMap<Lineup, ReturnType<typeof prepare>>()
+  function read(line: Lineup) {
+    let entry = prepared.get(line)
+    if (!entry) {
+      entry = prepare(line, tier, target)
+      prepared.set(line, entry)
+    }
+    return entry
+  }
+  // 只留三拐一的普通乐观样本与同号真实对照。引导、欠血、额外主属性均不走此表。
+  const saved = new WeakMap<Lineup, Map<string, Branch>>()
+  function branch({ line, roles, choice }: Candidate) {
+    let entries = saved.get(line)
+    if (!entries) {
+      entries = new Map()
+      saved.set(line, entries)
+    }
+    // 防御换装会重建对象，按完整装配（含保命快照）和增益比较，不能只按角色或定位复用。
+    const key = JSON.stringify([
+      choice,
+      Object.keys(roles)
+        .sort()
+        .map((k) => [k, roles[k]]),
+    ])
+    let item = entries.get(key)
+    if (!item) {
+      item = { line, roles, choice }
+      entries.set(key, item)
+    }
+    return item
+  }
   const preview = (line: Lineup): Preview | undefined | null => {
-    const all = teamOutfits(line, benchGrades[tier])
-    const outfits = initialVariants(line, tier, all)
-    const choices = seasonChoices(target, line)
+    const { all, fits: outfits, choices } = read(line)
     // 留出一支队的真实复核预算。其他关键分支未试完时，本队不得判负。
     const normal = outfits.length + choices.length - 1
     const remaining = searchLimit - stats.runs - normal - verifyCount
@@ -337,7 +378,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
       remaining > 0 &&
       (stats.gateRuns < 12 || stats.gateSaved > -4)
     ) {
-      const gate = gateTeam({ line, tier, target, seed, simulate, remaining, kits: all })
+      const gate = gateTeam({ line, tier, target, seed, simulate, remaining, kits: all, choices })
       if (gate.runs < 0 || gate.runs > remaining || !Number.isSafeInteger(gate.runs))
         throw Error('队伍预筛超出预算')
       const skipped = gate.defer ? normal : 0
@@ -359,6 +400,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
       const best = simulate(line, tier, roles, target.id, pilotSample, choice, true)
       stats.runs++
       stats.optimistic++
+      if (rescueBudget && line.style === 'rush') branch({ line, roles, choice }).ordinary = best
       return { line, roles, choice, best }
     }
     const primary = outfits.map((o) => take(o, choices[0])).sort(order)[0]
@@ -388,6 +430,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
       return trial
     })
     if (!result) return
+    if (rescueBudget && candidate.line.style === 'rush') branch(candidate).control = result.trials
     return { ...result, cost: stats.runs, ms: elapsed() }
   }
   function verify(p: Preview) {
@@ -395,6 +438,10 @@ export function scout(input: ScoutRequest, simulate = shot) {
     if (!result) return
     if (p.deferred) stats.audited++
     verified.push(result)
+    // 后面每个六人组只需前两支做起点。保留同分先到者，完整榜单在组间搜索结束后再排。
+    frontier.push(result)
+    frontier.sort(order)
+    if (frontier.length > 2) frontier.pop()
   }
 
   function enumerateReal(line: Lineup) {
@@ -429,10 +476,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
       if (stats.pending) break
       continue
     }
-    const bestSeeds = [...verified]
-      .sort(order)
-      .slice(0, 2)
-      .map((x) => x.line.team)
+    const bestSeeds = frontier.map((x) => x.line.team)
     const batch = groups!.next(bestSeeds)
     if (!batch) {
       break
@@ -460,9 +504,20 @@ export function scout(input: ScoutRequest, simulate = shot) {
       const novel = fresh.find((x) => !registered.has(rosterKey(x.line.team)))
       const audit = fresh.filter((x) => x.deferred)
       if (novel) leaders.add(novel)
-      if (audit.length) leaders.add(audit[(seed + stats.groups) % audit.length])
+      const offset = seed + stats.groups
+      const scheduled = audit.length ? audit[offset % audit.length] : undefined
+      // 原有抽查位若与领跑/新队重合，不额外占用预算。
+      const priority =
+        scheduled && !leaders.has(scheduled)
+          ? recovery?.(
+              audit.filter((p) => !leaders.has(p)),
+              offset,
+            )
+          : undefined
+      if (scheduled) leaders.add(priority ?? scheduled)
       for (const p of leaders) {
         if (stats.runs + verifyCount > searchLimit) break
+        if (priority === p && priority !== scheduled) stats.riskReviews++
         verify(p)
       }
     }
@@ -481,12 +536,13 @@ export function scout(input: ScoutRequest, simulate = shot) {
     const queues = verified.slice(0, 2).map(({ line, roles, choice }) => {
       const grade = benchGrades[tier]
       const allocation = budgetCap(grade) !== undefined ? investmentKey(line, tier, roles) : undefined
+      const original = line.team.map((id) => scoutPlan(id, tier, roles))
       function rating(o: Outfit) {
         // 对领先配装复查鞋、绳和先手时，优先固定已验证的星魂与专光配置。
         let n = allocation !== undefined && investmentKey(line, tier, o) === allocation ? 4 : 0
-        for (const id of line.team) {
+        for (const [i, id] of line.team.entries()) {
           const next = scoutPlan(id, tier, o)
-          const current = scoutPlan(id, tier, roles)
+          const current = original[i]
           if (next.sets[2] !== current.sets[2] && next.sets[2] === '308') n += 4
           if (next.sets[0] !== current.sets[0] && next.sets[0] === '110') n += 3
           if (next.mains[1] !== current.mains[1]) n += 2
@@ -494,10 +550,10 @@ export function scout(input: ScoutRequest, simulate = shot) {
         }
         return n
       }
-      return teamOutfits(line, grade)
-        .filter((o) => !sameOutfit(line.team, roles, o))
-        .sort((a, b) => rating(b) - rating(a))
-        .map((roles) => ({ line, choice, roles }))
+      return read(line)
+        .all.filter((o) => !sameOutfit(line.team, roles, o))
+        .map((roles) => ({ line, choice, roles, rating: rating(roles) }))
+        .sort((a, b) => b.rating - a.rating)
     })
     // 两队轮流复核，首达标与首次被找回的成本不会因更换优胜配装而增加。
     const limit = Math.min(budget - rescueBudget, stats.runs + reserve)
@@ -521,30 +577,20 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const exact = attempts.filter((p) => byTeam.has(rosterKey(p.line.team)))
   const fresh = attempts.filter((p) => !byTeam.has(rosterKey(p.line.team)))
   const rescuePool = [...new Set([...eligible, ...gates.filter((g) => g.defer).map((g) => g.line)])]
-  const extras = rescueBudget ? rosterBranches(rescuePool, target, tier, seed, rescueBudget) : []
-  const queue = [...exact, ...fresh].map(({ line, roles, choice, best }) => ({
-    line,
-    roles,
-    choice,
-    ordinary: best,
-    control: verified.find(
-      (v) => v.line.id === line.id && v.choice === choice && sameOutfit(line.team, v.roles, roles),
-    )?.trials,
-  }))
+  const extras = rescueBudget ? rosterBranches(rescuePool, target, tier, seed, rescueBudget, read) : []
+  // 未获首选的配装也可能在补测队列里。共享同一分支，领先队后续换装不会覆盖旧对照。
+  const queue = new Set([...exact, ...fresh, ...extras].map(branch))
   const result = checkSurvival(
-    [
-      ...queue,
-      ...extras.filter(
-        (b) =>
-          !queue.some(
-            (p) =>
-              p.line.id === b.line.id &&
-              p.choice === b.choice &&
-              sameOutfit(b.line.team, p.roles, b.roles),
-          ),
-      ),
-    ],
-    { target, tier, top, budget: rescueBudget, pilot: pilotSample, real: realSample },
+    [...queue],
+    {
+      target,
+      tier,
+      top,
+      budget: rescueBudget,
+      pilot: pilotSample,
+      real: realSample,
+      testedSwap: (candidate) => branch(candidate).control,
+    },
     simulate,
   )
   stats.runs += result.stats.runs

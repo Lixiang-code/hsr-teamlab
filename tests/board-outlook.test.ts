@@ -6,12 +6,22 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { outlookFile, outlookKey, readOutlook, runOutlook } from '../scripts/board-outlook'
 import { propose } from '../scripts/scoutGroups'
+import { outlookRanking } from '../scripts/outlookRanking'
+import { roleTasks } from '../scripts/board-roles'
+import { roleKey } from '../scripts/boardRoleFeed'
 import { rollSchema, type shot } from '../scripts/boardRound'
 import { installDiscoveries, lineupById } from '../src/engine/lineups'
 import type { SeasonIndex } from '../src/engine/benchWinners'
 import monthly from '../src/engine/seasonPicks.json'
 import { version } from '../src/engine/model'
-import { benchGrades, benchSamples, benchModes, benchSeed } from '../src/engine/teamBench'
+import {
+  benchGrades,
+  benchSamples,
+  benchModes,
+  benchSeed,
+  sprintModes,
+  type TierMark,
+} from '../src/engine/teamBench'
 import { teamOutfits, type Outfit } from '../src/engine/benchKits'
 import { teamCones } from '../src/engine/stock'
 import { outfitStars } from '../src/engine/teamBudget'
@@ -212,4 +222,135 @@ test('每个真实冠军仅复跑一场，优先热门队并覆盖发现，正�
   assert.equal(fallback.season(line, 0, target, row), undefined)
   await assert.rejects(runOutlook({ root: output, dir }, simulate), SyntaxError)
   assert.equal(readFileSync(broken, 'utf8'), '{')
+})
+
+test('逐靶取冠军同号速通，配装和编号独立失效，复查可区分均伤、推进和旧短窗', async (t) => {
+  const original = monthly as unknown as SeasonIndex
+  t.after(() => installDiscoveries(original.discoveries ?? [], original.defense, original.findings))
+  const root = mkdtempSync(join(tmpdir(), 'teamlab-outlook-sprint-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const revision = '1700000000000-aaaaaaaa'
+  const folder = join(root, revision)
+  mkdirSync(folder)
+  const json = (name: string, value: unknown) =>
+    writeFileSync(join(folder, name), JSON.stringify(value))
+  const meta = { version, stamp: revision, revision, errors: 0 }
+  writeFileSync(join(root, 'manifest.json'), JSON.stringify(meta))
+  json('seasonPicks.json', {})
+  const options = teamOutfits(line, '高')
+  const funded = options.findIndex((o) => o['#1510'] === '6')
+  assert.ok(funded > 0)
+  const picks = benchGrades.map((_, g) => [0, 0, 0, 0, g === 1 ? funded : 0, 0, 0, 0, 0, 0])
+  json('benchPicks.json', { ...meta, picks: { [line.id]: picks } })
+  const slots = picks[1].map((i) => options[i])
+  const official: TierMark = {
+    score: 60,
+    marks: [],
+    pressure: [],
+    modes: benchModes.map((_, i) => ({
+      front: 100,
+      low: 80,
+      high: 120,
+      kills: 0,
+      alive: 6,
+      sprint: {
+        bestAV: i === 1 ? null : 333,
+        meanAV: i === 1 ? null : 410,
+        clear: i === 1 ? 0 : 2,
+        flawless: 0,
+        wipe: 0,
+        zero: 0,
+        ...(i === 2 ? {} : { limit: 650, progress: i === 1 ? 0.83 : 1, sample: [4, 3, 0, 0][i] }),
+      },
+    })),
+  }
+  const writeBoard = (stamp = revision) =>
+    json('team-scores.json', {
+      ...meta,
+      stamp,
+      seed: benchSeed,
+      samples: benchSamples,
+      rows: [
+        {
+          id: line.id,
+          tiers: benchGrades.map((_, g) =>
+            g === 1 ? official : { ...official, optimistic: undefined },
+          ),
+        },
+      ],
+    })
+  const args = { dir: root, root, tiers: [1] }
+  const calls: number[] = []
+  const simulate: typeof shot = (_, g, roles, stage, sample) => {
+    calls.push(sample)
+    assert.equal(g, 1)
+    assert.deepEqual(roles, stage === sprintModes[0] ? options[funded] : options[0])
+    return {
+      sample,
+      score: null,
+      bestTurn: null,
+      damage300: stage === benchModes[2] ? 90 : 110,
+      bestAV: stage === sprintModes[1] ? null : 340,
+      intact: true,
+      wipe: false,
+      kills: 0,
+      ...(sprintModes.some((s) => s === stage)
+        ? { limit: 650, progress: stage === sprintModes[1] ? 0.68 : 1 }
+        : {}),
+    }
+  }
+  writeBoard('wrong')
+  await assert.rejects(runOutlook(args, simulate), /批次不一致/)
+  writeBoard()
+  assert.equal((await runOutlook(args, simulate)).written, 8)
+  assert.deepEqual(calls, [0, 0, 0, 0, 4, 3, 0, 0])
+  assert.equal((await runOutlook(args, simulate)).written, 0)
+  const view = readOutlook(root)
+  assert.equal(view.bench(line, 1, sprintModes[0], options[funded], 0), undefined)
+  assert.equal(view.bench(line, 1, sprintModes[0], options[0], 4), undefined)
+  const audit = outlookRanking(view)
+  const projected = audit.bench(line, 1, official, slots, [100, 100, 100, 100])!
+  assert.equal(projected.modes[0].sprint.sample, 4)
+  assert.equal(projected.modes[0].sprint.samples, 1)
+  assert.deepEqual(
+    audit.review.map((r) => [r.metric, r.comparison, r.normalSample, r.sample]),
+    [
+      ['damage300', 'single-vs-mean', null, 0],
+      ['clearAV', 'same-sample', 4, 4],
+      ['progress', 'same-sample', 3, 3],
+      ['clearAV', 'legacy-best', null, 0],
+      ['clearAV', 'same-sample', 0, 0],
+    ],
+  )
+  const progress = audit.review[2]
+  assert.equal(progress.normal, null)
+  assert.equal(progress.optimistic, null)
+  assert.equal(progress.normalProgress, 0.83)
+  assert.equal(progress.optimisticProgress, 0.68)
+  official.optimistic = projected
+  writeBoard()
+  const task = roleTasks(root).tasks.find(
+    (t) => t.optimistic && t.g === 1 && t.stage === sprintModes[0],
+  )!
+  assert.equal(task.optimisticSample, 4)
+  assert.equal(task.key, roleKey(line, 1, task.stage, slots[4], true, 4))
+  assert.notEqual(task.key, roleKey(line, 1, task.stage, slots[4], true))
+  official.modes[0].sprint.sample = 1
+  writeBoard()
+  assert.equal(audit.bench(line, 1, official, slots, [100, 100, 100, 100]), undefined)
+  assert.equal((await runOutlook(args, simulate)).written, 1)
+  assert.equal(calls.at(-1), 1)
+
+  // 同号历史短窗可回读；不能把缺失的全程样本当成正式 333 行动值通关的落后证据。
+  const path = join(root, outlookFile)
+  const cache = JSON.parse(readFileSync(path, 'utf8'))
+  const short = { line, g: 1, stage: sprintModes[0], roles: slots[4], sample: 1 }
+  delete cache.records[outlookKey(short)]
+  cache.records[outlookKey(short, true)] = [null, null, null, 95, 1, 0, 0]
+  writeFileSync(path, JSON.stringify(cache))
+  const legacy = outlookRanking(readOutlook(root))
+  const partial = legacy.bench(line, 1, official, slots, [100, 100, 100, 100])!
+  assert.equal(partial.modes[0].sprint.limit, undefined)
+  assert.ok(!partial.optimisticBelow.includes(sprintModes[0]))
+  assert.equal((await runOutlook(args, simulate)).written, 1)
 })

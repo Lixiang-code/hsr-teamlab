@@ -9,7 +9,7 @@ import { installDiscoveries, lineupById, type Lineup } from '../src/engine/lineu
 import { highBudgetRule } from '../src/engine/liveBoard'
 import { resolve, version } from '../src/engine/model'
 import { optimisticConfig } from '../src/engine/optimistic'
-import { RoleMeter } from '../src/engine/roleMeter'
+import { RoleMeter, validRoleSample } from '../src/engine/roleMeter'
 import { optimize, run } from '../src/engine/rotation'
 import {
   benchGrades,
@@ -34,6 +34,9 @@ type Task = {
   key: string
   priority: number
   best?: number | null
+  bestSample?: number
+  optimisticSample?: number
+  covered?: boolean
 }
 const stages = [...benchModes, ...sprintModes]
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'))
@@ -78,11 +81,25 @@ export function roleTasks(root: string) {
         for (const [i, stage] of stages.entries()) {
           const roles = all[picks[i]]
           if (!roles) throw Error('选装编号过期 ' + row.id)
-          const key = roleKey(line, g, stage, roles, optimistic)
-          const sprint = i >= 4,
-            mode = results.modes[i % 4]
+          const sprint = i >= benchModes.length,
+            mode = results.modes[i % benchModes.length]
+          const optimisticSample = optimistic && sprint ? (mode.sprint.sample ?? 0) : 0
+          if (
+            !Number.isSafeInteger(optimisticSample) ||
+            optimisticSample < 0 ||
+            optimisticSample >= benchSamples
+          )
+            throw Error('乐观速通样本编号错误')
+          const key = roleKey(line, g, stage, roles, optimistic, optimisticSample)
           const n = optimistic ? 1 : ((sprint ? mode.sprint : mode).samples ?? benchSamples)
           if (!Number.isSafeInteger(n) || n < 1 || n > benchSamples) throw Error('样本数错误')
+          const bestSample =
+            !optimistic && sprint && mode.sprint.bestAV != null ? mode.sprint.sample : undefined
+          if (
+            bestSample != null &&
+            (!Number.isSafeInteger(bestSample) || bestSample < 0 || bestSample >= n)
+          )
+            throw Error('正式速通样本编号错误')
           if ((todo.get(key)?.n ?? 0) >= n) continue
           // 先铺每个档位和目标的首个样本，再补齐所有均伤与速通最佳场。
           const priority =
@@ -99,7 +116,9 @@ export function roleTasks(root: string) {
             key,
             n,
             priority,
-            ...(sprint ? { best: mode.sprint.bestAV } : {}),
+            ...(sprint ? { best: mode.sprint.bestAV, bestSample } : {}),
+            // 已发布的单场已有完整个人贡献时，无需为角色旁路再打一遍。保留现有缓存键。
+            ...(optimistic ? { optimisticSample, covered: !!results.roles?.[i] } : {}),
           })
         }
       }
@@ -125,7 +144,13 @@ export function observeRole(
   return meter.sample(r)
 }
 
-export async function sampleBoard(dir: string, root: string, stop: () => boolean, seconds = 180) {
+export async function sampleBoard(
+  dir: string,
+  root: string,
+  stop: () => boolean,
+  seconds = 180,
+  observe = observeRole,
+) {
   const { tasks, revision } = roleTasks(root)
   const file = join(dir, roleFile)
   const input = existsSync(file)
@@ -148,15 +173,23 @@ export async function sampleBoard(dir: string, root: string, stop: () => boolean
   try {
     outer: for (let sample = 0; sample < benchSamples; sample++) {
       for (const task of tasks) {
+        if (task.covered || sample >= task.n || (task.bestSample != null && sample > 0)) continue
         const rows = (records[task.key] ??= [])
-        if (rows.length >= task.n || rows.length > sample) continue
-        // 找到榜上最快一场后再跑其他场次不会改变该场个人贡献。
-        if (task.best != null && rows.some((r) => r[9] === task.best)) continue
+        // 正式最快场只补对应原号，之前的空位留给未来切换样本。未通关仍需补齐均值。
+        const slot = task.bestSample ?? sample
+        if (validRoleSample(rows[slot])) continue
+        // 无编号的旧速通记录按行动值匹配，且不能引用超出当前发布进度的场次。
+        if (
+          task.best != null &&
+          task.bestSample == null &&
+          rows.some((r, i) => i < task.n && validRoleSample(r) && r[9] === task.best)
+        )
+          continue
         if (stop() || (runs && performance.now() - start >= seconds * 1000)) {
           pending = true
           break outer
         }
-        rows.push(observeRole(task, rows.length))
+        rows[slot] = observe(task, task.optimisticSample ?? slot)
         dirty++
         runs++
         if (runs % 12 === 0) await setImmediate()
@@ -174,7 +207,7 @@ export async function sampleBoard(dir: string, root: string, stop: () => boolean
   } finally {
     flush()
   }
-  const observed = tasks.filter((t) => records[t.key]?.length).length
+  const observed = tasks.filter((t) => t.covered || records[t.key]?.length).length
   console.log(JSON.stringify({ revision, runs, observed, targets: tasks.length, pending }))
   return pending
 }

@@ -21,8 +21,19 @@ export const roleSchema = 'roles-1/' + rollSchema
 export type { RoleSample }
 const stages = [...benchModes, ...sprintModes]
 
-export function roleKey(line: Lineup, g: number, stage: string, roles: Outfit, optimistic: boolean) {
-  return (optimistic ? 'o:' : 'n:') + outlookKey({ line, g, stage, roles, sample: 0 }, true)
+// 正式贡献按样本号保存在同一数组中。乐观单场以原始编号区分，只有第 0 场能复用旧键。
+export function roleKey(
+  line: Lineup,
+  g: number,
+  stage: string,
+  roles: Outfit,
+  optimistic: boolean,
+  sample = 0,
+) {
+  return (
+    (optimistic ? 'o:' : 'n:') +
+    outlookKey({ line, g, stage, roles, sample: optimistic ? sample : 0 }, true)
+  )
 }
 
 // 只取各靶冠军和两种投入方案的贡献元组。不能持有整份队伍日志，实关和预筛也不在此发布。
@@ -70,11 +81,20 @@ export function collectRoles(
 }
 
 // 原数组下标为样本号。缺号不前移，超过当次发布进度的样本不能提前使用。
-function summarize(rows: unknown, count: number, bestAV?: number | null): RoleStat | null {
+function summarize(
+  rows: unknown,
+  count: number,
+  bestAV?: number | null,
+  bestSample?: number,
+): RoleStat | null {
   if (!Array.isArray(rows)) return null
-  const samples = rows.slice(0, Math.min(count, benchSamples)).filter(validRoleSample)
+  const available = rows.slice(0, Math.min(count, benchSamples))
+  const samples = available.filter(validRoleSample)
   if (!samples.length) return null
-  const best = bestAV == null ? undefined : samples.find((r) => r[9] === bestAV)
+  // 可能有多个同样耗时的样本。编号已知时只认该场，缺号只能给出部分均值。
+  const candidate = bestSample == null ? samples.find((r) => r[9] === bestAV) : available[bestSample]
+  const best =
+    bestAV != null && validRoleSample(candidate) && candidate[9] === bestAV ? candidate : undefined
   const pool = best ? [best] : samples
   const mean = (i: number) => pool.reduce((sum, r) => sum + r[i]!, 0) / pool.length
   return {
@@ -137,7 +157,7 @@ export function readRoleFeed(dir: string) {
             if (direct?.[i]) continue
             const token = (optimistic ? 'o' : 'n') + id
             if (!memo.has(token))
-              memo.set(token, records[roleKey(line, g, stage, options[k], optimistic)])
+              memo.set(token, records[roleKey(line, g, stage, options[k], optimistic, sprint?.sample)])
             const fallback = memo.get(token)
             if (Array.isArray(fallback)) {
               rows = Array.from({ length: count }, (_, sample) => direct?.[sample] ?? fallback[sample])
@@ -145,7 +165,7 @@ export function readRoleFeed(dir: string) {
             break
           }
         }
-        const stat = summarize(rows, count, sprint?.bestAV)
+        const stat = summarize(rows, count, sprint?.bestAV, optimistic ? 0 : sprint?.sample)
         // 同一套装配即便编号未变，也可能是待更新的旧成绩。抽样均伤不能越过实测
         // 极值，齐样后须还原榜上均伤。缓存按场取整，保留半点取整误差。
         if (!stat) return null

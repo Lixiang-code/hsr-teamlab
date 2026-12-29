@@ -69,7 +69,12 @@ function race(records: Shot[], official: boolean): Trial {
 export function sprintTrial(records: Shot[]): Trial {
   assert.ok(records.length > 0, '速通缺少实测样本')
   const summary = race(records, false)
-  if (records.every((r) => r.limit === undefined && r.progress === undefined)) return summary
+  if (records.every((r) => r.limit === undefined && r.progress === undefined)) {
+    // 旧窗内已经清场的最快编号可直接从逐场记录恢复，不能为超时样本推断完整时限推进度。
+    const fastest =
+      summary.bestAV == null ? undefined : records.find((r) => r.bestAV === summary.bestAV)
+    return fastest ? { ...summary, sample: fastest.sample } : summary
+  }
   const limit = records[0].limit
   assert.ok(limit !== undefined && Number.isFinite(limit) && limit > 300, '速通时限异常')
   let best: Shot | undefined

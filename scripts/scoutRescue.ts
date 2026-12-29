@@ -1,4 +1,5 @@
 import { maxSurvivalHP, survivalGear } from '../src/engine/survivalGear'
+import type { Outfit } from '../src/engine/benchKits'
 import { seasonOrder } from '../src/engine/seasonRanking'
 import type { SeasonTarget } from '../src/engine/seasonTargets'
 import { meets } from '../src/engine/seasonLife'
@@ -8,7 +9,7 @@ import { shot, type Shot } from './boardRound'
 import type { Candidate } from './scoutSearch'
 import { checkInvestment } from './scoutBudget'
 
-type Branch = Candidate & { ordinary?: Shot; control?: Shot[] }
+export type Branch = Candidate & { ordinary?: Shot; control?: Shot[] }
 type Evidence = Candidate & {
   trials: Shot[]
   best: Shot
@@ -34,6 +35,7 @@ type Checks = {
   real: number
   top: number
   diagnostic?: boolean
+  testedSwap?: (candidate: Candidate) => Shot[] | undefined
 }
 
 // 每个分支独立作决定。只在一次试算内允许欠血，不能向真实样本透传该参数。
@@ -44,6 +46,8 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
     optimistic: 0,
     real: 0,
     checked: 0,
+    reusedPilot: 0,
+    reusedReal: 0,
     exceeded: 0,
     swaps: 0,
     confirmed: 0,
@@ -56,9 +60,14 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
     const diff = compare(a, b)
     return diff < 0 || (diff === 0 && a.intact && !b.intact)
   }
-  for (const { line, roles, choice, ordinary: known, control: cached } of branches) {
+  const clean = (r: Shot, sample: number) =>
+    r.sample === sample && !r.survivalDebt && r.bossLeft === undefined
+  const matched = (records?: Shot[]) =>
+    records?.length === 2 && records.every((r, i) => clean(r, real + i)) ? records : undefined
+  for (const { line, roles, choice, ordinary: prior, control } of branches) {
     if (line.style !== 'rush' || roles.$survival) continue
     checkInvestment(line, tier, roles)
+    const known = prior && clean(prior, pilot) ? prior : undefined
     if (stats.runs + (known ? 2 : 3) > budget) {
       stats.pending++
       break
@@ -78,6 +87,7 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
         limit === undefined ? undefined : { carry, limit },
       )
     }
+    if (known) stats.reusedPilot++
     const ordinary = known ?? preview()
     const row: RescueCase = { line, roles, choice, ordinary, kits: [], decision: 'healthy' }
     cases.push(row)
@@ -91,7 +101,11 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
     const raw = buildParty({ ...line, roles }, target.id, benchGrades[tier])
     const base = choice ? stageSetup(raw, target.id, choice) : raw
     const limit = maxSurvivalHP(base, 0, 2)
-    row.debt = preview(limit)
+    // 没有可替换主属性时，上一步零欠血引导已用完全相同的条件算过。
+    if (limit === 0 && !diagnostic) {
+      row.debt = row.guided
+      stats.reusedPilot++
+    } else row.debt = preview(limit)
     const debt = row.debt.survivalDebt
     if (
       !debt ||
@@ -109,9 +123,10 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
       continue
     }
     // 原配和真实换装先各预留两场。预算紧时宁可少试一套，也不拿欠血试算入榜。
-    const reuse =
-      cached && cached.length === 2 && cached.every((r, i) => r.sample === real + i && !r.survivalDebt)
-    if (stats.runs + (reuse ? 2 : 4) > budget) {
+    const baseline = matched(control)
+    const controlCost = baseline ? 0 : 2
+    const lookup = line.defense?.length ? cfg.testedSwap : undefined
+    if (stats.runs + controlCost + (lookup ? 0 : 2) > budget) {
       row.decision = 'pending'
       stats.pending++
       break
@@ -124,33 +139,44 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
       row.decision = 'defer'
       continue
     }
-    function verify(token?: string) {
-      const tested = token ? { ...roles, $survival: token } : roles
-      const trials = [real, real + 1].map((s) =>
-        simulate(line, tier, tested, target.id, s, choice, false),
-      )
-      stats.runs += trials.length
-      stats.real += trials.length
-      const best = [...trials].sort(compare)[0]
-      return { line, roles: tested, choice, trials, best }
+    function verify(tested: Outfit, cached?: Shot[]) {
+      const trials =
+        cached ?? [real, real + 1].map((s) => simulate(line, tier, tested, target.id, s, choice, false))
+      if (cached) stats.reusedReal += cached.length
+      else {
+        stats.runs += trials.length
+        stats.real += trials.length
+      }
+      return { line, roles: tested, choice, trials, best: [...trials].sort(compare)[0] }
     }
-    const control = reuse ? { trials: cached, best: [...cached].sort(compare)[0] } : verify()
-    row.baseline = control.trials
+    // 已登记的防御方案也会出现在原目录的实测或领先队换装中。先核对快照，再决定这对样本是否要补。
+    const swaps = gear.map((g) => {
+      const tested = { ...roles, $survival: g.token }
+      const cached = matched(lookup?.({ line, roles: tested, choice }))
+      return { ...g, tested, cached }
+    })
+    if (stats.runs + controlCost + (swaps[0].cached ? 0 : 2) > budget) {
+      row.decision = 'pending'
+      stats.pending++
+      break
+    }
+    const original = verify(roles, baseline)
+    row.baseline = original.trials
     row.decision = 'unconfirmed'
-    for (const { token, gain, attackLoss, pieces } of gear) {
-      if (stats.runs + 2 > budget) break
-      const actual = verify(token)
+    for (const { tested, cached, gain, attackLoss, pieces } of swaps) {
+      if (!cached && stats.runs + 2 > budget) break
+      const actual = verify(tested, cached)
       stats.swaps++
       const evidence = {
         ...actual,
-        before: control.best,
+        before: original.best,
         gain,
         attackLoss,
         pieces,
         qualified: meets(target, actual.best),
       }
       row.kits.push(evidence)
-      if (!evidence.qualified || !better(actual.best, control.best)) continue
+      if (!evidence.qualified || !better(actual.best, original.best)) continue
       row.decision = 'confirmed'
       const prev = leaders.get(line.id)
       if (!prev || better(actual.best, prev.best)) leaders.set(line.id, evidence)

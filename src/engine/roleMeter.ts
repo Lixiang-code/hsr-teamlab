@@ -18,10 +18,17 @@ export function validRoleSample(row: unknown): row is RoleSample {
   return row[9] === null || (Number.isFinite(row[9]) && row[9] >= 0)
 }
 
+// 仅完整时限的速通与对应评分靶合跑时启用。遇到评分锁血分歧就放弃这份快照。
+export type RatingWindow = {
+  diverged: boolean
+  at300?: { intact: boolean; wipe: boolean; kills: number }
+}
+
 /** 按站位记录实际提供给队友的保护量。仅用于定位采样，不参与战斗判定。 */
 export class RoleMeter {
   readonly protectedHp: number[] = [0, 0, 0, 0]
   private damage300?: number[]
+  declare ratingWindow?: RatingWindow
 
   // 速通可能持续到 300 之后。先冻结四人的贡献，结算时仍使用整场的实际通关时间。
   capture300(units: readonly { damage: number }[]) {

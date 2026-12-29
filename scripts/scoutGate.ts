@@ -15,6 +15,7 @@ type Probe = {
   simulate: typeof shot
   remaining: number
   kits?: Outfit[]
+  choices?: (string | undefined)[]
 }
 type Gate = { runs: number; defer: boolean; audited: boolean; reason: string }
 export function mainBonuses(line: Lineup, tier: number, kits: Outfit[], base = kits[0]) {
@@ -54,6 +55,7 @@ export function gateTeam({
   simulate,
   remaining,
   kits = teamOutfits(line, benchGrades[tier]),
+  choices,
 }: Probe): Gate {
   const pass = (reason: string, runs = 0): Gate => ({ reason, runs, defer: false, audited: false })
   if (remaining < 1 || kits.length < 3) return pass('分支少或预算不足')
@@ -63,44 +65,23 @@ export function gateTeam({
   }
   const boost = mainBonuses(line, tier, kits)
   if (!boost.some((b) => b.atkPct || b.spd || b.err)) return pass('无鞋绳争议')
-  const choices = seasonChoices(target, line)
-  const roll = (roles: Outfit, choice?: string) =>
-    simulate(
-      line,
-      tier,
-      roles,
-      target.id,
-      732000 + (seed % 500),
-      choice,
-      true,
-      undefined,
-      mainBonuses(line, tier, kits, roles),
-    )
-  const result = roll(kits[0], choices[0])
+  const choice = (choices ?? seasonChoices(target, line))[0]
+  const roll = (roles: Outfit, extra: typeof boost) =>
+    simulate(line, tier, roles, target.id, 732000 + (seed % 500), choice, true, undefined, extra)
+  const result = roll(kits[0], boost)
   if (!farBelow(target, result)) return pass('达到复测区间或结果不确定', 1)
   // 快慢轴均有意义。用不加速的原配，或已经登记的慢鞋分支核对抢跑、提前耗完增益等情况。
-  const slow = kits.find((k) =>
-    line.team.some(
-      (id) =>
-        scoutPlan(id, tier, k).mains[1] === 'atkPct' && scoutPlan(id, tier, kits[0]).mains[1] === 'spd',
-    ),
-  )
+  const speedBoots = line.team.filter((id) => scoutPlan(id, tier, kits[0]).mains[1] === 'spd')
+  const slow = kits.find((k) => speedBoots.some((id) => scoutPlan(id, tier, k).mains[1] === 'atkPct'))
   const speedSensitive = slow || boost.some((b) => b.spd > 0)
   let runs = 1
   if (speedSensitive) {
     if (remaining < 2) return pass('待复核配速', runs)
     const roles = slow ?? kits[0]
-    const keepSpeed = mainBonuses(line, tier, kits, roles).map((b) => ({ ...b, spd: 0 }))
-    const second = simulate(
-      line,
-      tier,
+    const adjusted = slow ? mainBonuses(line, tier, kits, slow) : boost
+    const second = roll(
       roles,
-      target.id,
-      732000 + (seed % 500),
-      choices[0],
-      true,
-      undefined,
-      keepSpeed,
+      adjusted.map((b) => ({ ...b, spd: 0 })),
     )
     runs++
     if (!farBelow(target, second)) return pass('保留原速或慢鞋分支', runs)

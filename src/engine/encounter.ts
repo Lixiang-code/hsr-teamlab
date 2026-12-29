@@ -1328,6 +1328,11 @@ export class EncounterState {
         : {}),
     }
   }
+  private get lastRatingTarget() {
+    return (
+      this.hp > 0 && !this.moreWaves && !this.hasReserve && !this.canReplace && this.aliveCount === 1
+    )
+  }
   // 迷迷等按实伤派生的真伤不再乘守备、战甲、易伤等系数。仍走免疫、护盾与实扣入口。
   dealTrue(value: number, av: number, kind: Segment = 'direct') {
     if (this.passives.shielded()) value = 0
@@ -1372,15 +1377,15 @@ export class EncounterState {
     const viaPart = this.foe.owner >= 0 ? this.boss.mirror3(Math.max(0, value), av) : undefined
     const custom = viaPart ?? this.boss.loss4(kind, Math.max(0, value))
     // 只有注册的评分靶享受锁血。伤害照常记入各类统计，生命门槛仍可正常跨越。
-    const keepAlive =
-      this.stage?.ratingTarget &&
-      this.hp > 0 &&
-      !this.moreWaves &&
-      !this.hasReserve &&
-      !this.canReplace &&
-      this.aliveCount === 1
+    const keepAlive = this.stage?.ratingTarget && this.lastRatingTarget
     const amount = custom ?? (keepAlive ? Math.max(0, value) : Math.min(this.hp, Math.max(0, value)))
-    if (custom === undefined) this.hp = keepAlive ? Math.max(1, this.hp - amount) : this.hp - amount
+    if (custom === undefined) {
+      const hp = this.hp - amount
+      // 旁路只观察速通。余血落入 (0, 1) 也已经与最低 1 点的评分靶不同，不能仅看击杀。
+      if (hp < 1 && this.life.roleMeter?.ratingWindow && this.lastRatingTarget)
+        this.life.roleMeter.ratingWindow.diverged = true
+      this.hp = keepAlive ? Math.max(1, hp) : hp
+    }
     if (kind !== 'chain' && kind !== 'turbulence') this.onDebt?.(amount)
     if (this.axiom && this.guardTarget && !this.guardBroken) {
       const scale =
@@ -1406,6 +1411,13 @@ export class EncounterState {
     if (this.hp === 0 && !this.hasNext && !this.foes.some((x) => x.rebirth) && this.clearAV === null)
       this.clearAV = av
     return amount
+  }
+  get kills() {
+    return this.detailed
+      ? this.priorKills + this.former.length + this.foes.length - this.aliveCount - this.withdrawn
+      : this.multiple
+        ? this.foes.length - this.aliveCount
+        : this.targetNumber - Number(this.hp > 0)
   }
   result() {
     const defeat = this.boss.partyGone()
@@ -1473,11 +1485,7 @@ export class EncounterState {
         : this.multiple
           ? this.foes.reduce((n, v) => n + v.hp, 0)
           : this.hp + this.target.hp * (this.targetCount - this.targetNumber),
-      kills: this.detailed
-        ? this.priorKills + this.former.length + this.foes.length - this.aliveCount - this.withdrawn
-        : this.multiple
-          ? this.foes.length - this.aliveCount
-          : this.targetNumber - Number(this.hp > 0),
+      kills: this.kills,
     }
   }
   enqueue(

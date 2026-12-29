@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { SeasonRow } from '../src/engine/seasonRanking'
 import { benchGrades, benchSamples, type Trial } from '../src/engine/teamBench'
-import { baseStages, pilotCount, real, runRound, shot, type Log, type Spec } from './boardRound'
+import { baseStages, benchRow, pilotCount, real, runRound, type Log, type Spec } from './boardRound'
 
 export type Selector = { teams?: string[]; heroes?: string[]; tiers?: number[]; nodes?: string[] }
 export type Control = {
@@ -75,12 +75,16 @@ export function selectSpecs(list: Spec[], control: Control) {
 
 export function* waves(selected: Spec[], nodes?: string[]) {
   const bench = !nodes || nodes.some((id) => id === 'bench' || baseStages.includes(id))
-  const width = Math.max(...selected.map((s) => s.options.length))
+  // 一次建立各配装序号的参与名单，后续样本轮沿用同一广度次序。
+  const jobs: Spec[][] = []
+  for (const s of selected) {
+    const count = s.options.length
+    for (let k = 0; k < count; k++) (jobs[k] ??= []).push(s)
+  }
   for (let round = 0; round < benchSamples; round++) {
     // 本期节点在初筛后只跑选中的配装，runRound 将这个操作放在 k=0。
-    const end = bench || round < pilotCount ? width : 1
-    for (let kit = 0; kit < end; kit++)
-      yield { round, kit, jobs: selected.filter((s) => s.options.length > kit) }
+    const end = bench || round < pilotCount ? jobs.length : Math.min(1, jobs.length)
+    for (let kit = 0; kit < end; kit++) yield { round, kit, jobs: jobs[kit] }
   }
 }
 
@@ -105,9 +109,26 @@ export function boardTask(control: Control) {
     const fallback = partial.size > 0 && Object.keys(log.ready).length > 0
     if (allBench || partial.size) {
       // 单列增量也会改变常规榜入围者，缺失的其他列按真实规则补跑。
+      const pilots = log.screen?.bench?.pilots
       if (log.screen) delete log.screen.bench
       // 仅有老聚合值的配装无法分解。缺少逐场记录的列按原编号补跑，其余列直接复用。
+      // 暂缓配装的前两场是真实样本。单列重算只刷新指定列，其他列逐场复用。
+      // 不引用 forecasts。整组重算仍按调用方要求全部失效。
       const old = log.core
+      if (partial.size && pilots) {
+        for (const [k, records] of pilots.entries()) {
+          if (!records?.length || old[k]?.length) continue
+          if (
+            records.length <= pilotCount &&
+            records.every(
+              (row, r) =>
+                row?.length === baseStages.length &&
+                row.every((x) => x?.sample === r && !x.survivalDebt && x.bossLeft === undefined),
+            )
+          )
+            old[k] = records
+        }
+      }
       if (partial.size && old.length) log.preservedCore = old
       else delete log.preservedCore
       log.core = []
@@ -142,13 +163,9 @@ export function boardTask(control: Control) {
         const rows = (log.core[k] ??= [])
         if (rows.length !== round) continue
         const before = log.preservedCore?.[k]?.[round]
-        rows.push(
-          baseStages.map((stage, j) => {
-            if (!partial.has(stage) && before?.[j]) return before[j]
-            runs++
-            return shot(s.line, s.g, s.options[k], stage, round)
-          }),
-        )
+        const row = benchRow(s, k, round, before, partial)
+        rows.push(row.rows)
+        runs += row.runs
         if (round === benchSamples - 1 && k === s.options.length - 1) {
           delete log.preservedCore
           delete log.preservedPressure
