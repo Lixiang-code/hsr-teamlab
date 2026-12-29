@@ -34,7 +34,7 @@ export function budgetPair(dir: string, source = process.env.BOARD_LOWER_CACHE) 
       high.budgetRule === highBudgetRule &&
       high.selector.tiers?.join() === '1' &&
       lower.budget &&
-      [budgetRule, highBudgetRule].includes(lower.budgetRule ?? '') &&
+      [budgetRule, 'high-16-1', highBudgetRule].includes(lower.budgetRule ?? '') &&
       lower.selector.tiers?.join() === '0,3',
     '要求同一基线的高配和低中配分金作业',
   )

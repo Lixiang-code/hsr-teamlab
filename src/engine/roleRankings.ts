@@ -1,0 +1,206 @@
+import {
+  competitionRanks,
+  compareHeroes,
+  compareTeams,
+  groupRanked,
+  newestFirst,
+  type BoardTeam,
+  type HeroEntry,
+} from './leaderboard'
+import { roleEligibility } from './roleEligibility'
+import { bestRace } from './rush'
+import { benchModes, benchSamples, type RoleStat } from './teamBench'
+
+export const roleTitles = { damage: '输出榜', support: '辅助榜', sustain: '盾奶榜' } as const
+export type Role = keyof typeof roleTitles
+export type RoleHero = HeroEntry & {
+  uses: number
+  proof: RoleProof
+  evidence: Map<string, RoleProof>
+}
+type Options = {
+  tier: number
+  mode: number
+  kind: 'output' | 'sprint'
+  role: Role
+  breadth?: boolean
+  member?: { id: string; star?: number }
+}
+type Observation = {
+  i: number
+  stat: RoleStat
+  partial: boolean
+}
+type RoleProof = {
+  share: number
+  amount: number
+  protection: number
+  reason?: string
+  samples: number
+  partial: boolean
+  matches: number
+  targets: number
+}
+const sum = (a: number[]) => a.reduce((v, k) => v + k, 0)
+function middle(values: number[]) {
+  if (!values.length) return 0
+  values.sort((a, b) => a - b)
+  const mid = Math.floor(values.length / 2)
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
+}
+
+function observations(t: BoardTeam, { tier, kind, mode }: Options): Observation[] {
+  const mark = t.row.tiers[tier]
+  const sprint = kind === 'sprint'
+  const indices = sprint
+    ? [bestRace(mark, mode, kind).index]
+    : mode < 0
+      ? benchModes.map((_, i) => i)
+      : [mode]
+  const list: Observation[] = []
+  for (const i of indices) {
+    const stat = mark.roles?.[i + (sprint ? 4 : 0)]
+    if (
+      !stat ||
+      !Number.isSafeInteger(stat.samples) ||
+      stat.samples < 1 ||
+      stat.samples > benchSamples ||
+      stat.kit?.length !== 4 ||
+      stat.damage?.length !== 4 ||
+      stat.protect?.length !== 4 ||
+      !stat.kit.every((s) => typeof s === 'string' && /^[0-6]\/.+/.test(s)) ||
+      ![...stat.damage, ...stat.protect].every((x) => Number.isFinite(x) && x >= 0)
+    )
+      return []
+    const trial = sprint ? mark.modes[i].sprint : mark.modes[i]
+    const partial =
+      sprint && mark.modes[i].sprint.bestAV != null
+        ? !stat.best
+        : stat.samples < (trial.samples ?? benchSamples)
+    list.push({ i, stat, partial })
+  }
+  return list
+}
+
+// 优先按同靶其他队的实际贡献设基线。速通靶的总生命较低，四靶分开定标。
+function thresholds(entries: Observation[][]) {
+  return benchModes.map((_, i) => {
+    const readings = entries.flat().filter((o) => o.i === i)
+    const first = readings.map((o) => Math.max(...o.stat.damage)).filter(Boolean)
+    const shields = readings.map((o) => Math.max(...o.stat.protect)).filter(Boolean)
+    return {
+      damage: middle(first) * 0.1,
+      protect: Math.max(600, Math.min(1800, middle(shields) * 0.15)),
+    }
+  })
+}
+
+function classify(
+  team: BoardTeam,
+  slot: number,
+  readings: Observation[],
+  limits: ReturnType<typeof thresholds>,
+  o: Options,
+): RoleProof | undefined {
+  const id = team.line.team[slot]
+  let matches = 0,
+    share = 0,
+    amount = 0,
+    protection = 0,
+    reason: string | undefined
+  for (const { i, stat } of readings) {
+    const [e, role] = stat.kit![slot].split('/')
+    const stars = Number(e)
+    const hit = stat.damage[slot],
+      lead = Math.max(...stat.damage)
+    const fraction = hit / Math.max(1, sum(stat.damage))
+    const saved = stat.protect[slot]
+    const capability = roleEligibility(id, stars, role, team.line.team, team.line.ex?.includes(id))
+    const damage = hit >= limits[i].damage && fraction >= 0.25 && hit >= lead * 0.5
+    const sustain =
+      capability.sustain && saved >= limits[i].protect && saved >= sum(stat.protect) * 0.25
+    // 三个职责独立判断。兼任者要有明确的受益队友，不限制本人造成的伤害。
+    const support =
+      capability.support &&
+      stat.damage.some(
+        (n, j) => j !== slot && n > 0 && (capability.supportBuild || n >= sum(stat.damage) * 0.2),
+      )
+    share += fraction
+    amount += hit
+    protection += saved
+    if (o.member?.id === id && o.member.star != null && o.member.star !== stars) continue
+    if (!{ damage, support, sustain }[o.role]) continue
+    matches++
+    reason ??=
+      o.role === 'sustain'
+        ? capability.sustainReason
+        : o.role === 'support'
+          ? capability.supportReason
+          : undefined
+  }
+  const targets = readings.length
+  if (!targets || matches < Math.ceil(targets / 2)) return
+  return {
+    share: share / targets,
+    amount: amount / targets,
+    protection: protection / targets,
+    reason,
+    samples: sum(readings.map((v) => v.stat.samples)),
+    partial: readings.some((v) => v.partial),
+    matches,
+    targets,
+  }
+}
+
+export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTeam) {
+  const usage = o.role !== 'damage'
+  // 先定前百，再按职责投票。角色筛选不改变分母，原配与变体不会重复计票。
+  const distinct = new Map<string, BoardTeam>()
+  for (const team of ordered) {
+    const key = team.line.team.slice().sort().join('/')
+    if (!distinct.has(key)) distinct.set(key, team)
+  }
+  const top = [...distinct.values()].slice(0, 100)
+  const candidates = usage ? top : ordered
+  const observed = new Map(candidates.map((t) => [t, observations(t, o)]))
+  const limits = thresholds(top.map((t) => observed.get(t)!))
+  const pools = new Map<string, { teams: BoardTeam[]; proof: Map<string, RoleProof> }>()
+  let ready = 0,
+    partial = 0
+  for (const [t, readings] of observed) {
+    if (!readings.length) continue
+    ready++
+    if (readings.some((r) => r.partial)) partial++
+    t.line.team.forEach((id, i) => {
+      const proof = classify(t, i, readings, limits, o)
+      if (!proof) return
+      const pool = pools.get(id) ?? { teams: [], proof: new Map<string, RoleProof>() }
+      pool.teams.push(t)
+      pool.proof.set(t.line.id, proof)
+      pools.set(id, pool)
+    })
+  }
+  const heroes: RoleHero[] = Array.from(pools, ([id, { teams, proof }]) => {
+    const groups = groupRanked(teams)
+    const strong = groups.filter((g) => cutoff && compareTeams(g.lead, cutoff) <= 0).length
+    return {
+      id,
+      groups,
+      strong,
+      uses: teams.length,
+      evidence: proof,
+      proof: proof.get(teams[0].line.id)!,
+    }
+  })
+  const compare = (a: RoleHero, b: RoleHero) =>
+    usage ? b.uses - a.uses : compareHeroes(a, b, !!o.breadth)
+  heroes.sort((a, b) => compare(a, b) || newestFirst(a.id, b.id))
+  const positions = competitionRanks(heroes, compare)
+  return {
+    rows: heroes.map((hero, i) => ({ hero, rank: positions[i] })),
+    limits,
+    ready,
+    partial,
+    expected: candidates.length,
+  }
+}

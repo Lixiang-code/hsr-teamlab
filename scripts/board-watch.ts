@@ -7,6 +7,15 @@ import { join } from 'node:path'
 const cache = process.env.BOARD_CACHE
 const output = process.env.HSR_BOARD_DIR
 if (!cache || !output) throw Error('请为计算日志和榜单分别设置 BOARD_CACHE 与 HSR_BOARD_DIR')
+const rolePath = join(process.env.BOARD_ROLE_CACHE ?? cache, 'role-samples.json')
+function roleMtime() {
+  // 独立采样目录可能暂时未挂载。正式榜仍按已有进度发布。
+  try {
+    return statSync(rolePath, { throwIfNoEntry: false })?.mtimeMs ?? ''
+  } catch {
+    return ''
+  }
+}
 const waitMs = 180_000
 const until = process.argv.includes('--until-done')
 const explore = process.argv.includes('--explore')
@@ -60,6 +69,7 @@ async function tick() {
       status.state,
       status.completed,
       'runs' in status ? status.runs : '',
+      roleMtime(),
       existsSync(join(cache!, 'outlook.json')) ? statSync(join(cache!, 'outlook.json')).mtimeMs : '',
       existsSync(join(cache!, 'discovery.json'))
         ? statSync(join(cache!, 'discovery.json')).mtimeMs

@@ -1,3 +1,4 @@
+import type { RoleMeter } from './roleMeter'
 import { damageTagKeys, emptyDamageTags, hitTags, tag, type DamageTags } from './damageTags'
 import { favorableProc, outlook } from './optimistic'
 import { bossState, pendingBoss, type BossProgress } from './battleProgress'
@@ -222,11 +223,24 @@ export function run(
   expectation = false,
   observeCrit?: ObserveCrit,
   guard?: () => void,
+  meter?: RoleMeter,
 ) {
   const scene = cfg.encounter
   if (observeCrit && (scene || expectation)) throw new Error('逐段暴击统计只支持固定靶的实际伤害路径')
   if (!scene?.moc?.separate || scene.waves?.length !== 2)
-    return simulate(cfg, team, policy, sample, trace, expectation, undefined, observeCrit, 0, guard)
+    return simulate(
+      cfg,
+      team,
+      policy,
+      sample,
+      trace,
+      expectation,
+      undefined,
+      observeCrit,
+      0,
+      guard,
+      meter,
+    )
   const part = (n: number, cycles: number): Config => ({
     ...cfg,
     cycles,
@@ -244,6 +258,7 @@ export function run(
     undefined,
     0,
     guard,
+    meter,
   )
   const first = a.combat!
   if (first.clearAV == null || first.defeat) {
@@ -266,6 +281,7 @@ export function run(
     undefined,
     offset,
     guard,
+    meter,
   )
   const second = b.combat!,
     shiftTime = (v: number | null) => (v == null ? null : v + offset)
@@ -366,6 +382,7 @@ function simulate(
   observeCrit?: ObserveCrit,
   offsetAV = 0,
   guard?: () => void,
+  meter?: RoleMeter,
 ) {
   // 固定单靶的解析模型只处理角色自身直伤，不创建队友追击和独立召唤物。
   if (!cfg.encounter && team.some((x) => x.exRank))
@@ -445,6 +462,7 @@ function simulate(
   const qingque = team.findIndex((x) => x.id === '1201')
   const fight = cfg.encounter ? new EncounterState(cfg, team, sample) : null
   const life = fight?.life
+  if (meter && life && inDamageWindow(offsetAV)) life.roleMeter = meter
   const pf = pfStage(fight?.stage?.id)
   const axiom = fight?.axiom
   const efficiencyBonus =
@@ -1323,7 +1341,17 @@ function simulate(
       hpBonus: (i) =>
         (era?.hpBonus(i) ?? (team[i].baseHp * load.hpPct(i)) / 100) + fight.boss.rainbowHP3(i),
       zeroDefense: (i) => era?.penalize === i,
-      divert: (i, n) => district?.divert(era?.divert(i, n) ?? n) ?? era?.divert(i, n) ?? n,
+      divert: (i, n) => {
+        const afterDragon = era?.divert(i, n) ?? n
+        const remaining = district?.divert(afterDragon) ?? afterDragon
+        if (life.roleMeter && remaining < afterDragon)
+          life.roleMeter.add(
+            team.findIndex((m) => m.id === '1503'),
+            i,
+            afterDragon - remaining,
+          )
+        return remaining
+      },
       rescue: (i) => !!era?.rescue(i) || !!district?.rescue(i) || fight.boss.eclipse3(i),
       shieldBonus: (i) => load.shieldBonus(i),
       incomingHeal: (i) =>
@@ -5789,6 +5817,7 @@ function simulate(
     if (av + dt >= end - EPS) break
     if (damage300 === undefined && !inDamageWindow(offsetAV + av + dt)) {
       damage300 = total
+      if (life?.roleMeter) life.roleMeter = undefined
       if (fight) damageTags300 = { ...fight.damageTags }
       // 与前 300 AV 输出共用边界，先取血量快照再处理恰好 300 的技能或轮次效果。
       if (fight?.stage?.peak) bossAtZero = bossState(fight).bossProgress

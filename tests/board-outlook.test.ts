@@ -7,7 +7,9 @@ import { join } from 'node:path'
 import { outlookFile, outlookKey, readOutlook, runOutlook } from '../scripts/board-outlook'
 import { propose } from '../scripts/scoutGroups'
 import { rollSchema, type shot } from '../scripts/boardRound'
-import { lineupById } from '../src/engine/lineups'
+import { installDiscoveries, lineupById } from '../src/engine/lineups'
+import type { SeasonIndex } from '../src/engine/benchWinners'
+import monthly from '../src/engine/seasonPicks.json'
 import { version } from '../src/engine/model'
 import { benchGrades, benchSamples, benchModes, benchSeed } from '../src/engine/teamBench'
 import { teamOutfits, type Outfit } from '../src/engine/benchKits'
@@ -86,6 +88,9 @@ test('乐观缓存跟随实际分配、站位、目标、档位和正式样本�
 })
 
 test('每个真实冠军仅复跑一场，优先热门队并覆盖发现，正规成绩和已有乐观结果均不被改写', async (t) => {
+  // 模拟发布会装载临时名册，同进程的其他测试仍应读随包名册。
+  const original = monthly as unknown as SeasonIndex
+  t.after(() => installDiscoveries(original.discoveries ?? [], original.defense, original.findings))
   const root = mkdtempSync(join(tmpdir(), 'teamlab-outlook-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const dir = join(root, 'cache'),

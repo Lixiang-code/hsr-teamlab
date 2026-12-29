@@ -59,7 +59,12 @@ test('高配四限定原装用满十六金，单人直升六魂须腾出四金�
     adjusted.team.map((m) => m.cone),
     base.team.map((m) => m.cone),
   )
-  assert.ok(adjusted.team.every((m) => buildGrade(m) === high && m.relicFit?.grade === high))
+  assert.ok(adjusted.team.every((m) => buildGrade(m) === high && m.rank === 1))
+  assert.deepEqual(
+    adjusted.team.map((m) => m.relicFit?.grade),
+    ['极高', high, high, high],
+  )
+  assert.ok(base.team.every((m) => m.relicFit?.grade === high))
   for (const n of ['3', '4', '5']) {
     const invalid = { ...transfer, '#1506': n }
     assert.equal(outfitCost(wolf.team, high, invalid), Infinity)
@@ -182,6 +187,8 @@ test('推荐页与换关沿用同一套高配六魂方案，存档回读不把�
     selection[0] = k
     const c = rankedParty(wolf, tier, 'rating-moc')
     assert.equal(c.team[0].eidolon, 6)
+    assert.equal(c.team[0].relicFit?.grade, '极高')
+    assert.equal(buildGrade(c.team[0]), '高')
     assert.deepEqual(c.team, party(wolf, options[k]).team)
     assert.ok(followsPreset(c, wolf, tier))
     const saved = recoverConfig(configSchema.parse(JSON.parse(JSON.stringify(c))))

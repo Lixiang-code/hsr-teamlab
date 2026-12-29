@@ -1,4 +1,5 @@
 import type { Lineup } from '../src/engine/lineups'
+import type { RoleSample } from '../src/engine/roleMeter'
 import type { Outfit } from '../src/engine/benchKits'
 import { outputMark, benchModes, sprintModes, type TierMark } from '../src/engine/teamBench'
 import { seasonOrder, type SeasonRow } from '../src/engine/seasonRanking'
@@ -24,13 +25,21 @@ type Reader = {
 // 单场成绩不能改变正式入围、星魂分配、配装索引、退役判定或评分锚点。
 export function outlookRanking(cache: Reader) {
   const review: Review[] = []
-  function bench(line: Lineup, g: number, normal: TierMark, roles: Outfit[], anchors: number[]) {
+  function bench(
+    line: Lineup,
+    g: number,
+    normal: TierMark,
+    roles: Outfit[],
+    anchors: number[],
+    roleSamples?: (RoleSample | undefined)[],
+  ) {
     const samples: Shot[][] = []
     for (const [j, stage] of stages.entries()) {
       const records = cache.bench(line, g, stage, roles[j])
       if (records?.length !== 1) return
       samples.push(records)
     }
+    if (roleSamples) for (const [j, [record]] of samples.entries()) roleSamples[j] = record.role
     const modes = aggregateModes(samples)
     const optimisticBelow: string[] = []
     for (const [j, stage] of stages.entries()) {

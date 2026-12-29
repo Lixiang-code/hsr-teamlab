@@ -9,7 +9,7 @@ const { rankedEntries, seasonEntries, originalId } = require('../src/engine/boar
 const { installIndexes, winningLine } = require('../src/engine/benchWinners.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
 const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
-const { budgetCap, outfitCost, coneGold } = require('../src/engine/teamBudget.ts')
+const { budgetCap, outfitCost, coneGold, isPaidCone } = require('../src/engine/teamBudget.ts')
 const { memberCode } = require('../src/ui/investment.ts')
 const { character, configSchema } = require('../src/engine/model.ts')
 const { teamOutfits } = require('../src/engine/benchKits.ts')
@@ -33,8 +33,12 @@ const config = (m) => [
 ]
 function checkRelics(team, grade, roles) {
   for (const m of team) {
-    const raised = (m.eidolon ?? 0) > gradeStars(m.id, grade) || !!roles?.['!' + m.id]
-    const expected = !raised ? grade : grade === '低' ? '中' : grade === '中' ? '高' : grade
+    const promoted = (m.eidolon ?? 0) > gradeStars(m.id, grade)
+    const paid = roles?.['!' + m.id]
+    let expected = grade
+    if (grade === '高' && roles?.['#' + m.id] === '6' && promoted) expected = '极高'
+    if ((grade === '低' || grade === '中') && (promoted || (paid && isPaidCone(paid))))
+      expected = grade === '低' ? '中' : '高'
     assert.equal(buildGrade(m), grade, '保持原来的整体档位')
     assert.equal(m.relicFit.grade, expected, '遗器按本人分金最多升一档')
   }
@@ -221,14 +225,19 @@ async function check(browser, width) {
       await p.locator('.squad-member').evaluateAll((ns) => ns.map((e) => e.dataset.relicGrade)),
       team.map((m) => m.relicFit.grade),
     )
-    for (const tier of [0, 3]) {
+    for (const [tier, label] of [
+      [0, '基础'],
+      [1, '高配'],
+      [3, '中配'],
+    ]) {
       await btn('全队配装').click()
       await group('全队遗器档位')
-        .locator('button')
-        .nth(tier === 0 ? 0 : 1)
+        .getByRole('button', { name: new RegExp('^' + label) })
         .click()
       await p.locator('dialog .tb-tag').waitFor()
-      const expected = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier]).team
+      const kit = winningLine(line, tier, stage)
+      const expected = buildParty(kit, stage, benchGrades[tier]).team
+      checkRelics(expected, benchGrades[tier], kit.roles)
       const preview = p.locator('dialog .relic-preview')
       const keep = p.getByLabel('本次更换遗器与星魂，保留全队光锥和叠影')
       for (const pinned of [true, false]) {

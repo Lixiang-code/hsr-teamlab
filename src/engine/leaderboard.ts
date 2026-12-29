@@ -113,12 +113,12 @@ export function compareHeroes(a: HeroEntry, b: HeroEntry, breadth: boolean) {
   return breadth ? b.strong - a.strong || best : best
 }
 
+export function newestFirst(a: string, b: string) {
+  return (debut.get(b) ?? -1) - (debut.get(a) ?? -1) || byId(a, b)
+}
+
 function displayOrder(a: HeroEntry, b: HeroEntry, breadth: boolean) {
-  return (
-    compareHeroes(a, b, breadth) ||
-    (debut.get(b.id) ?? -1) - (debut.get(a.id) ?? -1) ||
-    byId(a.id, b.id)
-  )
+  return compareHeroes(a, b, breadth) || newestFirst(a.id, b.id)
 }
 
 export function rankHeroes(heroes: readonly HeroEntry[], breadth: boolean) {

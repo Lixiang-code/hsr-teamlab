@@ -1,6 +1,7 @@
 import type { MemoField, MemoHit } from './memosprite'
 import type { Unit } from './model'
 import type { SurvivalDebt, SurvivalProjection } from './optimistic'
+import type { RoleMeter } from './roleMeter'
 import { mainStats } from './relicTypes'
 import { roll } from './math'
 import { TurnCounter } from './turns'
@@ -198,6 +199,8 @@ function four(u: Unit, id: string) {
 
 /** 每场独立的存活状态。外部引擎负责行动排队、消耗战技点及结算回能。 */
 export class Survival {
+  /** 按需挂载，由战斗调度在统计窗口结束时移除。 */
+  declare public roleMeter?: RoleMeter
   /** 争议机制的对照口径，每项只有显式为 true 才改变默认规则。 */
   public rules: Partial<Record<string, boolean>> = {}
   readonly hp: number[]
@@ -929,6 +932,7 @@ export class Survival {
       (1 + (this.hooks.incomingHeal?.(j) ?? 0) / 100) *
       (this.team[j].id === '1205' ? 1.2 : 1)
     const actual = this.addHP(j, amount)
+    this.roleMeter?.add(source, j, actual)
     const grantBonus = !this.rules.effectiveHeal || actual > 0
     if (grantBonus && source === this.bailu && this.rank(source) >= 4 && kind === 'skill') {
       this.buffs[j].bailuStacks = Math.min(3, this.buffs[j].bailuStacks + 1)
@@ -1005,7 +1009,10 @@ export class Survival {
     this.grant(j, `${kind}Turns`, turns)
     this.shieldView(j)
     this.hooks.onShield?.(i, j, value)
-    return Math.max(0, this.shield[j] - before)
+    // 护盾按最大值抵扣。刷新或叠加只记队友实际增加的保护额度。
+    const gained = Math.max(0, this.shield[j] - before)
+    this.roleMeter?.add(i, j, gained)
+    return gained
   }
 
   private mitigate(i: number, raw: number, enemyLevel: number, ignoreDefense = false) {
@@ -1098,6 +1105,7 @@ export class Survival {
       u = this.team[i]
     const recover = (source: number, fraction: number) => {
       const restored = this.addHP(i, this.max[i] * fraction)
+      this.roleMeter?.add(source, i, restored)
       this.hooks.onHeal?.(source, i, restored, restored)
       this.hooks.note?.(
         '免死生效',
@@ -1377,6 +1385,10 @@ export class Survival {
     const sharedHit = matrix && result.hits.some((x) => x.shared)
     if (sharedHit) {
       const shared = result.hits.reduce((n, x) => n + (x.shared?.damage ?? 0), 0)
+      // 逐目标读取实际分摊的扣血，排除符玄本人的直接受击、护盾抵扣及过量伤害。
+      if (this.roleMeter)
+        for (const hit of result.hits)
+          if (hit.shared) this.roleMeter.add(this.fu, hit.target, hit.shared.damage)
       this.hooks.note?.('穷观阵分摊', '符玄分摊扣血 ' + shared.toFixed(1))
       this.emergency(this.fu)
     }

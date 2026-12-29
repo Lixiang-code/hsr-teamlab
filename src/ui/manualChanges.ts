@@ -5,7 +5,7 @@ import { alignStars, buildGrade, forRelicGrade, gradeStars, gradeLabel } from '.
 import { recommendedCone, withGradeCone } from '../engine/conePlans'
 import { itemName, relicGradeBase } from '../engine/gearChoices'
 import { startingSkills } from '../engine/teamBench'
-import { budgetCap, isPaidCone } from '../engine/teamBudget'
+import { budgetCap, fundedRelicGrade, isPaidCone } from '../engine/teamBudget'
 import { techniques } from '../engine/techniques'
 import { planFor } from '../engine/relicPlans'
 import { type Budget, type Packed, type RelicPlan, statNames, slots } from '../engine/relicTypes'
@@ -33,12 +33,15 @@ const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   const copy = { ...m }
   const grade = buildGrade(m)
   // 分金预设里的个人遗器可能高于整队档。主动降回整队档仍是一次手改。
-  const invested =
+  const automatic =
     grade &&
-    (grade === '低' || grade === '中') &&
-    ((!tags.has('eidolon') && (m.eidolon ?? 0) > gradeStars(m.id, grade)) ||
-      (!tags.has('cone') && isPaidCone(m.cone)))
-  if (!m.relicFit || m.relicFit.grade === '自定义' || (m.relicFit.grade === grade && !invested))
+    fundedRelicGrade(
+      m.id,
+      grade,
+      tags.has('eidolon') ? undefined : m.eidolon,
+      tags.has('cone') ? undefined : m.cone,
+    )
+  if (!m.relicFit || m.relicFit.grade === '自定义' || m.relicFit.grade === automatic)
     tags.delete('relicGrade')
   // 榜单分配的星魂、付费光锥、库存替补可能偏离单人推荐，空标签表示自动来源。
   const standard = grade && recommendedCone(m.id, grade, m.relicRole)

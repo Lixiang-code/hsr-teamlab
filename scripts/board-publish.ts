@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
 import { readOutlook } from './board-outlook'
+import { collectRoles, readRoleFeed, type RoleSample, type WinningRoles } from './boardRoleFeed'
 import { outlookRanking } from './outlookRanking'
 import { readRegistry } from './boardRoster'
 import { currentFrontier } from './board-discover'
@@ -122,6 +123,7 @@ const targets = publishedTargets().map((t) => {
 type Values = ((number | null)[] | null)[]
 type BoardPart = {
   groups?: KitGroups
+  roles?: WinningRoles
   modes: TierMark['modes']
   pressure: TierMark['pressure']
   picks: number[]
@@ -171,7 +173,7 @@ function collect(s: Spec) {
   const l = s.line,
     g = s.g,
     n = s.options.length
-  let log: WorkLog
+  let log: WorkLog & { budgetPrefix?: string }
   if (pair?.source && (g === 0 || g === 3)) {
     const source = loadLog(pair.source, s)
     const count = verifyBudgetLog(s, source)
@@ -189,6 +191,7 @@ function collect(s: Spec) {
     readErrors++
     log = { id: l.id, tier: g, core: [], ready: {}, nodes: {} }
   }
+  if (status?.budget && g === 1 && log.budgetPrefix) verifyBudgetLog(s, log)
   const preserved = status?.jobId && status.jobId === log.boardJob ? log.preservedPressure : undefined
   const options: KitResult[] = [],
     indices: number[] = []
@@ -227,6 +230,7 @@ function collect(s: Spec) {
   const pairRow = pairSeason(s, log, groups, original)
   if (part) {
     if (groups) part.groups = groups
+    if (part.tested) part.roles = collectRoles(log, part.picks, groups)
     if (!parts.has(l.id)) parts.set(l.id, [])
     parts.get(l.id)![g] = part
   }
@@ -383,14 +387,19 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
 }
 // 只在索引选装和正式资格确定后叠加。关卡和发现共用正式行时只归档一次。
 const outlook = outlookRanking(readOutlook(dir))
+const attachRoles = readRoleFeed(process.env.BOARD_ROLE_CACHE ?? dir)
 const byId = new Map(lineups.map((line, i) => [line.id, { i, line }]))
 for (const entry of board.rows) {
   const { line, i } = byId.get(entry.id)!
   for (const [tier, mark] of entry.tiers.entries()) {
     const s = list[i * benchGrades.length + tier]
     const roles = picks[entry.id][tier].map((k) => s.options[k])
-    const projected = outlook.bench(line, tier, mark, roles, board.anchors)
+    const projectedRoles: (RoleSample | undefined)[] = []
+    const projected = outlook.bench(line, tier, mark, roles, board.anchors, projectedRoles)
     if (projected) mark.optimistic = projected
+    const part = parts.get(entry.id)![tier]
+    attachRoles(line, tier, mark, s.options, part.picks, part.roles, projectedRoles)
+    delete part.roles
   }
 }
 for (const { t, rows } of targets) {

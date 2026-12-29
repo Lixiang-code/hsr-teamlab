@@ -1,0 +1,21 @@
+{
+  "source": "217acb877ff594ddd8f1e4dc5d59bfe3eacc332d",
+  "engine": "board-2-0.30.0",
+  "stamp": "dad620e0f824",
+  "key": "ellen-breeze",
+  "tier": 2,
+  "stage": "rating-as",
+  "samples": 6,
+  "record": {
+    "front": 1795126279.5227966,
+    "kills": 27,
+    "low": 1603771869.7875204,
+    "high": 2015595077.93598
+  },
+  "replay": {
+    "front": 1383095601.0286605,
+    "kills": 27,
+    "low": 1226484604.7305017,
+    "high": 1656685568.8056502
+  }
+}

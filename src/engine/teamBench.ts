@@ -45,7 +45,17 @@ export type RecordMode = {
   sprint: Trial
 }
 export type FundingSide = 'base' | 'gold'
+// 按配装和关卡复测。前四项为评分靶，后四项为速通靶，空项仍待采样。
+export type RoleStat = {
+  kit?: string[]
+  damage: number[]
+  protect: number[]
+  samples: number
+  total: number
+  best?: boolean
+}
 export type TierMark = {
+  roles?: (RoleStat | null)[]
   variant?: FundingSide
   variants?: Record<FundingSide, { mark: TierMark; picks: number[] }>
   optimistic?: TierMark

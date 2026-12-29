@@ -145,7 +145,8 @@ export function BudgetRules() {
       </p>
       <p>
         低配、中配的限定角色最高 2 魂。高配保留原配，另试直升 6 魂，可将队友降至 0 或 1
-        魂，也可换免费光锥让出预算。高配遗器不随星魂再升档。
+        魂，也可换免费光锥让出预算。高配分金升至 6 魂的队员使用顶配遗器。原本就是 6
+        魂的队员仍用高配遗器。
       </p>
       <p>
         付费五星光锥叠影 1 算 1 金。可兑换限定光锥仅叠影 1 免金，叠影 2 至 5
@@ -170,7 +171,7 @@ export function BudgetNote({ tier }: { tier?: number }) {
           : ''}
       <span>
         星魂<strong>+限定叠影</strong>
-        {(tier == null || tier === 0 || tier === 3) && ' · ↑ 遗器升档'}
+        {(tier == null || cap != null) && ' · ↑ 遗器升档'}
       </span>
       <Hint title="阵容用金规则">
         <BudgetRules />

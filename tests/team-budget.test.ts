@@ -29,7 +29,7 @@ import { teamOutfits } from '../src/engine/benchKits'
 import { configSchema } from '../src/engine/model'
 import { changeRole, newMember, savedKit } from '../src/engine/relics'
 import { chooseStars, gradeBase, relicGradeBase } from '../src/engine/gearChoices'
-import { recoverConfig } from '../src/ui/manualChanges'
+import { recordChoice, recoverConfig, reviewSwitch } from '../src/ui/manualChanges'
 
 const team = (...ids: Lineup['team']): Lineup => ({
   id: ids.join('-'),
@@ -63,6 +63,74 @@ test('低中配按本人原档星魂和付费光锥升遗器，降星不降档�
   assert.equal(outfitRelicGrade('1102', '中', { '@1102': '23001' }), '中')
   assert.equal(outfitRelicGrade('1213', '中', { '@1213': '24000' }), '中')
   assert.equal(outfitRelicGrade('1213', '中', { '!1213': '24000' }), '中')
+})
+
+test('高配分金只提升新到六魂的成员，原生六魂和光锥不升档', () => {
+  for (const id of ['1506', ...inviteIds, ...shopIds]) {
+    assert.equal(outfitRelicGrade(id, '高', { ['#' + id]: '6' }), '极高')
+    for (const level of ['0', '1', '2'])
+      assert.equal(outfitRelicGrade(id, '高', { ['#' + id]: level }), '高')
+  }
+  for (const id of [...standardIds, '1224', '8007']) {
+    assert.equal(outfitRelicGrade(id, '高', {}), '高')
+    assert.equal(outfitRelicGrade(id, '高', { ['#' + id]: '6' }), '高')
+  }
+  const line = team('1102', '1309', '1224', '8007')
+  const roles = { '#1102': '6', '#1309': '6' }
+  const base = buildParty(line, undefined, '高').team
+  const lifted = buildParty({ ...line, roles }, undefined, '高').team
+  assert.deepEqual(
+    lifted.map((m) => m.eidolon),
+    [6, 6, 6, 6],
+  )
+  assert.deepEqual(
+    lifted.map((m) => m.relicFit?.grade),
+    ['极高', '极高', '高', '高'],
+  )
+  assert.deepEqual(
+    lifted.map((m) => savedKit(m)?.budget),
+    [presets[3], presets[3], presets[2], presets[2]],
+  )
+  assert.deepEqual(
+    lifted.map((m) => [buildGrade(m), m.cone, m.rank]),
+    base.map((m) => ['高', m.cone, m.rank]),
+  )
+  assert.deepEqual(lifted.slice(2), base.slice(2))
+  assert.equal(chooseStars(base[0], 6).relicFit?.grade, '高')
+})
+
+test('高配分金升档后手动调回高配，存档、保留和替换均区分自动方案与手改', async () => {
+  const roles = { '#1506': '6', '#1502': '0', '#1503': '0' }
+  const preset = buildParty({ ...wolf, roles }, undefined, '高')
+  const m = preset.team[0]
+  assert.equal(m.relicFit?.grade, '极高')
+  assert.deepEqual(reviewSwitch([recoverConfig(preset)], [buildParty(wolf)]).groups, [])
+  const custom = recordChoice(m, relicGradeBase(m, '高'), 'relicGrade')
+  const saved = recoverConfig(
+    configSchema.parse({ ...preset, team: [custom, ...preset.team.slice(1)] }),
+  )
+  assert.deepEqual(saved.team[0].manualFields, ['relicGrade'])
+  const review = reviewSwitch([saved], [preset])
+  assert.deepEqual(
+    review.groups.map((g) => g.changes.map((c) => c.name)),
+    [['遗器档位']],
+  )
+  assert.equal(review.replace[0].team[0].relicFit?.grade, '极高')
+  const [kept] = await review.keep(async () => {
+    throw Error('档内预设无需重新求解')
+  })
+  const keptLead = kept.team[0]
+  assert.deepEqual(
+    [keptLead.eidolon, keptLead.cone, keptLead.rank, keptLead.relicFit?.grade],
+    [6, m.cone, 1, '高'],
+  )
+  assert.equal(reviewSwitch([kept], [preset]).groups.length, 1)
+  const reset = recordChoice(keptLead, relicGradeBase(keptLead, '极高'), 'relicGrade')
+  assert.deepEqual(reset.manualFields, [])
+  assert.deepEqual(
+    reviewSwitch([{ ...kept, team: [reset, ...kept.team.slice(1)] }], [preset]).groups,
+    [],
+  )
 })
 
 test('四金饮月只提升本人遗器，原档光锥与星魂独立，手动改动不触发额外升档', () => {

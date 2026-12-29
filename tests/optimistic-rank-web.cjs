@@ -23,6 +23,15 @@ for (const [n, row] of data.rows.entries()) {
     Object.assign(m.sprint, { clear: 1, samples: 1, bestAV: [113, 79, 91, 42][n] + i })
   }
   if (n === 3) delete estimate.modes[2].sprint
+  // 人工成绩只让主攻达到个人伤害门槛，验证乐观角色榜不会把整队都列作输出。
+  estimate.roles = Array.from({ length: 8 }, () => ({
+    samples: 1,
+    total: 1000,
+    damage: [900, 40, 30, 30],
+    protect: [0, 0, 0, 0],
+    kit: Array(4).fill('2/main'),
+    best: true,
+  }))
   official.optimistic = estimate
 }
 async function check(browser, width) {
@@ -136,7 +145,7 @@ async function check(browser, width) {
     assert.equal(await detail.locator('[data-stage]').count(), 4)
     await p.keyboard.press('Escape')
     await button('角色榜').click()
-    assert.equal(await rows.count(), 4)
+    assert.equal(await rows.count(), 1)
     await toggleStable(review, false)
     const input = p.getByLabel('搜索榜单角色')
     await input.fill('白厄')

@@ -23,9 +23,11 @@ import { version, resolve } from '../src/engine/model'
 import { kingRounds } from '../src/engine/challengeKing'
 import { stageSetup } from '../src/engine/stageSetup'
 import { optimize, run } from '../src/engine/rotation'
+import { RoleMeter, type RoleSample } from '../src/engine/roleMeter'
 import { benchRecords, finishScreen, type ScreenLog } from './boardScreen'
 
 export type Shot = StageRecord & {
+  role?: RoleSample
   intact: boolean
   wipe: boolean
   kills: number
@@ -41,6 +43,7 @@ export type Log = {
   nodes: Record<string, NodeLog>
   screen?: Record<string, ScreenLog>
 }
+const roleStages = new Set<string>([...benchModes, ...sprintModes])
 export const baseStages: readonly string[] = [...benchModes, ...sprintModes, ...pressureStages]
 export const real = seasonTargets.filter((t) => !pressureStages.some((id) => t.id === id))
 export const pilotCount = 2
@@ -99,7 +102,8 @@ export function shot(
   }
   const c = optimistic && !boost ? optimisticConfig(base, rescue) : base
   const units = c.team.map(resolve)
-  const r = run(c, units, optimize(c, units), sample, false)
+  const meter = roleStages.has(stage) ? new RoleMeter() : undefined
+  const r = run(c, units, optimize(c, units), sample, false, false, undefined, undefined, meter)
   const f = r.combat!
   const time = f.clearAV
   if (!Number.isFinite(r.damage300)) throw Error(l.id + ' ' + stage + ' 伤害异常')
@@ -119,6 +123,7 @@ export function shot(
     intact: f.alive,
     wipe: f.defeat,
     kills: f.kills,
+    ...(meter ? { role: meter.sample(r) } : {}),
     ...(boost && f.bossProgress && f.bossProgress.total > 0
       ? { bossLeft: f.bossProgress.remaining / f.bossProgress.total }
       : {}),

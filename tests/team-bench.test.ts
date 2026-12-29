@@ -1,3 +1,6 @@
+import before from './fixtures/pre-role-meter.json'
+import { rollSchema } from '../scripts/boardRound'
+import { RoleMeter } from '../src/engine/roleMeter'
 import { EncounterState } from '../src/engine/encounter'
 import { ratingStages, neutralStages, battleLimit } from '../src/engine/stages'
 import assert from 'node:assert/strict'
@@ -115,34 +118,46 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
   assert.equal(recomputed.rows.length, data.rows.length)
   for (const [i, row] of recomputed.rows.entries()) {
     const saved = data.rows[i]
-    const tiers = saved.tiers.map(({ optimistic, pending, tested, candidates, screened, ...tier }) => {
-      if (optimistic) {
-        const marks = optimistic.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
-        assert.deepEqual(optimistic.marks, marks.map(Math.round))
-        assert.equal(optimistic.score, Math.round(marks.reduce((a, b) => a + b, 0) / 4))
-        assert.ok(optimistic.modes.every((m) => m.samples === 1 && m.sprint.samples === 1))
-        assert.deepEqual(optimistic.optimisticBelow, [
-          ...benchModes.filter((_, i) => optimistic.modes[i].front < tier.modes[i].front),
-          ...sprintModes.filter(
-            (_, i) =>
-              (optimistic.modes[i].sprint.bestAV ?? Infinity) >
-              (tier.modes[i].sprint.bestAV ?? Infinity),
-          ),
-        ])
-      }
-      if (pending) {
-        assert.ok(
-          Number.isInteger(tested) &&
-            Number.isInteger(candidates) &&
-            tested! > 0 &&
-            tested! <= candidates!,
-        )
-      } else {
-        assert.equal(tested, undefined)
-        assert.equal(candidates, undefined)
-      }
-      return tier
-    })
+    const tiers = saved.tiers.map(
+      ({ optimistic, pending, tested, candidates, screened, roles, ...tier }) => {
+        if (roles) {
+          assert.equal(roles.length, 8)
+          for (const stat of roles)
+            if (stat) {
+              assert.equal(stat.kit?.length, 4)
+              assert.equal(stat.damage.length, 4)
+              assert.equal(stat.protect.length, 4)
+              assert.ok(stat.samples > 0 && stat.samples <= benchSamples)
+            }
+        }
+        if (optimistic) {
+          const marks = optimistic.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
+          assert.deepEqual(optimistic.marks, marks.map(Math.round))
+          assert.equal(optimistic.score, Math.round(marks.reduce((a, b) => a + b, 0) / 4))
+          assert.ok(optimistic.modes.every((m) => m.samples === 1 && m.sprint.samples === 1))
+          assert.deepEqual(optimistic.optimisticBelow, [
+            ...benchModes.filter((_, i) => optimistic.modes[i].front < tier.modes[i].front),
+            ...sprintModes.filter(
+              (_, i) =>
+                (optimistic.modes[i].sprint.bestAV ?? Infinity) >
+                (tier.modes[i].sprint.bestAV ?? Infinity),
+            ),
+          ])
+        }
+        if (pending) {
+          assert.ok(
+            Number.isInteger(tested) &&
+              Number.isInteger(candidates) &&
+              tested! > 0 &&
+              tested! <= candidates!,
+          )
+        } else {
+          assert.equal(tested, undefined)
+          assert.equal(candidates, undefined)
+        }
+        return tier
+      },
+    )
     assert.deepEqual(row, { ...saved, tiers }, row.id)
   }
   for (const row of data.rows) {
@@ -165,7 +180,7 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
     }
   }
 })
-test('从推荐直接载入，四档各复跑同号样本，与页面可见的前 300 AV 均伤和击杀一致', () => {
+test('四档从推荐载入同号样本，核对随包成绩和对应引擎的前 300 行动值回放', () => {
   for (const [j, key] of ['wolf-aha', 'red-forge', 'ellen-breeze', 'wolf-aha'].entries()) {
     const c = rankedParty(
       lineups.find((v) => v.id === key)!,
@@ -177,13 +192,24 @@ test('从推荐直接载入，四档各复跑同号样本，与页面可见的�
     const a = data.rows.find((v) => v.id === key)!.tiers[j].modes[j]
     const n = a.samples ?? benchSamples
     assert.ok(n > 0 && n <= benchSamples)
-    const r = Array.from({ length: n }, (_, i) => run(c, t, p, i, true))
-    assert.equal(a.front, r.reduce((s, v) => s + v.damage300, 0) / n)
-    assert.equal(a.front, r.reduce((s, v) => s + v.total, 0) / n)
+    const r = Array.from({ length: n }, (_, i) =>
+      run(c, t, p, i, true, false, undefined, undefined, new RoleMeter()),
+    )
+    // 随包成绩来自 board-1。仅这支队的固定快照在切换到 board-2 后存在差异。
+    // 两端分别严格对照历史成绩和接入个人统计前的同号回放。
+    const { front, kills, low, high } = a
+    let expected = { front, kills, low, high }
+    if (data.stamp === before.stamp && rollSchema === before.engine && j === before.tier) {
+      assert.deepEqual([key, benchModes[j], n], [before.key, before.stage, before.samples])
+      assert.deepEqual(expected, before.record)
+      expected = before.replay
+    }
+    assert.equal(expected.front, r.reduce((s, v) => s + v.damage300, 0) / n)
+    assert.equal(expected.front, r.reduce((s, v) => s + v.total, 0) / n)
     assert.ok(r.every((x) => x.combat?.clearAV === null && x.events.every((e) => e.av < 300)))
-    assert.equal(a.kills, r.reduce((s, v) => s + v.combat!.kills, 0) / n)
-    assert.equal(a.low, Math.min(...r.map((v) => v.total)))
-    assert.equal(a.high, Math.max(...r.map((v) => v.total)))
+    assert.equal(expected.kills, r.reduce((s, v) => s + v.combat!.kills, 0) / n)
+    assert.equal(expected.low, Math.min(...r.map((v) => v.total)))
+    assert.equal(expected.high, Math.max(...r.map((v) => v.total)))
   }
 })
 test('头像、光锥和套装逐个登记，不请求第三方图片', () => {

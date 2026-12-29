@@ -11,6 +11,7 @@ import { appendFindings } from '../src/engine/discoveries'
 import { installDiscoveries, lineupById, type Lineup } from '../src/engine/lineups'
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { version } from '../src/engine/model'
+import { validRoleSample, type RoleSample } from '../src/engine/roleMeter'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { outgoingTargets, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import { teamCones } from '../src/engine/stock'
@@ -40,6 +41,7 @@ type Packed = [
   intact: 0 | 1,
   wipe: 0 | 1,
   kills: number,
+  role?: RoleSample,
 ]
 type Cache = { schema: string; records: Record<string, Packed> }
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'))
@@ -88,8 +90,8 @@ function load(dir: string): Cache {
   return { schema, records: {} }
 }
 function unpack(p: Packed | undefined, sample: number): Shot | undefined {
-  if (!Array.isArray(p) || p.length !== 7) return
-  const [score, bestTurn, bestAV, damage300, intact, wipe, kills] = p
+  if (!Array.isArray(p) || (p.length !== 7 && p.length !== 8)) return
+  const [score, bestTurn, bestAV, damage300, intact, wipe, kills, role] = p
   if (
     ![score, bestTurn, bestAV].every((n) => n === null || (Number.isFinite(n) && n >= 0)) ||
     !Number.isFinite(damage300) ||
@@ -100,7 +102,20 @@ function unpack(p: Packed | undefined, sample: number): Shot | undefined {
     kills < 0
   )
     return
-  return { score, bestTurn, bestAV, damage300, intact: !!intact, wipe: !!wipe, kills, sample }
+  const result: Shot = {
+    score,
+    bestTurn,
+    bestAV,
+    damage300,
+    intact: !!intact,
+    wipe: !!wipe,
+    kills,
+    sample,
+  }
+  // 旧七项成绩不因缺少定位统计而重测。旁路统计损坏也不影响原有乐观成绩。
+  if (validRoleSample(role) && role[8] === Math.round(damage300) && role[9] === bestAV)
+    result.role = role
+  return result
 }
 function project(task: Task, simulate: typeof shot): Packed {
   const { line, g, stage, roles, choice, sample } = task
@@ -115,6 +130,7 @@ function project(task: Task, simulate: typeof shot): Packed {
     r.wipe ? 1 : 0,
     r.kills,
   ]
+  if (r.role && stages.some((id) => id === stage)) packed[7] = r.role
   if (
     r.sample !== sample ||
     r.survivalDebt !== undefined ||
