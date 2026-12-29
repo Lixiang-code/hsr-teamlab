@@ -18,6 +18,8 @@ import { rankedParty } from '../src/engine/benchWinners'
 import { lineups } from '../src/engine/lineups'
 import {
   scoreTeams,
+  outputMark,
+  sprintModes,
   groupTeams,
   benchModes,
   benchGrades,
@@ -113,7 +115,21 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
   assert.equal(recomputed.rows.length, data.rows.length)
   for (const [i, row] of recomputed.rows.entries()) {
     const saved = data.rows[i]
-    const tiers = saved.tiers.map(({ pending, tested, candidates, screened, ...tier }) => {
+    const tiers = saved.tiers.map(({ optimistic, pending, tested, candidates, screened, ...tier }) => {
+      if (optimistic) {
+        const marks = optimistic.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
+        assert.deepEqual(optimistic.marks, marks.map(Math.round))
+        assert.equal(optimistic.score, Math.round(marks.reduce((a, b) => a + b, 0) / 4))
+        assert.ok(optimistic.modes.every((m) => m.samples === 1 && m.sprint.samples === 1))
+        assert.deepEqual(optimistic.optimisticBelow, [
+          ...benchModes.filter((_, i) => optimistic.modes[i].front < tier.modes[i].front),
+          ...sprintModes.filter(
+            (_, i) =>
+              (optimistic.modes[i].sprint.bestAV ?? Infinity) >
+              (tier.modes[i].sprint.bestAV ?? Infinity),
+          ),
+        ])
+      }
       if (pending) {
         assert.ok(
           Number.isInteger(tested) &&

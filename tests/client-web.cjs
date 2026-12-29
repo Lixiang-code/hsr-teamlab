@@ -66,12 +66,20 @@ async function check(browser, width) {
     assert.ok((await p.locator('.recommend-family').first().locator('.choose-line').count()) > 1)
     await p.getByLabel('推荐队伍排序').selectOption('1')
     await btn('基础').click()
+    const displayed = await p
+      .locator('.choose-line')
+      .first()
+      .locator('.tb-member')
+      .evaluateAll((nodes) => nodes.map((n) => [n.dataset.id, Number(n.dataset.stars)]))
     await p.locator('.choose-line').first().click()
     await p.locator('.four-cards').waitFor()
     const base = await store()
     assert.equal(base.team[0].id, '1308')
     assert.ok(base.team[0].exRank)
-    assert.equal(base.team[0].eidolon ?? 0, 0)
+    assert.deepEqual(
+      base.team.map((m) => [m.id, m.eidolon ?? 0]),
+      displayed,
+    )
     assert.ok(base.team.every((m) => m.relicFit.grade === '低'))
     assert.equal(base.encounter.challenge, 'rating-pf')
     await shot('party')
@@ -140,7 +148,10 @@ async function check(browser, width) {
   }
 }
 ;(async () => {
-  assert.deepEqual(scores.rows.map((r) => r.id).sort(), [...require('../src/engine/seasonPicks.json').ids].sort())
+  assert.deepEqual(
+    scores.rows.map((r) => r.id).sort(),
+    [...require('../src/engine/seasonPicks.json').ids].sort(),
+  )
   const b = await chromium.launch({
     executablePath: '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

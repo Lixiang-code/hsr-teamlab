@@ -3,7 +3,8 @@ import type { Lineup } from '../src/engine/lineups'
 import { profiles } from '../src/engine/profiles'
 import { exRanks } from '../src/engine/exRank'
 import { poolGroups } from '../src/engine/poolTeams'
-import { gradeStars } from '../src/engine/gradeStars'
+import { gradeStars, starGroup } from '../src/engine/gradeStars'
+import { budgetCap } from '../src/engine/teamBudget'
 import { benchGrades } from '../src/engine/teamBench'
 
 export type SearchMethod = 'directed' | 'five' | 'full' | 'random' | 'enumerate'
@@ -70,7 +71,11 @@ export function relations(visible: Lineup[], tier: number) {
     let n = Math.log1p(pairs.get(token) ?? 0)
     if (linked.some((g) => g.includes(a) && g.includes(b))) n += 1.1
     if (character(a).path === '欢愉' && character(b).path === '欢愉') n += 1.2
-    if (token === '1224/1510' && gradeStars('1510', benchGrades[tier]) >= 2) n += 1.8
+    if (token === '1224/1510') {
+      const grade = benchGrades[tier]
+      if (gradeStars('1510', grade) >= 2) n += 1.8
+      else if (budgetCap(grade) !== undefined) n += 1 // 可通过同队免费角色释放的预算进入二魂分支。
+    }
     if (profiles[a].role === '生存' && profiles[b].role === '生存') n -= 3
     weights.set(token, n)
     return n
@@ -125,6 +130,7 @@ export class Groups {
   private readonly tried = new Set<string>()
   private readonly visible: Quartet[]
   private readonly affinity: ReturnType<typeof relations>
+  private readonly economy?: Quartet
   private readonly coverage = new Map<string, number>()
   private readonly members
   private starts = 0
@@ -144,6 +150,28 @@ export class Groups {
     this.randomState = seed
     this.members = new Map(pool.map((id) => [id, template(id)]))
     this.affinity = relations(source, tier)
+    // 从四限定种子单换、双换均看不到三名免费队友。给锁定主输出的小池一个独立起点。
+    if (
+      method === 'directed' &&
+      pool.length > 6 &&
+      required.length === 1 &&
+      required[0] === pool[0] &&
+      budgetCap(benchGrades[tier]) !== undefined
+    ) {
+      const lead = required[0]
+      const ids = [lead]
+      const ranked = pool
+        .slice(1)
+        .filter((id) => starGroup(id) !== '其他限定五星')
+        .sort((a, b) => this.affinity.weight(lead, b) - this.affinity.weight(lead, a))
+      for (const id of ranked) {
+        if (ids.some((a) => identity(a) === identity(id))) continue
+        if (profiles[id].role === '生存' && ids.some((a) => profiles[a].role === '生存')) continue
+        ids.push(id)
+        if (ids.length === 4) break
+      }
+      if (ids.length === 4) this.economy = pool.filter((id) => ids.includes(id)) as Quartet
+    }
     this.visible = source
       .filter(
         (l) => l.team.every((id) => pool.includes(id)) && required.every((id) => l.team.includes(id)),
@@ -174,6 +202,7 @@ export class Groups {
     const step = this.starts++
     if (this.method === 'random' || attempt > 5 || step % 4 === 3) return this.restart()
     if (step % 4 === 0) return this.visible[Math.floor(step / 4)] ?? this.restart()
+    if (step === 1 && this.economy) return this.economy
     return frontier[(step % 4) - 1] ?? this.visible[step] ?? this.restart()
   }
 
@@ -237,6 +266,10 @@ export class Groups {
             ? this.affinity.weight(extra[0], extra[1])
             : 0)
         teams.sort((a, b) => value(b) - value(a))
+        if (seed === this.economy) {
+          const i = teams.findIndex((t) => rosterKey(t) === rosterKey(seed))
+          if (i > 0) teams.unshift(...teams.splice(i, 1))
+        }
       }
       return { teams, seed, extra }
     }

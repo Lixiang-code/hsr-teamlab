@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
+import { readOutlook } from './board-outlook'
+import { outlookRanking } from './outlookRanking'
 import { readRegistry } from './boardRoster'
 import { currentFrontier } from './board-discover'
 import { admission } from './discoveryVerify'
@@ -54,6 +56,7 @@ const previous =
     ? join(root, old.revision)
     : undefined
 const status = optional<{
+  budget?: boolean
   schema?: string
   state: BoardManifest['state']
   kind: BoardManifest['kind']
@@ -123,6 +126,7 @@ function prior(s: Spec): BoardPart | undefined {
 }
 function waiting(s: Spec, log: Log, node: string) {
   if (
+    status?.budget ||
     status?.kind !== 'incremental' ||
     !status.jobId ||
     (log as Log & { boardJob?: string }).boardJob === status.jobId
@@ -229,9 +233,12 @@ function collect(s: Spec) {
       const node = log.nodes[t.id]
       const countSelected = n - (log.screen?.[t.id]?.deferred?.length ?? 0)
       const required =
-        pilotCount * (countSelected + seasonChoices(t, l).length - 1) + benchSamples - pilotCount
+        pilotCount * (countSelected + seasonChoices(t, l).length - 1) +
+        benchSamples -
+        pilotCount +
+        (node?.supplement ?? 0)
       const count = node?.complete
-        ? required
+        ? required - pilotCount * Math.max(0, countSelected - node.complete.candidates)
         : node
           ? [...node.sets, ...node.extras].reduce((a, x) => a + (x?.length ?? 0), 0)
           : 0
@@ -248,7 +255,22 @@ function collect(s: Spec) {
       if (prior) row = { ...prior, pending: true }
       else if (row) row = { ...row, pending: true }
     }
-    if (row) target.rows[g].push(portfolio(t, s, log, row))
+    if (row) {
+      const result = portfolio(t, s, log, row)
+      // 本批次只追加新选装，历史六场仍然有效。标明有多少组预算方案尚未比较。
+      if (status?.budget && !full && options.length) {
+        const updated = (r: SeasonRow) => ({
+          ...r,
+          candidates: n,
+          tested: options.length,
+          budgetPending: true,
+        })
+        target.rows[g].push({
+          ...updated(result),
+          ...(result.alternatives ? { alternatives: result.alternatives.map(updated) } : {}),
+        })
+      } else target.rows[g].push(result)
+    }
   }
   if (present) covered++
 }
@@ -280,7 +302,7 @@ for (const row of board.rows)
 const builds = list.reduce((a, s) => a + s.options.length, 0)
 const index: SeasonIndex = { ids, targets: {}, stamps: {} }
 if (registry.discoveries.length) index.discoveries = registry.discoveries
-if (registry.defense?.length) index.defense = registry.defense
+if (registry.defense?.length) index.defense = lineups.flatMap((l) => l.defense ?? [])
 if (registry.history.length) index.lifecycle = summarizeLife(registry.history)
 const dataCount = baseStages.length * benchSamples * builds
 assert.ok(completed <= total && baseCompleted <= dataCount)
@@ -294,7 +316,7 @@ const state = readErrors
         ? 'ready'
         : (status?.state ?? 'ready')
 // 单关成绩独立发布。名册新增、正式复测或近邻改变后，按同一批榜单重新判断优势。
-if (state === 'done' && status?.jobId && !status.errorCount) {
+if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount) {
   const feed = currentFrontier(dir, status.jobId).feed
   const registered = new Map(lineups.map((l) => [rosterKey(l.team), l]))
   if (feed.updatedAt)
@@ -322,6 +344,32 @@ if (state === 'done' && status?.jobId && !status.errorCount) {
       }),
     }
 }
+// 只在索引选装和正式资格确定后叠加。关卡和发现共用正式行时只归档一次。
+const outlook = outlookRanking(readOutlook(dir))
+const byId = new Map(lineups.map((line, i) => [line.id, { i, line }]))
+for (const entry of board.rows) {
+  const { line, i } = byId.get(entry.id)!
+  for (const [tier, mark] of entry.tiers.entries()) {
+    const s = list[i * benchGrades.length + tier]
+    const roles = picks[entry.id][tier].map((k) => s.options[k])
+    const projected = outlook.bench(line, tier, mark, roles, board.anchors)
+    if (projected) mark.optimistic = projected
+  }
+}
+for (const { t, rows } of targets) {
+  for (const [tier, bucket] of rows.entries())
+    for (const row of bucket) {
+      delete row.optimistic
+      if (row.pending) continue
+      const result = outlook.season(byId.get(row.id)!.line, tier, t, row)
+      if (result) row.optimistic = result
+    }
+  for (const item of index.findings?.items ?? []) {
+    if (item.node !== t.id || byId.has(item.line.id)) continue
+    const result = outlook.season(item.line, item.tier, t, item.row)
+    if (result) item.row.optimistic = result
+  }
+}
 const manifest: BoardManifest = {
   active: true,
   version,
@@ -340,6 +388,7 @@ const manifest: BoardManifest = {
   jobId: status?.jobId,
   jobDone: status?.completed,
   jobTarget: status?.total,
+  ...(status?.budget && status.state!=='done'?{budget:true}:{}),
   probes: status?.probes,
 }
 try {
@@ -373,6 +422,9 @@ try {
     })
   }
   write(join(stage, 'seasonPicks.json'), index)
+  const review = join(dir, 'outlook-review.json')
+  write(review + '.' + id, { revision: id, version, items: outlook.review })
+  renameSync(review + '.' + id, review)
   write(memoryFile + '.tmp', memory)
   renameSync(memoryFile + '.tmp', memoryFile)
   renameSync(stage, join(root, id))

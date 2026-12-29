@@ -1,36 +1,44 @@
 import { useRef } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Search, Compass } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import type { Discovery, DiscoveryFeed } from '../engine/discoveries'
-import { gradeLabel, gradeStars } from '../engine/gradeStars'
+import { gradeLabel } from '../engine/gradeStars'
+import { MemberMark, BudgetTag, BudgetNote } from './TeamBudget'
 import { lineupById } from '../engine/lineups'
 import { character, identity } from '../engine/model'
 import type { PlanEntry } from '../engine/seasonPlans'
 import type { SeasonRow } from '../engine/seasonRanking'
+import { sameOutfit } from '../engine/benchKits'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { getStage, modeNames, modes } from '../engine/stages'
 import { limitedCones } from '../engine/stock'
 import { benchGrades, benchSamples, boardTiers } from '../engine/teamBench'
+import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
+import { matchesSelected, readSelected, writeSelected } from './RankingFilters'
 import { matchesTeam, teamTerms } from './RankingFilters'
 import { coneName } from './ConeFit'
 import { Avatar, Hint } from './Symbols'
 import { fmt, stat } from './common'
 import './season-discoveries.css'
+import './season-optimistic.css'
 
 export type DiscoveryFilters = {
+  optimistic?: boolean
+  reviewOnly?: boolean
   mode?: SeasonTarget['mode']
   node?: string
   tier?: number
+  members?: FocusMember[]
   query?: string
   page?: number
 }
-type Entry = Discovery & PlanEntry
+type Entry = Discovery & PlanEntry & { formal?: SeasonRow }
 type Props = {
   targets: SeasonTarget[]
   feed: DiscoveryFeed
   entries: Entry[]
   filters: DiscoveryFilters
   change: (f: DiscoveryFilters) => void
-  preview: (p: PlanEntry, tier: number, startAt?: number) => void
+  preview: (p: PlanEntry & { formal?: SeasonRow }, tier: number, startAt?: number) => void
   use: (p: Entry) => void
   locate: (p: Entry) => void
 }
@@ -46,18 +54,92 @@ const formatTime = new Intl.DateTimeFormat('zh-CN', {
 const label = (mode: SeasonTarget['mode']) => (mode === 'king' ? '异相仲裁' : modeNames[mode])
 const grade = (tier: number) => (tier === 0 ? '低配' : gradeLabel(benchGrades[tier]))
 
+// 不自行构造乐观成绩，不让跨批次、跨配装的数据被当作配对试验。
+export function optimisticRow(ids: string[], row: SeasonRow) {
+  const trial = row.optimistic
+  if (
+    !trial ||
+    !trial.roles ||
+    row.pending ||
+    trial.id !== row.id ||
+    trial.choice !== row.choice ||
+    trial.samples !== 1 ||
+    trial.sample !== 0 ||
+    trial.trials?.length !== 1 ||
+    trial.optimisticSample !== row.sample ||
+    !sameOutfit(ids, row.roles, trial.roles)
+  )
+    return
+  return trial
+}
+
+export function OptimisticSwitch({
+  active,
+  review,
+  ready,
+  total,
+  below,
+  change,
+}: {
+  active?: boolean
+  review?: boolean
+  ready: number
+  total: number
+  below: number
+  change: (active: boolean, review: boolean) => void
+}) {
+  return (
+    <div className="so-bar" data-active={active || undefined}>
+      <label>
+        <input type="checkbox" checked={!!active} onChange={(e) => change(e.target.checked, false)} />
+        乐观预估
+      </label>
+      <Hint title="乐观试算">
+        <p>
+          每队沿用正式最佳场的配装、增益和随机样本编号，另试算一场。依赖暴击的配装获得 5
+          个百分点暴击率，部分随机判定按有利结果处理。不会额外补血，也不替换遗器主属性。
+        </p>
+        <p>
+          只展示已完成的试算。单场结果不能估算通关率，正式挑战也无法复现这些有利判定。若试算低于正式成绩，会标为「待复查」。
+        </p>
+        <p>选队、跨关分配和整套推荐使用正式成绩。切换视图不会启动推演。</p>
+      </Hint>
+      {active && (
+        <>
+          <span className="so-count" role="status" data-ready={ready} data-total={total}>
+            已试算 {ready}/{total}
+          </span>
+          <label>
+            <input
+              type="checkbox"
+              aria-label="仅看待复查"
+              checked={!!review}
+              onChange={(e) => change(true, e.target.checked)}
+            />
+            仅看待复查 {below}
+          </label>
+          <span>同配装、同增益、同号试算 1 场 · 载入后按正式规则挑战</span>
+        </>
+      )}
+    </div>
+  )
+}
+
 // 独立保存发现筛选，切回单关时不清掉原来挑选的阵容和条件。
 export function readDiscovery(
   p: URLSearchParams,
   targets: SeasonTarget[],
 ): DiscoveryFilters | undefined {
-  if (!p.has('discover')) return
+  if (!p.has('discover') && p.get('doptimistic') !== '1') return
   const mode = modes.find((m) => p.get('discover') === m)
   const page = Number(p.get('dpage'))
   return {
+    optimistic: p.get('doptimistic') === '1',
+    reviewOnly: p.get('doptimistic') === '1' && p.get('dreview') === '1',
     mode,
     node: targets.find((t) => t.mode === mode && t.id === p.get('node'))?.id,
     tier: boardTiers.find((n) => p.get('grade') === String(n)),
+    members: readSelected(p, 'dmember'),
     query: p.get('find')?.slice(0, 60),
     page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
   }
@@ -65,8 +147,11 @@ export function readDiscovery(
 
 export function writeDiscovery(p: URLSearchParams, f: DiscoveryFilters) {
   p.set('discover', f.mode ?? 'all')
+  if (f.optimistic) p.set('doptimistic', '1')
+  if (f.optimistic && f.reviewOnly) p.set('dreview', '1')
   if (f.node) p.set('node', f.node)
   if (f.tier != null) p.set('grade', String(f.tier))
+  writeSelected(p, f.members, 'dmember')
   if (f.query) p.set('find', f.query)
   if (f.page) p.set('dpage', String(f.page + 1))
 }
@@ -81,7 +166,7 @@ export function discoveryRows(feed: DiscoveryFeed, targets: SeasonTarget[]): Ent
     .sort((a, b) => b.at - a.at)
 }
 
-function result(t: SeasonTarget, r: SeasonRow) {
+export function result(t: SeasonTarget, r: SeasonRow) {
   if (t.mode === 'pf' || t.mode === 'as') return r.score == null ? '暂无得分' : fmt(r.score, 1) + ' 分'
   if (r.bestAV == null) return '未通关'
   const tag =
@@ -93,6 +178,13 @@ function result(t: SeasonTarget, r: SeasonRow) {
           ? '0T'
           : ''
   return (tag ? tag + ' · ' : '') + stat(r.bestAV) + ' AV'
+}
+
+export function pairedResult(t: SeasonTarget, r: SeasonRow) {
+  const score = result(t, r)
+  if (t.mode === 'pf' || t.mode === 'as')
+    return r.bestAV == null ? score : score + ' · ' + stat(r.bestAV) + ' AV'
+  return r.bestAV == null ? score + ' · ' + fmt(r.damage300) : score
 }
 
 function difference(t: SeasonTarget, a: SeasonRow, b: SeasonRow) {
@@ -189,17 +281,26 @@ function Card({
   const choice = getStage(target.id)?.choices?.find((c) => c.key === row.choice)
   const points = target.mode === 'pf' || target.mode === 'as'
   return (
-    <article className="sd-card" data-lineup={line.id} data-node={target.id} data-tier={tier}>
+    <article
+      className="sd-card"
+      data-lineup={line.id}
+      data-node={target.id}
+      data-tier={tier}
+      data-optimistic={!!entry.formal || undefined}
+      data-below={row.optimisticBelow || undefined}
+    >
       <div className="sd-top">
         <span>
           <b>{label(target.mode)}</b> {target.label} · {grade(tier)}
         </span>
+        <BudgetTag line={line} tier={tier} roles={row.roles} compact />
         <time dateTime={new Date(entry.at).toISOString()}>{formatTime.format(entry.at)}</time>
       </div>
       <div className="sd-result">
         <div className="sd-reason">
-          <b>{entry.reason || line.name}</b>
-          {entry.why && entry.why !== entry.reason && (
+          <b>{entry.formal ? '乐观试算' : entry.reason || line.name}</b>
+          {entry.formal && row.optimisticBelow && <span className="so-review">待复查</span>}
+          {!entry.formal && entry.why && entry.why !== entry.reason && (
             <Hint title="发现依据">
               <p>{entry.why}</p>
             </Hint>
@@ -218,7 +319,7 @@ function Card({
             <Avatar id={id} size={40} />
             <span>{character(id).name}</span>
             <small>
-              E{gradeStars(id, benchGrades[tier])}
+              <MemberMark line={line} tier={tier} roles={row.roles} i={i} />
               {line.ex?.includes(id) ? ' · 奇缘' : ''}
             </small>
           </button>
@@ -229,18 +330,30 @@ function Card({
         <span>
           {points && row.bestAV != null ? stat(row.bestAV) + ' AV' : '300 AV · ' + fmt(row.damage300)}
         </span>
-        <span>{record(target, row, samples)}</span>
+        <span>{entry.formal ? '试算 1 场' : record(target, row, samples)}</span>
       </div>
-      <Comparison entry={entry} preview={preview} />
+      {entry.formal ? (
+        <div className="sd-compare">
+          <div>
+            <span>同配装正式最佳</span>
+            <b>{pairedResult(target, entry.formal)}</b>
+          </div>
+          <div>
+            <span>正式入选理由 · {entry.reason}</span>
+          </div>
+        </div>
+      ) : (
+        <Comparison entry={entry} preview={preview} />
+      )}
       <div className="sd-actions">
         <button type="button" onClick={() => locate(entry)}>
-          去单关选队
+          {entry.formal ? '查看单关试算' : '去单关选队'}
         </button>
         <button type="button" onClick={() => preview(entry, tier)}>
           成绩与配装
         </button>
         <button type="button" onClick={() => use(entry)}>
-          载入挑战 <ArrowRight size={13} />
+          {entry.formal ? '正式挑战' : '载入挑战'} <ArrowRight size={13} />
         </button>
       </div>
     </article>
@@ -254,13 +367,22 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
   const node = nodes.find((t) => t.id === filters.node)?.id
   const update = (patch: DiscoveryFilters) => change({ ...filters, page: 0, ...patch })
   const terms = teamTerms(query ?? '')
-  const visible = entries.filter(
+  const matched = entries.filter(
     (p) =>
       (!mode || p.target.mode === mode) &&
       (!node || p.target.id === node) &&
       (tier == null || p.tier === tier) &&
+      matchesSelected(p.line, filters.members, benchGrades[p.tier], p.row.roles) &&
       matchesTeam(p.line, terms),
   )
+  const trials = filters.optimistic
+    ? matched.flatMap((p) => {
+        const row = optimisticRow(p.line.team, p.row)
+        return row ? [{ ...p, formal: p.row, row, samples: 1 }] : []
+      })
+    : []
+  const below = trials.filter((p) => p.row.optimisticBelow)
+  const visible = filters.optimistic ? (filters.reviewOnly ? below : trials) : matched
   const count = new Set(visible.map((d) => [...d.line.team].sort().join('/'))).size
   const pages = Math.max(1, Math.ceil(visible.length / pageSize))
   const page = Math.min(pages - 1, filters.page ?? 0)
@@ -272,7 +394,7 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
     .filter((t) => (!mode || t.mode === mode) && (!node || t.id === node))
     .flatMap((t) => boardTiers.filter((i) => tier == null || tier === i).map((i) => t.id + '/' + i))
   const explored = slots.filter((key) => (feed.visits?.[key] ?? 0) > 0).length
-  const filtered = !!(mode || tier != null || terms.length)
+  const filtered = !!(mode || tier != null || terms.length || filters.members?.length)
   return (
     <div className="sd-board">
       <div className="sb-bar">
@@ -339,24 +461,33 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
               {modes.length} 种玩法 · {targets.length} 个节点
             </span>
           )}
-          <div className="rk-search">
-            <Search size={15} aria-hidden />
-            <input
-              type="search"
-              aria-label="筛选发现队员"
-              placeholder="搜索队名或队员，空格分隔"
-              maxLength={60}
-              value={query ?? ''}
-              onChange={(e) => update({ query: e.target.value })}
-            />
-          </div>
+          <RankMemberSearch
+            keyword={query ?? ''}
+            selected={filters.members ?? []}
+            label="筛选发现队员"
+            placeholder="搜队名或选角色，按星魂筛选"
+            onChange={(query, members) => update({ query, members })}
+          />
         </div>
+        <OptimisticSwitch
+          active={filters.optimistic}
+          review={filters.reviewOnly}
+          ready={trials.length}
+          total={matched.length}
+          below={below.length}
+          change={(optimistic, reviewOnly) => update({ optimistic, reviewOnly })}
+        />
       </div>
       <div className="rk-summary" ref={list}>
+        <BudgetNote tier={tier} />
         <div aria-live="polite">
           <b>{visible.length}</b> 条发现 · {count} 种四人组合
           {filtered && (
-            <button className="link" type="button" onClick={() => change({})}>
+            <button
+              className="link"
+              type="button"
+              onClick={() => change({ optimistic: filters.optimistic })}
+            >
               清除筛选
             </button>
           )}
@@ -390,11 +521,15 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
       ) : (
         <div role="status" className="sb-waiting sd-empty">
           <Compass size={24} />
-          {terms.length
-            ? '没有匹配的发现，试试减少搜索条件。'
-            : !feed.checked || (feed.visits && !explored)
-              ? '待探索，首批复核结果将在这里自动显示。'
-              : '已开始探索，暂时没有符合条件的新队。通过复核后会自动显示。'}
+          {filters.optimistic && matched.length
+            ? trials.length
+              ? '已试算的发现中暂无待复查记录。'
+              : '当前发现尚待乐观试算，完成后自动更新。'
+            : terms.length || filters.members?.length
+              ? '没有匹配的发现，试试减少搜索条件。'
+              : !feed.checked || (feed.visits && !explored)
+                ? '待探索，首批复核结果将在这里自动显示。'
+                : '已开始探索，暂时没有符合条件的新队。通过复核后会自动显示。'}
         </div>
       )}
       {pages > 1 && (

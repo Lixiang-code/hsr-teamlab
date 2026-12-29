@@ -11,7 +11,6 @@ import {
   CornerDownRight,
   Compass,
   Pin,
-  Search,
   Trophy,
   X,
 } from 'lucide-react'
@@ -20,10 +19,13 @@ import { SeasonLife } from './SeasonLife'
 import { seasonStamp, winningLine, seasonLife } from '../engine/benchWinners'
 import { useBoardRevision } from './LiveBoard'
 import { competitionRanks, groupRanked } from '../engine/leaderboard'
+import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
+import { matchesSelected, readSelected, writeSelected } from './RankingFilters'
 import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
 import { type Lineup, lineups, lineupById as teams } from '../engine/lineups'
 import { character, identity, resolve, type Config } from '../engine/model'
-import { gradeStars } from '../engine/gradeStars'
+import { BudgetTag, BudgetNote, BudgetRules, memberBudget, budgetChange } from './TeamBudget'
+import { isPaidCone } from '../engine/teamBudget'
 import { teamOutfits, sameOutfit } from '../engine/benchKits'
 import { teamCones, limitedCones } from '../engine/stock'
 import { survivalLabel } from '../engine/survivalGear'
@@ -48,6 +50,9 @@ import type { PlanBias, PlanEntry } from '../engine/seasonPlans'
 import { discoveryAt, getDiscoveries } from '../engine/discoveries'
 import {
   SeasonDiscoveries,
+  OptimisticSwitch,
+  optimisticRow,
+  pairedResult as shortResult,
   discoveryRows,
   readDiscovery,
   writeDiscovery,
@@ -58,15 +63,18 @@ type Props = {
   apply: (party: Config) => void
   ranking: () => void
 }
-type Entry = { line: Lineup; row: SeasonRow }
+type Entry = { line: Lineup; row: SeasonRow; formal?: SeasonRow }
 type Filter = 'all' | 'clear' | 'zero' | 'goal' | 'full'
 type Selection = {
+  optimistic?: boolean
+  reviewOnly?: boolean
   plan?: PlanBias
   discovery?: DiscoveryFilters
   pair: boolean
   free: boolean
   target: SeasonTarget
   tier: number
+  members?: FocusMember[]
   query: string
   filter: Filter
   page: number
@@ -165,7 +173,10 @@ function initial(): Selection {
   }
   const page = Number(params.get('page'))
   const discovery = readDiscovery(params, activeList())
+  const optimistic = !discovery && !params.has('plan') && params.get('optimistic') === '1'
   return {
+    optimistic,
+    reviewOnly: optimistic && params.get('review') === '1',
     target,
     picks,
     kits,
@@ -180,6 +191,7 @@ function initial(): Selection {
     pair: params.get('scope') === 'pair',
     free: params.get('lock') === '0',
     tier: boardTiers.find((t) => String(t) === params.get('tier')) ?? 1,
+    members: readSelected(params),
     query: (params.get('q') ?? '').slice(0, 60),
     filter: available(target).find(([k]) => params.get('filter') === k)?.[0] ?? 'all',
     page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
@@ -194,11 +206,16 @@ function remember(state: Selection) {
   p.set('stage', state.target.id)
   p.set('tier', String(state.tier))
   if (state.discovery) writeDiscovery(p, state.discovery)
+  if (state.optimistic && !state.discovery && !state.plan) {
+    p.set('optimistic', '1')
+    if (state.reviewOnly) p.set('review', '1')
+  }
   if (state.plan) {
     p.set('plan', state.plan)
     if (state.pair && state.target.mode !== 'king') p.set('scope', 'pair')
     if (state.free) p.set('lock', '0')
   }
+  writeSelected(p, state.members)
   if (state.query) p.set('q', state.query)
   if (state.filter !== 'all') p.set('filter', state.filter)
   if (state.page) p.set('page', String(state.page + 1))
@@ -218,6 +235,14 @@ function changed({ line, row }: Entry) {
 
 function Result({ entry, target, samples }: { entry: Entry; target: SeasonTarget; samples: number }) {
   const { row: r } = entry
+  if (entry.formal)
+    return (
+      <div className="sb-score so-score">
+        <strong>{shortResult(target, r)}</strong>
+        <small>正式 · {shortResult(target, entry.formal)}</small>
+        {(r.bestAV != null || points(target)) && <small>试算 300 AV · {fmt(r.damage300)}</small>}
+      </div>
+    )
   if (r.bestAV === null && !points(target))
     return (
       <div className="sb-score sb-missed">
@@ -249,6 +274,7 @@ function Result({ entry, target, samples }: { entry: Entry; target: SeasonTarget
 
 type Context = {
   target: SeasonTarget
+  tier: number
   samples: number
   discoveries: Set<string>
   absoluteRanks?: ReadonlyMap<string, number>
@@ -278,7 +304,8 @@ function SeasonLine({
   toggle?: () => void
 }) {
   const { line, row } = entry
-  const { target, active, occupied } = ctx
+  const { target, active, occupied, tier } = ctx
+  const delta = budgetChange({ line, tier, roles: row.roles })
   const rank = ctx.absoluteRanks?.get(line.id) ?? relativeRank
   const samples = row.samples ?? ctx.samples
   const unavailable = line.team.filter((id) => occupied.has(identity(id)))
@@ -296,6 +323,8 @@ function SeasonLine({
       className={'sb-row' + (selected ? ' is-picked' : '')}
       data-lineup={line.id}
       data-discovery={found || undefined}
+      data-optimistic={!!entry.formal || undefined}
+      data-below={row.optimisticBelow || undefined}
     >
       <span className="rk-position" data-pos={rank}>
         {rank ?? <CornerDownRight size={15} />}
@@ -306,7 +335,12 @@ function SeasonLine({
         aria-label={'查看本关配装 ' + line.name}
         onClick={() => ctx.detail(entry)}
       >
-        <TeamFaces ids={line.team} size={36} muted={unavailable} />
+        <TeamFaces
+          ids={line.team}
+          size={36}
+          muted={unavailable}
+          outfit={{ line, tier, roles: row.roles }}
+        />
         <span>
           <span className="sb-name">
             {found && (
@@ -317,6 +351,7 @@ function SeasonLine({
             )}
             <b>{line.name}</b>
             <TeamStyle line={line} />
+            <BudgetTag line={line} tier={tier} roles={row.roles} compact />
             {!!line.ex?.length && <em>奇缘</em>}
           </span>
           {(!found || base) && <small>{change}</small>}
@@ -325,24 +360,33 @@ function SeasonLine({
       <button type="button" className="sb-fit" onClick={() => ctx.detail(entry)}>
         <b>{choiceOf(target, row)?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}</b>
         <small>
-          {row.roles.$survival
-            ? survivalLabel(row.roles.$survival)
-            : !changes.length
-              ? Object.keys(row.roles).some((id) => id.startsWith('@'))
-                ? '光锥调整'
-                : '沿用原配'
-              : changes.length === 1
-                ? character(changes[0]).name + ' · ' + roleFor(changes[0], row.roles[changes[0]]).title
-                : changes.length + ' 人换装'}
+          {delta ||
+            (row.roles.$survival
+              ? survivalLabel(row.roles.$survival)
+              : !changes.length
+                ? Object.keys(row.roles).some((id) => id.startsWith('@'))
+                  ? '光锥调整'
+                  : '沿用原配'
+                : changes.length === 1
+                  ? character(changes[0]).name +
+                    ' · ' +
+                    roleFor(changes[0], row.roles[changes[0]]).title
+                  : changes.length + ' 人换装')}
         </small>
         <small className="sb-tested">
-          {row.pending ? (
+          {entry.formal ? (
+            <span className="so-label">
+              乐观试算 · 1 场 {row.optimisticBelow && <span className="so-review">待复查</span>}
+            </span>
+          ) : row.pending ? (
             '旧成绩 · 待更新'
           ) : (
             <>
               已测 {row.tested ?? row.candidates - (row.screened ?? 0)}/{row.candidates} 套 · 当前{' '}
               {samples} 场{!!row.screened && <span> · 暂缓 {row.screened} 套</span>}
-              {row.tested != null && <em className="pending-kit"> · 待更新</em>}
+              {row.tested != null && (
+                <em className="pending-kit">{row.budgetPending ? ' · 用金方案待补测' : ' · 待更新'}</em>
+              )}
             </>
           )}
         </small>
@@ -368,7 +412,7 @@ function SeasonLine({
             <ChevronDown size={13} />
           </button>
         )}
-        {shared(target) && (
+        {shared(target) && !entry.formal && (
           <button
             type="button"
             className="sb-pin"
@@ -390,9 +434,9 @@ function SeasonLine({
           type="button"
           className="sb-go"
           onClick={() => ctx.enter(entry)}
-          aria-label={'挑战 ' + line.name}
+          aria-label={(entry.formal ? '正式挑战 ' : '挑战 ') + line.name}
         >
-          挑战
+          {entry.formal ? '正式挑战' : '挑战'}
           <ArrowRight size={13} />
         </button>
       </div>
@@ -461,6 +505,7 @@ function Explanation({
   const [start, preview] = useState(startAt)
   const label = target.season + ' · ' + target.label
   const selectedGear = teamCones(line, tier, row.roles)
+  const delta = budgetChange({ line, tier, roles: row.roles })
   const token = row.roles.$survival
   const comparison = useMemo(() => {
     if (!token) return
@@ -488,7 +533,10 @@ function Explanation({
     target.id,
     label,
     <>
-      {metric}　·　第 {row.sample + 1} 场{choice ? '　·　' + choice.name : ''}
+      {entry.formal
+        ? '乐观试算 · ' + shortResult(target, row) + ' · 载入后按正式规则挑战'
+        : metric + '　·　第 ' + (row.sample + 1) + ' 场'}
+      {choice ? '　·　' + choice.name : ''}
     </>,
     row.choice,
   )
@@ -507,13 +555,28 @@ function Explanation({
   return (
     <Modal title={line.name} close={close}>
       <div className="sb-modal">
+        {(tier === 0 || tier === 3) && (
+          <div className="tb-strip">
+            <BudgetTag line={line} tier={tier} roles={row.roles} details />
+            <BudgetNote tier={tier} />
+          </div>
+        )}
         <div className="sb-overview">
           <span>
             <b>
               {target.season} · {target.label}
             </b>
             <small>
-              第 {row.sample + 1} 场最佳 · 无减员通关 {row.flawless}/{samples}
+              {entry.formal ? (
+                <>
+                  <span className="so-label">乐观试算 · 1 场</span>
+                  {row.optimisticBelow && <span className="so-review">低于正式成绩 · 待复查</span>}
+                </>
+              ) : (
+                <>
+                  第 {row.sample + 1} 场最佳 · 无减员通关 {row.flawless}/{samples}
+                </>
+              )}
             </small>
           </span>
           <Result entry={entry} target={target} samples={samples} />
@@ -524,18 +587,28 @@ function Explanation({
             {choice.note && <p>{choice.note}</p>}
           </div>
         )}
-        <small>
-          {row.pending ? '旧成绩待更新' : '打开详情时的成绩'} · 已测{' '}
-          {row.tested ?? row.candidates - (row.screened ?? 0)}/{row.candidates} 套 · 当前配装 {samples}{' '}
-          场 ·{' '}
-          {row.roles.$survival
-            ? survivalLabel(row.roles.$survival)
-            : changes.length
-              ? changes.length + ' 人换装'
-              : Object.keys(row.roles).some((id) => id.startsWith('@'))
-                ? '光锥调整'
-                : '沿用原配'}
-        </small>
+        {entry.formal ? (
+          <small>
+            使用正式最佳场的配装、增益和随机编号，只调整部分有利随机判定。实际挑战按正式规则重新推演，无法回放乐观结果。
+          </small>
+        ) : (
+          <small>
+            {row.pending ? '旧成绩待更新' : '打开详情时的成绩'}
+            {row.budgetPending ? ' · 用金方案待补测' : ''} · 已测{' '}
+            {row.tested ?? row.candidates - (row.screened ?? 0)}/{row.candidates} 套 · 当前配装{' '}
+            {samples} 场 ·{' '}
+            {delta
+              ? '用金调整'
+              : row.roles.$survival
+                ? survivalLabel(row.roles.$survival)
+                : changes.length
+                  ? changes.length + ' 人换装'
+                  : Object.keys(row.roles).some((id) => id.startsWith('@'))
+                    ? '光锥调整'
+                    : '沿用原配'}
+          </small>
+        )}
+        {delta && <small className="tb-diff">相对原配 · {delta}</small>}
         {token && (
           <div className="sb-overview">
             <span>
@@ -543,7 +616,11 @@ function Explanation({
                 {character(line.team[0]).name} · {survivalLabel(token)}
               </b>
               <small>{comparison}</small>
-              <small>同档同定位改主属性，重新计算副属性期望。成绩来自真实换装复测。</small>
+              <small>
+                {entry.formal
+                  ? '沿用正式换装方案，试算不另加生命或替换主属性。'
+                  : '同档同定位改主属性，重新计算副属性期望。成绩来自真实换装复测。'}
+              </small>
             </span>
           </div>
         )}
@@ -559,7 +636,7 @@ function Explanation({
               <Avatar id={id} size={34} />
               <span>
                 <b>
-                  {character(id).name} · E{gradeStars(id, benchGrades[tier])}
+                  {character(id).name} · E{memberBudget(id, tier, row.roles).stars}
                   {line.ex?.includes(id) ? ' · 奇缘' : ''}
                 </b>
                 <span>
@@ -568,6 +645,7 @@ function Explanation({
                 </span>
                 <small>
                   {coneName(selectedGear[index].cone)} · S{selectedGear[index].rank}
+                  {isPaidCone(selectedGear[index].cone) ? ' · 付费' : ''}
                 </small>
               </span>
               <ChevronRight size={16} />
@@ -578,14 +656,16 @@ function Explanation({
           {changes.length > 0 ? '原始配队思路 · ' : ''}
           {line.why}
         </small>
-        <small>
-          载入后按当前预算重跑。若要重看最佳场，在至少 {row.sample + 1} 场的批量战报中回放第{' '}
-          {row.sample + 1} 场。
-        </small>
+        {!entry.formal && (
+          <small>
+            载入后按当前预算重跑。若要重看最佳场，在至少 {row.sample + 1} 场的批量战报中回放第{' '}
+            {row.sample + 1} 场。
+          </small>
+        )}
         <div className="sb-preview-actions">
           <PreviewButton open={() => preview(0)} />
           <button type="button" className="primary" onClick={() => ctx.enter(entry)}>
-            带入本关挑战 <ArrowRight size={16} />
+            {entry.formal ? '带入正式挑战' : '带入本关挑战'} <ArrowRight size={16} />
           </button>
         </div>
         {gear}
@@ -597,6 +677,7 @@ function Explanation({
 function SeasonRules({ target }: { target: SeasonTarget }) {
   return (
     <Hint title="本期榜如何排名">
+      <BudgetRules />
       <p>
         先让各档队伍用原配跑一场，再分批补测配装、增益和样本。每行标明已测套数和当前配装的场数。进度不同时，排名和通关率可能变化。按单场最佳成绩排序，通关率和
         0T 次数仅供参考。最佳场序号与批量战报相同，从 1 开始。
@@ -635,8 +716,11 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const seasonTargets = activeList()
   const { filter, query, tier, includeUsed, plan, discovery } = state
+  const optimistic = !!state.optimistic && !plan && !discovery
+  const reviewOnly = optimistic && !!state.reviewOnly
   const byTier = useMemo(() => tierPicks(state.picks), [state.picks, revision])
-  const picks = byTier[tier]
+  // 乐观视图不读取正式锁队，也不允许反向写入。返回正式视图后恢复先前的选择。
+  const picks: Selection['picks'] = optimistic ? {} : byTier[tier]
   const target =
     seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
     state.target
@@ -647,6 +731,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
   }
   const [conflict, warn] = useState('')
   const pin = (stage: string, id?: string) => {
+    if (optimistic) return
     warn('')
     const kits = { ...state.kits }
     delete kits[stage]
@@ -672,7 +757,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
     change({ picks: next, kits, page: stage === target.id ? state.page : 0 })
   }
 
-  useEffect(() => warn(''), [target, tier])
+  useEffect(() => warn(''), [target, tier, optimistic])
   const stamp = seasonStamp(target.id)
   useEffect(() => {
     if (!stamp || plan || discovery) return
@@ -702,7 +787,14 @@ export function SeasonBoard({ apply, ranking }: Props) {
   const feed = getDiscoveries()
   const discoveries = useMemo(() => discoveryRows(feed, seasonTargets), [feed, seasonTargets, revision])
   const localIds = new Set(
-    discoveries.filter((d) => d.target.id === target.id && d.tier === tier).map((d) => d.line.id),
+    discoveries
+      .filter(
+        (d) =>
+          d.target.id === target.id &&
+          d.tier === tier &&
+          (!optimistic || optimisticRow(d.line.team, d.row)),
+      )
+      .map((d) => d.line.id),
   )
   // 仅参加这一关这一档的新队不计入其他关的分母，晋升为常规阵容后也只计一次。
   const retired = new Set(
@@ -723,9 +815,14 @@ export function SeasonBoard({ apply, ranking }: Props) {
   // 只按本关当前档的实测行计算全榜，队伍编号仅稳定同分顺序。不要原地改动动态快照。
   const { ordered, absoluteRanks } = useMemo(() => {
     const entries: Entry[] = []
-    for (const row of rows) {
-      const line = teams.get(row.id)
-      if (line) entries.push({ line, row })
+    for (const formal of rows) {
+      const line = teams.get(formal.id)
+      if (!line) continue
+      if (!optimistic) entries.push({ line, row: formal })
+      else {
+        const row = optimisticRow(line.team, formal)
+        if (row) entries.push({ line, row, formal })
+      }
     }
     const compare = (a: Entry, b: Entry) => seasonOrder(target, a.row, b.row)
     entries.sort(
@@ -736,15 +833,19 @@ export function SeasonBoard({ apply, ranking }: Props) {
       ordered: entries,
       absoluteRanks: new Map(entries.map(({ line }, i) => [line.id, ranks[i]] as const)),
     }
-  }, [target, rows, revision])
+  }, [target, rows, revision, optimistic])
   const terms = teamTerms(query)
-  const visible = ordered.filter(
+  const searching = !!(terms.length || state.members?.length || reviewOnly)
+  const matched = ordered.filter(
     ({ line, row }) =>
       matches(filter, target, row) &&
       (includeUsed || !line.team.some((id) => occupied.has(identity(id)))) &&
-      (!terms.length || matchesTeam(line, terms)),
+      matchesSelected(line, state.members, benchGrades[tier], row.roles) &&
+      matchesTeam(line, terms),
   )
-  const groups = terms.length
+  const flagged = matched.filter(({ row }) => row.optimisticBelow)
+  const visible = reviewOnly ? flagged : matched
+  const groups = searching
     ? visible.map((lead) => ({ lead, variants: [] as Entry[] }))
     : groupRanked(visible)
   const ranks = competitionRanks(groups, (a, b) => seasonOrder(target, a.lead.row, b.lead.row))
@@ -760,22 +861,23 @@ export function SeasonBoard({ apply, ranking }: Props) {
   }
   const ctx: Context = {
     target,
+    tier,
     samples,
     discoveries: localIds,
     absoluteRanks: state.absolute ? absoluteRanks : undefined,
     active: picks[target.id],
     occupied,
     // 详情与配装使用同一批次，保留跨赛期切换前的节点和增益。
-    detail: ({ line, row }) =>
-      inspect({ entry: { line, row: { ...row, samples: row.samples ?? samples } }, ctx, tier }),
+    detail: ({ line, row, formal }) =>
+      inspect({ entry: { line, formal, row: { ...row, samples: row.samples ?? samples } }, ctx, tier }),
     pin: (id) => pin(target.id, id),
     enter: ({ line, row }, preview) => {
       inspect(undefined)
       apply(preview ?? presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice))
     },
   }
-  function openPlan(p: PlanEntry, grade: number, startAt?: number) {
-    const entry = { line: p.line, row: p.row }
+  function openPlan(p: PlanEntry & { formal?: SeasonRow }, grade: number, startAt?: number) {
+    const entry = { line: p.line, row: p.row, formal: p.formal }
     inspect({
       entry,
       tier: grade,
@@ -845,13 +947,20 @@ export function SeasonBoard({ apply, ranking }: Props) {
       tier: grade,
       target: entries[0].target,
       query: '',
+      members: [],
       filter: 'all',
       includeUsed: false,
       free: false,
     })
   }
   const showDiscovery = (filters: DiscoveryFilters) =>
-    change({ plan: undefined, discovery: filters, page: state.page })
+    change({
+      plan: undefined,
+      optimistic: false,
+      reviewOnly: false,
+      discovery: filters,
+      page: state.page,
+    })
   return (
     <div className="rk season-board" ref={root}>
       <div className="rk-title">
@@ -861,11 +970,13 @@ export function SeasonBoard({ apply, ranking }: Props) {
             本期攻略 <SeasonRules target={target} />
           </h1>
           <p>
-            {discovery
-              ? '后台探索的新阵容，按发现时间排列。点头像看配装。'
-              : plan
-                ? '横向看分队，点队伍查看配装或挑战。'
-                : '按单场最佳成绩排名。点队名查看增益和配装。'}
+            {optimistic || discovery?.optimistic
+              ? '乐观试算仅供探索。选队和整套推荐以正式成绩为准。'
+              : discovery
+                ? '后台探索的新阵容，按发现时间排列。点头像看配装。'
+                : plan
+                  ? '横向看分队，点队伍查看配装或挑战。'
+                  : '按单场最佳成绩排名。点队名查看增益和配装。'}
           </p>
         </div>
         <div className="sp-navigation">
@@ -881,7 +992,14 @@ export function SeasonBoard({ apply, ranking }: Props) {
             <button
               type="button"
               aria-pressed={!!plan}
-              onClick={() => change({ plan: plan ?? 'rush', discovery: undefined })}
+              onClick={() =>
+                change({
+                  plan: plan ?? 'rush',
+                  discovery: undefined,
+                  optimistic: false,
+                  reviewOnly: false,
+                })
+              }
             >
               <LayoutGrid size={16} />
               整套推荐
@@ -897,7 +1015,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
               {!!discoveries.length && <span aria-hidden>{discoveries.length}</span>}
             </button>
           </div>
-          {!discovery && (
+          {!discovery && !optimistic && (
             <SeasonLife
               targets={nodes}
               tier={tier}
@@ -975,19 +1093,23 @@ export function SeasonBoard({ apply, ranking }: Props) {
                       </option>
                     ))}
                   </select>
-                  <div className="rk-search">
-                    <Search size={15} aria-hidden />
-                    <input
-                      type="search"
-                      aria-label="筛选本期队员"
-                      placeholder="搜索队名或队员，空格分隔"
-                      maxLength={60}
-                      value={query}
-                      onChange={(e) => change({ query: e.target.value })}
-                    />
-                  </div>
+                  <RankMemberSearch
+                    keyword={query}
+                    selected={state.members ?? []}
+                    label="筛选本期队员"
+                    placeholder="搜队名或选角色，按星魂筛选"
+                    onChange={(query, members) => change({ query, members })}
+                  />
                 </div>
               </div>
+              <OptimisticSwitch
+                active={optimistic}
+                review={reviewOnly}
+                ready={ordered.length}
+                total={expected.size}
+                below={flagged.length}
+                change={(optimistic, reviewOnly) => change({ optimistic, reviewOnly })}
+              />
               {shared(target) && !!selections.length && (
                 <div className="sb-pins" aria-label="已选定阵容">
                   {selections.map((t) => {
@@ -1087,8 +1209,11 @@ export function SeasonBoard({ apply, ranking }: Props) {
           locate={(p) =>
             change({
               discovery: undefined,
+              optimistic: !!discovery.optimistic,
+              reviewOnly: false,
               target: p.target,
               tier: p.tier,
+              members: [],
               query: p.line.team.map((id) => character(id).name).join(' '),
               filter: 'all',
               includeUsed: true,
@@ -1124,16 +1249,18 @@ export function SeasonBoard({ apply, ranking }: Props) {
               正在读取{target.label}成绩…
             </div>
           )}
-          {((!stamp && !data) || (data && !rows.length)) && (
+          {((!stamp && !data) || (data && !ordered.length)) && (
             <div role="status" className="sb-waiting">
-              {!stamp ? '本节点等待首批成绩' : '本档尚无成绩'}，稍后自动更新。
+              {optimistic ? '本档尚待乐观试算' : !stamp ? '本节点等待首批成绩' : '本档尚无成绩'}
+              ，稍后自动更新。
             </div>
           )}
-          {!!data && rows.length > 0 && (
+          {!!data && ordered.length > 0 && (
             <>
               <div className="rk-summary">
+                <BudgetNote tier={tier} />
                 <div aria-live="polite">
-                  {terms.length ? (
+                  {searching ? (
                     <>
                       匹配 <b>{visible.length}</b> 支队伍
                     </>
@@ -1149,13 +1276,15 @@ export function SeasonBoard({ apply, ranking }: Props) {
                   onChange={(absolute) => change({ absolute, page: state.page })}
                 />
                 <small className="sb-coverage" data-stamp={data.stamp}>
-                  本档已测 {rows.length}/{expected.size} 队
+                  {optimistic ? '本档正式已测' : '本档已测'} {rows.length}/{expected.size} 队
                 </small>
                 {!!localIds.size && (
                   <button
                     type="button"
                     className="sd-jump"
-                    onClick={() => showDiscovery({ mode: target.mode, node: target.id, tier })}
+                    onClick={() =>
+                      showDiscovery({ mode: target.mode, node: target.id, tier, optimistic })
+                    }
                   >
                     <Compass size={14} /> 本关发现 {localIds.size} 支新队 <ChevronRight size={14} />
                   </button>
@@ -1166,16 +1295,29 @@ export function SeasonBoard({ apply, ranking }: Props) {
                     : target.mode === 'moc'
                       ? '耗轮优先 · 同轮比用时'
                       : '最快通关优先'}{' '}
-                  · {shared(target) ? '选定后其他节点自动排除同角色' : '独立选队'}
+                  ·{' '}
+                  {optimistic
+                    ? '仅已试算队伍参与排名'
+                    : shared(target)
+                      ? '选定后其他节点自动排除同角色'
+                      : '独立选队'}
                 </small>
               </div>
               {!groups.length ? (
                 <div className="rk-empty">
-                  没有符合条件的队伍
+                  {reviewOnly ? '当前筛选范围内没有待复查的队伍' : '没有符合条件的队伍'}
                   <button
                     className="link"
                     type="button"
-                    onClick={() => change({ filter: 'all', query: '', includeUsed: !!occupied.size })}
+                    onClick={() =>
+                      change({
+                        filter: 'all',
+                        query: '',
+                        members: [],
+                        reviewOnly: false,
+                        includeUsed: !!occupied.size,
+                      })
+                    }
                   >
                     {occupied.size ? '清除筛选并显示占用队伍' : '清除筛选'}
                   </button>
@@ -1185,6 +1327,8 @@ export function SeasonBoard({ apply, ranking }: Props) {
                   className="rk-list"
                   key={[
                     target.id,
+                    optimistic,
+                    reviewOnly,
                     tier,
                     query,
                     filter,
@@ -1195,10 +1339,10 @@ export function SeasonBoard({ apply, ranking }: Props) {
                 >
                   <div className="sb-row sb-head">
                     <span>{state.absolute ? '全榜名次' : '名次'}</span>
-                    <span>{terms.length ? '匹配队伍' : '代表队'} · 点队名看详情</span>
+                    <span>{searching ? '匹配队伍' : '代表队'} · 点队名看详情</span>
                     <span>增益与配装</span>
-                    <span>最佳成绩</span>
-                    <span>{terms.length ? '选队与挑战' : '派生与选队'}</span>
+                    <span>{optimistic ? '乐观试算' : '最佳成绩'}</span>
+                    <span>{optimistic ? '正式挑战' : searching ? '选队与挑战' : '派生与选队'}</span>
                   </div>
                   {ranked.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
                     // 原代表可能在下一批成为派生。按该组成员找回手动展开状态。

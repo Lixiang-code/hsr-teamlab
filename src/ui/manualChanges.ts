@@ -33,8 +33,16 @@ const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   if (!m.relicFit || m.relicFit.grade === '自定义' || m.relicFit.grade === buildGrade(m))
     tags.delete('relicGrade')
   const grade = buildGrade(m)
-  // 自动让出单份光锥后，即使其他手改被清空也保留空标签。导入时才能区分旧档的手选光锥。
-  if (tags.size || (grade && recommendedCone(m.id, grade, m.relicRole).cone !== m.cone))
+  // 榜单分配的星魂、付费光锥、库存替补可能偏离单人推荐，空标签表示自动来源。
+  const standard = grade && recommendedCone(m.id, grade, m.relicRole)
+  if (
+    tags.size ||
+    (grade &&
+      standard &&
+      (standard.cone !== m.cone ||
+        standard.rank !== m.rank ||
+        gradeStars(m.id, grade) !== (m.eidolon ?? 0)))
+  )
     copy.manualFields = [...tags]
   else delete copy.manualFields
   return copy

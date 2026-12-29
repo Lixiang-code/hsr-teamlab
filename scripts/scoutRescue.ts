@@ -6,6 +6,7 @@ import { buildParty, benchGrades } from '../src/engine/teamBench'
 import { stageSetup } from '../src/engine/stageSetup'
 import { shot, type Shot } from './boardRound'
 import type { Candidate } from './scoutSearch'
+import { checkInvestment } from './scoutBudget'
 
 type Branch = Candidate & { ordinary?: Shot; control?: Shot[] }
 type Evidence = Candidate & {
@@ -57,6 +58,7 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
   }
   for (const { line, roles, choice, ordinary: known, control: cached } of branches) {
     if (line.style !== 'rush' || roles.$survival) continue
+    checkInvestment(line, tier, roles)
     if (stats.runs + (known ? 2 : 3) > budget) {
       stats.pending++
       break

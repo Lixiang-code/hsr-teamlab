@@ -10,7 +10,7 @@ import { shot, type Shot } from '../scripts/boardRound'
 
 const target = seasonTargets[0]
 const line = builtInLineups.find((l) => l.id === 'rush-voyage-double')!
-const tier = 3
+const tier = 1
 const options = teamOutfits(line, benchGrades[tier])
 const miss: Shot = {
   bestAV: null,

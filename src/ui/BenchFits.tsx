@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronDown, Shirt } from 'lucide-react'
 import { boardUrl } from '../engine/liveBoard'
-import { RankGear, gearPage, lockedKit, type LockedBench } from './RankGear'
+import {
+  RankGear,
+  gearPage,
+  lockedKit,
+  type LockedBench,
+  benchOutfit,
+  benchPages,
+  PreviewButton,
+} from './RankGear'
 import { useBoardRevision } from './LiveBoard'
 import { teamOutfits } from '../engine/benchKits'
 import { kitIndex, picks, readComparison } from '../engine/benchWinners'
@@ -9,11 +17,13 @@ import {
   benchGrades,
   benchNames,
   benchModes,
+  benchSamples,
+  type TierMark,
   sprintModes,
   pressureStages,
   pressureNames,
 } from '../engine/teamBench'
-import { comparePriority, type SortKind } from '../engine/rush'
+import { bestRace, comparePriority, type SortKind } from '../engine/rush'
 import { teamCones } from '../engine/stock'
 import { survivalLabel } from '../engine/survivalGear'
 import { coneName } from './ConeFit'
@@ -21,6 +31,139 @@ import { roleFor } from '../engine/relicPlans'
 import { character, type Config } from '../engine/model'
 import type { Lineup } from '../engine/lineups'
 import { fmt, stat } from './common'
+import { BudgetTag, MemberMark, memberBudget } from './TeamBudget'
+import { Avatar } from './Symbols'
+import { gradeLabel } from '../engine/gradeStars'
+
+// 只对照同一靶子、同一套正式上榜装。试算没有其他配装的成绩，也没有可重放的正式战报。
+export function OptimisticFit({
+  line,
+  tier,
+  official,
+  estimate,
+  locked,
+  hero,
+  mode,
+  kind,
+  apply,
+}: {
+  line: Lineup
+  tier: number
+  official: TierMark
+  estimate: TierMark
+  locked: LockedBench
+  hero?: string
+  mode: number
+  kind: 'output' | 'sprint'
+  apply: (stage: string, cfg?: Config) => void
+}) {
+  const [tab, select] = useState(kind)
+  const [preview, show] = useState(false)
+  const initial = (which: typeof kind) =>
+    mode >= 0 ? mode : which === 'sprint' ? bestRace(estimate, -1, which).index : 0
+  const [index, choose] = useState(() => initial(kind))
+  const output = tab === 'output'
+  const stages = output ? benchModes : sprintModes
+  const stage = stages[index]
+  const roles = benchOutfit(line, tier, stage, locked)
+  const below = (id: string) => estimate.optimisticBelow?.includes(id) ?? false
+  const metric = (t: TierMark, i: number) => {
+    const m = t.modes[i]
+    if (output) return fmt(m.front)
+    return m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' AV'
+  }
+  return (
+    <section className="rk-opt-fit">
+      <h3>
+        {line.name} · {tier === 0 ? '低配' : gradeLabel(benchGrades[tier])}
+      </h3>
+      <p>各靶沿用正式上榜配装。乐观仅试算首场的有利随机结果，不计入正式成绩。</p>
+      <div className="race-tabs" role="group" aria-label="分项内容">
+        {(['output', 'sprint'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={tab === k}
+            onClick={() => {
+              select(k)
+              choose(initial(k))
+            }}
+          >
+            {k === 'output' ? '前 300 AV 输出' : '速通靶'}
+          </button>
+        ))}
+      </div>
+      <div className="rk-opt-table">
+        <div>
+          <span>环境</span>
+          <span>{output ? '正式均伤' : '正式最快'}</span>
+          <span>乐观单场</span>
+        </div>
+        {benchNames.map((name, i) => {
+          const m = official.modes[i]
+          const samples = (output ? m.samples : m.sprint.samples) ?? benchSamples
+          return (
+            <button
+              type="button"
+              key={name}
+              data-stage={stages[i]}
+              aria-pressed={index === i}
+              onClick={() => choose(i)}
+            >
+              <span>
+                {name}
+                {below(stages[i]) && <small className="rk-opt-review">待复查</small>}
+              </span>
+              <span>
+                {metric(official, i)}
+                <small>{output ? samples + ' 场' : '通关 ' + m.sprint.clear + '/' + samples}</small>
+              </span>
+              <span>{metric(estimate, i)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <small>
+        待复查表示乐观结果低于正式表现。各环境分别选装，点选一行可查看或载入对应的正式配装。
+      </small>
+      <div className="rk-opt-lineup">
+        {line.team.map((id, i) => (
+          <div key={id}>
+            <Avatar id={id} size={39} />
+            <span>{character(id).name}</span>
+            <MemberMark line={line} tier={tier} roles={roles} i={i} />
+          </div>
+        ))}
+      </div>
+      <div className="tb-strip">
+        <strong>
+          {benchNames[index]} · {output ? '评分靶' : '速通靶'}
+        </strong>
+        <BudgetTag line={line} tier={tier} roles={roles} compact />
+      </div>
+      <div className="rk-opt-actions">
+        <PreviewButton open={() => show(true)} />
+        <button type="button" className="primary" onClick={() => apply(stage)}>
+          载入正式配装 <ArrowUpRight size={15} />
+        </button>
+      </div>
+      {preview && (
+        <RankGear
+          line={line}
+          tier={tier}
+          initial={stage}
+          start={Math.max(0, line.team.indexOf(hero ?? ''))}
+          pages={benchPages(line, tier, official, locked, true).map((p) => ({
+            ...p,
+            result: <>正式 · {p.result}</>,
+          }))}
+          close={() => show(false)}
+          use={apply}
+        />
+      )}
+    </section>
+  )
+}
 
 type Details = { stamp: string; scores: Record<string, ((number | null)[] | null)[][]> }
 let pending: Promise<Details> | undefined
@@ -79,17 +222,29 @@ export function BenchFits({
     return line.team
       .filter(
         (id, i) =>
-          base[i].cone !== trial[i].cone || (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main'),
+          base[i].cone !== trial[i].cone ||
+          base[i].rank !== trial[i].rank ||
+          (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ||
+          memberBudget(id, tier, roles).stars !== memberBudget(id, tier, line.roles).stars,
       )
       .map((id) => {
         const i = line.team.indexOf(id)
         const old = base[i]
         const next = trial[i]
+        const before = memberBudget(id, tier, line.roles).stars,
+          after = memberBudget(id, tier, roles).stars
         return (
           character(id).name +
           ' · ' +
-          roleFor(id, roles[id]).title +
-          (old.cone !== next.cone ? ' ＋ ' + coneName(next.cone) + ' S' + next.rank : '')
+          [
+            before !== after ? 'E' + before + '→E' + after : '',
+            (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ? roleFor(id, roles[id]).title : '',
+            old.cone !== next.cone || old.rank !== next.rank
+              ? coneName(next.cone) + ' S' + next.rank
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ＋ ')
         )
       })
       .join(' ＋ ')
@@ -115,24 +270,27 @@ export function BenchFits({
     }
   }, [open, stamp, revision, attempt])
   const scores = info?.stamp === stamp ? info.scores[line.id]?.[tier] : undefined
-  const rows = scores
-    ?.map((vals, k) => {
-      if (!vals) return { k, metric: '待测或初筛暂缓', priority: [-1] }
-      const { value, turn, passed } = readComparison(vals, stage)
-      const priority = [Number(passed), -(turn ?? 0), kind === 'output' || !passed ? value : -value]
-      const metric =
-        kind === 'output'
-          ? fmt(value)
-          : passed
-            ? (turn !== null ? turn + 'T · ' : '') + stat(value) + ' AV'
-            : kind === 'pressure'
-              ? '未过 · ' + fmt(value)
-              : '未通关'
-      return { k, metric, priority }
-    })
-    .sort(
-      (a, b) => Number(b.k === win) - Number(a.k === win) || comparePriority(a.priority, b.priority),
-    )
+  const rows =
+    scores &&
+    kits
+      .map((_, k) => {
+        const vals = scores[k]
+        if (!vals) return { k, metric: '待测或初筛暂缓', priority: [-1] }
+        const { value, turn, passed } = readComparison(vals, stage)
+        const priority = [Number(passed), -(turn ?? 0), kind === 'output' || !passed ? value : -value]
+        const metric =
+          kind === 'output'
+            ? fmt(value)
+            : passed
+              ? (turn !== null ? turn + 'T · ' : '') + stat(value) + ' AV'
+              : kind === 'pressure'
+                ? '未过 · ' + fmt(value)
+                : '未通关'
+        return { k, metric, priority }
+      })
+      .sort(
+        (a, b) => Number(b.k === win) - Number(a.k === win) || comparePriority(a.priority, b.priority),
+      )
   return (
     <section className="bf">
       <button
@@ -145,6 +303,7 @@ export function BenchFits({
         <Shirt size={15} />
         <span>
           {names[index]} · {label(win)}
+          <BudgetTag line={line} tier={tier} roles={kits[win]} compact />
           <small>比较 {kits.length} 套配装</small>
         </span>
         <ChevronDown size={15} />
@@ -188,6 +347,7 @@ export function BenchFits({
                   <span>
                     {k === win && <b>上榜</b>}
                     {label(k)}
+                    {kits[k] && <BudgetTag line={line} tier={tier} roles={kits[k]} compact />}
                   </span>
                   <strong>{metric}</strong>
                   {scores?.[k] && kits[k] && (
@@ -200,7 +360,11 @@ export function BenchFits({
                         const start = Math.max(
                           0,
                           line.team.findIndex(
-                            (id) => (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main'),
+                            (id) =>
+                              (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ||
+                              roles['!' + id] ||
+                              memberBudget(id, tier, roles).stars !==
+                                memberBudget(id, tier, line.roles).stars,
                           ),
                         )
                         const title =

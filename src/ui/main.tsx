@@ -9,6 +9,8 @@ import { HeroIndex } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
 import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
 import { LiveBoard } from './LiveBoard'
+import { BudgetNote, BudgetTag, budgetPreset, budgetChange, keepPinned } from './TeamBudget'
+import { isPaidCone } from '../engine/teamBudget'
 import { Leaderboard } from './Leaderboard'
 import { Avatar, Traits, StatIcon, Hint } from './Symbols'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
@@ -207,13 +209,18 @@ function App() {
     [serial, increment] = useState(0)
   const team = cfg.team.map(resolve)
   const conflicts = coneConflicts(cfg.team)
+  const preset = modal === 'equip' ? budgetPreset(cfg.team, allGrade, activeStage(cfg)) : undefined
   const previewTeam =
     modal === 'equip'
-      ? cfg.team.map((m) => equipRecommended(alignStars(m, allGrade), allGrade, keepAllCones))
+      ? cfg.team.map((m, i) =>
+          preset
+            ? keepPinned(preset.team[i], m, allGrade, keepAllCones)
+            : equipRecommended(alignStars(m, allGrade), allGrade, keepAllCones),
+        )
       : []
   // 临时移除旧手改标签，切换确认仍根据原始记录列出会受影响的项目。
   const autoTeam = previewTeam.map((m) => ({ ...m, manualFields: undefined }))
-  const suggested = keepAllCones ? undefined : suggestedMidCones(autoTeam)
+  const suggested = keepAllCones || preset ? undefined : suggestedMidCones(autoTeam)
   const equipTeam = keepAllCones
     ? previewTeam
     : allocateCones(autoTeam, suggested).map((m, i) => ({
@@ -1385,6 +1392,25 @@ function App() {
               ? '每件四条初始副属性和五次满档强化。'
               : '每名角色独立使用上述整套预算，六个部位自动分配。'}
           </p>
+          {preset ? (
+            <>
+              <div className="tb-strip">
+                <b>{preset.label}</b>
+                <BudgetTag {...preset} details />
+                <BudgetNote tier={preset.tier} />
+              </div>
+              {budgetChange(preset) && <p className="tb-diff">相对原配 · {budgetChange(preset)}</p>}
+              {(keepAllCones || cfg.team.some((m) => m.conePinned || m.eidolonPinned)) && (
+                <p className="hint">
+                  上方用金按原预设计。保留星魂或光锥会改变实际投入，请以下方预览为准。
+                </p>
+              )}
+            </>
+          ) : (
+            (allGrade === '低' || allGrade === '中') && (
+              <p className="hint">当前站位或档位暂无整队实测配装，沿用每人的档位推荐。</p>
+            )
+          )}
           <label className="relic-keep">
             <input
               type="checkbox"
@@ -1422,6 +1448,7 @@ function App() {
                 <span className="party-cone">
                   {coneName(next.cone)}
                   {next.cone ? ' · 叠影 ' + next.rank : ''}
+                  {isPaidCone(next.cone) ? ' · 付费' : ''}
                   {next.conePinned || keepAllCones ? ' · 保留' : ''}
                 </span>
               </div>
@@ -1435,8 +1462,11 @@ function App() {
               className="primary"
               disabled={!!equipConflicts.length}
               onClick={() =>
-                review('应用全队配装', [cfg], [{ ...cfg, team: equipTeam }], ([next]) =>
-                  update({ ...next, team: allocateCones(next.team) }),
+                review(
+                  '应用全队配装',
+                  [cfg],
+                  [{ ...cfg, team: equipTeam, sp: Math.min(cfg.sp, pointLimit(equipTeam)) }],
+                  ([next]) => update({ ...next, team: allocateCones(next.team) }),
                 )
               }
             >

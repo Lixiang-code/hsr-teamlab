@@ -1,0 +1,80 @@
+.so-bar,
+.so-bar label,
+.so-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.so-bar {
+  color: var(--muted);
+  font-size: 12px;
+}
+.so-bar label:not(.file) {
+  flex-flow: row nowrap;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+.so-bar label:has(:checked) {
+  color: var(--brand);
+  background: var(--light);
+  border-color: var(--brand);
+}
+.so-bar input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--brand);
+}
+.so-count {
+  margin-inline: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.so-label {
+  font-weight: 600;
+  color: var(--brand);
+}
+.so-review {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.so-score small {
+  font-size: 11px;
+}
+.sd-card[data-below] .sd-result strong,
+.sb-row[data-below] .so-score strong {
+  color: var(--accent);
+}
+.sd-card[data-optimistic] .sd-reason {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 460px) {
+  .so-bar label:not(.file) {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .so-bar {
+    gap: 4px;
+  }
+  .so-bar > span:last-child {
+    width: 100%;
+    margin-top: 4px;
+    line-height: 1.55;
+  }
+}

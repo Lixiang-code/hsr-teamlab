@@ -3,7 +3,8 @@ import { character, chars, identity } from '../src/engine/model'
 import { profiles } from '../src/engine/profiles'
 import { seasonOrder, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import type { SeasonTarget } from '../src/engine/seasonTargets'
-import { gradeStars } from '../src/engine/gradeStars'
+import { starGroup } from '../src/engine/gradeStars'
+import { budgetCap, outfitStars } from '../src/engine/teamBudget'
 import { benchGrades } from '../src/engine/teamBench'
 import { relations, rosterKey, validatePool } from './scoutGroups'
 
@@ -107,9 +108,12 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
   }
   add(lead)
   best?.team.slice(1).forEach(add)
-  const starred = gradeStars(lead, benchGrades[tier])
+  const grade = benchGrades[tier]
+  const cap = budgetCap(grade)
+  const featured = best && history.rows[tier].find((r) => r.id === best.id && !r.pending)
+  const starred = outfitStars(lead, grade, featured?.roles)
   // 二魂会给队友额外回合。留一席给巡猎三月七检验歼破和师父追击的联动。
-  if (lead === '1510' && starred >= 2) add('1224')
+  if (lead === '1510' && (starred >= 2 || cap !== undefined)) add('1224')
   const peers = scored.filter(
     (l) =>
       l !== best &&
@@ -177,6 +181,17 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
   const addIf = (id?: string) => {
     if (id) add(id)
   }
+  // 同档中省下队友本体的成本，可能刚好让主输出开启二魂或穿上专光。
+  // 保留高分原队的相对站位，替补只从有技能联动、同行证据或通用辅助里选。
+  if (cap !== undefined) {
+    const cheap = (id: string) => starGroup(id) !== '其他限定五星'
+    const enough = cap === 4 ? 3 : 1
+    for (const id of rankedSeats()) {
+      if (pool.length >= 7 || pool.slice(1).filter(cheap).length >= enough) break
+      if (cheap(id) && (linked(lead, id) || support.has(id) || general.includes(id))) add(id)
+    }
+    if (pool.length === 7) addIf(rankedSeats().find(sustain))
+  }
   addIf(rankedSeats().find((id) => support.has(id)))
   addIf(rankedSeats().find(sustain))
   while (pool.length < 7) {
@@ -199,7 +214,10 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
     target.season,
     target.label,
     reason,
-    character(lead).name + ' E' + starred,
+    character(lead).name +
+      (cap === undefined
+        ? ' E' + starred
+        : ' · 全队 ' + cap + ' 金' + (featured ? ' · 参考 E' + starred : '')),
     best ? '参考 ' + best.name : '暂无主输出阵容',
     '探索位 ' + character(pool.at(-1)!).name,
   ].join(' · ')

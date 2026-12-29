@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Shirt, LockKeyhole } from 'lucide-react'
 import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
-import { teamOutfits } from '../engine/benchKits'
-import { picks, fitStages } from '../engine/benchWinners'
+import { teamOutfits, type Outfit } from '../engine/benchKits'
+import { picks, fitStages, kitIndex } from '../engine/benchWinners'
+import { BudgetTag, BudgetNote } from './TeamBudget'
+import { isPaidCone } from '../engine/teamBudget'
 import { getRevision } from '../engine/liveBoard'
 import {
   benchGrades,
@@ -36,12 +38,25 @@ export function lockedKit(locked: LockedBench, stage: string) {
   if (k == null) throw Error('缺少当前成绩对应的配装')
   return k
 }
-export function lockedParty(line: Lineup, tier: number, stage: string, locked: LockedBench) {
-  const roles = teamOutfits(line, benchGrades[tier])[lockedKit(locked, stage)]
+// 只读取已发布的候选下标。同一队不同关卡可能用不同的星魂和光锥。
+const outfits = new WeakMap<Lineup, Map<number, Outfit[]>>()
+export function benchOutfit(line: Lineup, tier: number, stage: string, locked?: LockedBench) {
+  const k = locked ? lockedKit(locked, stage) : kitIndex(line.id, tier, stage)
+  if (!k) return line.roles ?? {}
+  const grades = outfits.get(line) ?? new Map<number, Outfit[]>()
+  if (!grades.has(tier)) {
+    grades.set(tier, teamOutfits(line, benchGrades[tier]))
+    outfits.set(line, grades)
+  }
+  const roles = grades.get(tier)?.[k]
   if (!roles) throw Error('该批次的配装已失效')
+  return roles
+}
+export function lockedParty(line: Lineup, tier: number, stage: string, locked: LockedBench) {
+  const roles = benchOutfit(line, tier, stage, locked)
   return buildParty({ ...line, roles }, stage, benchGrades[tier])
 }
-type Page = { id: string; label: string; result: ReactNode; build: () => Config }
+type Page = { id: string; label: string; result: ReactNode; roles?: Outfit; build: () => Config }
 export function benchPages(
   line: Lineup,
   tier: number,
@@ -70,6 +85,7 @@ export function benchPages(
     return {
       id,
       label,
+      roles: benchOutfit(line, tier, id, locked),
       result: metric + ' · ' + count + ' 场',
       build: () => lockedParty(line, tier, id, locked),
     }
@@ -91,6 +107,7 @@ export function gearPage(
     id,
     label,
     result,
+    roles: line.roles,
     build: () => presetParty(line, tier, id, choice),
   }
 }
@@ -195,6 +212,12 @@ export function RankGear({
           <span>{current.result}</span>
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
+        {(grade === '低' || grade === '中') && (
+          <div className="tb-strip">
+            <BudgetTag line={line} tier={tier} roles={current.roles} details />
+            <BudgetNote tier={tier} />
+          </div>
+        )}
         <div className="party-tabs" role="group" aria-label="切换查看队员">
           {party.team.map((m, i) => (
             <button key={m.id} type="button" aria-pressed={i === index} onClick={() => select(i)}>
@@ -204,6 +227,7 @@ export function RankGear({
                 <small>
                   E{m.eidolon ?? 0}
                   {m.exRank ? ' · 奇缘' : ''} · S{m.rank}
+                  {isPaidCone(m.cone) ? ' · 付费' : ''}
                 </small>
               </span>
             </button>

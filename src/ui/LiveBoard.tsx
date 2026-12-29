@@ -221,7 +221,10 @@ export function LiveBoard() {
   if (!status && !failed) return null
   const fmtTime = (n: number) =>
     new Date(n).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  const percent = status ? Math.floor((status.completed * 1000) / status.total) / 10 : 0
+  const budget=status?.budget && !!status.jobTarget
+  const completed=budget?status.jobDone??0:status?.completed??0
+  const total=budget?status.jobTarget!:status?.total??1
+  const percent = Math.floor((completed*1000)/total)/10
   const label =
     status?.state === 'done'
       ? '已完成'
@@ -231,6 +234,7 @@ export function LiveBoard() {
           ? '计算暂停'
           : status?.state === 'ready'
             ? '部分已发布'
+            : budget ? '低中配重新分金'
             : status?.kind === 'incremental'
               ? '增量更新'
               : '全量更新'
@@ -241,19 +245,19 @@ export function LiveBoard() {
           <b>
             {label} · {percent.toFixed(1)}%
           </b>
-          <progress max={status.total} value={status.completed} aria-label="榜单重算进度" />
+          <progress max={total} value={completed} aria-label="榜单重算进度" />
           <span>
-            {number(status.completed)} / {number(status.total)} 场
+            {number(completed)} / {number(total)} {budget?'套新配装':'场'}
           </span>
           <span>
             覆盖 {number(status.covered)} / {number(status.expected)} 个队伍档位
           </span>
-          {status.state === 'running' && (
+          {!budget&&status.state === 'running' && (
             <span>
               第 {status.round + 1} 轮 · 配装 {status.kit + 1}
             </span>
           )}
-          {status.kind === 'incremental' && status.jobTarget ? (
+          {!budget&&status.kind === 'incremental' && status.jobTarget ? (
             <span>
               本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
             </span>
@@ -278,7 +282,7 @@ export function LiveBoard() {
             服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
           </p>
           <p>
-            进度按当前完整榜单的有效场次计算。覆盖表示一个队伍档位在所有节点都已经有成绩。「待更新」表示部分样本还未完成，旧成绩暂时保留。配装和分数按同一批次发布。
+            {budget?'本批按已完成的新增预算方案统计。已验证的原配继续参评。':'进度按当前完整榜单的有效场次计算。'}覆盖表示一个队伍档位在所有节点都已经有成绩。「待更新」表示部分样本还未完成，旧成绩暂时保留。配装和分数按同一批次发布。
           </p>
           {status?.errors ? <p>有 {status.errors} 个队伍档位等待复核。其他队伍继续更新。</p> : null}
         </Hint>

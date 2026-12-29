@@ -1,0 +1,216 @@
+// 对照同一发布批次的配装，检查列表、只读预览、全队换档和实际载入，浏览过程不执行战斗。
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+const { mkdirSync } = require('node:fs')
+const { join } = require('node:path')
+require('tsx/cjs/api').register()
+const { lineupById } = require('../src/engine/lineups.ts')
+const { installIndexes, winningLine } = require('../src/engine/benchWinners.ts')
+const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
+const { gradeStars } = require('../src/engine/gradeStars.ts')
+const { budgetCap, outfitCost, isPaidCone } = require('../src/engine/teamBudget.ts')
+const { character } = require('../src/engine/model.ts')
+const root = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
+const shots = process.env.SCREENSHOTS
+const grades = ['低配', '高配', '顶配', '中配']
+const stage = 'rating-moc'
+const target = 'hall-1037-upper'
+const tag = (m) => [m.id, m.eidolon ?? 0, isPaidCone(m.cone) ? m.rank : 0]
+const config = (m) => [m.id, m.eidolon ?? 0, m.cone, m.rank, m.relicRole ?? 'main', m.relicFit?.grade]
+async function check(browser, width) {
+  const p = await browser.newPage({
+    viewport: { width, height: 1080 },
+    locale: 'zh-CN',
+    colorScheme: width === 390 ? 'light' : 'dark',
+  })
+  p.setDefaultTimeout(15000)
+  const errors = []
+  const documents = new Map()
+  p.on('worker', (w) => errors.push('浏览页面启动了计算线程 ' + w.url()))
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('request', (r) => {
+    if (r.method() !== 'GET' || /\/api\/analyze/.test(r.url())) errors.push(r.url())
+  })
+  p.on('response', (r) => {
+    const path = new URL(r.url()).pathname
+    if (r.ok() && path.startsWith('/api/') && /\/(benchPicks|seasonPicks)\.json$/.test(path))
+      documents.set(path.split('/').at(-1), r.json())
+  })
+  const btn = (name, scope = p) => scope.getByRole('button', { name, exact: true })
+  const group = (name) => p.getByRole('group', { name, exact: true })
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')))
+  async function open(path) {
+    await p.goto(root + '/?' + path)
+    await p.waitForLoadState('networkidle')
+    const season =
+      (await documents.get('seasonPicks.json')) ?? require('../src/engine/seasonPicks.json')
+    const bench = (await documents.get('benchPicks.json')) ?? require('../src/engine/benchPicks.json')
+    installIndexes(bench, season)
+    return season
+  }
+  async function layout(k) {
+    const bad = await p.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          'html,.rk-list,.rk-line,.sb-row,.tb-strip,.sp-row,.sp-team,.team-faces,.sd-card,.choose-line,.relic-preview,dialog[open]',
+        ),
+      ]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1)
+        .map((e) => [e.className, e.clientWidth, e.scrollWidth]),
+    )
+    assert.deepEqual(bad, [], k + ' @ ' + width + ' ' + JSON.stringify(bad))
+    if (shots) await p.screenshot({ path: join(shots, 'budget-' + k + '-' + width + '.png') })
+  }
+  async function validate(row, tier, stageId = stage, lineId) {
+    const id = lineId ?? (await row.getAttribute('data-lineup'))
+    const source = lineupById.get(id)
+    assert.ok(source, id)
+    const line = winningLine(source, tier, stageId)
+    const expected = buildParty(line, stageId, benchGrades[tier])
+    const badges = await row.locator('.tb-member').evaluateAll((items) =>
+      items.map((e) => ({
+        data: [e.dataset.id, Number(e.dataset.stars), Number(e.dataset.paid ?? 0)],
+        visible: e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0,
+        text: e.textContent.replaceAll(/\s/g, ''),
+      })),
+    )
+    assert.deepEqual(
+      badges.map((b) => b.data),
+      expected.team.map(tag),
+      id + ' ' + stageId,
+    )
+    for (const b of badges) {
+      assert.ok(b.visible, '队员星魂应直接可见')
+      assert.equal(b.text, 'E' + b.data[1] + (b.data[2] ? 'S' + b.data[2] : ''))
+    }
+    const cap = budgetCap(benchGrades[tier]),
+      chip = row.locator('.tb-tag').first()
+    if (cap != null) {
+      const spent = outfitCost(line.team, benchGrades[tier], line.roles)
+      assert.equal(await chip.getAttribute('data-cost'), String(spent))
+      assert.equal(await chip.getAttribute('data-cap'), String(cap))
+      assert.ok(spent <= cap)
+    } else assert.equal(await chip.count(), 0)
+    return expected.team
+  }
+  try {
+    await open('view=rank&tier=3&mode=0')
+    const main = p.locator('.rk-list > .rk-group > .rk-line')
+    await main.first().waitFor()
+    const chosen = main.filter({ has: p.locator('.tb-member[data-paid]') })
+    const winner = ((await chosen.count()) ? chosen : main).first()
+    const id = await winner.getAttribute('data-lineup')
+    const team = await validate(winner, 3)
+    await layout('mid')
+    const expand = main.locator('.rk-expand').first()
+    if (await expand.count()) {
+      await expand.click()
+      await validate(p.locator('.rk-derived .rk-line').first(), 3)
+      await expand.click()
+    }
+    await winner.locator('.rk-identity').click()
+    const rec = p.locator('dialog .recommend-row')
+    await validate(rec, 3, stage, id)
+    await btn('查看配装').click()
+    const gear = p.locator('dialog.rank-gear-view')
+    await gear.waitFor()
+    for (const [i, m] of team.entries()) {
+      await gear.locator('.party-tabs button').nth(i).click()
+      const panel = gear.locator('.gp-preview')
+      assert.equal(await panel.getAttribute('data-eidolon'), String(m.eidolon ?? 0))
+      assert.equal(await panel.getAttribute('data-cone'), m.cone)
+      assert.equal(await panel.getAttribute('data-rank'), String(m.rank))
+    }
+    await btn('使用这套配装').click()
+    await p.locator('.four-cards').waitFor()
+    assert.deepEqual((await read()).team.map(config), team.map(config))
+    const line = lineupById.get(id)
+    for (const tier of [0, 3]) {
+      await btn('全队配装').click()
+      await group('全队遗器档位')
+        .locator('button')
+        .nth(tier === 0 ? 0 : 1)
+        .click()
+      await p.locator('dialog .tb-tag').waitFor()
+      await btn('应用全队配装').click()
+      assert.equal(await p.locator('.switch-review').count(), 0)
+      const actual = (await read()).team
+      const expected = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier]).team
+      assert.deepEqual(actual.map(config), expected.map(config))
+    }
+    // 自动分配必须在恢复存档后仍被识别为自动来源，手动固定的星魂仍需保护。
+    await open('view=rank&tier=3&mode=0')
+    await main.locator('.rk-load').first().click()
+    await p.locator('.four-cards').waitFor()
+    assert.equal(await p.locator('.switch-review').count(), 0)
+    const before = (await read()).team[0]
+    await btn('配装').click()
+    const override = (before.eidolon ?? 0) === 3 ? 4 : 3
+    await btn('E' + override).click()
+    await open('view=rank&tier=3&mode=0')
+    await main.locator('.rk-load').first().click()
+    await p.locator('.switch-review').waitFor()
+    assert.ok((await p.locator('.switch-review').innerText()).includes('星魂'))
+    await btn('保留手动修改').click()
+    await p.locator('.four-cards').waitFor()
+    assert.equal((await read()).team.find((m) => m.id === before.id).eidolon, override)
+    await open('view=rank&tier=0&mode=0')
+    for (const g of [0, 1, 2]) {
+      await btn(grades[g], group('预设档位')).click()
+      const sample = await validate(main.first(), g)
+      if (g > 0)
+        assert.deepEqual(
+          sample.map((m) => m.eidolon ?? 0),
+          sample.map((m) => gradeStars(m.id, benchGrades[g])),
+        )
+    }
+    await btn('角色榜', group('榜单类型')).click()
+    const hero = main.first()
+    const ids = await hero.locator('.tb-member').evaluateAll((ns) => ns.map((e) => e.dataset.id))
+    const best = [...lineupById.values()].find((l) => l.team.join('/') === ids.join('/'))
+    assert.ok(best)
+    await validate(hero, 2, stage, best.id)
+    await layout('heroes')
+    const index = await open('view=season&stage=' + target + '&tier=3')
+    const head = p.locator('.sb-group > .sb-row').first()
+    await validate(head, 3, target)
+    await layout('season')
+    await btn('整套推荐', group('攻略视图')).click()
+    const plan = p.locator('.sp-row[data-tier="3"] .sp-team').first()
+    await validate(plan, 3, target)
+    await layout('plans')
+    if (index.findings?.items?.length) {
+      await btn('本期发现', group('攻略视图')).click()
+      const card = p.locator('.sd-card').first()
+      const node = await card.getAttribute('data-node')
+      const g = Number(await card.getAttribute('data-tier'))
+      await validate(card, g, node)
+      await layout('discoveries')
+    }
+    console.log(
+      width,
+      character(team[0].id).name,
+      team.map(tag),
+      '星魂、付费锥、上限、预览、换档、手改保护通过',
+    )
+  } finally {
+    await p.close()
+    assert.deepEqual(errors, [])
+  }
+}
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH,
+    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+  })
+  try {
+    if (shots) mkdirSync(shots, { recursive: true })
+    for (const width of (process.env.W || '1360,390,320').split(',').map(Number))
+      await check(browser, width)
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

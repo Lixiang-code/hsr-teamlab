@@ -18,6 +18,8 @@ import { limitedCones } from '../src/engine/stock'
 import { admission } from './discoveryVerify'
 import { propose, rosterKey } from './scoutGroups'
 import { shot } from './boardRound'
+import { outfitStars } from '../src/engine/teamBudget'
+import { checkInvestment } from './scoutBudget'
 
 const {
   values: { replay },
@@ -158,10 +160,11 @@ function checkRow(
     assert.ok(choices.includes(item.choice), '节点增益无效')
     assert.ok(
       Object.keys(item.roles).every(
-        (k) => k === '$survival' || line.team.includes(k.replace(/^@/, '')),
+        (k) => k === '$survival' || line.team.includes(k.replace(/^[@#!]/, '')),
       ),
       '配装含队外角色',
     )
+    checkInvestment(line, tier, item.roles)
     assert.ok(
       outfits.some((o) => sameOutfit(line.team, o, item.roles)),
       '未登记的配装',
@@ -181,8 +184,11 @@ function checkRow(
     const party = configSchema.parse(item.choice ? stageSetup(raw, target.id, item.choice) : raw)
     assert.deepEqual(coneConflicts(party.team), [], '单份光锥冲突')
     for (const m of party.team) {
-      const expected = item.roles['@' + m.id]
+      const paid = item.roles['!' + m.id]
+      const expected = paid ?? item.roles['@' + m.id]
       if (expected !== undefined) assert.equal(m.cone, expected, '未穿上指定光锥')
+      if (paid) assert.equal(m.rank, 1, '付费光锥必须为一叠')
+      assert.equal(m.eidolon ?? 0, outfitStars(m.id, grade, item.roles), '实际星魂与分配记录不符')
     }
     const limited = limitedCones(line, tier, item.roles)
     assert.equal(new Set(limited).size, limited.length, '单份光锥重复')

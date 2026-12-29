@@ -10,6 +10,7 @@ import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/s
 import { seasonOrder, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { teamOutfits } from '../src/engine/benchKits'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
+import { budgetCap } from '../src/engine/teamBudget'
 import { cacheDirectory, claim } from './boardLock'
 import { rollSchema } from './boardRound'
 import { readRegistry } from './boardRoster'
@@ -106,7 +107,6 @@ function main() {
     },
   })
   const batches = positive(v.batches, 1),
-    budget = positive(v.budget, 120),
     top = positive(v.top, 3)
   const daily = positive(v.daily, 48000)
   const dir = cacheDirectory(),
@@ -142,11 +142,13 @@ function main() {
         state.day = day
         state.spent = 0
       }
+      const { target, tier, key, cycle } = nextCell(feed.visits!)
+      const capped = budgetCap(benchGrades[tier]) !== undefined
+      const budget = positive(v.budget, capped ? 180 : 120)
       if (state.spent + budget > daily) {
         if (process.send) process.exitCode = 3
         return console.log('今日单关探索已到预算')
       }
-      const { target, tier, key, cycle } = nextCell(feed.visits!)
       const manifest = read<{
         revision: string
         jobId: string
@@ -193,7 +195,8 @@ function main() {
         cycle,
         seen: [...siblings, ...seen],
       })
-      const checked = (state.checked[key] ??= [])
+      // 旧均摊搜索没有测过集中投入，不能拿当时的未入围名单跳过新版配装。
+      const checked = (state.checked[capped ? key + '/team-gold' : key] ??= [])
       const result = scout({
         node: target.id,
         tier,
@@ -250,6 +253,7 @@ function main() {
           cycle,
           why,
           checked: fresh.size,
+          investments: result.stats.investments,
           runs,
           verified,
           accepted,

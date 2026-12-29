@@ -18,6 +18,7 @@ export type BoardManifest = {
   jobId?: string
   jobDone?: number
   jobTarget?: number
+  budget?: boolean
 }
 let current: BoardManifest | undefined
 const watchers = new Set<() => void>()

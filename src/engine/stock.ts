@@ -1,5 +1,6 @@
 import { coneLoadout, singleCopy } from './coneAllocation'
 import { recommendedCone } from './conePlans'
+import { budgetCap } from './teamBudget'
 import { benchGrades } from './teamBench'
 import type { Lineup } from './lineups'
 import { outfitCones, type Outfit } from './benchKits'
@@ -17,7 +18,8 @@ function loadout(line: Lineup, tier: number, roles: Outfit) {
   if (known) return known
   const grade = benchGrades[tier]
   const slots = line.team.map((id) => {
-    const { cone, rank } = recommendedCone(id, grade, roles[id])
+    const paid = budgetCap(grade) !== undefined ? roles['!' + id] : undefined
+    const { cone, rank } = paid ? { cone: paid, rank: 1 } : recommendedCone(id, grade, roles[id])
     return { id, cone, rank, mode: 'gear' as const, buildGrade: grade, relicRole: roles[id] }
   })
   const members = coneLoadout(slots, outfitCones(roles))

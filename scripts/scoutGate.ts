@@ -5,6 +5,8 @@ import { mainStats } from '../src/engine/relicTypes'
 import { benchGrades } from '../src/engine/teamBench'
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import type { Shot, shot } from './boardRound'
+import { budgetCap } from '../src/engine/teamBudget'
+import { investmentKey } from './scoutBudget'
 
 type Probe = {
   line: Lineup
@@ -13,6 +15,7 @@ type Probe = {
   seed: number
   simulate: typeof shot
   remaining: number
+  kits?: Outfit[]
 }
 type Gate = { runs: number; defer: boolean; audited: boolean; reason: string }
 export function mainBonuses(line: Lineup, tier: number, kits: Outfit[], base = kits[0]) {
@@ -45,10 +48,21 @@ export function farBelow(t: SeasonTarget, r: Shot) {
   if (r.wipe) return false
   return r.bossLeft !== undefined && r.bossLeft >= 0.45
 }
-export function gateTeam({ line, tier, target, seed, simulate, remaining }: Probe): Gate {
-  const kits = teamOutfits(line, benchGrades[tier])
+export function gateTeam({
+  line,
+  tier,
+  target,
+  seed,
+  simulate,
+  remaining,
+  kits = teamOutfits(line, benchGrades[tier]),
+}: Probe): Gate {
   const pass = (reason: string, runs = 0): Gate => ({ reason, runs, defer: false, audited: false })
   if (remaining < 1 || kits.length < 3) return pass('分支少或预算不足')
+  if (budgetCap(benchGrades[tier]) !== undefined) {
+    const base = investmentKey(line, tier, kits[0])
+    if (kits.some((o) => investmentKey(line, tier, o) !== base)) return pass('先比较整队星魂和专光分配')
+  }
   const boost = mainBonuses(line, tier, kits)
   if (!boost.some((b) => b.atkPct || b.spd || b.err)) return pass('无鞋绳争议')
   const choices = seasonChoices(target, line)

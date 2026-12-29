@@ -5,12 +5,14 @@ import { meets } from '../src/engine/seasonLife'
 import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { type Outfit, teamOutfits, sameOutfit } from '../src/engine/benchKits'
 import { benchGrades, buildParty } from '../src/engine/teamBench'
+import { budgetCap, outfitStars } from '../src/engine/teamBudget'
 import { planFor } from '../src/engine/relicPlans'
 import { singleCopy, coneConflicts } from '../src/engine/coneAllocation'
 import { screenCandidate } from '../src/engine/optimistic'
 import { shot, type Shot } from './boardRound'
 import { checkSurvival } from './scoutRescue'
 import { gateTeam } from './scoutGate'
+import { checkInvestment, investmentKey, investmentPilots } from './scoutBudget'
 import {
   Groups,
   propose,
@@ -66,13 +68,19 @@ export function getTarget(id: string) {
 // 优先主输出和影响多名队员的组合，避免按装备目录顺序截断。
 export function initialVariants(line: Lineup, tier: number, all: Outfit[]) {
   const grade = benchGrades[tier]
-  const picks = new Set<Outfit>([all[0]])
+  const picks = new Set(investmentPilots(line, tier, all))
+  const lead = line.team[0]
+  const focus = picks.size > 1
+  const baseline = focus ? investmentKey(line, tier, all[0]) : ''
   const tags = new Set<string>()
   const ranked = all.slice(1).map((roles) => {
     const traits = new Set<string>()
     const changed = line.team.filter((id) => roles[id] !== all[0][id])
     if (changed.length > 1) traits.add('pair')
     if (Object.keys(roles).some((k) => k.startsWith('@'))) traits.add('resource')
+    // 同一件速度鞋在主输出零魂和二魂时可能对应不同的节奏，优先试集中投入下的联动方案。
+    const shifted = focus && investmentKey(line, tier, roles) !== baseline
+    if (shifted && changed.length) traits.add('linked')
     for (const id of changed) {
       const before = planFor(id, all[0][id], grade)
       const now = planFor(id, roles[id], grade)
@@ -85,7 +93,10 @@ export function initialVariants(line: Lineup, tier: number, all: Outfit[]) {
     return {
       roles,
       traits,
-      rank: Number(changed.includes(line.team[0])) * 2 + Number(changed.length > 1),
+      rank:
+        Number(changed.includes(lead)) * 2 +
+        Number(changed.length > 1) +
+        (shifted ? 2 + Number(outfitStars(lead, grade, roles) >= 2) + Number(!!roles['!' + lead]) : 0),
     }
   })
   ranked.sort((a, b) => b.rank - a.rank)
@@ -129,6 +140,7 @@ function training(s: ScoutRequest, target: SeasonTarget) {
 }
 
 export function resources(line: Lineup, roles: Outfit, tier: number) {
+  checkInvestment(line, tier, roles)
   const team = buildParty({ ...line, roles }, undefined, benchGrades[tier]).team
   if (coneConflicts(team).length) return
   return team
@@ -150,7 +162,8 @@ function rosterBranches(
   const groups = [...queue.slice(first), ...queue.slice(0, first)].slice(0, cap).map((line) => {
     const fits = initialVariants(line, tier, teamOutfits(line, benchGrades[tier]))
     const choices = seasonChoices(target, line)
-    const round = Math.floor(seed / queue.length)
+    const round =
+      Math.floor(seed / queue.length) + (budgetCap(benchGrades[tier]) === undefined ? 0 : first)
     return fits.map((_, index) => ({
       line,
       roles: fits[(index + round) % fits.length],
@@ -235,6 +248,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     gateDeferred: 0,
     gateSkipped: 0,
     gateSaved: 0,
+    investments: 0,
     skippedKnown: 0,
     skippedHistory: 0,
     pending: 0,
@@ -254,7 +268,8 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const screened: Preview[] = []
   const gates: (ReturnType<typeof gateTeam> & { line: Lineup; skipped: number })[] = []
   const preview = (line: Lineup): Preview | undefined | null => {
-    const outfits = initialVariants(line, tier, teamOutfits(line, benchGrades[tier]))
+    const all = teamOutfits(line, benchGrades[tier])
+    const outfits = initialVariants(line, tier, all)
     const choices = seasonChoices(target, line)
     // 留出一支队的真实复核预算。其他关键分支未试完时，本队不得判负。
     const normal = outfits.length + choices.length - 1
@@ -268,7 +283,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
       remaining > 0 &&
       (stats.gateRuns < 12 || stats.gateSaved > -4)
     ) {
-      const gate = gateTeam({ line, tier, target, seed, simulate, remaining })
+      const gate = gateTeam({ line, tier, target, seed, simulate, remaining, kits: all })
       if (gate.runs < 0 || gate.runs > remaining || !Number.isSafeInteger(gate.runs))
         throw Error('队伍预筛超出预算')
       const skipped = gate.defer ? normal : 0
@@ -289,6 +304,8 @@ export function scout(input: ScoutRequest, simulate = shot) {
       return { line, roles, choice, best }
     }
     const primary = outfits.map((o) => take(o, choices[0])).sort(order)[0]
+    if (budgetCap(benchGrades[tier]) !== undefined)
+      stats.investments += new Set(outfits.map((o) => investmentKey(line, tier, o))).size
     const winner = [primary, ...choices.slice(1).map((c) => take(primary.roles, c))].sort(order)[0]
     const { best } = winner
     const check = screenCandidate(
@@ -420,8 +437,10 @@ export function scout(input: ScoutRequest, simulate = shot) {
   if (reserve) {
     const queues = verified.slice(0, 2).map(({ line, roles, choice }) => {
       const grade = benchGrades[tier]
+      const allocation = budgetCap(grade) !== undefined ? investmentKey(line, tier, roles) : undefined
       function rating(o: Outfit) {
-        let n = 0
+        // 对领先配装复查鞋、绳和先手时，优先固定已验证的星魂与专光配置。
+        let n = allocation !== undefined && investmentKey(line, tier, o) === allocation ? 4 : 0
         for (const id of line.team) {
           const next = planFor(id, o[id], grade)
           const current = planFor(id, roles[id], grade)

@@ -1,7 +1,8 @@
 import { referenceLineups, type Lineup } from './lineups'
 import { defaultConfig, defaultEncounter, type Config } from './model'
 import { techniques } from './techniques'
-import { newMember } from './relics'
+import { equipGrade, newMember } from './relics'
+import { budgetCap, outfitCost, outfitStars } from './teamBudget'
 import { allocateCones } from './coneAllocation'
 import { restoreSurvivalGear } from './survivalGear'
 import { outfitCones } from './benchKits'
@@ -44,6 +45,8 @@ export type RecordMode = {
   sprint: Trial
 }
 export type TierMark = {
+  optimistic?: TierMark
+  optimisticBelow?: string[]
   screened?: number
   tested?: number
   candidates?: number
@@ -78,10 +81,19 @@ export function startingSkills(ids: string[]) {
   })
 }
 export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade = '高'): Config {
-  const team = l.team.map((id) => ({
-    ...newMember(id, grade, l.roles?.[id]),
-    ...(l.ex?.includes(id) ? { exRank: true } : {}),
-  }))
+  const cap = budgetCap(grade)
+  if (cap !== undefined && outfitCost(l.team, grade, l.roles) > cap)
+    throw Error('队伍超出星魂或光锥预算，或装配不合法')
+  const team = l.team.map((id) => {
+    const paid = cap !== undefined ? l.roles?.['!' + id] : undefined
+    const original = newMember(id, grade, l.roles?.[id], outfitStars(id, grade, l.roles))
+    const member = paid ? equipGrade({ ...original, cone: paid, rank: 1 }, grade, true) : original
+    return {
+      ...member,
+      ...(l.ex?.includes(id) ? { exRank: true } : {}),
+      ...(paid || l.roles?.['#' + id] !== undefined ? { manualFields: [] } : {}),
+    }
+  })
   const config = stageSetup(
     {
       ...defaultConfig(),

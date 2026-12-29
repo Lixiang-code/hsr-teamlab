@@ -1,0 +1,157 @@
+.tb-note,
+.tb-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tb-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  margin: 10px 0;
+}
+.tb-member,
+.tb-member > span {
+  font:
+    650 11px/1.25 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--ink);
+}
+.tb-member > span,
+.tb-note strong {
+  color: var(--accent);
+}
+.rk .team-faces.tb-slots {
+  padding: 0;
+  gap: 4px;
+}
+.rk .tb-slots > span,
+.rk .sp-faces > span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 4px;
+  outline: 0;
+  margin: 0;
+  opacity: 1;
+}
+.rk .tb-slots > .optional .hsr-face {
+  opacity: 0.55;
+}
+.rk .rk-names > .tb-tag {
+  max-width: 100%;
+}
+.sb-fit small {
+  overflow-wrap: anywhere;
+}
+.sd-board .sd-top {
+  flex-wrap: wrap;
+}
+.rk .sp-team .tb-member {
+  grid-column: auto;
+}
+.rk .tb-member {
+  letter-spacing: -0.2px;
+}
+@media (max-width: 1170px) {
+  .rk .rk-hero .rk-identity,
+  .rk .sb-team:has(.tb-slots) {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rk .rk-hero .rk-identity .tb-slots {
+    display: inline-flex;
+  }
+}
+@media (max-width: 900px) {
+  .rk .rk-identity:has(.tb-slots) {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .rk .sp-faces .tb-member,
+  .rk .sp-faces .tb-member > span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .rk .sp-faces .tb-member,
+  .rk .sp-faces .tb-member > span {
+    font-size: 9px;
+  }
+}
+.tb-tag strong,
+.rk .tb-tag strong,
+.sb-name .tb-tag strong {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-weight: 650;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--brand);
+  background: var(--light);
+}
+.tb-tag.tb-details {
+  gap: 6px 12px;
+  font-size: 13px;
+}
+.rk .rk-names > .tb-tag {
+  display: flex;
+  gap: 4px 7px;
+  flex-wrap: wrap;
+}
+.sb-fit .tb-diff,
+.sb-modal .tb-diff,
+.tb-diff {
+  color: var(--brand);
+  font-weight: 550;
+  font-size: 12px;
+}
+.sp-sheet .sp-team .tb-tag {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.sp-sheet .sp-team .tb-tag strong {
+  font-size: 11px;
+}
+@media (max-width: 740px) {
+  .row.tier-control {
+    flex-wrap: wrap;
+  }
+  .tier-control .rs-tier {
+    flex: 1;
+  }
+  .tier-control .rs-tier button {
+    min-width: 40px;
+    padding-inline: 4px;
+  }
+  .sp-sheet .sp-team .tb-tag {
+    grid-column: 2 / -1;
+    justify-content: end;
+    font-size: 11px;
+  }
+  .tb-tag,
+  .tb-tag strong,
+  .rk .tb-tag strong {
+    font-size: 11px;
+  }
+}

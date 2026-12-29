@@ -16,6 +16,7 @@ import { boardTiers } from '../engine/teamBench'
 import { getStage } from '../engine/stages'
 import { presetParty } from './RankGear'
 import { Avatar, Hint } from './Symbols'
+import { MemberMark, BudgetNote, BudgetTag } from './TeamBudget'
 import { fmt, stat } from './common'
 import { BudgetSelect, useBudget } from './Budget'
 import { useStudyWorker } from './useStudyWorker'
@@ -253,6 +254,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
             {bias === 'rush' ? <Sparkles size={19} /> : <ShieldCheck size={20} />}
             {targets[0].season}{' '}
             <Hint title="整套推荐怎么算">
+              <p>整套推荐只采用正式成绩。单关与本期发现中的乐观试算不会参与分队、增益或配装选择。</p>
               <p>
                 同档位一起分配所有节点，包含派生队。先在单关选定想保留的阵容，可在这里补齐其他队。同一角色和单份光锥只用一次。遇到冲突时一起比较让出光锥后的实测备选。
               </p>
@@ -325,9 +327,10 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                           {t.label === '星启第三队' ? '星启' : t.label}
                         </span>
                         <span className="sp-faces">
-                          {l.team.map((id) => (
+                          {l.team.map((id, index) => (
                             <span key={id} title={character(id).name}>
                               <Avatar id={id} size={44} />
+                              <MemberMark line={l} tier={g} roles={r.roles} i={index} />
                             </span>
                           ))}
                         </span>
@@ -339,6 +342,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                           </span>
                           <b>{part(p, trial)}</b>
                         </span>
+                        <BudgetTag line={l} tier={g} roles={r.roles} compact />
                         {!plan.summary && (
                           <small>
                             {t.mode === 'pf' ? '单关最高' : '通关 ' + r.clear + '/' + p.samples}
@@ -376,9 +380,11 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
               {selected.summary && '本档最佳组第 ' + (selected.summary.best.sample + 1) + ' 场 · '}
               {selected.picks.some((p) => p.row.pending)
                 ? '旧成绩待更新'
-                : !selected.summary || selected.summary.count < 6
-                  ? '样本较少，建议复核'
-                  : '自动战斗拟合'}
+                : selected.picks.some((p) => p.row.budgetPending)
+                  ? '用金方案待补测'
+                  : !selected.summary || selected.summary.count < 6
+                    ? '样本较少，建议复核'
+                    : '自动战斗拟合'}
             </span>
           )}
         </div>
@@ -406,6 +412,7 @@ export function SeasonPlans(props: Props) {
   return (
     <section className="sp" aria-label="整套分队">
       <div className="sp-scope">
+        <BudgetNote />
         <div className="sp-choice" role="group" aria-label="分队范围">
           {king
             ? [nodes[0], ...nodes.slice(3)].map((t, i) => (

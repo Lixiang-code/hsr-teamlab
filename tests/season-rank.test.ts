@@ -62,6 +62,15 @@ test('登记的所有分支均覆盖。十个环境各自优选，并能回载�
             })
             .join('/') +
           l.team.map((id) => (roles['@' + id] ? '@' + id + '=' + roles['@' + id] : '')).join('') +
+          l.team
+            .map((id) =>
+              ['#', '!']
+                .map((prefix) =>
+                  roles[prefix + id] === undefined ? '' : prefix + id + '=' + roles[prefix + id],
+                )
+                .join(''),
+            )
+            .join('') +
           (roles.$survival ?? ''),
       )
       assert.equal(keys.length, new Set(keys).size)

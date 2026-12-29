@@ -27,7 +27,16 @@ const rosterSchema = z.strictObject({
   cursor: z.int().nonnegative(),
   reviewCursor: z.int().nonnegative(),
   reviewBudget: z.record(name, z.int().nonnegative()).optional(),
-  defense: z.array(z.strictObject({ id: name, grade: name, roles: z.record(name, name) })).optional(),
+  defense: z
+    .array(
+      z.strictObject({
+        id: name,
+        grade: name,
+        roles: z.record(name, name),
+        afterBudget: z.boolean().optional(),
+      }),
+    )
+    .optional(),
   discoveries: z.array(
     z.strictObject({
       id: name,
@@ -115,10 +124,8 @@ export function readRegistry(dir?: string) {
     path && existsSync(path)
       ? JSON.parse(readFileSync(path, 'utf8'))
       : {
-          discoveries: (bundled as unknown as { discoveries?: Lineup[] }).discoveries ?? [],
-          ...((bundled as { defense?: DefensePlan[] }).defense
-            ? { defense: (bundled as { defense?: DefensePlan[] }).defense }
-            : {}),
+          discoveries: 'discoveries' in bundled ? bundled.discoveries : [],
+          ...('defense' in bundled ? {defense:bundled.defense}:{}),
           history: [],
           cursor: 0,
           reviewCursor: 0,
@@ -144,7 +151,10 @@ export function inactive(entries: LifeEntry[]) {
 }
 // 每个玩法每期独立轮询。预算随名册迁移，换版本、重启和重复发布都不重置。
 export function reviewPeriod(entry: LifeEntry) {
-  return seasonTargets.filter((t) => t.mode === entry.mode).map((t) => t.id).join('|')
+  return seasonTargets
+    .filter((t) => t.mode === entry.mode)
+    .map((t) => t.id)
+    .join('|')
 }
 export function dueReviews(reg: Registry, limit = 2) {
   return reg.history.filter((entry) => {

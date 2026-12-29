@@ -57,6 +57,7 @@ async function tick() {
       status.state,
       status.completed,
       status.runs,
+      existsSync(join(cache!, 'outlook.json')) ? statSync(join(cache!, 'outlook.json')).mtimeMs : '',
       existsSync(join(cache!, 'discovery.json'))
         ? statSync(join(cache!, 'discovery.json')).mtimeMs
         : '',

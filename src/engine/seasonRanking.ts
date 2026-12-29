@@ -30,6 +30,10 @@ export type SeasonRow = StageRecord & {
   samples?: number
   tested?: number
   pending?: boolean
+  budgetPending?: boolean
+  optimistic?: SeasonRow
+  optimisticSample?: number
+  optimisticBelow?: boolean
   alternatives?: SeasonRow[]
   screened?: number
 }

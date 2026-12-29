@@ -67,10 +67,16 @@ export function coreResult(spec: Spec, log: Log, k: number): KitResult | undefin
   if (log.ready[k]) return log.ready[k]
   const rounds = log.core[k]
   if (!rounds?.length) return
-  const n = rounds.length
   const stages = baseStages.map((_, i) => rounds.map((row) => row[i]))
-  const modes = benchModes.map((_, i) => {
+  const modes = aggregateModes(stages)
+  const pressure = pressureStages.map((id) => race(stages[baseStages.indexOf(id)], true))
+  return { roles: spec.options[k], modes, pressure }
+}
+
+export function aggregateModes(stages: Shot[][]) {
+  return benchModes.map((_, i) => {
     const records = stages[i]
+    const n = records.length
     const damages = records.map((r) => r.damage300)
     return {
       front: damages.reduce((sum, d) => sum + d, 0) / n,
@@ -82,8 +88,6 @@ export function coreResult(spec: Spec, log: Log, k: number): KitResult | undefin
       ...sampleCount(n),
     }
   })
-  const pressure = pressureStages.map((id) => race(stages[baseStages.indexOf(id)], true))
-  return { roles: spec.options[k], modes, pressure }
 }
 
 function recordOf({ sample, bestAV, bestTurn, score, damage300 }: Shot): StageRecord {
@@ -186,7 +190,11 @@ export function halfResult(
 
 // 同一节点保持一条单关冠军。同步发布不同光锥占用下的实测备选，让整套方案可以让出稀缺光锥。
 export function portfolio(target: SeasonTarget, spec: Spec, log: Log, row: SeasonRow) {
-  if (row.pending || !spec.options.some((o) => Object.keys(o).some((k) => k.startsWith('@'))))
+  if (
+    row.pending ||
+    log.nodes[target.id]?.complete ||
+    !spec.options.some((o) => Object.keys(o).some((k) => k.startsWith('@') || k.startsWith('!')))
+  )
     return row
   const half = pressureStages.findIndex((t) => target.id === t)
   const key = (option: SeasonRow) => limitedCones(spec.line, spec.g, option.roles).join('/')

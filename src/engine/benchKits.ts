@@ -1,12 +1,14 @@
 import type { Lineup } from './lineups'
 import type { Grade } from './relicTypes'
 import { rolePlans } from './relicPlans'
+import { allocations, budgetCap, outfitCost, outfitStars } from './teamBudget'
+import { goldRules } from './goldRules'
 import { gradeStars } from './gradeStars'
 import { character } from './model'
 import { newMember } from './relics'
 import { coneOptions, type ConeOverrides } from './coneAllocation'
 
-// 数字键是遗器方案，@ 加角色编号指定光锥。老快照只含遗器键。
+// 数字键是遗器方案，@ 免费光锥，! 付费叠一，# 实际星魂（包括显式 0）。
 export type Outfit = Record<string, string>
 export function outfitCones(roles: Outfit = {}): ConeOverrides {
   const result: ConeOverrides = {}
@@ -16,12 +18,18 @@ export function outfitCones(roles: Outfit = {}): ConeOverrides {
 export function sameOutfit(ids: string[], a: Outfit, b: Outfit) {
   return (
     a.$survival === b.$survival &&
-    ids.every((id) => (a[id] ?? 'main') === (b[id] ?? 'main') && a['@' + id] === b['@' + id])
+    ids.every(
+      (id) =>
+        (a[id] ?? 'main') === (b[id] ?? 'main') &&
+        a['@' + id] === b['@' + id] &&
+        a['#' + id] === b['#' + id] &&
+        a['!' + id] === b['!' + id],
+    )
   )
 }
 
 // 只在有施展条件的队里比较对应定位。原配不经筛选，始终参与。
-export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, number>): Outfit[] {
+export function baseOutfits(line: Lineup, grade: Grade, stars?: Record<string, number>): Outfit[] {
   const ids = line.team
   const has = (...group: string[]) => group.some((id) => ids.includes(id))
   const rank = (id: string) => stars?.[id] ?? gradeStars(id, grade)
@@ -114,11 +122,83 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
   if (!stars)
     for (const fit of line.defense ?? []) {
       if (
+        !fit.afterBudget &&
         fit.grade === grade &&
         fit.roles.$survival &&
         !plans.some((item) => sameOutfit(ids, item, fit.roles))
       )
         plans.push(fit.roles)
     }
+  return plans
+}
+
+export function invested(o: Outfit) {
+  return Object.keys(o).some((k) => k.startsWith('#') || k.startsWith('!'))
+}
+
+// 旧实测永远在前，数字编号和分享链接可复用。用同一档遗器联动，不因获得专光而升级遗器预算。
+export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, number>): Outfit[] {
+  const plans = baseOutfits(line, grade, stars)
+  if (stars) return plans
+  const ids = line.team,
+    cap = budgetCap(grade)
+  const fits: Outfit[] = []
+  if (cap !== undefined) {
+    const base = plans[0]
+    const add = (o: Outfit, to: Outfit[]) => {
+      if (outfitCost(ids, grade, o) > cap) return
+      if (!plans.some((p) => sameOutfit(ids, p, o)) && !to.some((p) => sameOutfit(ids, p, o)))
+        to.push(o)
+    }
+    for (const allocation of allocations(line, grade)) {
+      if (!invested(allocation)) continue
+      const original = { ...base, ...allocation }
+      // 一魂专用方案降至零魂后要换回常规定位。
+      for (const id of ids)
+        if (original[id] === 'e1-attack' && !outfitStars(id, grade, original)) delete original[id]
+      add(original, plans)
+      const options: Outfit[] = []
+      const variant = (id: string, key: string) => {
+        if (!rolePlans[id].some((r) => r.key === key)) return
+        if (key === 'e1-attack' && !outfitStars(id, grade, original)) return
+        const o = { ...original }
+        if (key === 'main') delete o[id]
+        else o[id] = key
+        add(o, options)
+      }
+      for (const rule of goldRules) {
+        const id = rule.id,
+          target = rule.target ?? id
+        if (!ids.includes(id) || !ids.includes(target) || rule.allies?.some((a) => !ids.includes(a)))
+          continue
+        const gate = rule.unlock
+        const paid = allocation['!' + id]
+        const active =
+          'eidolon' in gate
+            ? outfitStars(id, grade, original) >= gate.eidolon
+            : paid === gate.cone && (gate.rank ?? 1) <= 1
+        if ('eidolon' in gate ? allocation['#' + id] === undefined : !active) continue
+        for (const key of active ? rule.after : rule.before) variant(target, key.split('@')[0])
+      }
+      const lead = ids[0]
+      if (allocation['#' + lead] !== undefined || allocation['!' + lead]) {
+        if (lead === '1510') for (const k of ['energy', 'active']) variant(lead, k)
+        if (lead === '1213') for (const k of ['supply', 'main']) variant(lead, k)
+        if (lead === '1506') for (const k of ['diviner', 'rush']) variant(lead, k)
+      }
+      // 同预算下专光、开大与配速可同时变化。先给各金数分配一个名额，再补联动。
+      fits.push(...options.slice(0, 2))
+    }
+    for (const o of fits) add(o, plans)
+  }
+  for (const fit of line.defense ?? []) {
+    if (
+      fit.afterBudget &&
+      fit.grade === grade &&
+      fit.roles.$survival &&
+      !plans.some((o) => sameOutfit(ids, o, fit.roles))
+    )
+      plans.push(fit.roles)
+  }
   return plans
 }

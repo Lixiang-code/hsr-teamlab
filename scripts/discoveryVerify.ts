@@ -9,6 +9,7 @@ import { limitedCones } from '../src/engine/stock'
 import { benchGrades, benchSamples, pressureStages } from '../src/engine/teamBench'
 import { trialSeries } from './boardAggregate'
 import { chooseNode, pilotCount, shot, type Shot } from './boardRound'
+import { checkInvestment } from './scoutBudget'
 
 type Input = {
   line: Lineup
@@ -26,6 +27,7 @@ export type DiscoveryResult = {
 }
 
 function stock(line: Lineup, tier: number, roles: Outfit) {
+  checkInvestment(line, tier, roles)
   const ids = limitedCones(line, tier, roles)
   if (new Set(ids).size !== ids.length) throw Error('复测配装重复使用单件光锥')
   return ids.join('/')
@@ -33,6 +35,7 @@ function stock(line: Lineup, tier: number, roles: Outfit) {
 
 // 同一主输出优先，然后按共同角色数、队伍类型确定最接近的一组。组内比最强的已登记打法。
 export function admission({ line, tier, target, history }: Input, row: SeasonRow) {
+  checkInvestment(line, tier, row.roles)
   const pool = history.rows[tier]
     .flatMap((r) => {
       const other = lineupById.get(r.id)
@@ -41,7 +44,7 @@ export function admission({ line, tier, target, history }: Input, row: SeasonRow
         !other ||
         r.pending ||
         r.screened ||
-        (r.tested ?? r.candidates) < r.candidates ||
+        (!r.budgetPending && (r.tested ?? r.candidates) < r.candidates) ||
         (r.trials && r.trials.length !== benchSamples) ||
         (r.samples ?? history.samples) !== benchSamples
       )
@@ -61,6 +64,7 @@ export function admission({ line, tier, target, history }: Input, row: SeasonRow
   if (!meets(target, row)) return result(false, '六场真实复测未达本节点及格线')
   if (duplicate) return result(false, '相同四名角色已登记，换位不重复入围')
   if (!reference) return result(false, '同档没有完整的已登记成绩，等待复核')
+  checkInvestment(opponent.line, tier, reference.roles)
   const ranking = (a: SeasonRow, b: SeasonRow) => seasonOrder(target, a, b)
   const points = target.mode === 'pf' || target.mode === 'as'
   const delta = (row.score ?? 0) - (reference.score ?? 0)
@@ -132,6 +136,7 @@ export function verifyDiscovery(input: Input, simulate = shot): DiscoveryResult 
   if (line.team.length !== 4 || new Set(line.team.map(identity)).size !== 4)
     throw Error('复测需要四位不冲突的角色')
   const kits = teamOutfits(line, grade)
+  if (suggestion) checkInvestment(line, tier, suggestion.roles)
   const stockKeys = kits.map((o) => stock(line, tier, o))
   const choices = seasonChoices(target, line)
   const preferred = suggestion && {

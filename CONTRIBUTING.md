@@ -32,9 +32,19 @@ npm run typecheck
 
 ## 更新预计算数据
 
-涉及多队配装、名册或选队试算时，请同时阅读[后台维护](docs/board-maintenance.md)和[初筛规则](docs/optimistic.md)。快照必须由正式规则生成。发布候选前运行 `node --import tsx scripts/season-index.ts --check` 和 `npm run boards:check-discoveries -- --replay`，并核对探索队名册、退役范围、单份光锥和保命配装的重放结果。
+涉及多队配装、名册或选队试算时，请同时阅读[后台维护](docs/board-maintenance.md)和[初筛规则](docs/optimistic.md)。正式排名必须由正式规则生成。修改[分金](docs/team-budget.md)或[乐观榜](docs/optimistic.md)时，请检查原配编号兼容、预算与单份资源限制、试算缓存失效和正式榜隔离。发布候选前运行 `node --import tsx scripts/season-index.ts --check` 和 `npm run boards:check-discoveries -- --replay`，并核对探索队名册、退役范围、单份光锥和保命配装的重放结果。
 
-这些命令会执行较多计算，日常浏览和界面开发可以直接使用仓库中的快照。先改来源，再按影响范围重建并检查差异。
+分批迁移期间，仓库提交的是一份带进度的阶段快照，保留旧的已测候选和首批新增成绩。下表的全量生成命令会从头选择候选，逐文件比较不适用于带有待更新标记或乐观试算的快照。可用以下小范围检查验证预算、合并、搜索和乐观试算。
+
+```bash
+node --import tsx --test tests/team-budget.test.ts tests/scout-budget.test.ts tests/board-budget.test.ts tests/board-outlook.test.ts
+node tests/rank-member-search-web.cjs
+node tests/team-budget-web.cjs
+node tests/optimistic-rank-web.cjs
+node tests/season-optimistic-web.cjs
+```
+
+这些生成命令会执行较多计算，日常浏览和界面开发可以直接使用仓库中的快照。先改来源，再按影响范围重建并检查差异。
 
 | 数据 | 生成 | 复核 |
 | --- | --- | --- |

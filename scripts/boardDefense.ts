@@ -4,17 +4,19 @@ import type { Lineup } from '../src/engine/lineups'
 import { benchGrades, benchSamples, buildParty } from '../src/engine/teamBench'
 import { seasonTargets } from '../src/engine/seasonTargets'
 import { pilotCount, real } from './boardRound'
+import { checkInvestment } from './scoutBudget'
 
 // 只在尾部插入已验证的合法方案，原配和库存分支的下标不变。原始真实样本可复用，
 // 但第一个增益选出的赢家可能已更换，需要重选其它增益及最后四场。
 export function addDefense(line: Lineup, g: number, roles: Outfit) {
   const grade = benchGrades[g]
   if (!roles.$survival || line.style !== 'rush' || !grade) throw Error('仅接受有生存换装的三拐一')
+  checkInvestment(line, g, roles)
   const options = teamOutfits(line, grade)
   if (options.some((o) => sameOutfit(line.team, o, roles))) return
   const { $survival, ...base } = roles
   if (!options.some((o) => sameOutfit(line.team, o, base))) throw Error('原配未登记')
-  const item = { id: line.id, grade, roles }
+  const item = { id: line.id, grade, roles, afterBudget: true }
   const next = { ...line, defense: [...(line.defense ?? []), item] }
   const extended = teamOutfits(next, grade)
   if (extended.length !== options.length + 1 || extended.at(-1) !== roles)

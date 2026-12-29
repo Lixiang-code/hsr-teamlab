@@ -407,7 +407,7 @@ function GradeLabel({ editing }: { editing?: boolean }) {
         </p>
         {editing && (
           <p>
-            档名下方是切换后采用的星魂。切换档位会更新未固定的星魂、光锥与叠影，并同步遗器档位。遗器区的单独换档不会改变光锥或星魂。
+            选中档显示当前实际星魂，其他档位显示单人默认值或手动固定值。单人换档会更新未固定的星魂、光锥与叠影。想按榜单分配全队用金，请用「全队配装」。遗器区的单独换档不会改变光锥或星魂。
           </p>
         )}
       </Hint>
@@ -504,16 +504,16 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                     title={
                       gradeLabel(g) +
                       ' · ' +
-                      (m.eidolonPinned ? '固定 ' : '默认 ') +
+                      (m.eidolonPinned ? '固定 ' : overall === g ? '当前 ' : '单人默认 ') +
                       'E' +
-                      (m.eidolonPinned ? rank : gradeStars(m.id, g))
+                      (m.eidolonPinned || overall === g ? rank : gradeStars(m.id, g))
                     }
                     aria-label={'配装档位 · ' + g}
                     aria-pressed={overall === g}
                     onClick={() => relic.setGrade(g, false)}
                   >
                     {gradeLabel(g)}
-                    <small>E{m.eidolonPinned ? rank : gradeStars(m.id, g)}</small>
+                    <small>E{m.eidolonPinned || overall === g ? rank : gradeStars(m.id, g)}</small>
                   </button>
                 ))}
               </div>

@@ -3,7 +3,9 @@ import { OperationStatus } from './OperationStatus'
 import type { BattleProgress } from './manual'
 import { useSwitchGuard, useGearSwitch } from './ProtectSwitch'
 import { OutfitStudy } from './OutfitStudy'
-import { rankedParty } from '../engine/benchWinners'
+import { rankedParty, winningLine } from '../engine/benchWinners'
+import { isPaidCone } from '../engine/teamBudget'
+import { BudgetTag } from './TeamBudget'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
@@ -87,6 +89,7 @@ function Tier({ m }: { m: Member }) {
   return (
     <small className="tier-label">
       E{m.eidolon ?? 0}
+      {isPaidCone(m.cone) ? ' · S' + m.rank : ''}
       {m.exRank ? ' · 奇缘' : ''}
       {' · '}
       {m.mode === 'panel'
@@ -174,6 +177,14 @@ export function Party({ a }: { a: PartyActions }) {
           <div className="row wrap">
             <h1>{lineup?.name ?? '我的队伍'}</h1>
             {lineup && <TeamStyle line={lineup} />}
+            {lineup && pristine && (tier === 0 || tier === 3) && (
+              <BudgetTag
+                line={lineup}
+                tier={tier}
+                roles={winningLine(lineup, tier, activeStage(cfg)?.id ?? benchModes[0]).roles}
+                compact
+              />
+            )}
             {data && (
               <>
                 <button
@@ -256,6 +267,7 @@ export function Party({ a }: { a: PartyActions }) {
                   {m.cone && (
                     <small>
                       叠 {m.rank}
+                      {isPaidCone(m.cone) ? ' · 付费' : ''}
                       {singleCopy(m.cone) ? ' · 限一' : ''}
                     </small>
                   )}

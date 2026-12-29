@@ -1,4 +1,8 @@
-import { chars } from '../engine/model'
+import { chars, identity } from '../engine/model'
+import { outfitStars } from '../engine/teamBudget'
+import type { Grade } from '../engine/relicTypes'
+import type { Outfit } from '../engine/benchKits'
+import type { FocusMember } from './RankMemberSearch'
 import type { Lineup } from '../engine/lineups'
 
 export const normalizeSearch = (text: string) =>
@@ -34,6 +38,37 @@ export function matchesTeam(line: Lineup, terms: readonly string[]) {
     (term) =>
       line.team.some((id) => matchesMember(id, term)) || normalizeSearch(line.name).includes(term),
   )
+}
+
+// 星魂与角色形态一起保存，E0 不能与不限混同。筛选基于当前条目对应的胜出配装。
+export function matchesSelected(
+  line: Lineup,
+  selected: FocusMember[] | undefined,
+  grade: Grade,
+  roles: Outfit = {},
+) {
+  return (
+    !selected?.length ||
+    selected.every(
+      ({ id, star }) =>
+        line.team.includes(id) && (star === undefined || outfitStars(id, grade, roles) === star),
+    )
+  )
+}
+export function readSelected(q: URLSearchParams, key = 'member', limit = 4) {
+  const selected: FocusMember[] = []
+  for (const token of q.getAll(key)) {
+    const match = /^(\d{4})(?:-([0-6]))?$/.exec(token)
+    if (!match || !index.has(match[1]) || selected.some((x) => identity(x.id) === identity(match[1])))
+      continue
+    selected.push(match[2] === undefined ? { id: match[1] } : { id: match[1], star: Number(match[2]) })
+    if (selected.length >= limit) break
+  }
+  return selected
+}
+export function writeSelected(q: URLSearchParams, selected: FocusMember[] | undefined, key = 'member') {
+  q.delete(key)
+  for (const m of selected ?? []) q.append(key, m.id + (m.star === undefined ? '' : '-' + m.star))
 }
 
 export function RankToggle({

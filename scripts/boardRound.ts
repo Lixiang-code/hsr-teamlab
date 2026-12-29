@@ -32,7 +32,7 @@ export type Shot = StageRecord & {
   bossLeft?: number
   survivalDebt?: { peak: number; remaining: number; limit: number; exceeded: boolean }
 }
-export type NodeLog = { sets: Shot[][]; extras: Shot[][]; complete?: SeasonRow }
+export type NodeLog = { sets: Shot[][]; extras: Shot[][]; complete?: SeasonRow; supplement?: number }
 export type Log = {
   id: string
   tier: number

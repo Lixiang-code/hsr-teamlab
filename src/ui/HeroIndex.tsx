@@ -8,9 +8,17 @@ import {
 } from '../engine/rush'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
 import { currentScores, requestScores, useBoardRevision } from './LiveBoard'
-import { lockedKit, type LockedBench } from './RankGear'
+import { benchOutfit, lockedKit, type LockedBench } from './RankGear'
+import {
+  BudgetRules,
+  BudgetNote,
+  BudgetTag,
+  MemberMark,
+  type BudgetProps,
+  budgetChange,
+} from './TeamBudget'
 import { kitIndex } from '../engine/benchWinners'
-import { gradeStars, gradeLabel } from '../engine/gradeStars'
+import { gradeLabel } from '../engine/gradeStars'
 import { useEffect, useRef, useState } from 'react'
 import {
   Search,
@@ -68,16 +76,19 @@ export function TeamFaces({
   ids,
   size = 34,
   muted = [],
+  outfit,
 }: {
   ids: string[]
   size?: number
   muted?: string[]
+  outfit?: BudgetProps
 }) {
   return (
-    <span className="team-faces">
-      {ids.map((id) => (
+    <span className={'team-faces' + (outfit ? ' tb-slots' : '')}>
+      {ids.map((id, i) => (
         <span title={character(id)?.name} key={id} className={muted.includes(id) ? 'optional' : ''}>
           <Avatar id={id} size={size} />
+          {outfit && <MemberMark {...outfit} i={i} />}
         </span>
       ))}
     </span>
@@ -86,6 +97,7 @@ export function TeamFaces({
 export function ScoreHelp() {
   return (
     <Hint title="预设强度分">
+      <BudgetRules />
       <p>
         无专职生存队分为三拐一和多核。角色自疗、自保或推迟敌人行动都保留。预设分数始终表示输出，速通和实关有独立排序。
       </p>
@@ -130,7 +142,7 @@ export function GradePicker({
 }) {
   return (
     <div className="rs-tier" role="group" aria-label="预设档位">
-      {(four ? boardTiers : originalTiers).map((i) => (
+      {boardTiers.map((i) => (
         <button type="button" key={i} aria-pressed={tier === i} onClick={() => change(i)}>
           {four && i === 0 ? '低配' : gradeLabel(benchGrades[i])}
         </button>
@@ -196,6 +208,8 @@ export function RecommendationRow({
 }) {
   const [more, expand] = useState(details)
   const target = trialStage(kind, mode, score?.tiers[tier])
+  const roles = score ? benchOutfit(line, tier, target, locked) : line.roles
+  const changed = budgetChange({ line, tier, roles })
   return (
     <article className="recommend-row">
       <div className="recommend-heading">
@@ -217,7 +231,7 @@ export function RecommendationRow({
       </div>
       {score && (
         <div className="row wrap rs-info">
-          <Scores row={score} tier={tier} four={details} />
+          <Scores row={score} tier={tier} four={details || tier === 3} />
           <Specialties row={score} />
           {score.tiers[tier].pending && <small className="pending-kit">待更新</small>}
           {kind !== 'pressure' && mode >= 0 && (
@@ -227,13 +241,20 @@ export function RecommendationRow({
           )}
         </div>
       )}
+      {(tier === 0 || tier === 3) && (
+        <div className="tb-strip">
+          <BudgetTag line={line} tier={tier} roles={roles} compact={!details} details={details} />
+          {details && <BudgetNote tier={tier} />}
+          {kind === 'output' && mode < 0 && <small>载入混沌评分靶配装</small>}
+        </div>
+      )}
       <button className="choose-line" aria-label={'选择队伍 ' + line.name} onClick={() => apply()}>
-        {line.team.map((id) => (
+        {line.team.map((id, i) => (
           <span key={id} className={id === selected ? 'hero-anchor' : ''}>
             <Avatar id={id} size={48} />
             <span>{character(id).name}</span>
             <small>
-              E{gradeStars(id, benchGrades[tier])}
+              <MemberMark line={line} tier={tier} roles={roles} i={i} />
               {line.ex?.includes(id) ? ' · 奇缘' : ''}
             </small>
           </span>
@@ -242,6 +263,7 @@ export function RecommendationRow({
           <ArrowRight size={18} />
         </span>
       </button>
+      {changed && <small className="tb-diff">{changed}</small>}
       {!score && <small className="pending-kit">待更新 · 仅载入原配</small>}
       {score && <RaceSummary data={score.tiers[tier]} mode={mode} kind={kind} />}
       <p>
@@ -384,6 +406,7 @@ function Recommendations({
           </button>
         ))}
       </div>
+      <BudgetNote tier={tier} />
       {error && (
         <div role="alert" className="warning">
           预设评分未载入。{' '}

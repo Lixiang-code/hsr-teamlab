@@ -1,6 +1,11 @@
 // 4.8 单队候选。四位按站位排列，整队有稳定编号，替换一人也分别给出理由。
 // focus 仅控制推荐入口，保留冷门角色本人的适配方案，不让其占据热门辅助的推荐位。
-export type DefensePlan = { id: string; grade: string; roles: Record<string, string> }
+export type DefensePlan = {
+  id: string
+  grade: string
+  roles: Record<string, string>
+  afterBudget?: boolean
+}
 export type Lineup = {
   // 定向复验通过的保命方案置于固有配装末尾，已有成绩的下标不变。
   defense?: DefensePlan[]

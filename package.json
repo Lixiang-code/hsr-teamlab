@@ -25,6 +25,8 @@
     "targets:check": "node --import tsx scripts/calibrate.ts --check",
     "boards": "node --import tsx scripts/board-control.ts",
     "boards:survival": "node --import tsx scripts/board-maintain.ts survival",
+    "boards:outlook": "node --import tsx scripts/board-outlook.ts",
+    "boards:budget": "node --import tsx scripts/board-budget.ts",
     "boards:discover": "node --import tsx scripts/board-discover.ts",
     "boards:check-discoveries": "node --import tsx scripts/check-discoveries.ts",
     "boards:idle": "node --import tsx scripts/board-maintain.ts idle",

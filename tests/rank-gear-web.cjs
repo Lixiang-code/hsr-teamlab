@@ -11,7 +11,7 @@ const { teamOutfits } = require('../src/engine/benchKits.ts')
 const { rankedParty, fitStages } = require('../src/engine/benchWinners.ts')
 const { character, defaultConfig, resolve } = require('../src/engine/model.ts')
 const { savedKit } = require('../src/engine/relics.ts')
-const { gradeStars } = require('../src/engine/gradeStars.ts')
+const { isPaidCone } = require('../src/engine/teamBudget.ts')
 const { planFor } = require('../src/engine/relicPlans.ts')
 const { itemName } = require('../src/engine/gearChoices.ts')
 const { subKeys } = require('../src/engine/relicTypes.ts')
@@ -127,7 +127,7 @@ async function check(browser, width) {
         ]),
       }
     })
-    const stars = gradeStars(m.id, grade)
+    const stars = m.eidolon ?? 0
     assert.deepEqual(got.meta, [
       m.id,
       m.relicRole ?? 'main',
@@ -179,7 +179,12 @@ async function check(browser, width) {
       assert.equal(await tab.locator('b').textContent(), character(m.id).name)
       assert.equal(
         await tab.locator('small').textContent(),
-        'E' + (m.eidolon ?? 0) + (m.exRank ? ' · 奇缘' : '') + ' · S' + m.rank,
+        'E' +
+          (m.eidolon ?? 0) +
+          (m.exRank ? ' · 奇缘' : '') +
+          ' · S' +
+          m.rank +
+          (isPaidCone(m.cone) ? ' · 付费' : ''),
       )
       await tab.click()
       await preview.locator('.gp-preview[data-member="' + m.id + '"]').waitFor()

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CornerDownRight,
-  Search,
   Trophy,
   CalendarDays,
   UsersRound,
@@ -22,18 +21,40 @@ import {
   type HeroEntry,
 } from '../engine/leaderboard'
 import { character, type Config } from '../engine/model'
-import { lockBench, lockedParty, type LockedBench } from './RankGear'
+import { benchOutfit, lockBench, lockedParty, type LockedBench } from './RankGear'
+import { OptimisticFit } from './BenchFits'
+import { BudgetRules, BudgetNote, BudgetTag } from './TeamBudget'
 import { lineups, type Lineup } from '../engine/lineups'
-import { benchNames, boardTiers, benchSamples } from '../engine/teamBench'
+import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
+import {
+  benchGrades,
+  benchNames,
+  benchModes,
+  sprintModes,
+  boardTiers,
+  benchSamples,
+  type BenchData,
+  type TierMark,
+} from '../engine/teamBench'
 import { bestRace, styleNames, trialStage, type StyleFilter } from '../engine/rush'
 import { GradePicker, RecommendationRow, TeamFaces, useScores } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
 import { Avatar, Hint, Traits, paths, elements } from './Symbols'
 import { fmt, stat, Modal } from './common'
-import { RankToggle, matchesTeam, teamTerms, normalizeSearch, matchesMember } from './RankingFilters'
+import {
+  RankToggle,
+  matchesTeam,
+  teamTerms,
+  normalizeSearch,
+  matchesMember,
+  matchesSelected,
+  readSelected,
+  writeSelected,
+} from './RankingFilters'
 import { neutralSources, neutralStages, modeNames } from '../engine/stages'
 import { CalibrationCheck } from './CalibrationCheck'
 import './leaderboard.css'
+import './optimistic-rank.css'
 
 const sorts = { output: '输出分', sprint: '速通' }
 type RankKind = keyof typeof sorts
@@ -42,6 +63,9 @@ type Filters = Omit<BoardOptions, 'kind'> & {
   heroes: boolean
   absolute: boolean
   breadth: boolean
+  optimistic: boolean
+  review: boolean
+  members?: FocusMember[]
   keyword: string
   trait: string
   page: number
@@ -50,6 +74,8 @@ const defaults: Filters = {
   heroes: false,
   absolute: false,
   breadth: false,
+  optimistic: false,
+  review: false,
   keyword: '',
   trait: '',
   page: 0,
@@ -68,10 +94,13 @@ function readFilters(): Filters {
   const page = Number(q.get('page'))
   return {
     kind,
+    optimistic: q.get('optimistic') === '1',
+    review: q.get('optimistic') === '1' && q.get('review') === '1',
     absolute: q.get('absolute') === '1',
     heroes: q.get('list') === 'heroes',
     breadth: q.get('order') === 'breadth',
     keyword: q.get('q') ?? '',
+    members: readSelected(q, 'member', q.get('list') === 'heroes' ? 1 : 4),
     trait: traits.find((t) => t === q.get('trait')) ?? '',
     mode: Number.isInteger(mode) && benchNames[mode] ? mode : -1,
     style: (Object.keys(styleNames) as StyleFilter[]).find((k) => k === q.get('style')) ?? 'all',
@@ -84,8 +113,11 @@ function remember(f: Filters) {
   url.search = '?view=rank'
   const q = url.searchParams
   if (f.absolute && !f.heroes) q.set('absolute', '1')
+  if (f.optimistic) q.set('optimistic', '1')
+  if (f.optimistic && f.review) q.set('review', '1')
   if (f.heroes) q.set('list', 'heroes')
   if (f.breadth && f.heroes) q.set('order', 'breadth')
+  writeSelected(q, f.members)
   if (f.keyword) q.set('q', f.keyword)
   if (f.trait && f.heroes) q.set('trait', f.trait)
   if (f.page) q.set('page', String(f.page + 1))
@@ -130,6 +162,7 @@ function TargetNotes() {
 function RankingHelp() {
   return (
     <Hint title="排行榜怎么算">
+      <BudgetRules />
       <p>
         每套预设按所选档位独立推演。低配对应基础档，顶配使用极高档遗器。各环境最多 6
         场拟合自动，榜单只读预先算好的结果。
@@ -141,6 +174,16 @@ function RankingHelp() {
       <p>
         <b>速通</b>　相同面板，所有敌人都可击杀。按 300 AV
         内最快通关记录排名，未通过时参考输出分。实际关卡请看「本期攻略」。
+      </p>
+      <p>
+        <b>乐观预估</b>　沿用各靶的正式上榜配装和评分基准，固定用首场样本号，每靶只试算 1 场。
+        对依赖暴击的配装增加 5 个百分点的暴击率，部分随机效果按有利结果处理。保留实际装备与生命限制。
+        只收录四个环境的输出和速通都已试算的队伍。
+      </p>
+      <p>
+        <b>待复查</b>　乐观输出低于常规均伤，或乐观速通表现落后于常规最佳。
+        综合时标出所选榜单任一环境落后的队伍。单场仍受随机性和行动顺序影响，乐观结果无法保证达到，也未必是上限。
+        载入队伍按常规规则重新推演。
       </p>
       <TargetNotes />
       <p>
@@ -165,6 +208,30 @@ type Actions = {
   open: (team: BoardTeam, hero?: string) => void
   load: (team: BoardTeam, hero?: string) => void
 }
+// 局部替换活动档位，沿用正式标尺。未完成的行不参与分类、派生、角色强队线和绝对名次。
+function optimisticScores(data: BenchData, tier: number): BenchData {
+  const rows = data.rows.flatMap((row) => {
+    const estimate = row.tiers[tier].optimistic
+    if (
+      !estimate ||
+      estimate.modes?.length !== benchModes.length ||
+      !benchModes.every((_, i) => {
+        const m = estimate.modes[i]
+        return Number.isFinite(m?.front) && Number.isFinite(m?.sprint?.clear)
+      })
+    )
+      return []
+    const tiers = row.tiers.slice()
+    tiers[tier] = estimate
+    return [{ ...row, tiers }]
+  })
+  return { ...data, rows }
+}
+function reviewCount(mark: TierMark, kind: RankKind, mode: number) {
+  const stages = kind === 'sprint' ? sprintModes : benchModes
+  return stages.filter((stage, i) => (mode < 0 || mode === i) && mark.optimisticBelow?.includes(stage))
+    .length
+}
 function valueLabel({ kind, mode }: Filters) {
   return kind === 'sprint' ? '最快通关' : (mode < 0 ? '综合' : benchNames[mode]) + '分'
 }
@@ -181,6 +248,12 @@ function DamageChange({ team, lead, filter }: { team: BoardTeam; lead: BoardTeam
 function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; base?: BoardTeam }) {
   const { kind, mode, tier } = filter
   const t = team.row.tiers[tier]
+  const below = filter.optimistic ? reviewCount(t, kind, mode) : 0
+  const note = filter.optimistic && (
+    <small className="rk-opt-note" data-below={below > 0}>
+      乐观{below > 0 && ' · 待复查' + (mode < 0 ? ' ' + below + ' 项' : '')}
+    </small>
+  )
   if (kind === 'output') {
     const ns = (mode < 0 ? t.modes : [t.modes[mode]]).map((m) => m.samples ?? benchSamples)
     const n =
@@ -198,6 +271,7 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
           {fmt(damage)}
         </span>
         {t.pending && <small className="pending-kit">待更新 · {n} 场</small>}
+        {note}
       </div>
     )
   }
@@ -217,9 +291,14 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
       </strong>
       <span>
         {mode < 0 && benchNames[index] + ' · '}
-        {done ? '通关 ' + trial.clear + '/' + (trial.samples ?? benchSamples) : '未过 · 输出分'}
+        {done
+          ? filter.optimistic
+            ? '单场通关'
+            : '通关 ' + trial.clear + '/' + (trial.samples ?? benchSamples)
+          : '未过 · 输出分'}
       </span>
       {t.pending && <small className="pending-kit">待更新</small>}
+      {note}
     </div>
   )
 }
@@ -235,6 +314,9 @@ function Identity({
   actions: Actions
 }) {
   const { line } = team
+  const { tier, kind, mode } = actions.filter
+  const stage = trialStage(kind, mode, team.row.tiers[tier])
+  const roles = benchOutfit(line, tier, stage)
   const names = (ids: string[]) => ids.map((id) => character(id).name).join(' / ')
   const changes =
     base &&
@@ -252,6 +334,7 @@ function Identity({
       <TeamFaces
         ids={line.team}
         size={38}
+        outfit={{ line, tier, roles }}
         muted={base ? line.team.filter((id) => base.line.team.includes(id)) : []}
       />
       <span className="rk-names">
@@ -261,6 +344,7 @@ function Identity({
           {line.ex?.length ? <em>奇缘</em> : null}
         </span>
         <small>{changes ?? names(line.team)}</small>
+        <BudgetTag line={line} tier={tier} roles={roles} compact />
       </span>
     </button>
   )
@@ -405,28 +489,61 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
     hero?: string
     locked: LockedBench
     rival?: BoardTeam['row']
+    official?: TierMark
   }>()
   const root = useRef<HTMLDivElement>(null)
-  const { tier, mode, kind, style, heroes, breadth, keyword, trait } = filter
+  const { tier, mode, kind, style, heroes, breadth, keyword, trait, optimistic, review } = filter
   const query = normalizeSearch(keyword)
   const terms = teamTerms(heroes ? '' : keyword)
-  const searching = terms.length > 0
+  const members = filter.members
+  const searching = !heroes && (terms.length > 0 || !!members?.length)
   const absolute = !heroes && filter.absolute
-  const board = useMemo(() => {
-    if (!scores) return
-    const available = new Set(scores.rows.map((r) => r.id))
+  const ranked = useMemo(
+    () => (scores && optimistic ? optimisticScores(scores, tier) : scores),
+    [scores, optimistic, tier],
+  )
+  const full = useMemo(() => {
+    if (!ranked) return
+    const available = new Set(ranked.rows.map((r) => r.id))
     return buildLeaderboard(
-      scores,
+      ranked,
       { tier, mode, style, kind },
       lineups.filter((l) => available.has(l.id)),
     )
-  }, [scores, tier, mode, style, kind])
-  const hits = searching ? board?.ordered.filter((team) => matchesTeam(team.line, terms)) : undefined
+  }, [ranked, tier, mode, style, kind])
+  const board = useMemo(() => {
+    if (!ranked || !full || !review) return full
+    const lines = full.ordered
+      .filter((t) => reviewCount(t.row.tiers[tier], kind, mode))
+      .map((t) => t.line)
+    return buildLeaderboard(ranked, { tier, mode, style, kind }, lines)
+  }, [ranked, full, review, tier, mode, style, kind])
+  const eligible = (team: BoardTeam) => {
+    if (!members?.length) return true
+    if (!members.every((m) => team.line.team.includes(m.id))) return false
+    const roles = benchOutfit(team.line, tier, trialStage(kind, mode, team.row.tiers[tier]))
+    return matchesSelected(team.line, members, benchGrades[tier], roles)
+  }
+  const hits = searching
+    ? board?.ordered.filter((team) => matchesTeam(team.line, terms) && eligible(team))
+    : undefined
+  const heroEntries =
+    heroes && members?.length && ranked && board
+      ? buildLeaderboard(
+          ranked,
+          { tier, mode, style, kind },
+          board.ordered.filter(eligible).map((t) => t.line),
+        ).heroes
+      : (board?.heroes ?? [])
   const groups = hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? []
   const ranks = hits ? competitionRanks(hits, compareTeams) : (board?.ranks ?? [])
-  const visibleHeroes = rankHeroes(board?.heroes ?? [], breadth).filter(({ hero }) => {
+  const visibleHeroes = rankHeroes(heroEntries, breadth).filter(({ hero }) => {
     const c = character(hero.id)
-    return (!trait || c.path === trait || c.element === trait) && matchesMember(hero.id, query)
+    return (
+      (!members?.length || members[0].id === hero.id) &&
+      (!trait || c.path === trait || c.element === trait) &&
+      matchesMember(hero.id, query)
+    )
   })
   const total = heroes ? visibleHeroes.length : groups.length
   const pages = Math.max(1, Math.ceil(total / pageSize))
@@ -452,17 +569,26 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
     filter,
     load,
     searching,
-    absoluteRanks: absolute ? board?.absoluteRanks : undefined,
+    absoluteRanks: absolute ? full?.absoluteRanks : undefined,
     open: (team, hero) =>
       inspect({
         team,
         hero,
         locked: lockBench(team.line, tier),
-        rival: scores?.rows.find((r) => r.id === team.line.vs),
+        rival: optimistic ? undefined : scores?.rows.find((r) => r.id === team.line.vs),
+        official: optimistic ? scores?.rows.find((r) => r.id === team.line.id)?.tiers[tier] : undefined,
       }),
   }
   const secondary =
-    kind === 'output' ? (mode < 0 ? '四靶均伤 · 300 AV' : '均伤 · 300 AV') : '所在节点 · 通关场次'
+    kind === 'output'
+      ? mode < 0
+        ? '四靶均伤 · 300 AV'
+        : optimistic
+          ? '单场 · 300 AV'
+          : '均伤 · 300 AV'
+      : optimistic
+        ? '速通靶 · 单场'
+        : '所在节点 · 通关场次'
   return (
     <div className="rk" ref={root}>
       <div className="rk-title">
@@ -488,7 +614,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
             <button
               type="button"
               aria-pressed={!heroes}
-              onClick={() => heroes && change({ heroes: false, keyword: '' })}
+              onClick={() => heroes && change({ heroes: false, keyword: '', members: [] })}
             >
               <UsersRound size={17} />
               队伍榜
@@ -496,7 +622,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
             <button
               type="button"
               aria-pressed={heroes}
-              onClick={() => !heroes && change({ heroes: true, keyword: '' })}
+              onClick={() => !heroes && change({ heroes: true, keyword: '', members: [] })}
             >
               <UserRound size={17} />
               角色榜
@@ -536,16 +662,43 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
             </option>
           ))}
         </select>
-        <div className="rk-search">
-          <Search size={16} />
+        <RankMemberSearch
+          keyword={keyword}
+          selected={members ?? []}
+          single={heroes}
+          label={heroes ? '搜索榜单角色' : '搜索阵容或队员'}
+          placeholder={heroes ? '搜索并选定角色' : '搜队名或选角色，按星魂筛选'}
+          onChange={(keyword, members) => change({ keyword, members })}
+        />
+      </div>
+      <div className="tb-strip">
+        <label className="rk-opt-switch">
           <input
-            type="search"
-            value={keyword}
-            onChange={(e) => change({ keyword: e.target.value })}
-            aria-label={heroes ? '搜索榜单角色' : '搜索阵容或队员'}
-            placeholder={heroes ? '搜索角色' : '搜队名或队员，空格组合'}
+            type="checkbox"
+            checked={optimistic}
+            onChange={(e) => change({ optimistic: e.target.checked, review: false })}
           />
-        </div>
+          乐观预估
+        </label>
+        {optimistic && (
+          <>
+            <label className="rk-opt-switch">
+              <input
+                type="checkbox"
+                checked={review}
+                onChange={(e) => change({ review: e.target.checked })}
+              />
+              仅看待复查
+            </label>
+            {ranked && scores && (
+              <small className="rk-opt-coverage" role="status">
+                本档已试算 {ranked.rows.length}/{scores.rows.length} 队 · 正式配装 · 每靶 1 场
+              </small>
+            )}
+          </>
+        )}
+        <BudgetNote tier={tier} />
+        {mode < 0 && kind === 'output' && <small>四靶分别选装，下方显示载入时的混沌靶方案。</small>}
       </div>
       {error ? (
         <div className="warning" role="alert">
@@ -613,14 +766,28 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
             ) : (
               <small>
                 {kind === 'sprint' ? '速通靶 · 300 AV 内清场' : '评分靶 · 前 300 AV'}
-                {' · '}每项最多 {scores?.samples} 场
+                {' · '}
+                {optimistic ? '乐观试算' : '每项最多 ' + scores?.samples + ' 场'}
               </small>
             )}
           </div>
-          {!total ? (
+          {optimistic && !ranked?.rows.length ? (
             <div className="rk-empty">
-              没有符合条件的{heroes ? '角色' : '队伍'}
-              <button className="link" onClick={() => change({ keyword: '', trait: '', style: 'all' })}>
+              本档暂时没有完成全部 8 项试算的队伍
+              <button className="link" onClick={() => change({ optimistic: false, review: false })}>
+                查看正式榜
+              </button>
+            </div>
+          ) : !total ? (
+            <div className="rk-empty">
+              没有符合条件的{review ? '待复查' : ''}
+              {heroes ? '角色' : '队伍'}
+              <button
+                className="link"
+                onClick={() =>
+                  change({ keyword: '', members: [], trait: '', style: 'all', review: false })
+                }
+              >
                 清除筛选
               </button>
             </div>
@@ -637,7 +804,10 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
                   <small>· 点击队名看分项</small>
                 </span>
                 <div className="rk-value">
-                  <b>{valueLabel(filter)}</b>
+                  <b>
+                    {optimistic ? '乐观 · ' : ''}
+                    {valueLabel(filter)}
+                  </b>
                   <span>{secondary}</span>
                 </div>
                 {!searching && <span>{heroes ? '强队 / 搭配' : '派生队伍'}</span>}
@@ -691,20 +861,38 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
         </>
       )}
       {detail && (
-        <Modal wide title="队伍分项" close={() => inspect(undefined)}>
-          <RecommendationRow
-            details
-            targetsOnly
-            line={detail.team.line}
-            score={detail.team.row}
-            locked={detail.locked}
-            selected={detail.hero ?? ''}
-            tier={tier}
-            mode={mode}
-            kind={kind}
-            rival={detail.rival}
-            apply={(stage, compare, cfg) => load(detail.team, detail.hero, stage, compare, cfg)}
-          />
+        <Modal
+          wide
+          title={detail.official ? '正式与乐观对照' : '队伍分项'}
+          close={() => inspect(undefined)}
+        >
+          {detail.official ? (
+            <OptimisticFit
+              line={detail.team.line}
+              tier={tier}
+              official={detail.official}
+              estimate={detail.team.row.tiers[tier]}
+              locked={detail.locked}
+              hero={detail.hero}
+              mode={mode}
+              kind={kind}
+              apply={(stage, cfg) => load(detail.team, detail.hero, stage, false, cfg)}
+            />
+          ) : (
+            <RecommendationRow
+              details
+              targetsOnly
+              line={detail.team.line}
+              score={detail.team.row}
+              locked={detail.locked}
+              selected={detail.hero ?? ''}
+              tier={tier}
+              mode={mode}
+              kind={kind}
+              rival={detail.rival}
+              apply={(stage, compare, cfg) => load(detail.team, detail.hero, stage, compare, cfg)}
+            />
+          )}
         </Modal>
       )}
     </div>
