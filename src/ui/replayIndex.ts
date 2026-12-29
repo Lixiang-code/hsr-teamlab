@@ -1,7 +1,34 @@
 import type { Event } from '../engine/rotation'
 import type { TurnRecord } from '../engine/turns'
 
-type Marker = { index: number; kind: string; left: string; top: string }
+export type Marker = { index: number; kind: string; position: number }
+
+// 同刻共用标记，靠近的时刻优先上下错开。两层都放不下才合并到最近的标记。
+// 以组首为锚点，防止连续近邻连锁合并。分组不改变真实行动值或事件顺序。
+export function groupPins(pins: Marker[], width: number) {
+  const groups: { position: number; items: Marker[]; level: -1 | 0 | 1 }[] = []
+  const ordered = pins.some((p, i) => i > 0 && p.position < pins[i - 1].position)
+    ? [...pins].sort((a, b) => a.position - b.position)
+    : pins
+  for (const pin of ordered) {
+    const last = groups.at(-1)
+    const prior = groups.at(-2)
+    // 28px 点击宽度，另留 1px 消化浏览器坐标舍入。
+    if (
+      last &&
+      (pin.position === last.position || (prior && (pin.position - prior.position) * width < 29))
+    ) {
+      last.items.push(pin)
+    } else if (last && (pin.position - last.position) * width < 29) {
+      if (!last.level) last.level = -1
+      groups.push({ position: pin.position, items: [pin], level: last.level === -1 ? 1 : -1 })
+    } else {
+      groups.push({ position: pin.position, items: [pin], level: 0 })
+    }
+  }
+  if (ordered !== pins) for (const group of groups) group.items.sort((a, b) => a.index - b.index)
+  return groups
+}
 
 export function eventLane({ slot, frame }: Event, numbered: boolean) {
   if (slot < 4) return slot
@@ -16,7 +43,7 @@ export function replayIndex(events: Event[], end: number, numbered: boolean) {
   const waves = new Map<number, number>()
   let enemies = 1
   for (const [index, event] of events.entries()) {
-    const { slot, av, action, frame } = event
+    const { av, action, frame } = event
     if (frame?.wave && !waves.has(frame.wave)) waves.set(frame.wave, index)
     enemies = Math.max(enemies, frame?.enemies?.length ?? 1)
     const lane = eventLane(event, numbered)
@@ -28,19 +55,8 @@ export function replayIndex(events: Event[], end: number, numbered: boolean) {
         : action === '终结技'
           ? 'ult'
           : 'reactPin'
-    let top = kind === 'ult' ? '18%' : '51%'
-    // 保持原算法，只在前六条事件中检查同一行动者的重叠标记。
-    if (kind !== 'ult') {
-      for (let i = index - 1; i >= Math.max(0, index - 6); i--) {
-        const prev = events[i]
-        if (prev.slot === slot && prev.action !== '终结技' && av - prev.av < end * 0.025) {
-          top = '82%'
-          break
-        }
-      }
-    }
     const markers = (lanes[lane] ??= [])
-    markers.push({ index, kind, top, left: (av / end) * 100 + '%' })
+    markers.push({ index, kind, position: Math.max(0, Math.min(1, av / end)) })
   }
   return { lanes, waves, enemies }
 }

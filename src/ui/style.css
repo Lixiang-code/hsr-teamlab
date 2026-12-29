@@ -532,8 +532,7 @@ output {
   margin-left: 6px;
   color: var(--tool-muted, #66847b);
 }
-.dot,
-.pin {
+.dot {
   width: 10px;
   height: 10px;
   display: inline-block;
@@ -553,12 +552,13 @@ output {
   border-radius: 2px;
 }
 .track {
-  padding: 15px 15px 10px 0;
+  padding: 15px 18px 10px 0;
 }
 .axis,
 .lane {
   display: grid;
-  grid-template-columns: 95px 1fr;
+  grid-template-columns: 95px minmax(0, 1fr);
+  column-gap: 15px;
   align-items: center;
   height: 42px;
 }
@@ -611,21 +611,114 @@ output {
   border-radius: 50%;
   flex-shrink: 0;
 }
+/* 只给密集行留两层。对应 groupPins 的间距，首尾各留出半个按钮。 */
+.lane[data-stagger] {
+  height: 66px;
+}
+.lane[data-stagger] .pin {
+  height: 30px;
+}
 .pin {
   position: absolute;
   translate: -50% -50%;
-  height: 12px;
-  width: 12px;
+  display: grid;
+  place-items: center;
+  height: 38px;
+  width: 28px;
+  border-radius: 8px;
 }
-.pin.ult {
-  width: 10px;
-  height: 10px;
+.pin > b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  padding: 0 2px;
+  height: 22px;
+  background: color-mix(in srgb, currentColor 12%, var(--card));
+  border: 1px solid color-mix(in srgb, currentColor 55%, var(--card));
+  border-radius: 8px;
+  font-size: 11px;
 }
-.pin:hover,
-.pin.focused {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-  z-index: 2;
+.pin-stack > .ult {
+  position: absolute;
+  pointer-events: none;
+  top: calc(50% - 17px);
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.pin:hover > :first-child,
+.pin.focused > :first-child {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px currentColor;
+}
+.pin.focused > b {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 21%, var(--card));
+}
+.pin-hint {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.replay-times label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 4px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.replay-times select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+.replay-choices {
+  display: grid;
+  gap: 5px;
+  max-height: min(65dvh, 90dvh - 145px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.replay-choices button {
+  display: grid;
+  grid-template-columns: auto 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  scroll-margin: 6px;
+}
+.replay-choices button:hover {
+  background: var(--subtle);
+}
+.replay-choices button[aria-current] {
+  border-color: var(--brand);
+  background: var(--light);
+}
+.replay-choices button > small {
+  min-width: 4ch;
+}
+.replay-choices small {
+  display: block;
+}
+.replay-choices button > span:last-child {
+  text-align: right;
+}
+@media (max-width: 480px) {
+  .replay-choices button {
+    gap: 7px;
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .replay-choices small {
+    font-size: 11px;
+  }
 }
 .eventRow {
   margin: 4px 0 12px;
@@ -1310,13 +1403,6 @@ footer {
   .timeline .track {
     min-width: 100% !important;
   }
-  .timeline .pin {
-    width: 9px;
-    height: 9px;
-  }
-  .timeline .pin.focused {
-    outline-offset: 2px;
-  }
   .caution br {
     display: block;
   }
@@ -1324,7 +1410,6 @@ footer {
 .targetSwitch {
   margin: 9px 0;
 }
-.pin.reactPin,
 .dot.reactPin {
   border-radius: 50%;
   background: currentColor;

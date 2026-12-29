@@ -5,7 +5,7 @@ import type { Event } from '../src/engine/rotation'
 import type { TurnRecord } from '../src/engine/turns'
 import { answerPart, LocalPool, type PartMessage } from '../src/ui/parallel'
 import { progressGate } from '../src/ui/workerProgress'
-import { replayIndex, turnIndex } from '../src/ui/replayIndex'
+import { groupPins, replayIndex, turnIndex } from '../src/ui/replayIndex'
 
 test('线程复用时只省去同一配置，换队和跨提交都重新发送配置', async (t) => {
   type Task = { config: Config; start: number; until: number }
@@ -78,12 +78,21 @@ test('行动轴索引保留敌位、同刻技能、相邻标记避让及首次�
   assert.equal(enemies, 2)
   assert.equal(waves.get(2), 4)
   assert.deepEqual(
-    lanes[0].map((m) => [m.kind, m.top]),
-    [
-      ['skill', '51%'],
-      ['ult', '18%'],
-      ['basic', '82%'],
-    ],
+    lanes[0].map((m) => m.kind),
+    ['skill', 'ult', 'basic'],
+  )
+  const narrow = groupPins(lanes[0], 800)
+  assert.deepEqual(
+    narrow.map((g) => g.items.map((p) => p.index)),
+    [[0, 1], [2]],
+  )
+  assert.deepEqual(
+    narrow.map((g) => g.level),
+    [-1, 1],
+  )
+  assert.deepEqual(
+    groupPins(lanes[0], 8000).map((g) => g.level),
+    [0, 0],
   )
   assert.deepEqual(
     lanes[4].map((m) => m.index),
@@ -108,4 +117,32 @@ test('行动轴索引保留敌位、同刻技能、相邻标记避让及首次�
   })
   const locate = turnIndex([turn(0, 2, 0), turn(2, 4, 1), turn(4, 6, 1)])
   assert.deepEqual([-1, 0, 1, 2, 4, 6].map(locate), [-1, 0, 1, 1, 2, -1])
+})
+
+test('同刻密集触发独立跳转，连续近邻按首个标记分组且不会链式吞并整行', () => {
+  const times = [...Array(12).fill(0), 1, 2, 4, 6, 8, 10, 100, 100]
+  const events = times.map((av) => ({ slot: 1, action: '附加伤害', av }) as Event)
+  const { lanes } = replayIndex(events, 100, false)
+  const groups = groupPins(lanes[1], 1000)
+  assert.deepEqual(
+    groups.map((g) => g.position),
+    [0, 0.01, 0.04, 0.06, 0.08, 0.1, 1],
+  )
+  assert.deepEqual(
+    groups.map((g) => g.items.length),
+    [12, 2, 1, 1, 1, 1, 2],
+  )
+  assert.deepEqual(
+    groups.flatMap((g) => g.items.map((p) => p.index)),
+    events.map((_, i) => i),
+  )
+  assert.equal(groupPins([], 500).length, 0)
+  // 输入顺序和绘制位置不一致时，弹窗仍按真实结算序号展示。
+  const reordered = replayIndex([events[13], events[0], events[12]], 100, false)
+  const [, group] = groupPins(reordered.lanes[1], 1000)
+  assert.equal(group.position, 0.01)
+  assert.deepEqual(
+    group.items.map((p) => p.index),
+    [0, 2],
+  )
 })

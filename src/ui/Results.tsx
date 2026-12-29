@@ -7,8 +7,8 @@ import { HitTable } from './HitTable'
 import { Phases } from './Phases'
 import { observationHeader } from '../engine/compare'
 import { EncounterFrame, EncounterReport } from './Encounter'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { replayIndex, eventLane } from './replayIndex'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { replayIndex, eventLane, groupPins, type Marker } from './replayIndex'
 import { numberSnapshot, numberText, type NumberMode } from './numbers'
 import {
   Play,
@@ -29,7 +29,7 @@ import { resolve, character, type Config } from '../engine/model'
 import { battleLimit, getStage } from '../engine/stages'
 import { scoreUnit, Points, activeStage } from './Stages'
 import { BattleOutcome, OutcomeCompare } from './BattleOutcome'
-import { colors, download, fmt, stat } from './common'
+import { colors, download, fmt, stat, Modal } from './common'
 import './damage300.css'
 type Context = { data: Analysis; cfg: Config }
 type Trace = FullAnalysis['report']['first']
@@ -202,46 +202,163 @@ function DamageCount({ data, cfg }: Context) {
     </section>
   )
 }
+function pinTime(items: Marker[], events: Trace['events'], mode: NumberMode) {
+  const times = items.map(({ index }) => events[index].av)
+  const first = numberText(Math.min(...times), mode, 3)
+  const last = numberText(Math.max(...times), mode, 3)
+  return (first === last ? first : first + ' – ' + last) + ' 行动值'
+}
+
 const ReplayPins = memo(function ReplayPins({
-  pins,
+  groups,
   events,
   move,
+  open,
   selected,
   through,
   mode,
   color,
 }: {
-  pins: ReturnType<typeof replayIndex>['lanes'][number]
+  groups: ReturnType<typeof groupPins>
   events: Trace['events']
   move: (index: number) => void
+  open: (items: Marker[]) => void
   selected: number
   through: number
   mode: NumberMode
   color: string
 }) {
-  // 缓存每个标记的题注与跳转。点击和逐步播放只更新当前或刚离开的那条行动轴。
   const buttons = useMemo(
     () =>
-      pins.map(({ index, kind, top, left }) => {
+      groups.map(({ position, items, level }) => {
+        const { index, kind } = items[0]
         const event = events[index]
+        const many = items.length > 1
         const title =
-          event.name + ' · ' + event.action + ' · ' + numberText(event.av, mode, 3) + ' 行动值'
-        const label = event.name + event.action + ' ' + numberText(event.av, mode, 2)
-        return { index, kind, title, label, style: { left, top, color }, select: () => move(index) }
+          event.name +
+          ' · ' +
+          pinTime(items, events, mode) +
+          ' · ' +
+          (many ? '查看 ' + items.length + ' 个事件' : event.action)
+        const select = many ? () => open(items) : () => move(index)
+        const hasUlt = many && items.some((p) => p.kind === 'ult')
+        return {
+          items,
+          index,
+          kind,
+          many,
+          hasUlt,
+          title,
+          select,
+          style: {
+            left: position * 100 + '%',
+            top: level ? (level < 0 ? '26%' : '74%') : '50%',
+            color,
+          },
+        }
       }),
-    [pins, events, move, color, mode],
+    [groups, events, move, open, mode, color],
   )
-  return buttons.map(({ index, kind, title, label, select, style }) => (
-    <button
-      key={index}
-      title={title}
-      aria-label={label}
-      onClick={select}
-      className={'pin ' + kind + (index === selected ? ' focused' : '')}
-      style={index >= through ? { ...style, opacity: 0.33 } : style}
-    />
-  ))
+  return buttons.map(({ items, index, kind, many, hasUlt, title, select, style }) => {
+    const active = selected >= 0 && items.some((p) => p.index === selected)
+    return (
+      <button
+        type="button"
+        key={index}
+        title={title}
+        aria-label={title}
+        aria-current={active ? 'step' : undefined}
+        aria-haspopup={many ? 'dialog' : undefined}
+        onClick={select}
+        className={'pin' + (many ? ' pin-stack' : '') + (active ? ' focused' : '')}
+        style={index >= through ? { ...style, opacity: 0.33 } : style}
+      >
+        {many ? <b>{items.length}</b> : <span className={'dot ' + kind} />}
+        {hasUlt && <span className="dot ult" />}
+      </button>
+    )
+  })
 })
+
+function ReplayChoices({
+  items,
+  events,
+  pos,
+  close,
+  move,
+}: {
+  items: Marker[]
+  events: Trace['events']
+  pos: number
+  close: () => void
+  move: (index: number) => void
+}) {
+  const list = useRef<HTMLDivElement>(null)
+  const [time, setTime] = useState<number>()
+  const times = [...new Set(items.map(({ index }) => events[index].av))]
+  const shown = time == null ? items : items.filter(({ index }) => events[index].av === time)
+  useEffect(() => {
+    list.current?.querySelector<HTMLButtonElement>('[aria-current]')?.focus()
+  }, [])
+  return (
+    <Modal title={'选择回放事件 · ' + items.length} close={close}>
+      {times.length > 1 && (
+        <div className="replay-times">
+          <label>
+            按行动值筛选
+            <select
+              value={time ?? ''}
+              onChange={(e) => {
+                setTime(e.target.value === '' ? undefined : Number(e.target.value))
+                list.current?.scrollTo(0, 0)
+              }}
+            >
+              <option value="">全部时刻</option>
+              {times.map((av) => (
+                <option key={av} value={av}>
+                  {fmt(av, 3)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="replay-choices" ref={list}>
+        {shown.map(({ index, kind }) => {
+          const event = events[index]
+          return (
+            <button
+              type="button"
+              key={index}
+              data-event-index={index}
+              aria-current={index === pos ? 'step' : undefined}
+              onClick={() => {
+                close()
+                move(index)
+              }}
+            >
+              <small>#{index + 1}</small>
+              <span className={'dot ' + kind} style={{ color: colors[Math.min(4, event.slot)] }} />
+              <span>
+                <b>{event.action}</b>
+                <small>
+                  {event.name}
+                  {event.target && ' → ' + event.target}
+                </small>
+              </span>
+              <span>
+                <b>{fmt(event.av, 3)} 行动值</b>
+                <small>
+                  {event.damage ? fmt(event.damage) + ' 伤害' : index === pos ? '当前事件' : ''}
+                </small>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Modal>
+  )
+}
 
 function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
   const events = trace.events
@@ -315,6 +432,22 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
     waves: waveStart,
     enemies,
   } = useMemo(() => replayIndex(events, end, numbered), [events, end, numbered])
+  const road = useRef<HTMLDivElement>(null)
+  const [width, resize] = useState(0)
+  const [choices, choose] = useState<Marker[]>()
+  const open = useCallback((items: Marker[]) => {
+    play(false)
+    choose(items)
+  }, [])
+  useLayoutEffect(() => {
+    const axis = road.current
+    if (!axis) return
+    resize(axis.getBoundingClientRect().width)
+    const observer = new ResizeObserver(([entry]) => resize(entry.contentRect.width))
+    observer.observe(axis)
+    return () => observer.disconnect()
+  }, [events])
+  const groups = useMemo(() => lanes.map((pins) => groupPins(pins, width)), [lanes, width])
   useEffect(() => {
     if (!playing) return
     if (pos >= events.length - 1) {
@@ -390,6 +523,9 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
               触发
             </>
           )}
+          {groups.some((lane) => lane.some((g) => g.items.length > 1)) && (
+            <span className="pin-hint">点击数字选事件</span>
+          )}
         </div>
       </div>
       <div className="row between replayPick">
@@ -421,7 +557,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         <div className="track" style={{ minWidth: Math.max(430, cfg.cycles * 104 + 100) }}>
           <div className="axis">
             <small>行动值</small>
-            <div className="road">
+            <div className="road" ref={road}>
               {cols.map((x) => (
                 <small key={x} style={{ left: (x / end) * 100 + '%' }}>
                   {x}
@@ -449,7 +585,11 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
                 ? [...team, { id: 'enemy', c: { name: '敌方' } }]
                 : team
           ).map((u, i) => (
-            <div className="lane" key={u.id}>
+            <div
+              className="lane"
+              key={u.id}
+              data-stagger={groups[i]?.some((g) => g.level) || undefined}
+            >
               <div className="unitName">
                 <i style={{ background: colors[Math.min(4, i)] }} />
                 {u.c.name}
@@ -468,7 +608,8 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
                 <span className="playHead" style={{ left: (e.av / end) * 100 + '%' }} />
                 {lanes[i] && (
                   <ReplayPins
-                    pins={lanes[i]}
+                    groups={groups[i]}
+                    open={open}
                     events={events}
                     move={move}
                     color={colors[Math.min(4, i)]}
@@ -484,7 +625,16 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
           ))}
         </div>
       </div>
-      <div className="eventRow">
+      {choices && (
+        <ReplayChoices
+          items={choices}
+          events={events}
+          pos={pos}
+          move={move}
+          close={() => choose(undefined)}
+        />
+      )}
+      <div className="eventRow" data-event-index={pos}>
         <div className="row eventMain">
           {cfg.team[e.slot] && <Avatar id={cfg.team[e.slot].id} size={36} />}
           <b style={{ color: colors[e.slot] }}>{e.name}</b>
