@@ -31,9 +31,20 @@ import {
 } from '../src/engine/benchWinners'
 import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
-import { budgetRule, type BoardManifest } from '../src/engine/liveBoard'
+import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
+import { budgetPair, finishMirror } from './boardBudgetMirror'
+import { verifyBudgetLog } from './board-budget'
 import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
-import { rollSchema, specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
+import {
+  rollSchema,
+  specs,
+  loadLog,
+  storeLog,
+  baseStages,
+  pilotCount,
+  type Spec,
+  type Log,
+} from './boardRound'
 import { halfToken, type Selector, type WorkLog } from './boardPlan'
 
 const dir = process.env.BOARD_CACHE,
@@ -53,11 +64,12 @@ const manifestPath = join(root, 'manifest.json')
 const old = optional<BoardManifest>(manifestPath)
 const previous =
   old &&
-  old.budgetRule === budgetRule &&
+  old.budgetRule === highBudgetRule &&
   /^[A-Za-z0-9_-]{1,64}$/.test(old.revision) &&
   old.version === version
     ? join(root, old.revision)
     : undefined
+const pair = process.env.BOARD_LOWER_CACHE ? budgetPair(dir) : undefined
 const status = optional<{
   budget?: boolean
   budgetRule?: string
@@ -74,8 +86,9 @@ const status = optional<{
   completed?: number
   total?: number
 }>(join(dir, 'status.json'))
+if (pair && status) Object.assign(status, pair.status)
 if (status?.schema && status.schema !== rollSchema) throw Error('不能发布与当前模型版本不一致的缓存')
-if (status?.budget && status.budgetRule !== budgetRule)
+if (status?.budget && status.budgetRule !== highBudgetRule)
   throw Error('分金遗器规则已变更，请用原始基线重新试装')
 const registry = readRegistry(dir)
 const ids = lineups.map((l) => l.id)
@@ -154,6 +167,14 @@ function collect(s: Spec) {
     g = s.g,
     n = s.options.length
   let log: WorkLog
+  if (pair?.source && (g === 0 || g === 3)) {
+    const source = loadLog(pair.source, s)
+    const count = verifyBudgetLog(s, source)
+    const old = loadLog(dir!, s)
+    const current = verifyBudgetLog(s, old)
+    assert.ok(count >= current, '低中配进度不可回退')
+    if (count > current) storeLog(dir!, source)
+  }
   try {
     log = loadLog(dir!, s)
     if (log.id !== l.id || log.tier !== g || !log.nodes || !log.ready || !Array.isArray(log.core))
@@ -281,6 +302,7 @@ function collect(s: Spec) {
   if (present) covered++
 }
 for (const s of list) collect(s)
+if (pair && !readErrors) finishMirror(dir, pair)
 const picks: BenchIndex['picks'] = {},
   scores: Record<string, Values[]> = {}
 const input = lineups.flatMap((l) => {
@@ -378,7 +400,9 @@ for (const { t, rows } of targets) {
 }
 const manifest: BoardManifest = {
   active: true,
-  budgetRule,
+  budgetRule: highBudgetRule,
+  highBudget: true,
+  ...(pair?.high ? { highDone: pair.high.completed, highTotal: pair.high.total } : {}),
   version,
   revision: id,
   stamp,

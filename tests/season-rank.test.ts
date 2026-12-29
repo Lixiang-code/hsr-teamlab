@@ -1,10 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import before from './fixtures/pre-high-budget.json'
+import { rollSchema } from '../scripts/boardRound'
 import { version, resolve, identity } from '../src/engine/model'
 import { lineups } from '../src/engine/lineups'
 import { rolePlans } from '../src/engine/relicPlans'
-import { sameOutfit, teamOutfits } from '../src/engine/benchKits'
+import { baseOutfits, sameOutfit, teamOutfits } from '../src/engine/benchKits'
 import { limitedCones, teamCones } from '../src/engine/stock'
 import {
   benchGrades,
@@ -33,7 +35,16 @@ const scores: BenchData = read('team-scores')
 const details: { stamp: string; scores: Record<string, ((number | null)[] | null)[][]> } =
   read('outfit-scores')
 
-test('登记的所有分支均覆盖。十个环境各自优选，并能回载同一配装', () => {
+// 随包成绩可能来自高配分金前。仅接受完整旧前缀或整套新快照，不能混用新旧下标。
+function publishedFits(l: (typeof lineups)[number], g: number, count: number) {
+  const options = teamOutfits(l, benchGrades[g])
+  if (g !== 1 || options.length === count) return options
+  const base = baseOutfits(l, '高')
+  assert.equal(count, base.length)
+  assert.deepEqual(options.slice(0, count), base)
+  return base
+}
+test('随包正式分支覆盖。十个环境各自优选，并能回载同一配装', () => {
   assert.equal(scores.stamp, picks.stamp)
   assert.equal(details.stamp, picks.stamp)
   const seen = new Set<string>()
@@ -43,8 +54,8 @@ test('登记的所有分支均覆盖。十个环境各自优选，并能回载�
     assert.equal(row.id, l.id)
     assert.equal(new Set(l.team.map(identity)).size, 4)
     for (const [g, grade] of benchGrades.entries()) {
-      const options = teamOutfits(l, grade)
       const slots = details.scores[l.id][g]
+      const options = publishedFits(l, g, slots.length)
       assert.equal(options.length, slots.length)
       const raw = slots.filter((x) => x !== null)
       assert.ok(slots[0])
@@ -156,7 +167,7 @@ test('水砂双欢愉、白厄三拐一和配装联动都进入候选', () => {
     )
   }
 })
-test('四种最新赛期每个终局节点可复算最佳样本，实际增益、配装、最佳场和分支数都吻合', () => {
+test('逐节点核对上榜配装、最佳场与分支数，分金不得改变相同战斗规则的既有回放', () => {
   assert.deepEqual(
     ['moc', 'pf', 'as', 'king'].map((m) => seasonTargets.filter((t) => t.mode === m).length),
     [3, 3, 3, 5],
@@ -181,7 +192,7 @@ test('四种最新赛期每个终局节点可复算最佳样本，实际增益�
       for (const [i, row] of rows.entries()) {
         const line = active[i]
         const choices = seasonChoices(target, line)
-        const opts = teamOutfits(line, benchGrades[g])
+        const opts = publishedFits(line, g, row.candidates)
         const occupations = new Set<string>()
         for (const variant of [row, ...(row.alternatives ?? [])]) {
           assert.equal(variant.id, row.id)
@@ -238,8 +249,17 @@ test('四种最新赛期每个终局节点可复算最佳样本，实际增益�
     assert.equal(c.encounter?.challengeChoice, best.choice)
     const t = c.team.map(resolve)
     const trace = run(c, t, optimize(c, t), best.sample, true)
-    assert.equal(trace.combat!.clearAV, best.bestAV, target.id)
-    assert.equal(trace.combat!.stageScore ?? null, best.score, target.id)
-    assert.equal(trace.damage300, best.damage300, target.id)
+    const recorded = [best.bestAV, best.score, best.damage300]
+    const replay = [trace.combat!.clearAV, trace.combat!.stageScore ?? null, trace.damage300]
+    // 旧榜是 board-1 规则。仅在该固定快照与 board-2 的组合下，分别验证旧成绩和
+    // 分金变更之前 0541efe 的逐关回放，不修改榜单或把新引擎结果冒充原始记录。
+    if (scores.stamp === before.stamp && rollSchema === before.engine) {
+      const previous = before.nodes.find((x) => x.stage === target.id)
+      assert.ok(previous, target.id)
+      assert.deepEqual(
+        { stage: target.id, id: best.id, tier: g, sample: best.sample, record: recorded, replay },
+        previous,
+      )
+    } else assert.deepEqual(replay, recorded, target.id)
   }
 })

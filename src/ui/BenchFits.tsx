@@ -195,7 +195,11 @@ export function BenchFits({
   choose,
   locked,
   apply,
+  hero,
+  registeredStars,
 }: {
+  hero?: string
+  registeredStars?: number
   line: Lineup
   tier: number
   kind: SortKind
@@ -405,7 +409,8 @@ export function BenchFits({
           tier={tier}
           initial={preview.page.id}
           pages={[preview.page]}
-          start={preview.start}
+          start={hero ? Math.max(0, line.team.indexOf(hero)) : preview.start}
+          registeredStars={registeredStars}
           close={() => inspect(undefined)}
           use={apply}
         />

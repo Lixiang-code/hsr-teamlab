@@ -51,6 +51,13 @@
 .tb-note strong {
   color: var(--accent);
 }
+.tb-member[data-exchange]:not([data-paid]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent);
+  background: color-mix(in srgb, var(--brand) 8%, var(--card));
+}
+.tb-member[data-exchange]:not([data-paid]) > span {
+  color: var(--brand);
+}
 .rk .team-faces.tb-slots {
   padding: 0;
   gap: 4px;

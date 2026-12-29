@@ -9,7 +9,7 @@ import { teamOutfits, type Outfit } from '../src/engine/benchKits'
 import type { BenchIndex, SeasonIndex } from '../src/engine/benchWinners'
 import { appendFindings } from '../src/engine/discoveries'
 import { installDiscoveries, lineupById, type Lineup } from '../src/engine/lineups'
-import type { BoardManifest } from '../src/engine/liveBoard'
+import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { version } from '../src/engine/model'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { outgoingTargets, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
@@ -23,6 +23,7 @@ import {
   sprintModes,
 } from '../src/engine/teamBench'
 import { outfitRelicGrade, outfitStars } from '../src/engine/teamBudget'
+import { parseSelector } from './boardPlan'
 import { cacheDirectory, claim } from './boardLock'
 import { rollSchema, shot, type Shot } from './boardRound'
 
@@ -188,12 +189,17 @@ function champion(id: string) {
 }
 function manifest(root: string) {
   const m = read<BoardManifest>(join(root, 'manifest.json'))
-  if (!/^\d{13}-[0-9a-f]{8}$/.test(m.revision) || m.version !== version || m.errors)
+  if (
+    !/^\d{13}-[0-9a-f]{8}$/.test(m.revision) ||
+    m.version !== version ||
+    m.errors ||
+    (m.budgetRule != null && m.budgetRule !== highBudgetRule)
+  )
     throw new SnapshotUnavailable('未找到与引擎匹配的有效发布批次')
   return m
 }
 class SnapshotUnavailable extends Error {}
-function tasks(root: string, m: BoardManifest) {
+function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
   const folder = join(root, m.revision)
   const index = read<SeasonIndex>(join(folder, 'seasonPicks.json'))
   const bench = read<BenchIndex>(join(folder, 'benchPicks.json'))
@@ -216,7 +222,7 @@ function tasks(root: string, m: BoardManifest) {
   }
   for (const [id, picks] of Object.entries(bench.picks)) {
     const line = champion(id)
-    for (const g of boardTiers) {
+    for (const g of tiers) {
       const options = teamOutfits(line, benchGrades[g])
       for (const [i, stage] of stages.entries()) {
         const k = picks[g]?.[i]
@@ -239,7 +245,7 @@ function tasks(root: string, m: BoardManifest) {
     )
       throw Error('实关批次或样本数不一致 ' + stage)
     const data = index.findings ? appendFindings(raw, index.findings) : raw
-    for (const g of boardTiers) {
+    for (const g of tiers) {
       const rows = [...data.rows[g]].sort((a, b) => seasonOrder(t, a, b))
       for (const { id, roles, choice, sample } of rows)
         add({ line: champion(id), g, stage, roles, choice, sample })
@@ -253,15 +259,22 @@ function tasks(root: string, m: BoardManifest) {
   return result
 }
 
-type Options = { dir: string; root: string; limit?: number; seconds?: number; stop?: () => boolean }
+type Options = {
+  dir: string
+  root: string
+  limit?: number
+  seconds?: number
+  tiers?: number[]
+  stop?: () => boolean
+}
 export async function runOutlook(
-  { dir, root, limit = Infinity, seconds = 120, stop }: Options,
+  { dir, root, limit = Infinity, seconds = 120, tiers, stop }: Options,
   simulate = shot,
 ) {
   const start = performance.now()
   const m = manifest(root)
   const cache = load(dir)
-  const plan = tasks(root, m)
+  const plan = tasks(root, m, tiers ?? boardTiers)
   const active = new Set<string>()
   let written = 0,
     dirty = false,
@@ -300,7 +313,8 @@ export async function runOutlook(
       if (written % 16 === 0) await setImmediate()
       if (performance.now() - saved >= 30000) flush()
     }
-    if (complete && m.revision === manifest(root).revision) {
+    // 只补指定档位时，active 没有收录其他档的键，不能把它们当成过期成绩。
+    if (!tiers && complete && m.revision === manifest(root).revision) {
       for (const k of Object.keys(cache.records))
         if (!active.has(k)) {
           delete cache.records[k]
@@ -324,6 +338,7 @@ async function main() {
   const { values: v } = parseArgs({
     options: {
       watch: { type: 'boolean' },
+      tiers: { type: 'string' },
       limit: { type: 'string' },
       seconds: { type: 'string' },
       poll: { type: 'string' },
@@ -339,6 +354,7 @@ async function main() {
     root = resolve(process.env.HSR_BOARD_DIR ?? '.')
   if (!process.env.HSR_BOARD_DIR || dir === root)
     throw Error('请使用独立的 BOARD_CACHE 和 HSR_BOARD_DIR')
+  const tiers = parseSelector({ tiers: v.tiers }).tiers
   const limit = number(v.limit, Infinity),
     seconds = number(v.seconds, 120),
     poll = number(v.poll, 30)
@@ -357,7 +373,7 @@ async function main() {
     do {
       try {
         if (!v.watch || done !== manifest(root).revision) {
-          const report = await runOutlook({ dir, root, limit, seconds, stop: () => quit })
+          const report = await runOutlook({ dir, root, tiers, limit, seconds, stop: () => quit })
           console.log(JSON.stringify(report))
           if (report.complete) done = report.revision
           continue

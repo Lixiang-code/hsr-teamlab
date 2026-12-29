@@ -3,7 +3,8 @@ import test from 'node:test'
 import { builtInLineups } from '../src/engine/lineups'
 import { mainStats } from '../src/engine/relicTypes'
 import { benchGrades } from '../src/engine/teamBench'
-import { teamOutfits } from '../src/engine/benchKits'
+import { investmentKey } from '../scripts/scoutBudget'
+import { baseOutfits } from '../src/engine/benchKits'
 import { seasonTargets } from '../src/engine/seasonTargets'
 import { gateTeam, farBelow, mainBonuses } from '../scripts/scoutGate'
 import { shot, type Shot } from '../scripts/boardRound'
@@ -11,7 +12,10 @@ import { shot, type Shot } from '../scripts/boardRound'
 const target = seasonTargets[0]
 const line = builtInLineups.find((l) => l.id === 'rush-voyage-double')!
 const tier = 1
-const options = teamOutfits(line, benchGrades[tier])
+// 单独测试同一投入下的鞋绳预筛，混合分金时的旁路见 scout-budget。
+const options = baseOutfits(line, benchGrades[tier]).filter(
+  (o, _, all) => investmentKey(line, tier, o) === investmentKey(line, tier, all[0]),
+)
 const miss: Shot = {
   bestAV: null,
   bestTurn: null,
@@ -73,7 +77,7 @@ test('加速失利时复查慢轴。预算不够、接近或团灭时都留给�
     assert.ok(boost)
     return boost[0].spd ? miss : { ...miss, bestAV: 238, bestTurn: 0, bossLeft: 0 }
   }
-  const p = { line, tier, target, seed: 0, simulate }
+  const p = { line, tier, target, seed: 0, simulate, kits: options }
   assert.equal(gateTeam({ ...p, remaining: 1 }).defer, false)
   const full = gateTeam({ ...p, remaining: 2 })
   assert.equal(full.defer, false)

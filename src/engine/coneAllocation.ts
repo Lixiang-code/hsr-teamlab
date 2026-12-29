@@ -48,7 +48,7 @@ function choices(m: Slot) {
   if (fixedCone(m)) return [m.cone]
   const grade = buildGrade(m)
   const plan = conesFor(m.id, m.relicRole)
-  if (grade === '中') return [...new Set([m.cone, ...midConeChoices(m)])]
+  if (grade === '中' || grade === '高') return [...new Set([m.cone, ...midConeChoices(m)])]
   if (grade === '低' || singleCopy(m.cone))
     return [...new Set([m.cone, plan.low, ...(alternates[m.id] ?? [])])]
   return [m.cone]

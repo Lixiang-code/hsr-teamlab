@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const scores = require('../public/team-scores.json')
 require('tsx/cjs/api').register()
-const { isPaidCone } = require('../src/engine/teamBudget.ts')
+const { memberCode } = require('../src/ui/investment.ts')
 const root = (process.env.TEST_URL || 'http://127.0.0.1:8938').replace(/\/$/, '')
 async function check(browser, width) {
   const p = await browser.newPage({
@@ -34,12 +34,7 @@ async function check(browser, width) {
     assert.equal(members.length, 4)
     return members
   }
-  const actual = (team) =>
-    team.map((m) => [
-      m.id,
-      (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0),
-      m.relicFit.grade,
-    ])
+  const actual = (team) => team.map((m) => [m.id, memberCode(m), m.relicFit.grade])
   const output = async (n) => {
     await btn('输出优先').click()
     await soul(n).click()

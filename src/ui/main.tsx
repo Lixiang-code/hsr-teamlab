@@ -1,4 +1,4 @@
-import { memberCode } from './investment'
+import { memberCode, coneSuffix } from './investment'
 import { BudgetSelect, useBudget, budgetLabel } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import { withSustain } from '../engine/rush'
@@ -11,7 +11,6 @@ import { SeasonBoard } from './SeasonBoard'
 import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
 import { sectionSearch } from './sectionHistory'
 import { BudgetNote, BudgetTag, budgetPreset, budgetChange, keepPinned } from './TeamBudget'
-import { isPaidCone } from '../engine/teamBudget'
 import { Leaderboard } from './Leaderboard'
 import { Avatar, Traits, StatIcon, Hint } from './Symbols'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
@@ -1448,7 +1447,8 @@ function App() {
             return (
               <div className="relic-preview" key={m.id} data-relic-grade={relicGrade}>
                 <b>
-                  <Avatar id={m.id} size={25} /> {next.c.name}　{memberCode(m)} → {memberCode(equipTeam[i])}
+                  <Avatar id={m.id} size={25} /> {next.c.name}　{memberCode(m)} →{' '}
+                  {memberCode(equipTeam[i])}
                   {m.eidolonPinned ? ' · 已固定' : ''}
                 </b>
                 {relicGrade && (
@@ -1467,7 +1467,7 @@ function App() {
                 <span className="party-cone">
                   {coneName(next.cone)}
                   {next.cone ? ' · 叠影 ' + next.rank : ''}
-                  {isPaidCone(next.cone) ? ' · 付费' : ''}
+                  {coneSuffix(next.cone, next.rank)}
                   {next.conePinned || keepAllCones ? ' · 保留' : ''}
                 </span>
               </div>

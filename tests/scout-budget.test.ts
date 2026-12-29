@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Groups, propose, rosterKey } from '../scripts/scoutGroups'
 import { discoveryPool } from '../scripts/discoveryPool'
-import { checkInvestment, investmentKey } from '../scripts/scoutBudget'
+import { checkInvestment, investmentKey, investmentPilots } from '../scripts/scoutBudget'
 import { initialVariants, scout } from '../scripts/scoutSearch'
 import { gateTeam, mainBonuses } from '../scripts/scoutGate'
 import { addDefense } from '../scripts/boardDefense'
@@ -130,16 +130,79 @@ test('预筛和实装均按队员实际遗器档取主属性，双智识那刻�
   assert.ok(mainBonuses(dual, 0, [cheap, { '#1405': '2' }])[1].atkPct > 0)
 })
 
-test('不合法或超预算的方案在预筛和复测前拒绝，高配和顶配不生成额外投资', () => {
+test('不合法或超预算的方案在预筛和复测前拒绝，顶配不生成额外投资', () => {
   const expensive = propose(['1506', '1502', '1511', '1503'])
   assert.throws(() => checkInvestment(expensive, 0, { '#1506': '1' }), /预算/)
   assert.throws(() => checkInvestment(expensive, 3, { '#1506': '3' }), /预算/)
   assert.throws(() => checkInvestment(line, 0, { '!1006': '23060' }), /无效/)
-  for (const tier of [1, 2]) {
-    const options = teamOutfits(line, benchGrades[tier])
-    assert.ok(options.every((o) => !Object.keys(o).some((k) => /^([#!])/.test(k))))
-    assert.throws(() => checkInvestment(line, tier, { '#1510': '2' }), /无效/)
+  assert.throws(() => checkInvestment(expensive, 1, { '#1506': '6' }), /预算/)
+  for (const n of ['3', '4', '5']) assert.throws(() => checkInvestment(line, 1, { '#1510': n }), /预算/)
+  const options = teamOutfits(line, '极高')
+  assert.ok(options.every((o) => !Object.keys(o).some((k) => /^([#!])/.test(k))))
+  assert.throws(() => checkInvestment(line, 2, { '#1510': '2' }), /无效/)
+})
+
+test('高配探路先覆盖独立六魂，再考虑配装。默认专光、换免费锥按实际付费区分', () => {
+  const team = propose(['1506', '1502', '1511', '1503'])
+  const options = teamOutfits(team, '高')
+  const pilots = investmentPilots(team, 1, options)
+  assert.equal(pilots[0], options[0])
+  assert.ok(pilots.length <= 6)
+  for (const id of team.team)
+    assert.ok(
+      pilots.some((o) => o['#' + id] === '6'),
+      id,
+    )
+  assert.equal(new Set(pilots.map((o) => investmentKey(team, 1, o))).size, pilots.length)
+  assert.notEqual(investmentKey(team, 1, {}), investmentKey(team, 1, { '@1502': '21064' }))
+  assert.ok(pilots.every((o) => outfitCost(team.team, '高', o) <= 16))
+  const gate = gateTeam({
+    line: team,
+    tier: 1,
+    target,
+    seed: 0,
+    remaining: 50,
+    simulate: () => {
+      throw Error('高配均摊不能代表六魂方案')
+    },
+  })
+  assert.equal(gate.runs, 0)
+  assert.equal(gate.defer, false)
+})
+
+test('高配新队可凭省下的金直升六魂，复核与正式记录保持同一套投入', () => {
+  const simulate: typeof shot = (_l, tier, roles, _node, sample) => {
+    assert.equal(tier, 1)
+    assert.ok(outfitCost(line.team, '高', roles) <= 16)
+    const pass = roles['#' + lead] === '6'
+    return {
+      sample,
+      score: null,
+      bestAV: pass ? 121 : null,
+      bestTurn: pass ? 0 : null,
+      damage300: pass ? 3000 : 100,
+      intact: pass,
+      wipe: false,
+      kills: 0,
+    }
   }
+  const result = scout(
+    { node: target.id, tier: 1, budget: 80, pool: line.team, source: [], gate: true },
+    simulate,
+  )
+  assert.ok(result.stats.runs <= 80)
+  assert.equal(result.best.roles['#' + lead], '6')
+  const history = {
+    id: target.id,
+    version: 'fixture',
+    samples: benchSamples,
+    runs: 0,
+    rows: benchGrades.map(() => []),
+  }
+  const { row } = verifyDiscovery({ line, tier: 1, target, history, suggestion: result.best }, simulate)
+  assert.equal(row.roles['#' + lead], '6')
+  assert.equal(row.clear, benchSamples)
+  assert.equal(buildParty({ ...line, roles: row.roles }, target.id, '高').team[0].eidolon, 6)
 })
 
 test('旧保命编号不变，新防御分支追加到投资方案之后，星魂与一叠专光全程保留', () => {

@@ -8,7 +8,8 @@ const { lineupById } = require('../src/engine/lineups.ts')
 const { installIndexes, winningLine } = require('../src/engine/benchWinners.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
 const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
-const { budgetCap, outfitCost, isPaidCone } = require('../src/engine/teamBudget.ts')
+const { budgetCap, outfitCost, coneGold } = require('../src/engine/teamBudget.ts')
+const { memberCode } = require('../src/ui/investment.ts')
 const { character, configSchema } = require('../src/engine/model.ts')
 const { teamOutfits } = require('../src/engine/benchKits.ts')
 const { relicGradeBase } = require('../src/engine/gearChoices.ts')
@@ -19,7 +20,7 @@ const shots = process.env.SCREENSHOTS
 const grades = ['低配', '高配', '顶配', '中配']
 const stage = 'rating-moc'
 const target = 'hall-1037-upper'
-const tag = (m) => [m.id, m.eidolon ?? 0, isPaidCone(m.cone) ? m.rank : 0]
+const tag = (m) => [m.id, m.eidolon ?? 0, coneGold(m.cone, m.rank)]
 const config = (m) => [
   m.id,
   m.eidolon ?? 0,
@@ -139,7 +140,7 @@ async function check(browser, width) {
       assert.equal(b.relic, expected.team[j].relicFit.grade)
       assert.equal(b.arrow, b.relic !== benchGrades[tier])
       assert.ok(b.visible, '队员星魂应直接可见')
-      assert.equal(b.text, b.data[1] + '+' + b.data[2])
+      assert.equal(b.text, memberCode(expected.team[j]))
     }
     const cap = budgetCap(benchGrades[tier]),
       chip = row.locator('.tb-tag').first()
@@ -148,7 +149,11 @@ async function check(browser, width) {
       assert.equal(await chip.getAttribute('data-cost'), String(spent))
       assert.equal(await chip.getAttribute('data-cap'), String(cap))
       assert.ok(spent <= cap)
-    } else assert.equal(await chip.count(), 0)
+    } else
+      assert.equal(
+        await chip.getAttribute('data-cost'),
+        String(outfitCost(line.team, benchGrades[tier], line.roles)),
+      )
     return expected.team
   }
   try {
@@ -174,10 +179,7 @@ async function check(browser, width) {
     await gear.waitFor()
     for (const [i, m] of team.entries()) {
       const tab = gear.locator('.party-tabs button').nth(i)
-      assert.equal(
-        (await tab.locator('small').textContent()).split(' · ')[0],
-        (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0),
-      )
+      assert.equal((await tab.locator('small').textContent()).split(' · ')[0], memberCode(m))
       await tab.click()
       const panel = gear.locator('.gp-preview')
       assert.equal(await panel.getAttribute('data-grade'), '中')
@@ -190,10 +192,10 @@ async function check(browser, width) {
     await p.locator('.four-cards').waitFor()
     assert.deepEqual((await read()).team.map(config), team.map(config))
     assert.deepEqual(
-      await p.locator('.squad-member .tier-label').evaluateAll((ns) =>
-        ns.map((e) => e.textContent.split(' · ')[0]),
-      ),
-      team.map((m) => (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0)),
+      await p
+        .locator('.squad-member .tier-label')
+        .evaluateAll((ns) => ns.map((e) => e.textContent.split(' · ')[0])),
+      team.map((m) => memberCode(m)),
     )
     const line = lineupById.get(id)
     assert.deepEqual(
@@ -242,7 +244,7 @@ async function check(browser, width) {
     for (const g of [0, 1, 2]) {
       await btn(grades[g], group('预设档位')).click()
       const sample = await validate(main.first(), g)
-      if (g > 0)
+      if (g === 2)
         assert.deepEqual(
           sample.map((m) => m.eidolon ?? 0),
           sample.map((m) => gradeStars(m.id, benchGrades[g])),

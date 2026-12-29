@@ -304,6 +304,8 @@ export function RacePanel({
           index={rowIndex}
           choose={choose}
           locked={locked}
+          hero={hero}
+          registeredStars={registeredStars}
           apply={action}
         />
       )}

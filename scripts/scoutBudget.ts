@@ -1,6 +1,12 @@
 import type { Lineup } from '../src/engine/lineups'
 import type { Outfit } from '../src/engine/benchKits'
-import { budgetCap, outfitCost, outfitRelicGrade, outfitStars } from '../src/engine/teamBudget'
+import {
+  budgetCap,
+  outfitCost,
+  outfitPaidCone,
+  outfitRelicGrade,
+  outfitStars,
+} from '../src/engine/teamBudget'
 import { benchGrades } from '../src/engine/teamBench'
 import { planFor } from '../src/engine/relicPlans'
 
@@ -12,14 +18,16 @@ export function scoutPlan(id: string, tier: number, roles: Outfit) {
 // 先区分购买方案。只换免费光锥、鞋、绳或生存部件不会产生新的购买方案。
 export function investmentKey(line: Lineup, tier: number, roles: Outfit) {
   const grade = benchGrades[tier]
-  return line.team.map((id) => outfitStars(id, grade, roles) + '/' + (roles['!' + id] ?? '')).join('|')
+  return line.team
+    .map((id) => outfitStars(id, grade, roles) + '/' + (outfitPaidCone(id, grade, roles) ?? ''))
+    .join('|')
 }
 
 export function checkInvestment(line: Lineup, tier: number, roles: Outfit) {
   const grade = benchGrades[tier]
   const cap = budgetCap(grade)
   for (const k in roles)
-    if (k.startsWith('#') || k.startsWith('!')) {
+    if (k.startsWith('#') || k.startsWith('!') || (grade === '高' && k.startsWith('@'))) {
       if (cap === undefined || !line.team.includes(k.slice(1)) || typeof roles[k] !== 'string')
         throw Error('队伍预算出现无效角色或档位 ' + k)
     }
@@ -41,6 +49,26 @@ export function investmentPilots(line: Lineup, tier: number, all: Outfit[]) {
     if (!groups.has(k)) groups.set(k, o)
   }
   const list = [...groups.values()]
+  if (grade === '高') {
+    // 先覆盖所有可升六魂的队员。同一人有多种让金方式时只用第一套探路，
+    // 再给主输出保留一套不同付费光锥分配，避免把预算花在大批相似的辅助降档上。
+    const pilots = new Set([all[0]])
+    const raised = (id: string, o: Outfit) =>
+      outfitStars(id, grade, o) === 6 && outfitStars(id, grade, all[0]) < 6
+    for (const id of line.team) {
+      const pick = list.find((o) => raised(id, o))
+      if (pick) pilots.add(pick)
+    }
+    const more = list.filter((o) => !pilots.has(o) && raised(lead, o))
+    const first = list.find((o) => raised(lead, o))
+    if (first && more.length) {
+      const alternative = more.find((o) =>
+        line.team.some((id) => outfitPaidCone(id, grade, o) !== outfitPaidCone(id, grade, first)),
+      )
+      pilots.add(alternative ?? more[0])
+    }
+    return [...pilots]
+  }
   const chosen = new Set(list.slice(0, 4))
   const stars = (o: Outfit) => outfitStars(lead, grade, o)
   const ordered = [...list].sort((a, b) => stars(b) - stars(a))

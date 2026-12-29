@@ -7,7 +7,7 @@ const { appendFindings, getDiscoveries } = require('../src/engine/discoveries.ts
 const { lineupById } = require('../src/engine/lineups.ts')
 const { character } = require('../src/engine/model.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
-const { isPaidCone } = require('../src/engine/teamBudget.ts')
+const { memberCode } = require('../src/ui/investment.ts')
 const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
 const hero = '1505'
 const routes = seasonTargets.filter((t) => t.mode === 'as')
@@ -118,7 +118,7 @@ async function check(browser, width) {
         .evaluateAll((labels) => labels.map((label) => label.textContent.split(' · ')[0]))
       assert.deepEqual(
         codes,
-        team.map((m) => (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0)),
+        team.map((m) => memberCode(m)),
       )
       await btn('使用这套配装').click()
     } else await rows.first().locator('.choose-line').click()

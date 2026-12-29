@@ -1,11 +1,10 @@
-import { memberCode } from './investment'
+import { memberCode, coneSuffix } from './investment'
 import { BudgetSelect, useBudget } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import type { BattleProgress } from './manual'
 import { useSwitchGuard, useGearSwitch } from './ProtectSwitch'
 import { OutfitStudy } from './OutfitStudy'
 import { rankedParty, winningLine } from '../engine/benchWinners'
-import { isPaidCone } from '../engine/teamBudget'
 import { BudgetTag } from './TeamBudget'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
@@ -184,7 +183,7 @@ export function Party({ a }: { a: PartyActions }) {
           <div className="row wrap">
             <h1>{lineup?.name ?? '我的队伍'}</h1>
             {lineup && <TeamStyle line={lineup} />}
-            {lineup && pristine && (tier === 0 || tier === 3) && (
+            {lineup && pristine && benchGrades[tier] && (
               <BudgetTag
                 line={lineup}
                 tier={tier}
@@ -277,7 +276,7 @@ export function Party({ a }: { a: PartyActions }) {
                   {m.cone && (
                     <small>
                       叠 {m.rank}
-                      {isPaidCone(m.cone) ? ' · 付费' : ''}
+                      {coneSuffix(m.cone, m.rank)}
                       {singleCopy(m.cone) ? ' · 限一' : ''}
                     </small>
                   )}

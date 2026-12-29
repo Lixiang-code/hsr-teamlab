@@ -200,7 +200,7 @@ export function RecommendationRow({
           )}
         </div>
       )}
-      {(tier === 0 || tier === 3) && (
+      {benchGrades[tier] && (
         <div className="tb-strip">
           <BudgetTag line={line} tier={tier} roles={roles} compact={!details} details={details} />
           {details && <BudgetNote tier={tier} />}

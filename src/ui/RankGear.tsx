@@ -7,9 +7,8 @@ import { teamOutfits, type Outfit } from '../engine/benchKits'
 import { picks, fitStages, kitIndex } from '../engine/benchWinners'
 import { chooseStars } from '../engine/gearChoices'
 import { recordMember } from './manualChanges'
-import { memberCode } from './investment'
+import { memberCode, coneSuffix } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
-import { isPaidCone } from '../engine/teamBudget'
 import { getRevision } from '../engine/liveBoard'
 import {
   benchGrades,
@@ -237,7 +236,7 @@ export function RankGear({
           )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
-        {party === original && (grade === '低' || grade === '中') && (
+        {party === original && grade && (
           <div className="tb-strip">
             <BudgetTag line={line} tier={tier} roles={current.roles} details />
             <BudgetNote tier={tier} />
@@ -252,7 +251,7 @@ export function RankGear({
                 <small>
                   {memberCode(m)}
                   {m.exRank ? ' · 奇缘' : ''}
-                  {isPaidCone(m.cone) ? ' · 付费' : ''}
+                  {coneSuffix(m.cone, m.rank)}
                   {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
                 </small>
               </span>

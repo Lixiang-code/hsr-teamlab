@@ -4,6 +4,7 @@ import {
   activate,
   boardUrl,
   budgetRule,
+  highBudgetRule,
   getBoardStatus,
   getRevision,
   subscribeBoards,
@@ -100,7 +101,7 @@ function update() {
     if (rev === getRevision()) return
     if (
       info.version !== version ||
-      info.budgetRule !== budgetRule ||
+      (info.budgetRule !== budgetRule && info.budgetRule !== highBudgetRule) ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(rev) ||
       !(info.total > 0) ||
       !(info.completed >= 0 && info.completed <= info.total)
@@ -276,7 +277,9 @@ export function LiveBoard() {
           : status?.state === 'ready'
             ? '部分已发布'
             : budget
-              ? '低中配重新分金'
+              ? status.highBudget
+                ? '阵容重新分金'
+                : '低中配重新分金'
               : status?.kind === 'incremental'
                 ? '增量更新'
                 : '全量更新'
@@ -294,6 +297,11 @@ export function LiveBoard() {
           <span>
             覆盖 {number(status.covered)} / {number(status.expected)} 个队伍档位
           </span>
+          {budget && status.highTotal && (
+            <span>
+              高配 {number(status.highDone ?? 0)} / {number(status.highTotal)} 套
+            </span>
+          )}
           {!budget && status.state === 'running' && (
             <span>
               第 {status.round + 1} 轮 · 配装 {status.kit + 1}

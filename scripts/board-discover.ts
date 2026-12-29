@@ -10,6 +10,7 @@ import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/s
 import { seasonOrder, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { teamOutfits } from '../src/engine/benchKits'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
+import { highBudgetRule } from '../src/engine/liveBoard'
 import { budgetCap } from '../src/engine/teamBudget'
 import { cacheDirectory, claim } from './boardLock'
 import { rollSchema } from './boardRound'
@@ -151,6 +152,7 @@ function main() {
       }
       const manifest = read<{
         revision: string
+        budgetRule?: string
         jobId: string
         state: string
         errors: number
@@ -159,6 +161,7 @@ function main() {
       if (
         !/^\d{13}-[0-9a-f]{8}$/.test(manifest.revision) ||
         manifest.version !== version ||
+        manifest.budgetRule !== highBudgetRule ||
         manifest.jobId !== jobId ||
         manifest.state !== 'done' ||
         manifest.errors
@@ -196,7 +199,8 @@ function main() {
         seen: [...siblings, ...seen],
       })
       // 旧均摊搜索没有测过集中投入，不能拿当时的未入围名单跳过新版配装。
-      const checked = (state.checked[capped ? key + '/team-gold' : key] ??= [])
+      const scope = tier === 1 ? key + '/' + highBudgetRule : capped ? key + '/team-gold' : key
+      const checked = (state.checked[scope] ??= [])
       const result = scout({
         node: target.id,
         tier,

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   allocations,
   budgetCap,
+  coneGold,
   isPaidCone,
   outfitCost,
   outfitRelicGrade,
@@ -10,7 +11,15 @@ import {
   paidCones,
 } from '../src/engine/teamBudget'
 import { lineups, type Lineup } from '../src/engine/lineups'
-import { buildGrade, gradeStars, inviteIds, shopIds, standardIds } from '../src/engine/gradeStars'
+import { recommendedCone } from '../src/engine/conePlans'
+import {
+  buildGrade,
+  gradeStars,
+  inviteIds,
+  shopIds,
+  standardIds,
+  starGroup,
+} from '../src/engine/gradeStars'
 import { goldSignatures } from '../src/engine/goldSignatures'
 import { shardCones, limitedStock } from '../src/engine/coneTypes'
 import { presets, type Grade } from '../src/engine/relicTypes'
@@ -193,7 +202,7 @@ test('饮月、银狼 LV.999、姬子·启行保留可负担的关键断点，�
   assert.deepEqual(allocations(wolf, '中')[0], {})
 })
 
-test('全部预设只生成合法预算和唯一分配，不重复初始化，不改动原配或高档', () => {
+test('低中配只生成合法预算和唯一分配，不重复初始化，顶配和作弊不重新分金', () => {
   for (const l of lineups) {
     for (const grade of ['低', '中'] as const) {
       const plans = allocations(l, grade)
@@ -208,10 +217,16 @@ test('全部预设只生成合法预算和唯一分配，不重复初始化，�
         )
       }
     }
-    for (const grade of ['高', '极高', '作弊'] as const) {
+    for (const grade of ['极高', '作弊'] as const) {
       assert.equal(budgetCap(grade), undefined)
       assert.deepEqual(allocations(l, grade), [{}])
-      assert.equal(outfitCost(l.team, grade), 0)
+      const value = l.team.reduce((sum, id) => {
+        const kind = starGroup(id)
+        const price = kind === '相邀或兑换限定' ? 6 : kind === '其他限定五星' ? 7 : 0
+        const { cone, rank } = recommendedCone(id, grade)
+        return sum + price + coneGold(cone, rank)
+      }, 0)
+      assert.equal(outfitCost(l.team, grade), value)
       for (const id of l.team)
         assert.equal(outfitStars(id, grade, { ['#' + id]: '0' }), gradeStars(id, grade))
     }

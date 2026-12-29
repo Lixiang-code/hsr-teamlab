@@ -181,7 +181,7 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
   const addIf = (id?: string) => {
     if (id) add(id)
   }
-  // 同档中省下队友本体的成本，可能刚好让主输出开启二魂或穿上专光。
+  // 同档中省下队友本体的成本，可能刚好让主输出开启二魂、六魂或穿上专光。
   // 保留高分原队的相对站位，替补只从有技能联动、同行证据或通用辅助里选。
   if (cap !== undefined) {
     const cheap = (id: string) => starGroup(id) !== '其他限定五星'

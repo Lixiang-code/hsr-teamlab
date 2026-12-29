@@ -1,4 +1,14 @@
-import { budgetCap, outfitCost, outfitStars, outfitRelicGrade, isPaidCone } from '../engine/teamBudget'
+import {
+  budgetCap,
+  outfitCost,
+  outfitStars,
+  outfitRelicGrade,
+  outfitPaidCone,
+  coneGold,
+  exchangeLimited,
+  isPaidCone,
+} from '../engine/teamBudget'
+import { getBoardStatus } from '../engine/liveBoard'
 import { teamCones } from '../engine/stock'
 import { gearCode } from './investment'
 import { coneName } from './ConeFit'
@@ -79,7 +89,8 @@ export function keepPinned(m: Member, old: Member, grade: Grade, keepCone: boole
 export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number }) {
   const id = line.team[i]
   const { cone, rank } = teamCones(line, tier, roles)[i]
-  const paid = isPaidCone(cone)
+  const paid = coneGold(cone, rank) > 0
+  const exchange = exchangeLimited(cone)
   const { stars, relicGrade, promoted } = memberBudget(id, tier, roles)
   return (
     <span
@@ -87,6 +98,7 @@ export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number })
       data-id={id}
       data-stars={stars}
       data-paid={paid ? rank : undefined}
+      data-exchange={exchange ? rank : undefined}
       data-relic-grade={relicGrade}
       data-promoted={promoted || undefined}
       title={
@@ -99,12 +111,17 @@ export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number })
         coneName(cone) +
         ' · 叠影 ' +
         rank +
-        (paid ? ' · 付费光锥' : ' · 不计金') +
+        (exchange ? ' · 兑换限定' : '') +
+        (paid ? ' · 光锥计 ' + rank + ' 金' : ' · 不计金') +
         (promoted ? ' · 遗器升至' + gradeLabel(relicGrade) : '')
       }
     >
       {stars}
-      {paid ? <span aria-label={'付费五星光锥叠影 ' + rank}>+{rank}</span> : '+0'}
+      {paid || exchange ? (
+        <span aria-label={(paid ? '付费五星光锥叠影 ' : '兑换限定光锥叠影 ') + rank}>+{rank}</span>
+      ) : (
+        '+0'
+      )}
       {promoted && <i className="tb-up" aria-label={'遗器升至' + gradeLabel(relicGrade)} />}
     </span>
   )
@@ -114,21 +131,25 @@ export function BudgetRules() {
   return (
     <>
       <p>
-        低配每队最多 4 金，中配每队最多 8
-        金。每个节点可以单独分配，不必用完。高配和顶配沿用固定星魂与光锥。
+        每队低配最多 4 金，中配 8 金，高配 16 金。各节点单独分配，可以留余额。顶配仍为全员 6 魂、叠影
+        5。
       </p>
       <p>
-        2+1 表示 2 魂、付费五星光锥叠影 1。2+0 表示 2
-        魂、未装备付费五星光锥。商店或四星光锥的实际叠影可以在配装里查看。
+        2+1 表示 2 魂、限定光锥叠影
+        1。金色为计金光锥，蓝色为兑换免金光锥。两者都显示实际叠影。常驻、黑塔和四星等光锥显示
+        +0，具体叠影可在配装里查看。
       </p>
       <p>
         限定五星本体和每层星魂各算 1 金。星源相邀、聚灵铸星的角色每人减 1 金，即 0 魂免费，1 魂算 1
         金。常驻五星、四星和开拓者保留原档星魂，不计金。
       </p>
       <p>
-        付费五星光锥叠影 1 算 1
-        金，包含适合该角色的其他专属光锥。中配可兑换的聚灵铸星光锥不计金。限定角色最多 2
-        魂，单人最多一件叠影 1 的付费光锥。
+        低配、中配的限定角色最高 2 魂。高配保留原配，另试直升 6 魂，可将队友降至 0 或 1
+        魂，也可换免费光锥让出预算。高配遗器不随星魂再升档。
+      </p>
+      <p>
+        付费五星光锥叠影 1 算 1 金。可兑换限定光锥仅叠影 1 免金，叠影 2 至 5
+        按叠影数全额计金。高配只用原配或免费替补，限定光锥包括兑换款均为叠影 1。
       </p>
       <p>
         低配和中配方案中，星魂高于该角色本档默认值，或分配到付费光锥，个人遗器升一档。低配升中配，中配升高配。两项同时满足也只升一次，队伍档位与用金不变。
@@ -139,16 +160,17 @@ export function BudgetRules() {
 
 export function BudgetNote({ tier }: { tier?: number }) {
   const cap = tier == null ? undefined : budgetCap(benchGrades[tier])
+  const originalHigh = tier === 1 && !getBoardStatus()?.highBudget
   return (
     <span className="tb-note">
       {tier == null
-        ? '每队上限 · 低配 4 金 / 中配 8 金'
+        ? '上限 · 低配 4 / 中配 8 / 高配 16 金'
         : cap != null
-          ? '每队上限 ' + cap + ' 金 · 可留余量'
+          ? '每队上限 ' + cap + ' 金 · ' + (originalHigh ? '当前为原配榜，6 魂待测' : '可留余量')
           : ''}
       <span>
-        星魂<strong>+付费叠影</strong>
-        {(tier == null || cap != null) && ' · ↑ 遗器升档'}
+        星魂<strong>+限定叠影</strong>
+        {(tier == null || tier === 0 || tier === 3) && ' · ↑ 遗器升档'}
       </span>
       <Hint title="阵容用金规则">
         <BudgetRules />
@@ -160,7 +182,7 @@ export function BudgetNote({ tier }: { tier?: number }) {
 export function memberBudget(id: string, tier: number, roles: Outfit = {}) {
   const grade = benchGrades[tier]
   const stars = outfitStars(id, grade, roles)
-  const paid = !!roles['!' + id]
+  const paid = !!outfitPaidCone(id, grade, roles)
   const old = gradeStars(id, grade)
   const discount = starGroup(id) === '相邀或兑换限定'
   const relicGrade = outfitRelicGrade(id, grade, roles)
@@ -177,7 +199,6 @@ export function BudgetTag({
 }: Props & { compact?: boolean; details?: boolean }) {
   const grade = benchGrades[tier],
     cap = budgetCap(grade)
-  if (cap == null) return null
   const spent = outfitCost(line.team, grade, roles)
   const members = teamCones(line, tier, roles).map(({ id, cone, rank }) => {
     const info = memberBudget(id, tier, roles)
@@ -194,15 +215,14 @@ export function BudgetTag({
       title={
         '已用 ' +
         spent +
-        ' 金，上限 ' +
-        cap +
-        ' 金。' +
+        (cap == null ? ' 金。' : ' 金，上限 ' + cap + ' 金。') +
         names +
         (discounted.length ? '。' + discounted.join('、') + '各减 1 金' : '')
       }
     >
       <strong>
-        {spent} / {cap} 金
+        {spent}
+        {cap == null ? '' : ' / ' + cap} 金
       </strong>
       {!compact && <span>{members.map((m) => m.label).join(' · ')}</span>}
       {details && !!discounted.length && <span>{discounted.join('、')}本体各减 1 金</span>}
@@ -218,11 +238,16 @@ export function BudgetTag({
 
 export function budgetChange({ line, tier, roles = {} }: Props) {
   if (budgetCap(benchGrades[tier]) == null) return ''
+  const base = teamCones(line, tier, line.roles ?? {})
+  const next = teamCones(line, tier, roles)
   return line.team
-    .flatMap((id) => {
-      const { stars, old, paid } = memberBudget(id, tier, roles)
-      if (old === stars && !paid) return []
-      return [character(id).name + ' ' + old + '+0→' + stars + (paid ? '+1' : '+0')]
+    .flatMap((id, i) => {
+      const { stars, old } = memberBudget(id, tier, roles)
+      const from = gearCode(old, base[i].cone, base[i].rank)
+      const to = gearCode(stars, next[i].cone, next[i].rank)
+      if (from === to && isPaidCone(base[i].cone) === isPaidCone(next[i].cone)) return []
+      const changed = from === to ? '换兑换锥' : from + '→' + to
+      return [character(id).name + ' ' + changed]
     })
     .join('、')
 }

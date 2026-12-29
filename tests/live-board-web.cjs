@@ -279,7 +279,7 @@ async function check(browser, width) {
     await result(2)
     await p.locator('.rk-list .rk-identity').first().click()
     await p.locator('dialog .bf > button').click()
-    const fit = p.locator('dialog .bf-rows strong').first()
+    const fit = p.locator('dialog .bf-rows > div > strong').first()
     await fit.waitFor()
     assert.ok((await fit.innerText()).includes(time(2).toFixed(1)))
     assert.ok(requests.includes('/api/boards/' + revision(2) + '/outfit-scores.json'))

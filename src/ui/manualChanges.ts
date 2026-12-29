@@ -35,7 +35,7 @@ const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   // 分金预设里的个人遗器可能高于整队档。主动降回整队档仍是一次手改。
   const invested =
     grade &&
-    budgetCap(grade) !== undefined &&
+    (grade === '低' || grade === '中') &&
     ((!tags.has('eidolon') && (m.eidolon ?? 0) > gradeStars(m.id, grade)) ||
       (!tags.has('cone') && isPaidCone(m.cone)))
   if (!m.relicFit || m.relicFit.grade === '自定义' || (m.relicFit.grade === grade && !invested))

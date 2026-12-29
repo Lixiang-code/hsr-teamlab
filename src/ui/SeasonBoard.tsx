@@ -25,7 +25,6 @@ import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
 import { type Lineup, lineups, lineupById as teams } from '../engine/lineups'
 import { character, identity, resolve, type Config } from '../engine/model'
 import { BudgetTag, BudgetNote, BudgetRules, memberBudget, budgetChange } from './TeamBudget'
-import { isPaidCone } from '../engine/teamBudget'
 import { teamOutfits, sameOutfit } from '../engine/benchKits'
 import { teamCones, limitedCones } from '../engine/stock'
 import { survivalLabel } from '../engine/survivalGear'
@@ -41,7 +40,7 @@ import { getStage } from '../engine/stages'
 import { activeList, activeSeasons } from './seasonOrder'
 import { keepFilterPosition } from './RankingFilters'
 import { SeasonTabs } from './SeasonTabs'
-import { gearCode } from './investment'
+import { gearCode, coneSuffix } from './investment'
 import { benchGrades, benchSamples, boardTiers } from '../engine/teamBench'
 import { GradePicker, TeamFaces } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
@@ -560,7 +559,7 @@ function Explanation({
   return (
     <Modal title={line.name} close={close}>
       <div className="sb-modal">
-        {(tier === 0 || tier === 3) && (
+        {benchGrades[tier] && (
           <div className="tb-strip">
             <BudgetTag line={line} tier={tier} roles={row.roles} details />
             <BudgetNote tier={tier} />
@@ -655,7 +654,7 @@ function Explanation({
                 </span>
                 <small>
                   {coneName(selectedGear[index].cone)} · 叠影 {selectedGear[index].rank}
-                  {isPaidCone(selectedGear[index].cone) ? ' · 付费' : ''}
+                  {coneSuffix(selectedGear[index].cone, selectedGear[index].rank)}
                 </small>
               </span>
               <ChevronRight size={16} />

@@ -76,7 +76,8 @@ test('乐观试算超限仅暂缓本配装，未成对复测或复测失败都�
 test('额外主属性预筛只暂缓普通分支，三拐一仍可单独验证换装', () => {
   const normal = trial(100)
   const result = scout(
-    { ...request, budget: 24, gate: true, rescue: true, pool: line.team },
+    // 顶配固定星魂，能进入鞋绳预筛。高配存在多种分金，不以原配失败判定。
+    { ...request, tier: 2, budget: 24, gate: true, rescue: true, pool: line.team },
     (...args) => {
       if (!args[8]) return normal(...args)
       assert.equal(args[7], undefined)

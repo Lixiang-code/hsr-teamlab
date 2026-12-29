@@ -1,7 +1,7 @@
 import type { Lineup } from './lineups'
 import type { Grade } from './relicTypes'
 import { rolePlans } from './relicPlans'
-import { allocations, budgetCap, outfitCost, outfitStars } from './teamBudget'
+import { allocations, budgetCap, outfitCost, outfitPaidCone, outfitStars } from './teamBudget'
 import { goldRules } from './goldRules'
 import { gradeStars } from './gradeStars'
 import { character } from './model'
@@ -164,6 +164,13 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
         const o = { ...original }
         if (key === 'main') delete o[id]
         else o[id] = key
+        // 为六魂换装备不能把让出的光锥买回来，也不新增其他付费光锥。
+        if (
+          grade === '高' &&
+          outfitPaidCone(id, grade, o) &&
+          outfitPaidCone(id, grade, original) !== outfitPaidCone(id, grade, o)
+        )
+          return
         add(o, options)
       }
       for (const rule of goldRules) {
@@ -172,12 +179,18 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
         if (!ids.includes(id) || !ids.includes(target) || rule.allies?.some((a) => !ids.includes(a)))
           continue
         const gate = rule.unlock
-        const paid = allocation['!' + id]
+        const paid = outfitPaidCone(id, grade, original)
         const active =
           'eidolon' in gate
             ? outfitStars(id, grade, original) >= gate.eidolon
             : paid === gate.cone && (gate.rank ?? 1) <= 1
-        if ('eidolon' in gate ? allocation['#' + id] === undefined : !active) continue
+        if (grade === '高') {
+          const previous =
+            'eidolon' in gate
+              ? gradeStars(id, grade) >= gate.eidolon
+              : outfitPaidCone(id, grade, base) === gate.cone && (gate.rank ?? 1) <= 1
+          if (previous === active) continue
+        } else if ('eidolon' in gate ? allocation['#' + id] === undefined : !active) continue
         for (const key of active ? rule.after : rule.before) variant(target, key.split('@')[0])
       }
       const lead = ids[0]
@@ -187,7 +200,9 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
         if (lead === '1506') for (const k of ['diviner', 'rush']) variant(lead, k)
       }
       // 同预算下专光、开大与配速可同时变化。先给各金数分配一个名额，再补联动。
-      fits.push(...options.slice(0, 2))
+      // 高配只给不同的六魂分配各保留一次联动，全队最多补两套。
+      if (grade !== '高') fits.push(...options.slice(0, 2))
+      else if (fits.length < 2 && options.length) fits.push(options[0])
     }
     for (const o of fits) add(o, plans)
   }

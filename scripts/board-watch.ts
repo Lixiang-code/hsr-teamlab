@@ -1,6 +1,7 @@
 // 发布与计算分离。只有显式指定 --explore 才允许在正式任务结束后探索。
 import { fork } from 'node:child_process'
 import { statSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { budgetPair } from './boardBudgetMirror'
 import { join } from 'node:path'
 
 const cache = process.env.BOARD_CACHE
@@ -50,13 +51,15 @@ async function tick() {
   try {
     const file = join(cache!, 'status.json')
     if (!existsSync(file)) throw Error('等待调度器的第一批成绩')
-    const status = JSON.parse(readFileSync(file, 'utf8'))
+    const status = process.env.BOARD_LOWER_CACHE
+      ? budgetPair(cache!).status
+      : JSON.parse(readFileSync(file, 'utf8'))
     const done = status.state === 'done' || status.state === 'failed'
     const token = [
       status.jobId,
       status.state,
       status.completed,
-      status.runs,
+      'runs' in status ? status.runs : '',
       existsSync(join(cache!, 'outlook.json')) ? statSync(join(cache!, 'outlook.json')).mtimeMs : '',
       existsSync(join(cache!, 'discovery.json'))
         ? statSync(join(cache!, 'discovery.json')).mtimeMs

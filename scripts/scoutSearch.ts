@@ -5,7 +5,7 @@ import { meets } from '../src/engine/seasonLife'
 import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { type Outfit, teamOutfits, sameOutfit } from '../src/engine/benchKits'
 import { benchGrades, buildParty } from '../src/engine/teamBench'
-import { budgetCap, outfitStars } from '../src/engine/teamBudget'
+import { budgetCap, outfitPaidCone, outfitStars } from '../src/engine/teamBudget'
 import { singleCopy, coneConflicts } from '../src/engine/coneAllocation'
 import { screenCandidate } from '../src/engine/optimistic'
 import { shot, type Shot } from './boardRound'
@@ -77,7 +77,7 @@ export function initialVariants(line: Lineup, tier: number, all: Outfit[]) {
     const traits = new Set<string>()
     const changed: string[] = []
     if (Object.keys(roles).some((k) => k.startsWith('@'))) traits.add('resource')
-    // 同一件速度鞋在主输出零魂和二魂时可能对应不同的节奏，优先试集中投入下的联动方案。
+    // 同一件速度鞋在主输出不同星魂下可能对应不同的节奏，优先试集中投入下的联动方案。
     const shifted = focus && investmentKey(line, tier, roles) !== baseline
     for (const [i, id] of line.team.entries()) {
       const before = basePlans[i]
@@ -98,7 +98,12 @@ export function initialVariants(line: Lineup, tier: number, all: Outfit[]) {
       rank:
         Number(changed.includes(lead)) * 2 +
         Number(changed.length > 1) +
-        (shifted ? 2 + Number(outfitStars(lead, grade, roles) >= 2) + Number(!!roles['!' + lead]) : 0),
+        (shifted
+          ? 2 +
+            Number(outfitStars(lead, grade, roles) >= 2) +
+            Number(!!outfitPaidCone(lead, grade, roles)) +
+            Number(grade === '高' && outfitStars(lead, grade, roles) === 6)
+          : 0),
     }
   })
   ranked.sort((a, b) => b.rank - a.rank)

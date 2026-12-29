@@ -12,7 +12,7 @@ const { rankedParty, fitStages } = require('../src/engine/benchWinners.ts')
 const { character, defaultConfig, resolve } = require('../src/engine/model.ts')
 const { savedKit } = require('../src/engine/relics.ts')
 const { gradeLabel } = require('../src/engine/gradeStars.ts')
-const { isPaidCone } = require('../src/engine/teamBudget.ts')
+const { displayRank, coneSuffix } = require('../src/ui/investment.ts')
 const { planFor } = require('../src/engine/relicPlans.ts')
 const { itemName } = require('../src/engine/gearChoices.ts')
 const { subKeys } = require('../src/engine/relicTypes.ts')
@@ -182,9 +182,9 @@ async function check(browser, width) {
         await tab.locator('small').textContent(),
         (m.eidolon ?? 0) +
           '+' +
-          (isPaidCone(m.cone) ? m.rank : 0) +
+          displayRank(m.cone, m.rank) +
           (m.exRank ? ' · 奇缘' : '') +
-          (isPaidCone(m.cone) ? ' · 付费' : '') +
+          coneSuffix(m.cone, m.rank) +
           (m.relicFit && m.relicFit.grade !== benchGrades[tier]
             ? ' · 遗器' + gradeLabel(m.relicFit.grade)
             : ''),

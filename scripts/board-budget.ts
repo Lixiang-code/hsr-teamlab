@@ -7,14 +7,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { benchGrades, benchSamples } from '../src/engine/teamBench'
-import { budgetRule } from '../src/engine/liveBoard'
+import { benchGrades, benchSamples, boardTiers } from '../src/engine/teamBench'
+import { budgetRule, highBudgetRule } from '../src/engine/liveBoard'
+import { budgetCap, outfitCost } from '../src/engine/teamBudget'
+import { parseSelector } from './boardPlan'
 import { baseOutfits, sameOutfit } from '../src/engine/benchKits'
 import { limitedCones } from '../src/engine/stock'
 import { seasonOrder, type SeasonRow } from '../src/engine/seasonRanking'
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { cacheDirectory, claim } from './boardLock'
 import {
+  baseStages,
   loadLog,
   storeLog,
   rollSchema,
@@ -31,18 +34,28 @@ type Unit = { index: number; from: number; end: number }
 type CostLog = Log & { budgetPrefix?: string }
 const signature = (s: Spec, n: number) =>
   createHash('sha256')
-    .update(JSON.stringify([budgetRule, s.line.team, s.line.ex, s.options.slice(0, n)]))
+    .update(
+      JSON.stringify([
+        s.g === 1 ? highBudgetRule : budgetRule,
+        s.line.team,
+        s.line.ex,
+        s.options.slice(0, n),
+      ]),
+    )
     .digest('hex')
-function verify(s: Spec, log: CostLog) {
+export function verifyBudgetLog(s: Spec, log: CostLog) {
   assert.equal(log.id, s.line.id)
   assert.equal(log.tier, s.g)
   const base = baseOutfits(s.line, benchGrades[s.g])
   const n = log.core.length
+  const deferred = new Set(log.screen?.bench?.deferred)
   assert.ok(
     !Object.keys(log.ready).length &&
       n >= base.length &&
       n <= s.options.length &&
-      Array.from(log.core).every((set) => set?.length === benchSamples),
+      !deferred.has(0) &&
+      [...deferred].every((k) => Number.isInteger(k) && k > 0 && k < n) &&
+      Array.from(log.core).every((set, k) => set?.length === (deferred.has(k) ? 0 : benchSamples)),
     '请使用完整原始样本 ' + s.line.id,
   )
   if (log.budgetPrefix) assert.equal(log.budgetPrefix, signature(s, n), '投入候选顺序改变，请重新计算')
@@ -83,7 +96,7 @@ export function mergeBudgetResults(t: SeasonTarget, s: Spec, a: SeasonRow, b: Se
 }
 function extend(dir: string, s: Spec, { from, end }: Unit) {
   const old: CostLog = loadLog(dir, s)
-  assert.equal(verify(s, old), from)
+  assert.equal(verifyBudgetLog(s, old), from)
   const left = { ...s, options: s.options.slice(0, from) }
   const right = { ...s, options: s.options.slice(from, end) }
   const combined = { ...s, options: s.options.slice(0, end) }
@@ -120,63 +133,125 @@ function child() {
     }
   })
 }
+export function budgetTiers(raw?: string) {
+  const supported = boardTiers.filter((i) => budgetCap(benchGrades[i]) !== undefined)
+  const requested = parseSelector({ tiers: raw }).tiers
+  if (requested?.some((g) => budgetCap(benchGrades[g]) === undefined)) throw Error('顶配不参与分金')
+  return supported.filter((i) => !requested || requested.includes(i))
+}
+
+// 不读缓存时只估算在旧原配基础上完整追加的工作量。给定缓存时逐队验证再排队，
+// 防止在跑完半数队伍后才发现其他队伍的基线无法续算。
+export function planBudget(list: Spec[], tiers: number[], read?: (s: Spec) => CostLog) {
+  const affected = list.filter((s) => tiers.includes(s.g))
+  const tasks: Unit[] = []
+  const focus = [
+    'voyage-march',
+    'wolf-aha',
+    'luna-shield',
+    'voyage-mem',
+    'luna-spark',
+    'rush-voyage-mem',
+  ]
+  let total = 0,
+    completed = 0,
+    estimatedRuns = 0
+  const origins = new Map<number, { spec: Spec; original: number }>()
+  for (const s of affected) {
+    const grade = benchGrades[s.g]
+    const cap = budgetCap(grade)
+    const base = baseOutfits(s.line, grade)
+    const original = base.length
+    assert.ok(
+      cap !== undefined &&
+        s.options.length >= original &&
+        base.every((o, k) => sameOutfit(s.line.team, o, s.options[k])),
+      '原始配装编号不一致 ' + s.line.id,
+    )
+    assert.ok(
+      s.options.every((o) => outfitCost(s.line.team, grade, o) <= cap),
+      '存在超预算或非法配装 ' + s.line.id,
+    )
+    const log = read?.(s)
+    const from = log ? verifyBudgetLog(s, log) : original
+    origins.set(s.index, { spec: s, original })
+    total += s.options.length - original
+    completed += from - original
+    if (from === s.options.length) continue
+    const targets = real.filter((t) => !s.paused?.includes(t.id))
+    if (log) {
+      const left = { ...s, options: s.options.slice(0, from) }
+      for (const t of targets) measured(t, left, log)
+    }
+    // 按广度先覆盖最有意义的分配；后续每组至多十二套，支持原子断点。
+    const first = original + Math.min(3, s.options.length - original)
+    for (let begin = from; begin < s.options.length;) {
+      const end = begin < first ? first : Math.min(s.options.length, begin + 12)
+      const count = end - begin
+      estimatedRuns += count * baseStages.length * benchSamples
+      for (const t of targets)
+        estimatedRuns +=
+          pilotCount * (count + seasonChoices(t, s.line).length - 1) + benchSamples - pilotCount
+      tasks.push({ index: s.index, from: begin, end })
+      begin = end
+    }
+  }
+  const priority = (u: Unit) => {
+    const { spec: s, original: first } = origins.get(u.index)!
+    const i = focus.indexOf(s.line.id)
+    const pass = u.from === first ? 0 : 1 + Math.floor((u.from - first - 3) / 12)
+    // 先验证三类关键星魂，再按同一轮的队伍顺序铺开。
+    const firstThree = (s.g === 0 && i === 0) || (s.g === 3 && (i === 1 || i === 2))
+    return (firstThree ? -1000000 : 0) + pass * 10000 + (i < 0 ? 1000 + s.index : i * 4 + s.g)
+  }
+  const priorityMap = new Map(tasks.map((t) => [t, priority(t)]))
+  tasks.sort((a, b) => priorityMap.get(a)! - priorityMap.get(b)!)
+  return { tasks, completed, total, estimatedRuns }
+}
+
 async function run() {
-  const dir = cacheDirectory()
-  const { values } = parseArgs({ options: { workers: { type: 'string' }, limit: { type: 'string' } } })
+  const { values } = parseArgs({
+    options: {
+      workers: { type: 'string' },
+      limit: { type: 'string' },
+      tiers: { type: 'string' },
+      'dry-run': { type: 'boolean' },
+    },
+  })
   const count = Number(values.workers ?? 1),
     limit = Number(values.limit ?? Number.MAX_SAFE_INTEGER)
   assert.ok(
     Number.isSafeInteger(count) && count > 0 && count <= 4 && Number.isSafeInteger(limit) && limit > 0,
   )
+  const dry = values['dry-run']
+  const tiers = budgetTiers(values.tiers)
+  const summary = ({ tasks, ...counts }: ReturnType<typeof planBudget>) => {
+    console.log(JSON.stringify({ tiers, batches: tasks.length, ...counts }))
+  }
+  if (dry && !process.env.BOARD_CACHE) return summary(planBudget(specs(), tiers))
+  const dir = cacheDirectory()
   assert.ok(!existsSync(join(dir, 'offline.json')) && !existsSync(join(dir, 'idle.lock')))
-  const release = claim(dir)
+  const release = dry ? undefined : claim(dir)
   try {
     const file = join(dir, 'status.json')
     const status = JSON.parse(readFileSync(file, 'utf8'))
+    const control = join(dir, 'control.json')
     if (
       status.schema !== rollSchema ||
-      (status.budget && status.budgetRule !== budgetRule) ||
-      (!status.budget && (status.state !== 'done' || status.errorCount))
+      (existsSync(control) && JSON.parse(readFileSync(control, 'utf8')).schema !== rollSchema)
     )
+      throw Error('战斗规则不同，请使用空目录全量计算')
+    if (status.budget) {
+      if (status.budgetRule !== budgetRule && status.budgetRule !== highBudgetRule)
+        throw Error('分金规则不匹配')
+      if (status.state !== 'done')
+        assert.deepEqual(tiers, status.selector?.tiers, '请先按原档位续完上次分金任务')
+    } else if (status.state !== 'done' || status.errorCount)
       throw Error('请从上一版完成的同批榜单副本开始')
     const list = specs()
-    const affected = list.filter((s) => s.g === 0 || s.g === 3)
-    const tasks: Unit[] = []
-    const focus = [
-      'voyage-march',
-      'wolf-aha',
-      'luna-shield',
-      'voyage-mem',
-      'luna-spark',
-      'rush-voyage-mem',
-    ]
-    let total = 0,
-      completed = 0
-    for (const s of affected) {
-      const from = verify(s, loadLog(dir, s))
-      const original = baseOutfits(s.line, benchGrades[s.g]).length
-      total += s.options.length - original
-      completed += from - original
-      if (from === s.options.length) continue
-      // 按广度先覆盖最有意义的分配；后续每组至多十二套，支持原子断点。
-      const first = original + Math.min(3, s.options.length - original)
-      for (let begin = from; begin < s.options.length;) {
-        const end = begin < first ? first : Math.min(s.options.length, begin + 12)
-        tasks.push({ index: s.index, from: begin, end })
-        begin = end
-      }
-    }
-    const priority = (u: Unit) => {
-      const s = list[u.index],
-        i = focus.indexOf(s.line.id)
-      const first = baseOutfits(s.line, benchGrades[s.g]).length
-      const pass = u.from === first ? 0 : 1 + Math.floor((u.from - first - 3) / 12)
-      // 先验证三类关键星魂，再按同一轮的队伍顺序铺开。
-      const firstThree = (s.g === 0 && i === 0) || (s.g === 3 && (i === 1 || i === 2))
-      return (firstThree ? -1000000 : 0) + pass * 10000 + (i < 0 ? 1000 + s.index : i * 4 + s.g)
-    }
-    const priorityMap = new Map(tasks.map((t) => [t, priority(t)]))
-    tasks.sort((a, b) => priorityMap.get(a)! - priorityMap.get(b)!)
+    const plan = planBudget(list, tiers, (s) => loadLog(dir, s))
+    if (dry) return summary(plan)
+    const { tasks, completed, total } = plan
     const report = () => {
       status.updatedAt = Date.now()
       const tmp = file + '.' + process.pid
@@ -185,14 +260,14 @@ async function run() {
     }
     Object.assign(status, {
       budget: true,
-      budgetRule,
+      budgetRule: highBudgetRule,
       kind: 'incremental',
-      selector: { tiers: [0, 3] },
+      selector: { tiers },
       state: 'running',
       resumedAt: Date.now(),
       completed,
       total,
-      runs: status.budget ? status.runs : 0,
+      runs: status.budget && status.state !== 'done' ? status.runs : 0,
       workers: count,
       errors: [],
       errorCount: 0,
@@ -254,7 +329,7 @@ async function run() {
     report()
     if (status.errorCount) throw Error(status.error)
   } finally {
-    release()
+    release?.()
   }
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
