@@ -7,6 +7,7 @@ import { OutfitStudy } from './OutfitStudy'
 import { winningLine } from '../engine/benchWinners'
 import { BudgetTag } from './TeamBudget'
 import { OrderTag } from './BoardOrder'
+import { TacticTag, TacticGuide } from './BoardTactic'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
@@ -191,6 +192,7 @@ export function Party({ a }: { a: PartyActions }) {
           <div className="row wrap">
             <h1>{lineup?.name ?? '我的队伍'}</h1>
             {lineup && <TeamStyle line={lineup} />}
+            <TacticTag tactic={cfg.tactic} />
             {lineup && preset && (
               <>
                 <BudgetTag line={lineup} tier={tier} roles={preset.roles} compact />
@@ -583,6 +585,14 @@ export function Challenge({ a, control }: { a: PartyActions; control: RunActions
               </button>
             ))}
           </div>
+          {cfg.tactic && (
+            <TacticGuide
+              tactic={cfg.tactic}
+              remove={() => replaceConfig({ ...cfg, tactic: undefined })}
+            >
+              <small>仅对当前队伍、站位、关卡和增益生效。其余操作沿用上方策略。</small>
+            </TacticGuide>
+          )}
           <CalculationSwitch precision={precision} set={set} />
           <div className="battle-options">
             <BudgetSelect

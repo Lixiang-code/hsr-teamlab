@@ -9,7 +9,7 @@ export type OnProgress = (status: BattleProgress) => void
 export type BattleTrace = Analysis['report']['first']
 type Extra = {
   budget?: RunBudget
-  replay?: { index: number; policy: Analysis['report']['policy'] }
+  replay?: { index: number; policy?: Analysis['report']['policy'] }
   includeRounds?: boolean
 }
 export type BattleJob = { started: number; query: Query; precision: number; threads: number } & Extra

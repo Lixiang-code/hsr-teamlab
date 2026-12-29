@@ -12,6 +12,8 @@ import { recordMember } from './manualChanges'
 import { memberCode, coneSuffix } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
 import { OrderDetail } from './BoardOrder'
+import { TacticGuide } from './BoardTactic'
+import type { Tactic } from '../engine/tactic'
 import { getRevision } from '../engine/liveBoard'
 import {
   benchGrades,
@@ -93,9 +95,16 @@ export function benchPages(
     }
   })
 }
-export function presetParty(line: Lineup, tier: number, id: string, choice?: string) {
-  const party = buildParty(line, id, benchGrades[tier])
-  return choice ? stageSetup(party, id, choice) : party
+export function presetParty(
+  line: Lineup,
+  tier: number,
+  id: string,
+  choice?: string,
+  tactic?: Tactic,
+): Config {
+  const base = buildParty(line, id, benchGrades[tier])
+  const party = choice ? stageSetup(base, id, choice) : base
+  return tactic ? { ...party, tactic } : party
 }
 export function gearPage(
   line: Lineup,
@@ -104,13 +113,14 @@ export function gearPage(
   label: string,
   result: ReactNode,
   choice?: string,
+  tactic?: Tactic,
 ): Page {
   return {
     id,
     label,
     result,
     roles: line.roles,
-    build: () => presetParty(line, tier, id, choice),
+    build: () => presetParty(line, tier, id, choice, tactic),
   }
 }
 
@@ -236,6 +246,11 @@ export function RankGear({
           )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
+        {party.tactic && (
+          <TacticGuide tactic={party.tactic}>
+            {party !== original && <small>已按登记星魂调整配装，实际出手时机可能改变。</small>}
+          </TacticGuide>
+        )}
         {current.roles?.$order && (
           <OrderDetail line={line} tier={tier} party={original} roles={current.roles} select={select} />
         )}

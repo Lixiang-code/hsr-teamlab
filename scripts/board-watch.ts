@@ -13,7 +13,8 @@ import { IdleRotation, idleCommand, type IdleJob } from './boardIdle'
 import { siegeNode } from './nodeReplacement'
 import { budgetPair } from './boardBudgetMirror'
 import { orderCacheFile, orderPlanFile } from './boardOrder'
-import { orderCompatible } from './board-order'
+import { tacticCacheFile, tacticPlanFile } from './boardTactic'
+import { optimizerCompatible } from './boardOptimizers'
 import { rollSchema } from './boardRound'
 import { join } from 'node:path'
 
@@ -36,6 +37,9 @@ const explore = process.argv.includes('--explore')
 const tuning = process.env.HSR_BOARD_ORDER !== '0'
 const orderPath = join(cache, orderPlanFile)
 const orderResults = join(cache, orderCacheFile)
+const tactics = process.env.HSR_BOARD_TACTIC !== '0'
+const tacticPath = join(cache, tacticPlanFile)
+const tacticResults = join(cache, tacticCacheFile)
 const scheduleFile = join(cache, 'idle-schedule.json')
 function resumeCursor() {
   if (!explore || until || !existsSync(scheduleFile)) return 0
@@ -48,7 +52,7 @@ function resumeCursor() {
 const rotation = new IdleRotation(resumeCursor())
 const pollMs = 12_000
 const handoffMs = 1_000
-let orderChild: ChildProcess | undefined
+let optimizerChild: ChildProcess | undefined
 async function advance(job: IdleJob) {
   const { kind } = job
   const { script, args } = idleCommand(kind)
@@ -64,13 +68,13 @@ async function advance(job: IdleJob) {
         execArgv: ['--import', 'tsx'],
         stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
       })
-      if (kind === 'order') orderChild = child
+      if (kind === 'order' || kind === 'tactic') optimizerChild = child
       child.once('error', reject)
       child.once('close', (code) => resolve(code ?? 1))
     })
     if (result !== 0 && result !== 3) throw Error(kind + ' 空闲任务异常，三分钟后可重试，其他队列继续')
   } finally {
-    orderChild = undefined
+    optimizerChild = undefined
     rotation.finish(job, result)
     console.log(JSON.stringify({ idle: kind, code: result, elapsedMs: Date.now() - start }))
   }
@@ -81,7 +85,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function stop() {
   quit = true
   clearTimeout(timer)
-  orderChild?.kill('SIGTERM')
+  optimizerChild?.kill('SIGTERM')
 }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
@@ -101,6 +105,7 @@ async function tick() {
       'runs' in status ? status.runs : '',
       roleMtime(),
       tuning ? (statSync(orderResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
+      tactics ? (statSync(tacticResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
       process.env.BOARD_SPRINT_CACHE
         ? statSync(join(process.env.BOARD_SPRINT_CACHE, 'sprint-status.json'), {
             throwIfNoEntry: false,
@@ -144,19 +149,22 @@ async function tick() {
       explore &&
       !quit &&
       status.state === 'done' &&
+      status.completed === status.total &&
       !status.errorCount &&
       !until &&
+      !existsSync(join(cache!, 'offline.json')) &&
       !existsSync(join(cache!, 'control.lock'))
     ) {
+      const compatible = optimizerCompatible(status.schema)
       const job = rotation.take({
         jobId: status.jobId,
         maintenance: status.schema === rollSchema,
         // 空转时只让复查定期对照新快照。同一期重复评估不会增加期数。
         assessment: Math.floor(Date.now() / 21_600_000),
         plan:
-          tuning && orderCompatible(status.schema)
-            ? statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
-            : undefined,
+          tuning && compatible ? statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs : undefined,
+        tactic:
+          tactics && compatible ? statSync(tacticPath, { throwIfNoEntry: false })?.mtimeMs : undefined,
         roster: statSync(join(cache!, 'roster.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0,
         discovery: statSync(join(cache!, 'discovery.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0,
       })

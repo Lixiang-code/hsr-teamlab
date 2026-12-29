@@ -23,6 +23,7 @@ import { comparePriority, racePriority } from './rush'
 import snapshot from './benchPicks.json'
 import season from './seasonPicks.json'
 import { stageSetup } from './stageSetup'
+import { tacticMatches, tacticSchema, type Tactic } from './tactic'
 
 export type KitResult = { roles: Outfit; modes: RecordMode[]; pressure: Trial[] }
 export type Comparison = { value: number; turn: number | null; passed: boolean }
@@ -70,6 +71,7 @@ export type BenchIndex = {
   picks: Record<string, number[][]>
 }
 export type SeasonIndex = {
+  tactics?: Record<string, Record<string, Tactic>>
   replays?: Record<string, { engine: string; done: number; total: number; complete: boolean }>
   findings?: DiscoveryFeed
   discoveries?: Lineup[]
@@ -85,10 +87,35 @@ export type SeasonIndex = {
 let validatedOrders = new Map<string, number>()
 function* checkOrders(roster: Lineup[], season: SeasonIndex): Generator<void, Map<string, number>> {
   const sizes = new Map<string, number>()
+  const slots = new Map(season.ids.map((id, i) => [id, i]))
+  // 直链和切关只下载索引。操作必须同时匹配当批名册、站位、节点和获胜配装的增益。
+  for (const [stage, entries] of Object.entries(season.tactics ?? {})) {
+    if (!season.targets[stage] || !entries || typeof entries !== 'object' || Array.isArray(entries))
+      throw Error('本期操作节点无效')
+    for (const [key, tactic] of Object.entries(entries)) {
+      const [id, tier] = key.split('/')
+      const slot = slots.get(id)
+      const grade = Number(tier)
+      const target = slot == null ? undefined : season.targets[stage][grade]?.[slot]
+      if (
+        slot == null ||
+        !benchGrades[grade] ||
+        !target ||
+        key !== roster[slot]?.id + '/' + grade ||
+        !Number.isSafeInteger(target[0]) ||
+        target[0] < 0 ||
+        !tacticSchema.safeParse(tactic).success ||
+        tactic.stage !== stage ||
+        tactic.choice !== (target[1] ?? undefined) ||
+        tactic.team.some((id, i) => roster[slot].team[i] !== id)
+      )
+        throw Error('本期操作与队伍或增益不匹配')
+      yield
+    }
+  }
   if (season.orders === undefined) return sizes
   if (!Array.isArray(season.orders)) throw Error('调速配装目录格式无效')
   const lines = new Map(roster.map((l) => [l.id, l]))
-  const slots = new Map(season.ids.map((id, i) => [id, i]))
   const groups = new Map<string, { line: Lineup; tier: number; roles: Outfit[] }>()
   for (const fit of season.orders) {
     const line = lines.get(fit?.id)
@@ -189,6 +216,8 @@ export function benchIndices(line: Lineup, tier: number) {
 export function kitIndex(id: string, tier: number, stage: string) {
   const indices = lineupById.get(id)?.variantIndices?.[tier]
   if (indices) return indices[fitStages.indexOf(stage)] ?? 0
+  // 混沌上下半还保留常规靶的旧配装索引，操作优化可能已为实关更换配装。
+  if (seasonData.tactics?.[stage]?.[id + '/' + tier]) return seasonPick(id, tier, stage)?.[0] ?? 0
   return picks.picks[id]?.[tier]?.[fitStages.indexOf(stage)] ?? seasonPick(id, tier, stage)?.[0] ?? 0
 }
 export function winningLine(line: Lineup, tier: number, stage: string): Lineup {
@@ -201,7 +230,9 @@ export function winningLine(line: Lineup, tier: number, stage: string): Lineup {
 export function rankedParty(line: Lineup, tier: number, stage: string) {
   const party = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier])
   const choice = seasonPick(line.id, tier, stage)?.[1]
-  return choice ? stageSetup(party, stage, choice) : party
+  const cfg = choice ? stageSetup(party, stage, choice) : party
+  const tactic = seasonData.tactics?.[stage]?.[line.id + '/' + tier]
+  return tactic && tacticMatches(tactic, cfg) ? { ...cfg, tactic } : cfg
 }
 
 // 跨过尚无快照的关卡也能认出上一套上榜配装。仅自动更换未被手改过的整队预设。

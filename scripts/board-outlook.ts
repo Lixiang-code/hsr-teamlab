@@ -191,6 +191,10 @@ export function readOutlook(dir: string) {
       row: SeasonRow,
     ): (SeasonRow & { optimisticSample: number }) | undefined {
       if (row.id !== line.id) return
+      if (row.tactic)
+        return row.optimistic?.optimisticSample === row.sample
+          ? { ...row.optimistic, optimisticSample: row.sample }
+          : undefined
       const r = find({
         line,
         g,
@@ -304,8 +308,8 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
     const data = index.findings ? appendFindings(raw, index.findings) : raw
     for (const g of tiers) {
       const rows = [...data.rows[g]].sort((a, b) => seasonOrder(t, a, b))
-      for (const { id, roles, choice, sample } of rows)
-        add({ line: champion(id), g, stage, roles, choice, sample })
+      for (const { id, roles, choice, sample, tactic } of rows)
+        if (!tactic) add({ line: champion(id), g, stage, roles, choice, sample })
     }
   }
   // 优先完成几支常用队。剩余目标按关卡和档位轮询，避免只跑完一个节点。

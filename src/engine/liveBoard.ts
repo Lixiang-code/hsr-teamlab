@@ -10,6 +10,14 @@ export type BoardManifest = {
   orderDone?: number
   orderTotal?: number
   orderWins?: number
+  tacticDone?: number
+  tacticTotal?: number
+  tacticWins?: number
+  tacticDeep?: number
+  tacticClose?: number
+  tacticDeferred?: number
+  tacticWaiting?: number
+  tacticMismatch?: number
   budgetRule?: string
   active: true
   revision: string

@@ -132,11 +132,23 @@ function update() {
       !Number.isSafeInteger(info.expected) ||
       info.covered < 0 ||
       info.expected < 0 ||
-      [info.orderTotal, info.orderDone, info.orderWins].some(
-        (count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0),
-      ) ||
+      [
+        info.orderTotal,
+        info.orderDone,
+        info.orderWins,
+        info.tacticMismatch,
+        info.tacticTotal,
+        info.tacticDone,
+        info.tacticWins,
+        info.tacticClose,
+        info.tacticDeep,
+        info.tacticDeferred,
+        info.tacticWaiting,
+      ].some((count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0)) ||
       (info.orderWins ?? 0) > (info.orderDone ?? 0) ||
       (info.orderDone ?? 0) > (info.orderTotal ?? 0) ||
+      (info.tacticWins ?? 0) > (info.tacticDone ?? 0) ||
+      (info.tacticDone ?? 0) > (info.tacticTotal ?? 0) ||
       !(info.total > 0) ||
       !(info.completed >= 0 && info.completed <= info.total)
     )
@@ -351,13 +363,18 @@ export function LiveBoard() {
   const budget = status?.budget && !!status.jobTarget
   const completed = budget ? (status.jobDone ?? 0) : (status?.completed ?? 0)
   const total = budget ? status.jobTarget! : (status?.total ?? 1)
-  const tuning =
-    status?.state === 'done' && !!status.orderTotal && (status.orderDone ?? 0) < status.orderTotal
-  const shown = tuning ? (status.orderDone ?? 0) : completed
-  const target = tuning ? status.orderTotal! : total
+  const optimized = (status?.orderDone ?? 0) + (status?.tacticDone ?? 0)
+  const planned = (status?.orderTotal ?? 0) + (status?.tacticTotal ?? 0)
+  const tuning = status?.state === 'done' && optimized < planned
+  const shown = tuning ? optimized : completed
+  const target = tuning ? planned : total
   const percent = Math.floor((shown * 1000) / target) / 10
   const label = tuning
-    ? '配速优化'
+    ? status.tacticTotal
+      ? status.orderTotal
+        ? '配速与操作'
+        : '操作优化'
+      : '配速优化'
     : status?.state === 'done'
       ? '已完成'
       : status?.state === 'failed'
@@ -383,7 +400,7 @@ export function LiveBoard() {
           <progress
             max={target}
             value={shown}
-            aria-label={tuning ? '榜单配速优化进度' : '榜单重算进度'}
+            aria-label={tuning ? '榜单' + label + '进度' : '榜单重算进度'}
           />
           <span className="live-time">{fmtTime(status.publishedAt)} 更新</span>
         </>
@@ -433,6 +450,26 @@ export function LiveBoard() {
                   {number(status.orderWins ?? 0)}
                 </>
               )}
+              {!!status.tacticMismatch && (
+                <>
+                  <br />有 {number(status.tacticMismatch)} 项旧基准已按当前规则复核，保留历史成绩。
+                </>
+              )}
+              {!!status.tacticTotal && (
+                <>
+                  <br />
+                  操作优化 {number(status.tacticDone ?? 0)} / {number(status.tacticTotal)} · 胜出{' '}
+                  {number(status.tacticWins ?? 0)}
+                </>
+              )}
+              {status.tacticDeep != null && (
+                <>
+                  <br />
+                  上档达标深搜 {number(status.tacticDeep)} · 差距小 {number(status.tacticClose ?? 0)} ·
+                  上档未达标暂缓 {number(status.tacticDeferred ?? 0)} · 等待上档成绩{' '}
+                  {number(status.tacticWaiting ?? 0)}
+                </>
+              )}
             </p>
           )}
           {status && (
@@ -445,7 +482,9 @@ export function LiveBoard() {
             服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
           </p>
           <p>
-            {tuning
+            {!!status?.tacticTotal &&
+              '操作优化在本期实关比较出手时机和选敌，固定一套操作复测六场，成绩提高后才采用。'}
+            {tuning && status.orderTotal
               ? '配速按关卡和档位逐项探索，先测本期攻略和前排。只采用等预算换速后六场复测严格胜出的配装。'
               : budget
                 ? '本批按已完成的新增预算方案统计。已验证的原配继续参评。'

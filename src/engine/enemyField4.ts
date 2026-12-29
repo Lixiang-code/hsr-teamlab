@@ -527,6 +527,14 @@ export class FourthField {
         this.week.locked(s))
     )
   }
+  audience() {
+    const host = this.get(live)
+    if (!host || !this.shadowStream) return
+    return {
+      active: host.active,
+      hits: host.active ? host.stacks + this.audienceCap() - host.counter : 0,
+    }
+  }
   sideHero(i: number) {
     const host = this.get(live)
     return i >= 0 && !!host?.active && host.watch === i

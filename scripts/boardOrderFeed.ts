@@ -65,7 +65,7 @@ function applyBench(p: Part, j: number, k: number, shots: Shot[]) {
   p.picks[j] = k
 }
 
-function seasonResult(t: SeasonTarget, prior: SeasonRow, winner: Winner) {
+export function seasonResult(t: SeasonTarget, prior: SeasonRow, winner: Winner) {
   const { shots, roles, optimistic } = winner
   const best = orderBest(t.id, shots)
   const { sample, bestTurn, bestAV, score, damage300 } = best

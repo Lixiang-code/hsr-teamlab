@@ -1,0 +1,114 @@
+.board-tactic,
+.board-tactic-guide b,
+.board-tactic-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.board-tactic {
+  padding: 2px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+  color: var(--brand);
+  background: var(--light);
+  font-size: 11px;
+  font-weight: 650;
+}
+.sp-team > .board-tactic {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.hr-copy .hr-tags:has(.board-tactic) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  max-width: 100%;
+}
+.board-tactic-guide {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.board-tactic-guide > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+.board-tactic-guide b,
+.board-tactic-guide li::marker {
+  color: var(--brand);
+  font-weight: 650;
+}
+.board-tactic-guide ol {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.board-tactic-guide li + li {
+  margin-top: 4px;
+}
+.board-tactic-guide small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.board-tactic-guide [role='alert'] {
+  color: var(--accent);
+}
+.board-tactic-guide button {
+  justify-self: start;
+  font-size: 13px;
+}
+.rank-gear > .board-tactic-guide {
+  margin-bottom: 14px;
+}
+dialog.wide.tactic-replay-modal {
+  width: min(1140px, 96vw);
+}
+@media (max-width: 760px) {
+  .tactic-replay-modal > .modalInner,
+  .tactic-replay-modal .timeline {
+    padding: 10px;
+  }
+}
+
+/* 宽屏把场地和场次并列放到下方，预留连续的操作区。窄屏按文档顺序阅读。 */
+@media (min-width: 761px) {
+  .sb-detail .sb-panels[data-tactic] {
+    grid-template-areas:
+      'record gear'
+      'guide gear'
+      'effect trials';
+    row-gap: 12px;
+  }
+  .sb-panels[data-tactic] > .sb-record {
+    display: contents;
+  }
+  .sb-panels[data-tactic] .sb-overview {
+    grid-area: record;
+  }
+  .sb-panels[data-tactic] .board-tactic-guide {
+    grid-area: guide;
+  }
+  .sb-panels[data-tactic] .sb-effect {
+    grid-area: effect;
+  }
+  .sb-panels[data-tactic] .sb-build {
+    grid-area: gear;
+  }
+  .sb-panels[data-tactic] .sb-samples,
+  .sb-panels[data-tactic] .sb-record > small {
+    grid-area: trials;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-top: 0;
+    border-top: none;
+  }
+}

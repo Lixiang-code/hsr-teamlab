@@ -360,7 +360,7 @@ function ReplayChoices({
   )
 }
 
-function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
+export function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
   const events = trace.events
   const [pos, go] = useState(() => {
       const key = new URLSearchParams(location.search).get('case')
@@ -425,13 +425,28 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
     waves = trace.combat?.waves,
     numbered = !!(waves || cfg.encounter?.enemies),
     end = waves
-      ? Math.max(battleLimit(cfg), Math.ceil((trace.timeline.at(-1)?.av ?? 0) / 25) * 25)
+      ? cfg.tactic
+        ? Math.max(25, Math.ceil((events.at(-1)?.av ?? 0) / 25) * 25)
+        : Math.max(battleLimit(cfg), Math.ceil((trace.timeline.at(-1)?.av ?? 0) / 25) * 25)
       : battleLimit(cfg)
   const {
     lanes,
     waves: waveStart,
     enemies,
   } = useMemo(() => replayIndex(events, end, numbered), [events, end, numbered])
+  const tactics = useMemo(() => {
+    if (!cfg.tactic) return []
+    // 只标出实际发生过的终结技。同一行动值内仍保留玩家的施放次序。
+    return cfg.tactic.hold
+      .flatMap(({ slot, cast }) => {
+        let count = 0
+        const i = events.findIndex(
+          (event) => event.slot === slot && event.decision?.kind === 'ult' && ++count === cast,
+        )
+        return i < 0 ? [] : [{ i, slot, cast }]
+      })
+      .sort((a, b) => a.i - b.i)
+  }, [events, cfg.tactic])
   const road = useRef<HTMLDivElement>(null)
   const [width, resize] = useState(0)
   const [choices, choose] = useState<Marker[]>()
@@ -536,6 +551,15 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         </small>
       </div>
       {damageWindow}
+      {tactics.length > 0 && (
+        <div className="wave-jumps" role="group" aria-label="跳转到优化操作">
+          {tactics.map(({ i, slot, cast }) => (
+            <button type="button" key={i} aria-pressed={i === pos} onClick={() => move(i)}>
+              {team[slot].c.name} · 第 {cast} 次终结技 · {stat(events[i].av)} 行动值
+            </button>
+          ))}
+        </div>
+      )}
       {waves && (
         <div className="wave-jumps" aria-label="跳转波次">
           {waves.map((w) => {

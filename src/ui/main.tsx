@@ -8,6 +8,9 @@ import { ClientHeader, clientViews, clientPage } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
 import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
+import { prepareBoards } from './LiveBoard'
+import { TacticTag } from './BoardTactic'
+import { tacticMatches } from '../engine/tactic'
 import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
 import { sectionSearch } from './sectionHistory'
 import { BudgetNote, BudgetTag, budgetPreset, budgetChange, keepPinned } from './TeamBudget'
@@ -127,9 +130,9 @@ let demo: (typeof import('../engine/presets').scenarios)[number] | undefined
 const evidenceMode = query.get('view') === 'evidence'
 const studyMode = query.get('view') === 'lab'
 const openPair = query.get('view') === 'pair'
-const directLineup = lineups.find((l) => l.id === query.get('lineup'))
+const linkedId = query.get('lineup')
+const linkedLineup = () => lineups.find((l) => l.id === linkedId)
 const directTier = benchGrades.findIndex((_, i) => String(i) === (query.get('tier') ?? '1'))
-const compareSustain = !!directLineup?.vs && query.get('compare') === 'sustain'
 function initialPage() {
   if (studyMode) return 6
   if (evidenceMode) return 5
@@ -138,20 +141,26 @@ function initialPage() {
   if (openPair) return 1
   if (demo || query.has('calc')) return 0
   const known = clientPage(query)
-  return known >= 0 ? known : directLineup ? 8 : 7
+  return known >= 0 ? known : linkedLineup() ? 8 : 7
+}
+function currentTactic(c: Config) {
+  return c.tactic && !tacticMatches(c.tactic, c) ? { ...c, tactic: undefined } : c
 }
 function initial(): Config {
+  const directLineup = linkedLineup()
   if (directLineup) {
     const stage = getStage(query.get('target') ?? undefined)
     const choice = stage?.choices?.find((o) => o.key === query.get('choice'))?.key
     const party = rankedParty(directLineup, directTier < 0 ? 1 : directTier, stage?.id ?? benchModes[0])
-    return stage && choice ? stageSetup(party, stage.id, choice) : party
+    return stage && choice ? currentTactic(stageSetup(party, stage.id, choice)) : party
   }
 
   if (demo) return demo.config
   if (openPair) return { ...newLineup(), encounter: defaultEncounter() }
   try {
-    return recoverConfig(configSchema.parse(JSON.parse(localStorage.getItem(storage) || 'null')))
+    return currentTactic(
+      recoverConfig(configSchema.parse(JSON.parse(localStorage.getItem(storage) || 'null'))),
+    )
   } catch {
     return initialPage() >= 7 || initialPage() === 1
       ? buildParty(lineups[0])
@@ -159,6 +168,8 @@ function initial(): Config {
   }
 }
 function App() {
+  const [directLineup] = useState(linkedLineup)
+  const compareSustain = !!directLineup?.vs && query.get('compare') === 'sustain'
   const roster = useRef<HeroFilters | undefined>(undefined)
   const poolCache = useRef<PoolCache | null>(null)
   const [poolRevision, refreshPool] = useState(0)
@@ -391,6 +402,7 @@ function App() {
     runStudy('report')
   }
   function activeParty(c: Config): Config {
+    c = currentTactic(c)
     const maxSP = pointLimit(c.team)
     if (c.sp > maxSP) c = { ...c, sp: maxSP }
     if (c.encounter?.moc && !c.encounter.waves?.length)
@@ -600,6 +612,7 @@ function App() {
         if (l && followsPreset(cfg, l, tier)) {
           const winner = rankedParty(l, tier, key)
           next.team = winner.team
+          next.tactic = winner.tactic
           if (!choice && next.encounter && winner.encounter?.challengeChoice)
             next.encounter.challengeChoice = winner.encounter.challengeChoice
         }
@@ -706,6 +719,7 @@ function App() {
                 <div className="party-heading">
                   <div className="row wrap">
                     <h1>战斗报告</h1>
+                    <TacticTag tactic={cfg.tactic} />
                     {result && !busy && !forecast && (
                       <small className="calc-elapsed">
                         本机推演 {fmt(result.report.n)} 次 · {reportBudget} · {fmt(elapsed / 1000, 2)}{' '}
@@ -1644,4 +1658,8 @@ if (demoKey) {
     },
     () => root.render(<p role="alert">示例未加载，请刷新重试。</p>),
   )
+} else if (linkedId && query.has('target')) {
+  // 初始化前确定一份可用快照，迟到的更新不能覆盖用户已经开始编辑的队伍。
+  root.render(<p role="status">正在载入上榜配装…</p>)
+  void prepareBoards().then(() => root.render(<App />))
 } else root.render(<App />)

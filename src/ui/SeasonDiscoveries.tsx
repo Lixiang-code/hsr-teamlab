@@ -6,7 +6,8 @@ import { MemberMark, BudgetTag, BudgetRules } from './TeamBudget'
 import { lineupById } from '../engine/lineups'
 import { character, identity } from '../engine/model'
 import type { PlanEntry } from '../engine/seasonPlans'
-import type { SeasonRow } from '../engine/seasonRanking'
+import type { SeasonRow, StageRecord } from '../engine/seasonRanking'
+import { TacticTag } from './BoardTactic'
 import { sameOutfit } from '../engine/benchKits'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { SeasonTabs } from './SeasonTabs'
@@ -98,7 +99,7 @@ export function OptimisticSwitch({
         </label>
         <Hint title="乐观试算">
           <p>
-            每队沿用正式最佳场的配装、增益和随机样本编号，另试算一场。依赖暴击的配装获得 5
+            每队沿用正式最佳场的配装、操作、增益和随机样本编号，另试算一场。依赖暴击的配装获得 5
             个百分点暴击率，部分随机判定按有利结果处理。不会额外补血，也不替换遗器主属性。
           </p>
           <p>
@@ -169,7 +170,7 @@ export function discoveryRows(feed: DiscoveryFeed, targets: SeasonTarget[]): Ent
     .sort((a, b) => b.at - a.at)
 }
 
-export function result(t: SeasonTarget, r: SeasonRow) {
+export function result(t: SeasonTarget, r: StageRecord) {
   if (t.mode === 'pf' || t.mode === 'as') return r.score == null ? '暂无得分' : fmt(r.score, 1) + ' 分'
   if (r.bestAV == null) return '未通关'
   const tag =
@@ -183,7 +184,7 @@ export function result(t: SeasonTarget, r: SeasonRow) {
   return (tag ? tag + ' · ' : '') + stat(r.bestAV) + ' 行动值'
 }
 
-export function pairedResult(t: SeasonTarget, r: SeasonRow) {
+export function pairedResult(t: SeasonTarget, r: StageRecord) {
   const score = result(t, r)
   if (t.mode === 'pf' || t.mode === 'as')
     return r.bestAV == null ? score : score + ' · ' + stat(r.bestAV) + ' 行动值'
@@ -333,6 +334,7 @@ function Card({
       <div className="sd-stat">
         <span>{choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}</span>
         {points && row.bestAV != null && <span>{stat(row.bestAV)} 行动值</span>}
+        <TacticTag tactic={(entry.formal ?? row).tactic} />
         <span>{entry.formal ? '试算 1 场' : record(target, row, samples)}</span>
       </div>
       {entry.formal ? (

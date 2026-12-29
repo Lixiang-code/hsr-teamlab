@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync 
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { tuneBoard, type Values, type BoardPart } from './boardOrderFeed'
+import { planTactics } from './boardTacticFeed'
+import { saveTacticPlan, getTacticCache } from './boardTactic'
 import { saveOrderPlan, getOrderCache } from './boardOrder'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
@@ -39,7 +41,7 @@ import { budgetPair, finishMirror } from './boardBudgetMirror'
 import { sprintOverlay } from './board-sprint'
 import { readNodeReplacement, replaceNode, siegeNode } from './nodeReplacement'
 import { verifyBudgetLog } from './board-budget'
-import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
+import { coreResult, halfResult, nodeResult, nodeCoverage, portfolio } from './boardAggregate'
 import {
   rollSchema,
   battleSchema,
@@ -277,22 +279,28 @@ function collect(s: Spec) {
         benchSamples -
         pilotCount +
         (node?.supplement ?? 0)
+      const actual = node && !node.complete ? nodeCoverage(t, node) : undefined
       const count = node?.complete
         ? required - pilotCount * Math.max(0, countSelected - node.complete.candidates)
-        : node
-          ? [...node.sets, ...node.extras].reduce((a, x) => a + (x?.length ?? 0), 0)
-          : 0
+        : (actual?.covered ?? 0)
       total += required
       if (!delayed) {
         completed += count
-        target.runs += count
+        target.runs += actual?.runs ?? count
       }
       row = nodeResult(t, s, log)
     }
     if (!row || delayed) {
       present = false
       const prior = target.old?.[g]?.get(l.id)
-      if (prior && !prior.roles.$order && !prior.paired?.roles.$order) row = { ...prior, pending: true }
+      if (
+        prior &&
+        !prior.tactic &&
+        !prior.paired?.tactic &&
+        !prior.roles.$order &&
+        !prior.paired?.roles.$order
+      )
+        row = { ...prior, pending: true }
       else if (row) row = { ...row, pending: true }
     }
     if (row) {
@@ -355,6 +363,10 @@ const state = readErrors
 const tuning =
   state === 'done' && !status?.errorCount && status?.jobId && process.env.HSR_BOARD_ORDER !== '0'
     ? tuneBoard(status.jobId, list, parts, targets, index.replays, getOrderCache(dir))
+    : undefined
+const tactics =
+  state === 'done' && !status?.errorCount && status?.jobId && process.env.HSR_BOARD_TACTIC !== '0'
+    ? planTactics(status.jobId, list, targets, index.replays, getTacticCache(dir))
     : undefined
 if (tuning?.orders.length) index.orders = tuning.orders
 const picks: BenchIndex['picks'] = {},
@@ -437,7 +449,7 @@ for (const { t, rows } of targets) {
   if (index.replays?.[t.id]) continue
   for (const [tier, bucket] of rows.entries())
     for (const row of bucket) {
-      delete row.optimistic
+      if (!row.tactic) delete row.optimistic
       if (row.pending) continue
       const result = outlook.season(byId.get(row.id)!.line, tier, t, row)
       if (result) row.optimistic = result
@@ -451,6 +463,7 @@ for (const { t, rows } of targets) {
 const manifest: BoardManifest = {
   active: true,
   ...tuning?.progress,
+  ...tactics?.progress,
   budgetRule: highBudgetRule,
   highBudget: true,
   ...(pair?.high ? { highDone: pair.high.completed, highTotal: pair.high.total } : {}),
@@ -496,6 +509,10 @@ try {
         assert.equal(s.line.id, key)
         const k = s.options.findIndex((o) => sameOutfit(s.line.team, o, r.roles))
         assert.ok(k >= 0, '本期配装无法匹配 ' + key + ' ' + g)
+        if (r.tactic) {
+          const byStage = (index.tactics ??= {})
+          ;(byStage[t.id] ??= {})[key + '/' + g] = r.tactic
+        }
         return [k, r.choice ?? null]
       })
     })
@@ -518,6 +535,7 @@ try {
   renameSync(stage, join(root, id))
   write(manifestPath + '.' + id, manifest)
   if (tuning) saveOrderPlan(dir, tuning.plan)
+  if (tactics) saveTacticPlan(dir, tactics.plan)
   renameSync(manifestPath + '.' + id, manifestPath)
   console.log(JSON.stringify(manifest))
 } catch (e) {

@@ -1,0 +1,34 @@
+{
+  "engine": "board-2-0.30.0",
+  "source": "84a9600bb235a7f2f2c124af6e2f3a087234c35c",
+  "stamp": "dad620e0f824",
+  "nodes": [
+    {
+      "stage": "pf-2028-4-upper",
+      "id": "rush-tide-aeon-song",
+      "tier": 3,
+      "sample": 1,
+      "record": [117.02890735840721, 40000, 126031542.99999994],
+      "replay": [146.41291156619263, 40000, 130708728.64627162],
+      "engine": null
+    },
+    {
+      "stage": "as-3023-4-1",
+      "id": "ellen-dragon",
+      "tier": 2,
+      "sample": 0,
+      "record": [0, 4000, 46459203.99999999],
+      "replay": [28.81693262471036, 3971, 46459204],
+      "engine": "board-2-0.30.0"
+    },
+    {
+      "stage": "peak-12-2",
+      "id": "ellen-concert",
+      "tier": 2,
+      "sample": 0,
+      "record": [0, 3, 32681171],
+      "replay": [42.11268052655399, 3, 32681170.999999985],
+      "engine": null
+    }
+  ]
+}

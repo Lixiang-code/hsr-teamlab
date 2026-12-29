@@ -100,6 +100,9 @@ export class BossField {
   keepPunch4() {
     return this.four?.keepPunch() ?? false
   }
+  audience() {
+    return this.four?.audience()
+  }
   peakSideHero(i: number) {
     return this.four?.sideHero(i) ?? false
   }

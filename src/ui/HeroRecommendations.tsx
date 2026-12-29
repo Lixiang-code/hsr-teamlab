@@ -19,6 +19,7 @@ import { activeList, activeSeasons } from './seasonOrder'
 import { MemberMark, BudgetRules } from './TeamBudget'
 import { RankGear, gearPage, lockBench, lockedParty, presetParty, registeredParty } from './RankGear'
 import { OrderTag } from './BoardOrder'
+import { TacticTag } from './BoardTactic'
 import { RacePanel, TeamStyle } from './RacePanel'
 import './hero-recommendations.css'
 
@@ -178,7 +179,7 @@ function Entry({
       cfg ??
       (locked
         ? lockedParty(line, tier, which, locked)
-        : presetParty({ ...line, roles }, tier, stage, row?.choice))
+        : presetParty({ ...line, roles }, tier, stage, row?.choice, row?.tactic))
     apply(line, tier, which, hero, compare, registeredParty(party, hero, stars))
   }
   const choice =
@@ -206,6 +207,7 @@ function Entry({
               {(row?.variant ?? score?.variant) === 'gold' ? '金数分配变体' : tierName[tier]}
               <TeamStyle line={line} />
               <OrderTag roles={roles} />
+              <TacticTag tactic={row?.tactic} />
               {line.ex?.length ? <em>奇缘</em> : null}
             </span>
           </span>
@@ -260,6 +262,7 @@ function Entry({
                 {title}
               </>,
               row.choice,
+              row.tactic,
             ),
           ]}
           close={() => show(false)}

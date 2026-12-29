@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { RankGear, PreviewButton, benchOutfit, gearPage, presetParty } from './RankGear'
 import { OrderTag, tunedSlot } from './BoardOrder'
+import { TacticGuide, TacticReplay, TacticTag } from './BoardTactic'
 import { SeasonLife } from './SeasonLife'
 import { isRetired } from '../engine/seasonLife'
 import { seasonStamp, seasonLife } from '../engine/benchWinners'
@@ -388,6 +389,7 @@ function SeasonLine({
           <span className="sb-tags">
             <BudgetTag line={line} tier={tier} roles={row.roles} compact />
             <OrderTag roles={row.roles} />
+            <TacticTag tactic={(entry.formal ?? row).tactic} />
             <TeamStyle line={line} />
             {badge && (
               <span className="sb-budget-kind" data-kind={row.variant}>
@@ -563,6 +565,8 @@ function Explanation({
   const choice = choiceOf(target, row)
   const changes = changed(entry)
   const [start, preview] = useState(startAt)
+  const official = entry.formal ?? row
+  const before = official.beforeTactic
   const badge = variantLabel(row)
   const label = [target.season, target.label, badge].filter(Boolean).join(' · ')
   const selectedGear = teamCones(line, tier, row.roles)
@@ -600,6 +604,7 @@ function Explanation({
       {choice ? '　·　' + choice.name : ''}
     </>,
     row.choice,
+    official.tactic,
   )
   const gear = start != null && (
     <RankGear
@@ -621,7 +626,7 @@ function Explanation({
       className="sb-detail"
     >
       <div className="sb-modal">
-        <div className="sb-panels">
+        <div className="sb-panels" data-tactic={!!official.tactic || undefined}>
           <section className="sb-record">
             <div className="sb-overview">
               <b>
@@ -640,6 +645,17 @@ function Explanation({
                 </small>
               )}
             </div>
+            {official.tactic && (
+              <TacticGuide tactic={official.tactic}>
+                {before && (
+                  <small>
+                    原方案最佳 · 第 {before.sample + 1} 场 · {shortResult(target, before)}
+                  </small>
+                )}
+                {entry.formal && <small>正式最佳 · {shortResult(target, official)}</small>}
+                <TacticReplay build={page.build} best={official} />
+              </TacticGuide>
+            )}
             <div className="sb-effect">
               <b>
                 <Sparkles size={15} />
@@ -1049,9 +1065,18 @@ export function SeasonBoard({ apply }: Props) {
     detail: ({ line, row, formal }) =>
       inspect({ entry: { line, formal, row: { ...row, samples: row.samples ?? samples } }, ctx, tier }),
     pin: (id) => pin(target.id, id),
-    enter: ({ line, row }, preview) => {
+    enter: ({ line, row, formal }, preview) => {
       inspect(undefined)
-      apply(preview ?? presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice))
+      apply(
+        preview ??
+          presetParty(
+            { ...line, roles: row.roles },
+            tier,
+            target.id,
+            row.choice,
+            (formal ?? row).tactic,
+          ),
+      )
     },
   }
   function openPlan(p: PlanEntry & { formal?: SeasonRow }, grade: number, startAt?: number) {
@@ -1067,16 +1092,31 @@ export function SeasonBoard({ apply }: Props) {
         enter: (_, preview) => {
           inspect(undefined)
           apply(
-            preview ?? presetParty({ ...p.line, roles: p.row.roles }, grade, p.target.id, p.row.choice),
+            preview ??
+              presetParty(
+                { ...p.line, roles: p.row.roles },
+                grade,
+                p.target.id,
+                p.row.choice,
+                (p.formal ?? p.row).tactic,
+              ),
           )
         },
       },
     })
   }
-  function acceptPlan(entries: PlanEntry[], grade: number) {
+  function acceptPlan(entries: (PlanEntry & { formal?: SeasonRow })[], grade: number) {
     if (entries.length === 1) {
-      const { line, row, target } = entries[0]
-      apply(presetParty({ ...line, roles: row.roles }, grade, target.id, row.choice))
+      const { line, row, target, formal } = entries[0]
+      apply(
+        presetParty(
+          { ...line, roles: row.roles },
+          grade,
+          target.id,
+          row.choice,
+          (formal ?? row).tactic,
+        ),
+      )
       return
     }
     const next = { ...picks }

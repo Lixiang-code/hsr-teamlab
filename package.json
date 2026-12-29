@@ -37,6 +37,7 @@
     "boards:settle": "node --import tsx scripts/board-maintain.ts settle",
     "scout": "node --import tsx scripts/scout.ts",
     "boards:publish": "node --import tsx scripts/board-publish.ts",
+    "boards:tactic": "node --import tsx scripts/board-tactic.ts",
     "boards:watch": "node --import tsx scripts/board-watch.ts",
     "test:live": "node tests/live-board-web.cjs",
     "test:recommend": "node tests/hero-load-web.cjs && node tests/hero-picks-web.cjs",

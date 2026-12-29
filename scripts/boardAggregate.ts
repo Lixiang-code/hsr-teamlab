@@ -6,7 +6,30 @@ import type { SeasonRow, SeasonTrial, StageRecord } from '../src/engine/seasonRa
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { inDamageWindow } from '../src/engine/math'
 import { benchModes, benchSamples, pressureStages, type Trial } from '../src/engine/teamBench'
-import { baseStages, chooseNode, shot, type Log, type Shot, type Spec } from './boardRound'
+import {
+  baseStages,
+  chooseNode,
+  pilotCount,
+  type NodeLog,
+  shot,
+  type Log,
+  type Shot,
+  type Spec,
+} from './boardRound'
+
+// 新增换装、晋升或补测可能保留多套六场。每套只覆盖自己的初筛，只有当前胜者
+// 覆盖后四场。额外战斗保留在实际场数中，不能抵消其他配装尚未覆盖的缺口。
+export function nodeCoverage(t: SeasonTarget, node: NodeLog) {
+  let pilots = 0,
+    runs = 0
+  for (const shots of [...node.sets, ...node.extras]) {
+    if (!shots?.length) continue
+    runs += shots.length
+    pilots += Math.min(pilotCount, shots.length)
+  }
+  const winner = node.sets.some((x) => x?.length) ? chooseNode(t, node).records.length : 0
+  return { runs, covered: pilots + Math.max(0, Math.min(benchSamples, winner) - pilotCount) }
+}
 
 // 仅中途统计附带分母，跑满后保持与原先六场文件完全相同的字段和顺序。
 function sampleCount(n: number) {

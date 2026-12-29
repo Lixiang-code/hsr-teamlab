@@ -1,5 +1,5 @@
 import { draftQuerySchema, querySchema, resolve } from '../engine/model'
-import { run } from '../engine/rotation'
+import { run, optimize } from '../engine/rotation'
 import { analyze } from '../engine/analysis'
 import { BudgetTooShort, defaultBudget, validBudget } from '../engine/budget'
 import { clientTrials, computeTrial, type LocalTrial, type TrialValue } from '../engine/clientTrials'
@@ -21,7 +21,12 @@ async function start(job: BattleJob) {
     const { index, policy } = job.replay
     if (!Number.isSafeInteger(index) || index < 0 || index >= q.config.samples)
       return emit({ type: 'error', error: '样本编号超出本批次范围。' })
-    emit({ type: 'result', value: run(q.config, q.config.team.map(resolve), policy, index, true) })
+    // 榜单只传入场次，按冻结的自动配置还原策略。战报沿用该批已选定的策略。
+    const team = q.config.team.map(resolve)
+    emit({
+      type: 'result',
+      value: run(q.config, team, policy ?? optimize(q.config, team), index, true),
+    })
     return
   }
   if (precision && (![1, 2, 5].includes(precision) || q.scan || q.pair))

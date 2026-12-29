@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { coreResult, halfResult, nodeResult } from '../scripts/boardAggregate'
+import { coreResult, halfResult, nodeResult, nodeCoverage } from '../scripts/boardAggregate'
 import { baseStages, runRound, type Log, type Shot, type Spec } from '../scripts/boardRound'
 import { evaluate, tasks } from '../scripts/benchRuns'
 import { lineups } from '../src/engine/lineups'
@@ -284,4 +284,19 @@ test('逐场核心日志与完整六场重算逐字段一致，旧缓存也能�
   const expected = halfResult(upper, one, log, 0, current.pressure[0])
   const cached = { ...log, core: [], ready: { 0: full } }
   assert.deepEqual(halfResult(upper, one, cached, 0, full.pressure[0]), expected)
+})
+
+test('晋升带入多套完整样本，只把当前胜者的后四场记入进度', () => {
+  const shots = (n: number) => Array.from({ length: 6 }, (_, i) => sample(i, n, 10))
+  const a = shots(400),
+    b = shots(200)
+  assert.deepEqual(nodeCoverage(king, { sets: [a, b], extras: [] }), { runs: 12, covered: 8 })
+  assert.deepEqual(nodeCoverage(king, { sets: [a, b.slice(0, 2)], extras: [] }), {
+    runs: 8,
+    covered: 4,
+  })
+  assert.deepEqual(nodeCoverage(king, { sets: [a, b], extras: [shots(100)] }), {
+    runs: 18,
+    covered: 10,
+  })
 })

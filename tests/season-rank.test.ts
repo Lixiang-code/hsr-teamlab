@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import before from './fixtures/pre-high-budget.json'
+import energy from './fixtures/pre-tactics.json'
 import { battleSchema } from '../scripts/boardRound'
 import { version, resolve, identity } from '../src/engine/model'
 import { lineups } from '../src/engine/lineups'
@@ -254,7 +255,23 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     const replay = [trace.combat!.clearAV, trace.combat!.stageScore ?? null, trace.damage300]
     // 旧榜是 board-1 规则。仅在该固定快照与 board-2 的组合下，分别验证旧成绩和
     // 分金变更之前 0541efe 的逐关回放，不修改榜单或把新引擎结果冒充原始记录。
-    if (d.replay) {
+    // 在 84a9600 的隔离副本回放。旧榜仅以下三个含晴歌的样本受首战技回能变更影响。
+    const changed = energy.nodes.find((x) => x.stage === target.id)
+    if (changed && scores.stamp === energy.stamp && battleSchema === energy.engine) {
+      assert.equal(d.replay?.engine ?? null, changed.engine)
+      assert.deepEqual(
+        {
+          stage: target.id,
+          id: best.id,
+          tier: g,
+          sample: best.sample,
+          record: recorded,
+          replay,
+          engine: d.replay?.engine ?? null,
+        },
+        changed,
+      )
+    } else if (d.replay) {
       assert.equal(d.replay.engine, battleSchema)
       assert.deepEqual(replay, recorded, target.id)
     } else if (scores.stamp === before.stamp && battleSchema === before.engine) {

@@ -1,3 +1,5 @@
+import { TacticBattle, type TacticTrace } from './tacticBattle'
+import { tacticMatches } from './tactic'
 import type { RoleMeter } from './roleMeter'
 import type { OrderTrace } from './orderTrace'
 import { damageTagKeys, emptyDamageTags, hitTags, tag, type DamageTags } from './damageTags'
@@ -226,6 +228,7 @@ export function run(
   guard?: () => void,
   meter?: RoleMeter,
   observe?: OrderTrace,
+  decisions?: TacticTrace,
 ) {
   const scene = cfg.encounter
   if (observeCrit && (scene || expectation)) throw new Error('逐段暴击统计只支持固定靶的实际伤害路径')
@@ -243,6 +246,7 @@ export function run(
       guard,
       meter,
       observe,
+      decisions,
     )
   const part = (n: number, cycles: number): Config => ({
     ...cfg,
@@ -389,6 +393,7 @@ function simulate(
   guard?: () => void,
   meter?: RoleMeter,
   observe?: OrderTrace,
+  decisions?: TacticTrace,
 ) {
   // 固定单靶的解析模型只处理角色自身直伤，不创建队友追击和独立召唤物。
   if (!cfg.encounter && team.some((x) => x.exRank))
@@ -431,6 +436,7 @@ function simulate(
   const events: Event[] = []
   const clock = trace ? new TurnLog(events) : null
   function closePoint() {
+    if (decisions && fight) decisions.observe(fight, av)
     // 忆师确认阵亡后，在导致阵亡的时点结算其忆灵退场。静默模式也走相同路径。
     era?.memo.removeDead()
     guardReward()
@@ -467,6 +473,10 @@ function simulate(
     : null
   const qingque = team.findIndex((x) => x.id === '1201')
   const fight = cfg.encounter ? new EncounterState(cfg, team, sample) : null
+  const tactic =
+    fight && cfg.tactic && tacticMatches(cfg.tactic, cfg)
+      ? new TacticBattle(cfg.tactic, fight, decisions)
+      : undefined
   const life = fight?.life
   if (meter && life && inDamageWindow(offsetAV)) life.roleMeter = meter
   const pf = pfStage(fight?.stage?.id)
@@ -2326,10 +2336,22 @@ function simulate(
           : follow?.summoned && team[i].id === '1112'
             ? fight.debtIndex
             : follow?.targetIndex
-      const target =
+      let target =
         locked !== undefined && fight.foes[locked]?.hp > 0
           ? locked
           : (forcedIndex ?? targetFor(attack, team[i]))
+      if (
+        tactic &&
+        !follow &&
+        locked === undefined &&
+        forcedIndex === undefined &&
+        !(modern && modern.locked(team[i].id) !== undefined) &&
+        !/^(怒噪|嘲讽|支配|言灵)/.test(reason)
+      ) {
+        const selected = tactic.target(i, attack, target)
+        if (selected !== target && trace) reason += ' · 操作优化选敌'
+        target = selected
+      }
       if (
         trace &&
         !smart &&
@@ -4078,7 +4100,7 @@ function simulate(
     // 单独的环路保护只用于检测实现错误，不把未处理事件悄悄移到下一回合。
     for (let pass = 0; pass < 64; pass++) {
       let used = false
-      for (const i of orderAtWindow) {
+      for (const i of tactic?.order(orderAtWindow, states) ?? orderAtWindow) {
         // 火花二魂追加回合优先于时刻内新满的终结技，清场时仍由波次流程处理。
         if (district?.sparkFirst) return
         const u = team[i]
@@ -4150,6 +4172,8 @@ function simulate(
           team[carry].p.role !== '生存'
         )
           continue
+        if (tactic?.hold(i, states, av)) continue
+        if (decisions && fight) decisions.cast(i, av, fight, states, team)
         used = true
         cast(
           i,

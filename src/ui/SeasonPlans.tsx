@@ -23,6 +23,7 @@ import { boardTiers } from '../engine/teamBench'
 import { getStage } from '../engine/stages'
 import { presetParty } from './RankGear'
 import { OrderTag } from './BoardOrder'
+import { TacticTag } from './BoardTactic'
 import { Avatar, Hint } from './Symbols'
 import { MemberMark, BudgetRules, BudgetTag } from './TeamBudget'
 import { fmt, stat } from './common'
@@ -149,7 +150,7 @@ function PlanActions({
     submit(
       {
         seasonReview: plan.picks.map(({ line, row, target }) =>
-          presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice),
+          presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice, row.tactic),
         ),
       },
       budget,
@@ -413,6 +414,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                         </span>
                         <BudgetTag line={l} tier={g} roles={r.roles} compact />
                         <OrderTag roles={r.roles} />
+                        <TacticTag tactic={r.tactic} />
                         {!plan.summary && (
                           <small>
                             {t.mode === 'pf' ? '单关最高' : '通关 ' + r.clear + '/' + p.samples}
