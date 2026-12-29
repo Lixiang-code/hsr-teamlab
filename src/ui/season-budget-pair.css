@@ -3,7 +3,7 @@
   border-top: 1px dashed var(--line);
   background-color: color-mix(in srgb, var(--subtle) 48%, transparent);
 }
-.sb-tags .sb-budget-kind {
+.sb-name .sb-budget-kind {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.45;
@@ -13,32 +13,7 @@
   background: var(--subtle);
   white-space: nowrap;
 }
-.sb-tags .sb-budget-kind[data-kind='gold'] {
+.sb-name .sb-budget-kind[data-kind='gold'] {
   color: var(--brand);
   background: var(--light);
-}
-
-.sb-actions .sb-original {
-  white-space: nowrap;
-  background: var(--subtle);
-}
-.sb-actions:has(.sb-original):has(.sb-expand) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-.sb-actions:has(.sb-original) button {
-  min-width: 0;
-  padding-inline: 4px;
-}
-.sb-actions:has(.sb-original) .sb-expand {
-  margin-right: 0;
-}
-@media (min-width: 440px) and (max-width: 760px) {
-  .sb-actions:has(.sb-original):has(.sb-expand) {
-    display: flex;
-  }
-  .sb-actions:has(.sb-original) .sb-expand {
-    margin-right: auto;
-  }
 }

@@ -382,6 +382,11 @@ function SeasonLine({
         <span>
           <span className="sb-name">
             <b>{line.name}</b>
+            {badge && (
+              <span className="sb-budget-kind" data-kind={row.variant}>
+                {badge}
+              </span>
+            )}
             {found && (
               <em className="sd-badge">
                 <Compass size={12} />
@@ -394,11 +399,6 @@ function SeasonLine({
             <OrderTag roles={row.roles} />
             <TacticTag tactic={(entry.formal ?? row).tactic} />
             <TeamStyle line={line} />
-            {badge && (
-              <span className="sb-budget-kind" data-kind={row.variant}>
-                {badge}
-              </span>
-            )}
             {!!line.ex?.length && <em>奇缘</em>}
           </span>
           {base && <small>{change}</small>}
@@ -436,64 +436,71 @@ function SeasonLine({
       </button>
       <Result entry={entry} target={target} samples={samples} />
       <div className="sb-actions">
-        {original && (
+        {(original || !!variants) && (
+          <div className="sb-compare">
+            {original && (
+              <button
+                type="button"
+                className="sb-original"
+                aria-expanded={original.open}
+                aria-label={(original.open ? '收起原配 ' : '查看原配 ') + line.name}
+                title={original.open ? '收起原配' : '查看原配'}
+                onClick={original.toggle}
+              >
+                原配
+                <ChevronDown size={13} />
+              </button>
+            )}
+            {!!variants && (
+              <button
+                type="button"
+                className="sb-expand"
+                data-discoveries={newVariants || undefined}
+                aria-expanded={expanded}
+                aria-label={
+                  line.name +
+                  ' 派生 ' +
+                  variants +
+                  (newVariants ? '，含 ' + newVariants + ' 支本期发现' : '')
+                }
+                title={newVariants ? '含 ' + newVariants + ' 支本期发现' : undefined}
+                onClick={toggle}
+              >
+                派生 {variants}
+                <ChevronDown size={13} />
+              </button>
+            )}
+          </div>
+        )}
+        <div className="sb-play">
+          {shared(target) && !entry.formal && (
+            <button
+              type="button"
+              className="sb-pin"
+              aria-pressed={selected}
+              aria-label={(selected ? '取消选定 ' : '选定 ') + description}
+              disabled={!!unavailable.length}
+              title={
+                unavailable.length
+                  ? names(unavailable) + ' 已被其他节点选用'
+                  : '在其他节点排除这支队伍的成员'
+              }
+              onClick={() => ctx.pin(line.id)}
+            >
+              {selected ? <Check size={14} /> : <Pin size={13} />}
+              {selected ? '已选' : unavailable.length ? '占用' : '选定'}
+            </button>
+          )}
           <button
             type="button"
-            className="sb-original"
-            aria-expanded={original.open}
-            aria-label={(original.open ? '收起原配 ' : '查看原配 ') + line.name}
-            onClick={original.toggle}
+            className="sb-go"
+            onClick={() => ctx.enter(entry)}
+            aria-label={(entry.formal ? '正式挑战 ' : '挑战 ') + description}
           >
-            {original.open ? '收起原配' : '查看原配'}
-            <ChevronDown size={13} />
+            {entry.formal ? '正式挑战' : '挑战'}
+            <ArrowRight size={13} />
           </button>
-        )}
-        {!!variants && (
-          <button
-            type="button"
-            className="sb-expand"
-            data-discoveries={newVariants || undefined}
-            aria-expanded={expanded}
-            aria-label={
-              line.name +
-              ' 派生 ' +
-              variants +
-              (newVariants ? '，含 ' + newVariants + ' 支本期发现' : '')
-            }
-            title={newVariants ? '含 ' + newVariants + ' 支本期发现' : undefined}
-            onClick={toggle}
-          >
-            派生 {variants}
-            <ChevronDown size={13} />
-          </button>
-        )}
-        {shared(target) && !entry.formal && (
-          <button
-            type="button"
-            className="sb-pin"
-            aria-pressed={selected}
-            aria-label={(selected ? '取消选定 ' : '选定 ') + description}
-            disabled={!!unavailable.length}
-            title={
-              unavailable.length
-                ? names(unavailable) + ' 已被其他节点选用'
-                : '在其他节点排除这支队伍的成员'
-            }
-            onClick={() => ctx.pin(line.id)}
-          >
-            {selected ? <Check size={14} /> : <Pin size={13} />}
-            {selected ? '已选' : unavailable.length ? '占用' : '选定'}
-          </button>
-        )}
-        <button
-          type="button"
-          className="sb-go"
-          onClick={() => ctx.enter(entry)}
-          aria-label={(entry.formal ? '正式挑战 ' : '挑战 ') + description}
-        >
-          {entry.formal ? '正式挑战' : '挑战'}
-          <ArrowRight size={13} />
-        </button>
+        </div>
       </div>
     </div>
   )
@@ -865,7 +872,7 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
         默认按筛选结果排名。与更高名次代表队有至少两名相同角色的阵容收进派生。搜索队名或队员时，所有匹配队伍按成绩单独列出，多个关键词用空格分隔。
       </p>
       <p>
-        低、中、高配均保留原分配。重新分金后成绩更好时，代表队显示「金数分配变体」。点「查看原配」可对照或载入原分配。默认只给代表队排名。搜索时按两套实装分别匹配、排序。
+        低、中、高配均保留原分配。重新分金后成绩更好时，代表队显示「金数分配变体」。点「原配」可对照或载入原分配。默认只给代表队排名。搜索时按两套实装分别匹配、排序。
       </p>
       <p>
         勾选「绝对排名」后，名次按本关、本档已有成绩的全部队伍计算，包括收起的原分配和派生队。筛选和其他节点占用的角色只影响显示范围，同成绩并列。
@@ -1554,7 +1561,10 @@ export function SeasonBoard({ apply }: Props) {
                       {getStage(target.id)?.choices?.length ? '关卡增益与详情' : '成绩与配装'}
                     </span>
                     <span>{optimistic ? '乐观试算' : points(target) ? '最高得分' : '最快通关'}</span>
-                    <span>{optimistic ? '正式挑战' : searching ? '选队与挑战' : '派生与选队'}</span>
+                    <span className="sb-action-head">
+                      <span>方案对比</span>
+                      <span>{shared(target) && !optimistic ? '选队与挑战' : '挑战'}</span>
+                    </span>
                   </div>
                   {groups.slice(page * pageSize, (page + 1) * pageSize).map((g) => {
                     // 原代表可能在下一批成为派生。按该组成员找回手动展开状态。

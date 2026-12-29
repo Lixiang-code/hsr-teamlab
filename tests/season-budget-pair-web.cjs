@@ -69,22 +69,59 @@ async function check(b, width) {
       )
     assert.deepEqual(overflow, [])
   }
+  const actionRow = async () => {
+    const boxes = await gold.locator('.sb-actions').evaluate((bar) => {
+      bar.scrollIntoView({ block: 'center', behavior: 'instant' })
+      return Array.from(bar.querySelectorAll('button'), (button) => {
+        const { left, right, top, height } = button.getBoundingClientRect()
+        const y = top + height / 2
+        return {
+          left,
+          right,
+          y,
+          clickable: button.contains(document.elementFromPoint((left + right) / 2, y)),
+          clipped: button.scrollWidth > button.clientWidth + 1,
+        }
+      })
+    })
+    const message = p.viewportSize().width + 'px ' + JSON.stringify(boxes)
+    const score = await gold.locator('.sb-score').boundingBox()
+    const actions = await gold.locator('.sb-actions').boundingBox()
+    assert.ok(score.x + score.width <= actions.x || score.y + score.height <= actions.y, message)
+    assert.equal(boxes.length, 4, message)
+    for (const [i, box] of boxes.entries()) {
+      assert.ok(box.clickable && !box.clipped, message)
+      assert.ok(Math.abs(box.y - boxes[0].y) <= 1, message)
+      if (i) assert.ok(box.left >= boxes[i - 1].right - 1, message)
+    }
+  }
   try {
     await open()
     assert.equal(await p.locator('.sb-group').first().locator(':scope > .sb-row').count(), 1)
     assert.equal(await gold.locator('.sb-budget-kind').innerText(), '金数分配变体')
-    assert.equal(await originalToggle.innerText(), '查看原配')
+    assert.equal(await originalToggle.getAttribute('aria-label'), '查看原配 ' + main.name)
     assert.equal(await originalToggle.getAttribute('aria-expanded'), 'false')
     assert.equal(await rank(gold), 1)
     assert.equal(await rank(entry(peer.id)), 2)
+    // 只在桌面用例里复用同一批数据跨断点测量，手机用例仍运行完整选队流程。
+    if (width === 1360) {
+      for (const w of [760, 761, 940, 941, 1000, 1001, 1080, 1081, 1179, 1180, 1280, 1920]) {
+        await p.setViewportSize({ width: w, height: 900 })
+        await actionRow()
+      }
+      await p.setViewportSize({ width, height: 900 })
+    }
+    await actionRow()
     await layout()
     await originalToggle.click()
-    assert.equal(await originalToggle.innerText(), '收起原配')
+    assert.equal(await originalToggle.getAttribute('aria-label'), '收起原配 ' + main.name)
+    assert.equal(await originalToggle.getAttribute('aria-expanded'), 'true')
     assert.equal(await base.locator('.sb-budget-kind').innerText(), '原分配')
     assert.equal(await base.locator('.rk-position').getAttribute('data-pos'), null)
     assert.equal(await rank(entry(peer.id)), 2)
     assert.equal(await entry(derived.id).count(), 0)
     await gold.locator('.sb-expand').click()
+    await actionRow()
     await p.getByRole('checkbox', { name: '绝对排名' }).check()
     assert.equal(await rank(base), 4)
     assert.equal(await rank(entry(derived.id)), 2)
@@ -110,6 +147,7 @@ async function check(b, width) {
     await originalToggle.click()
     await gold.locator('.sb-pin').click()
     assert.equal(await selected(gold), 'true')
+    await actionRow()
     await base.locator('.sb-pin').click()
     assert.equal(await selected(gold), 'false')
     assert.equal(await selected(base), 'true')
