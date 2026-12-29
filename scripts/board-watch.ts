@@ -1,6 +1,7 @@
 // 发布与计算分离。只有显式指定 --explore 才允许在正式任务结束后探索。
 import { fork } from 'node:child_process'
 import { statSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { siegeNode } from './nodeReplacement'
 import { budgetPair } from './boardBudgetMirror'
 import { join } from 'node:path'
 
@@ -70,6 +71,10 @@ async function tick() {
       status.completed,
       'runs' in status ? status.runs : '',
       roleMtime(),
+      process.env.BOARD_NODE_REPLAYS
+        ? statSync(join(process.env.BOARD_NODE_REPLAYS, siegeNode + '.json'), { throwIfNoEntry: false })
+            ?.mtimeMs
+        : '',
       existsSync(join(cache!, 'outlook.json')) ? statSync(join(cache!, 'outlook.json')).mtimeMs : '',
       existsSync(join(cache!, 'discovery.json'))
         ? statSync(join(cache!, 'discovery.json')).mtimeMs

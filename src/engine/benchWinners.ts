@@ -64,6 +64,7 @@ export type BenchIndex = {
   picks: Record<string, number[][]>
 }
 export type SeasonIndex = {
+  replays?: Record<string, { engine: string; done: number; total: number; complete: boolean }>
   findings?: DiscoveryFeed
   discoveries?: Lineup[]
   defense?: DefensePlan[]

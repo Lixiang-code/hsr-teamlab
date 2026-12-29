@@ -303,34 +303,11 @@ export function LiveBoard() {
             {label} · {percent.toFixed(1)}%
           </b>
           <progress max={total} value={completed} aria-label="榜单重算进度" />
-          <span>
-            {number(completed)} / {number(total)} {budget ? '套新配装' : '场'}
-          </span>
-          <span>
-            覆盖 {number(status.covered)} / {number(status.expected)} 个队伍档位
-          </span>
-          {budget && status.highTotal && (
-            <span>
-              高配 {number(status.highDone ?? 0)} / {number(status.highTotal)} 套
-            </span>
-          )}
-          {!budget && status.state === 'running' && (
-            <span>
-              第 {status.round + 1} 轮 · 配装 {status.kit + 1}
-            </span>
-          )}
-          {!budget && status.kind === 'incremental' && status.jobTarget ? (
-            <span>
-              本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
-            </span>
-          ) : null}
-          {!!status.probes && <span>乐观初筛 {number(status.probes)} 场 · 单独统计</span>}
-          <span>{fmtTime(status.publishedAt)} 发布</span>
+          <span className="live-time">{fmtTime(status.publishedAt)} 更新</span>
         </>
       )}
       {failed && <span role="status">更新暂不可用，保留上次成绩</span>}
       <span className="live-actions">
-        <small>每 3 分钟刷新</small>
         <button
           type="button"
           aria-label="刷新榜单"
@@ -340,6 +317,34 @@ export function LiveBoard() {
           <RefreshCw size={15} className={busy ? 'spin' : ''} />
         </button>
         <Hint title="榜单更新进度">
+          {status && (
+            <p>
+              <b>
+                {label} · {percent.toFixed(1)}%
+              </b>
+              <br />
+              {number(completed)} / {number(total)} {budget ? '套新配装' : '场'}
+              {budget && !!status.highTotal && (
+                <>
+                  {' '}
+                  · 高配 {number(status.highDone ?? 0)} / {number(status.highTotal)} 套
+                </>
+              )}
+              {!budget && status.state === 'running' && (
+                <>
+                  {' '}
+                  · 第 {status.round + 1} 轮 · 配装 {status.kit + 1}
+                </>
+              )}
+              {!budget && status.kind === 'incremental' && !!status.jobTarget && (
+                <>
+                  {' '}
+                  · 本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
+                </>
+              )}
+              {!!status.probes && <> · 乐观初筛 {number(status.probes)} 场</>}
+            </p>
+          )}
           {status && (
             <p>
               {fmtTime(status.publishedAt)} 发布，每 3 分钟检查更新。已覆盖 {number(status.covered)} /{' '}

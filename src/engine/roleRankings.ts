@@ -1,6 +1,5 @@
 import {
   competitionRanks,
-  compareHeroes,
   compareTeams,
   groupRanked,
   newestFirst,
@@ -23,7 +22,6 @@ type Options = {
   mode: number
   kind: 'output' | 'sprint'
   role: Role
-  breadth?: boolean
   member?: { id: string; star?: number }
 }
 type Observation = {
@@ -49,7 +47,7 @@ function middle(values: number[]) {
   return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
 }
 
-function observations(t: BoardTeam, { tier, kind, mode }: Options): Observation[] {
+function observations(t: BoardTeam, { tier, kind, mode, role }: Options): Observation[] {
   const mark = t.row.tiers[tier]
   const sprint = kind === 'sprint'
   const indices = sprint
@@ -62,6 +60,7 @@ function observations(t: BoardTeam, { tier, kind, mode }: Options): Observation[
     const stat = mark.roles?.[i + (sprint ? 4 : 0)]
     if (
       !stat ||
+      (sprint && role === 'damage' && !stat.best) ||
       !Number.isSafeInteger(stat.samples) ||
       stat.samples < 1 ||
       stat.samples > benchSamples ||
@@ -104,6 +103,7 @@ function classify(
 ): RoleProof | undefined {
   const id = team.line.team[slot]
   let matches = 0,
+    guards = 0,
     share = 0,
     amount = 0,
     protection = 0,
@@ -113,18 +113,19 @@ function classify(
     const stars = Number(e)
     const hit = stat.damage[slot],
       lead = Math.max(...stat.damage)
-    const fraction = hit / Math.max(1, sum(stat.damage))
+    const total = sum(stat.damage)
+    const fraction = hit / Math.max(1, total)
     const saved = stat.protect[slot]
     const capability = roleEligibility(id, stars, role, team.line.team, team.line.ex?.includes(id))
     const damage = hit >= limits[i].damage && fraction >= 0.25 && hit >= lead * 0.5
     const sustain =
       capability.sustain && saved >= limits[i].protect && saved >= sum(stat.protect) * 0.25
-    // 三个职责独立判断。兼任者要有明确的受益队友，不限制本人造成的伤害。
+    // 保护达标的靶子只投盾奶票。先定职责再筛星魂，搜索不会把同一队改投辅助。
+    if (sustain) guards++
     const support =
+      !sustain &&
       capability.support &&
-      stat.damage.some(
-        (n, j) => j !== slot && n > 0 && (capability.supportBuild || n >= sum(stat.damage) * 0.2),
-      )
+      stat.damage.some((n, j) => j !== slot && n > 0 && (capability.supportBuild || n >= total * 0.2))
     share += fraction
     amount += hit
     protection += saved
@@ -139,7 +140,10 @@ function classify(
           : undefined
   }
   const targets = readings.length
-  if (!targets || matches < Math.ceil(targets / 2)) return
+  const required = Math.ceil(targets / 2)
+  if (!targets || matches < required) return
+  // 四靶恰有两靶辅助、两靶盾奶时，整支队只算一次盾奶。输出独立判定。
+  if (o.role === 'support' && guards >= required) return
   return {
     share: share / targets,
     amount: amount / targets,
@@ -154,14 +158,22 @@ function classify(
 
 export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTeam) {
   const usage = o.role !== 'damage'
+  // 未通关的队伍没有最快场。已通关但缺最快场个人记录的队伍仍计入待补测数量。
+  const eligible =
+    !usage && o.kind === 'sprint'
+      ? ordered.filter((t) => {
+          const { trial } = bestRace(t.row.tiers[o.tier], o.mode, o.kind)
+          return trial.clear > 0 && trial.bestAV != null
+        })
+      : ordered
   // 先定前百，再按职责投票。角色筛选不改变分母，原配与变体不会重复计票。
   const distinct = new Map<string, BoardTeam>()
-  for (const team of ordered) {
+  for (const team of eligible) {
     const key = team.line.team.slice().sort().join('/')
     if (!distinct.has(key)) distinct.set(key, team)
   }
   const top = [...distinct.values()].slice(0, 100)
-  const candidates = usage ? top : ordered
+  const candidates = usage ? top : eligible
   const observed = new Map(candidates.map((t) => [t, observations(t, o)]))
   const limits = thresholds(top.map((t) => observed.get(t)!))
   const pools = new Map<string, { teams: BoardTeam[]; proof: Map<string, RoleProof> }>()
@@ -181,6 +193,8 @@ export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTea
     })
   }
   const heroes: RoleHero[] = Array.from(pools, ([id, { teams, proof }]) => {
+    // 每个角色单独排序后再聚类。同分沿用队伍榜先后，避免原班人马的分金变体盖过个人最佳。
+    if (!usage) teams.sort((a, b) => proof.get(b.line.id)!.amount - proof.get(a.line.id)!.amount)
     const groups = groupRanked(teams)
     const strong = groups.filter((g) => cutoff && compareTeams(g.lead, cutoff) <= 0).length
     return {
@@ -193,7 +207,7 @@ export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTea
     }
   })
   const compare = (a: RoleHero, b: RoleHero) =>
-    usage ? b.uses - a.uses : compareHeroes(a, b, !!o.breadth)
+    usage ? b.uses - a.uses : b.proof.amount - a.proof.amount
   heroes.sort((a, b) => compare(a, b) || newestFirst(a.id, b.id))
   const positions = competitionRanks(heroes, compare)
   return {

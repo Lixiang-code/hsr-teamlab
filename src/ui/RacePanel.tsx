@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, Timer, ArrowLeftRight } from 'lucide-react'
 import {
   benchModes,
@@ -12,7 +12,7 @@ import {
 } from '../engine/teamBench'
 import { styleNames, bestRace, type SortKind } from '../engine/rush'
 import { RankGear, PreviewButton, benchPages, lockBench, type LockedBench } from './RankGear'
-import { BenchFits } from './BenchFits'
+import { BenchFits, RankLineup } from './BenchFits'
 import type { Lineup } from '../engine/lineups'
 import { character, type Config } from '../engine/model'
 import { fmt, stat } from './common'
@@ -63,6 +63,7 @@ export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number
 export function RacePanel({
   row,
   targetsOnly = false,
+  rankScores,
   tier,
   action,
   locked,
@@ -77,6 +78,7 @@ export function RacePanel({
 }: {
   row: BenchRow
   targetsOnly?: boolean
+  rankScores?: ReactNode
   tier: number
   kind?: SortKind
   initialMode?: number
@@ -89,8 +91,17 @@ export function RacePanel({
   line?: Lineup
   compare?: (id: string) => void
 }) {
+  // 角色推荐的分项也会隐藏实关，只有常规榜传入整队评分与独立左栏。
+  const rankDetails = !!(targetsOnly && rankScores && line)
   const [selected, view] = useState(kind)
-  const [preview, showPreview] = useState<ReturnType<typeof benchPages>>()
+  const [preview, showPreview] = useState<{ pages: ReturnType<typeof benchPages>; slot: number }>()
+  const inspect = (slot: number) => {
+    if (line)
+      showPreview({
+        pages: benchPages(line, tier, data, locked ?? lockBench(line, tier), targetsOnly),
+        slot,
+      })
+  }
   const data = row.tiers[tier],
     isLive = selected === 'pressure'
   const [vs, on] = useState(false)
@@ -126,8 +137,19 @@ export function RacePanel({
   }
   const ours = line && character(line.team[3]).name,
     theirs = reference && character(reference.team[3]).name
-  return (
-    <div className="race-panel bench-details">
+  const rules = (
+    <small>
+      {selected === 'output'
+        ? '当期校准评分靶，末波最后一敌锁血。只按前 300 行动值均伤计分。'
+        : selected === 'sprint'
+          ? '当期校准速通靶，300 行动值内正常清场。显示最快通关单场。'
+          : '混沌「漆黑残响」12 层。先看最低耗轮、再看该轮数里的最快通关。'}{' '}
+      各项最多 {benchSamples} 场。
+    </small>
+  )
+  const panel = (
+    <div className={rankDetails ? 'race-panel rd-results' : 'race-panel bench-details'}>
+      {rankDetails && rankScores}
       <section className="race-tabs" role="group" aria-label="分项内容">
         {(['output', 'sprint', 'pressure'] as const)
           .filter((type) => !targetsOnly || type !== 'pressure')
@@ -144,13 +166,11 @@ export function RacePanel({
             </button>
           ))}
       </section>
-      {line && (
+      {line && (!rankDetails || (rival && reference)) && (
         <div className="rank-fit-actions">
-          <PreviewButton
-            open={() =>
-              showPreview(benchPages(line, tier, data, locked ?? lockBench(line, tier), targetsOnly))
-            }
-          />
+          {!rankDetails && (
+            <PreviewButton open={() => inspect(Math.max(0, line.team.indexOf(hero ?? '')))} />
+          )}
           {rival && reference && (
             <section className="race-choice">
               <button className="race-compare" aria-pressed={vs} onClick={() => on(!vs)}>
@@ -165,10 +185,10 @@ export function RacePanel({
         <RankGear
           line={line}
           tier={tier}
-          pages={preview}
+          pages={preview.pages}
           initial={stageIds[rowIndex]}
           registeredStars={registeredStars}
-          start={Math.max(0, line.team.indexOf(hero ?? ''))}
+          start={preview.slot}
           close={() => showPreview(undefined)}
           use={action}
         />
@@ -255,8 +275,22 @@ export function RacePanel({
           {modes.map((m, i) => {
             const t = trial(data, i)
             return (
-              <div key={m} className={other ? 'race-dual' : ''}>
-                {action ? (
+              <div
+                key={m}
+                className={other ? 'race-dual' : ''}
+                data-selected={(rankDetails && rowIndex === i) || undefined}
+              >
+                {rankDetails ? (
+                  <button
+                    type="button"
+                    className="rd-stage"
+                    aria-pressed={rowIndex === i}
+                    aria-label={'选择' + m + (selected === 'output' ? '评分靶' : '速通靶')}
+                    onClick={() => choose(i)}
+                  >
+                    {m}
+                  </button>
+                ) : action ? (
                   <button
                     type="button"
                     className="link"
@@ -287,16 +321,10 @@ export function RacePanel({
           })}
         </section>
       )}
-      <small>
-        {selected === 'output'
-          ? '当期校准评分靶，末波最后一敌锁血。只按前 300 行动值均伤计分。'
-          : selected === 'sprint'
-            ? '当期校准速通靶，300 行动值内正常清场。显示最快通关单场。'
-            : '混沌「漆黑残响」12 层。先看最低耗轮，再看该轮数里的最快通关。'}{' '}
-        各项最多 {benchSamples} 场。
-      </small>
+      {!rankDetails && rules}
       {line && !other && (
         <BenchFits
+          rankDetails={rankDetails}
           key={selected + line.id + tier}
           line={line}
           tier={tier}
@@ -309,7 +337,7 @@ export function RacePanel({
           apply={action}
         />
       )}
-      {other && (
+      {other && !rankDetails && (
         <small>
           {isLive ? '按第四位分行对照。' : '第四位按列名对照。'}
           上榜方案分别选装。只换第四位复核时，前三人保留当前实际配装。
@@ -329,6 +357,32 @@ export function RacePanel({
           </button>
         </section>
       )}
+      {rankDetails && (
+        <details className="rd-info">
+          <summary>{other ? '成绩与复核规则' : '成绩说明'}</summary>
+          {rules}
+          {!other && <RaceSummary data={data} mode={rowIndex} kind={selected} />}
+          {other && (
+            <p>第四位按列名对照。上榜方案分别选装。只换第四位复核时，前三人保留当前实际配装。</p>
+          )}
+        </details>
+      )}
     </div>
+  )
+  if (!rankDetails || !line) return panel
+  return (
+    <>
+      <RankLineup
+        line={line}
+        tier={tier}
+        locked={locked}
+        stage={stageIds[rowIndex]}
+        hero={hero}
+        badges={<TeamStyle line={line} />}
+        open={inspect}
+        load={action ? () => action(stageIds[rowIndex]) : undefined}
+      />
+      {panel}
+    </>
   )
 }

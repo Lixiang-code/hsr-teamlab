@@ -16,7 +16,7 @@ test('职能表逐形态覆盖目录，所有实装配装分支均可识别', ()
         assert.equal(result.support, !!result.supportReason, label)
         assert.equal(result.sustain, !!result.sustainReason, label)
         assert.ok(!result.supportBuild || result.support, label)
-        if (profiles[id].role === '辅助') assert.equal(result.support, true, label)
+        if (profiles[id].role === '辅助' && id !== '1510') assert.equal(result.support, true, label)
       }
     }
   }
@@ -92,4 +92,20 @@ test('持续伤害、双智识和高频追击联动应有其他受益者，奇�
   for (const id of ['1002', '1204', '1213', '1308', '1506']) {
     assert.equal(roleEligibility(id, 6, 'main', [id, '1309', '1305', '1502'], true).support, false)
   }
+})
+
+test('翡翠、吉尔伽美什、姬子·启行、砂金·戏浪的增益不计辅助票，队友联动照常判定', () => {
+  for (const id of ['1314', '1509', '1510', '1513']) {
+    for (const plan of rolePlans[id]) {
+      for (let e = 0; e <= 6; e++) {
+        const x = roleEligibility(id, e, plan.key, [id, '1510', '1502', '1504'])
+        assert.equal(x.support, false)
+        assert.equal(x.supportBuild, false)
+        assert.equal(x.supportReason, undefined)
+      }
+    }
+  }
+  assert.equal(roleEligibility('1103', 0, 'ult', ['1103', '1314']).support, true)
+  assert.equal(roleEligibility('1405', 0, 'support', ['1405', '1510']).support, true)
+  assert.equal(roleEligibility('1304', 0, 'main', ['1304', '1513']).support, true)
 })

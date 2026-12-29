@@ -41,10 +41,17 @@ export const clientViews = [
   'report',
   'rank',
   'season',
+  'rank',
 ]
+// 保留旧的 ?view=rank&list=heroes 分享链接。
+export function clientPage(q: URLSearchParams) {
+  const view = q.get('view')
+  return view === 'rank' && q.get('list') === 'heroes' ? 14 : clientViews.indexOf(view ?? '')
+}
 const sections = [
   [7, '英雄', Orbit],
-  [12, '排行榜', Trophy],
+  [12, '队伍榜', Trophy],
+  [14, '角色榜', UserRound],
   [13, '攻略', Compass],
 ] as const
 const inHeroes = (page: number) => page >= 7 && page <= 11

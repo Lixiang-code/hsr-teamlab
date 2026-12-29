@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
 import type { Discovery, DiscoveryFeed } from '../engine/discoveries'
 import { gradeLabel } from '../engine/gradeStars'
-import { MemberMark, BudgetTag, BudgetNote } from './TeamBudget'
+import { MemberMark, BudgetTag, BudgetRules } from './TeamBudget'
 import { lineupById } from '../engine/lineups'
 import { character, identity } from '../engine/model'
 import type { PlanEntry } from '../engine/seasonPlans'
@@ -249,7 +249,7 @@ function Comparison({ entry, preview }: { entry: Entry; preview: Props['preview'
         }
       >
         <span>
-          最接近的预设 · <b>{other.name}</b> <ChevronRight size={12} />
+          对照 · <b>{other.name}</b> <ChevronRight size={12} />
         </span>
         <span>{result(target, reference)}</span>
       </button>
@@ -332,11 +332,7 @@ function Card({
       </div>
       <div className="sd-stat">
         <span>{choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}</span>
-        <span>
-          {points && row.bestAV != null
-            ? stat(row.bestAV) + ' 行动值'
-            : '300 行动值 · ' + fmt(row.damage300)}
-        </span>
+        {points && row.bestAV != null && <span>{stat(row.bestAV)} 行动值</span>}
         <span>{entry.formal ? '试算 1 场' : record(target, row, samples)}</span>
       </div>
       {entry.formal ? (
@@ -419,7 +415,7 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
               全部
             </button>
           </SeasonTabs>
-          <div className="sb-tabs" role="group" aria-label="发现档位">
+          <div className="sb-tabs sd-tiers" role="group" aria-label="发现档位">
             <button
               type="button"
               aria-pressed={tier == null}
@@ -439,7 +435,7 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
             ))}
           </div>
         </div>
-        <div className="sb-pick">
+        <div className="sb-pick sd-select">
           {mode ? (
             <div className="sb-nodes" role="group" aria-label="发现节点">
               <b>{nodes[0]?.season}</b>
@@ -480,7 +476,6 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
         />
       </div>
       <div className="rk-summary" ref={list}>
-        <BudgetNote tier={tier} />
         <div aria-live="polite">
           <b>{visible.length}</b> 条发现 · {count} 种四人组合
           {filtered && (
@@ -499,17 +494,18 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
               已探索 {explored}/{slots.length} 个节点档位
             </span>
           )}
-          <span>
-            本期已筛 {fmt(feed.checked)} 组 · 复核 {fmt(feed.verified)} 组 · 推演 {fmt(feed.runs)} 场
-          </span>
           {feed.updatedAt && <span>{formatTime.format(feed.updatedAt)} 更新</span>}
           <Hint title="本期发现">
+            <p>
+              本期已筛 {fmt(feed.checked)} 组，复核 {fmt(feed.verified)} 组，推演 {fmt(feed.runs)} 场。
+            </p>
             <p>
               后台按节点和档位寻找新阵容，经过正式规则复核后发布。这里按时间列出全部发现，相近队伍也可直接查看。
             </p>
             <p>
               每条对应一个节点、一个档位和一支队伍。四人组合按成员去重，调换站位仍算同一队。筛选只改变显示范围，本期累计次数包含所有玩法。与最接近的预设比较时，采用同关同档的最佳场成绩。
             </p>
+            <BudgetRules />
           </Hint>
         </div>
       </div>

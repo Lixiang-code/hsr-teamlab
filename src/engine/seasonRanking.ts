@@ -40,6 +40,7 @@ export type SeasonRow = StageRecord & {
   screened?: number
 }
 export type SeasonSnapshot = {
+  replay?: { engine: string; done: number; total: number; complete: boolean }
   stamp?: string
   id: string
   version: string

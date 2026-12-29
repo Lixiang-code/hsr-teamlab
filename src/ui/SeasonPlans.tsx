@@ -16,7 +16,7 @@ import { boardTiers } from '../engine/teamBench'
 import { getStage } from '../engine/stages'
 import { presetParty } from './RankGear'
 import { Avatar, Hint } from './Symbols'
-import { MemberMark, BudgetNote, BudgetTag } from './TeamBudget'
+import { MemberMark, BudgetRules, BudgetTag } from './TeamBudget'
 import { fmt, stat } from './common'
 import { BudgetSelect, useBudget } from './Budget'
 import { useStudyWorker } from './useStudyWorker'
@@ -63,7 +63,9 @@ function part(p: PlanEntry, trial?: SeasonTrial) {
   if (t.mode === 'pf' || t.mode === 'as') return fmt(points ?? 0) + ' 分'
   if (av === null) return '未通关'
   return (
-    (t.mode === 'moc' ? turn + 'T · ' : t.maxScore === 3 ? points + ' 星 · ' : '') + stat(av) + ' 行动值'
+    (t.mode === 'moc' ? turn + 'T · ' : t.maxScore === 3 ? points + ' 星 · ' : '') +
+    stat(av) +
+    ' 行动值'
   )
 }
 function Totals({ nodes, s }: { nodes: SeasonTarget[]; s: SeasonPlan['summary'] }) {
@@ -84,6 +86,26 @@ function Totals({ nodes, s }: { nodes: SeasonTarget[]; s: SeasonPlan['summary'] 
         {s.wins > 0 && goal !== '通关' && ' · ' + goal + ' ' + s.hits + '/' + s.count}
       </small>
     </>
+  )
+}
+
+// 一条进度只表示该节点的全部档位，不能用队伍覆盖率或默认样本量代替。
+export function NodeProgress({ snapshot, label }: { snapshot?: SeasonSnapshot; label?: string }) {
+  const replay = snapshot?.replay
+  if (!replay || replay.total <= 0) return null
+  const done = replay.complete
+  const percent = Math.min(99, Math.floor((100 * replay.done) / replay.total))
+  const value = done ? '已复算' : '复算 ' + (percent === 0 && replay.done > 0 ? '<1' : percent) + '%'
+  return (
+    <span
+      className="sb-replay"
+      data-node={snapshot?.id}
+      data-progress={done ? 100 : percent}
+      data-complete={done || undefined}
+      title={'本节点全档进度 ' + fmt(replay.done) + ' / ' + fmt(replay.total)}
+    >
+      {label && label + ' · '}战甲修正 · {value}
+    </span>
   )
 }
 
@@ -123,7 +145,7 @@ function PlanActions({
             {gradeNames[tier]} ·{' '}
             {plan.picks.length === 1 ? nodes[0].label : '已选 ' + plan.picks.length + ' 队'}
           </b>
-          <small>{busy ? progress : '用新样本检查同一套阵容和装备'}</small>
+          {busy && <small>{progress}</small>}
         </div>
         <BudgetSelect kind="season" unit="组" onChange={clear} />
         <button type="button" className="secondary" onClick={busy ? stop : run}>
@@ -255,6 +277,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
             {targets[0].season}{' '}
             <Hint title="整套推荐怎么算">
               <p>整套推荐只采用正式成绩。单关与本期发现中的乐观试算不会参与分队、增益或配装选择。</p>
+              <p>冲分看最佳组，稳定通关看重复达标的表现。选中档位后可用新样本复核整套。</p>
               <p>
                 同档位一起分配所有节点，包含派生队。先在单关选定想保留的阵容，可在这里补齐其他队。同一角色和单份光锥只用一次。遇到冲突时一起比较让出光锥后的实测备选。
               </p>
@@ -272,10 +295,14 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                 榜单样本参与过选装，次数仅供参考。复核从第 31 场起另跑，每关相同编号。混沌各关采用榜单的
                 5 轮窗口，未过仅代表本窗口内未过。
               </p>
+              <BudgetRules />
             </Hint>
           </h2>
-          <span>
-            {!solo && <b>{targets.length * 4} 人不重复 · 单份光锥互斥</b>}
+          {targets.map((t, i) => (
+            <NodeProgress key={t.id} snapshot={data?.[i]} label={t.label} />
+          ))}
+          <span className="sp-goal">
+            {!solo && <b>{targets.length * 4} 人不重复</b>}
             {note}
           </span>
         </div>
@@ -367,10 +394,9 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
         })}
         <div className="sp-caption">
           <span>
-            {bias === 'rush' ? '冲分优先看最佳成绩。' : '稳定通关优先减少重试。'}　
             {selected?.summary
-              ? '分项取自同一组，点击查看各关最佳场。'
-              : '单关成绩各自独立，请复核整套。'}
+              ? '分项取同一组，点队伍查看单关最佳场。'
+              : '单关各取最佳场，建议复核整套。'}
           </span>
           {selected && (
             <span>
@@ -412,7 +438,7 @@ export function SeasonPlans(props: Props) {
   return (
     <section className="sp" aria-label="整套分队">
       <div className="sp-scope">
-        <BudgetNote />
+        <b>分队范围</b>
         <div className="sp-choice" role="group" aria-label="分队范围">
           {king
             ? [nodes[0], ...nodes.slice(3)].map((t, i) => (

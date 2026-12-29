@@ -35,6 +35,7 @@ import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { splitKits, originalSource, pairSeason, variantMarks, type KitGroups } from './boardVariants'
 import { budgetPair, finishMirror } from './boardBudgetMirror'
+import { readNodeReplacement, replaceNode, siegeNode } from './nodeReplacement'
 import { verifyBudgetLog } from './board-budget'
 import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
 import {
@@ -345,6 +346,22 @@ const index: SeasonIndex = { ids, targets: {}, stamps: {} }
 if (registry.discoveries.length) index.discoveries = registry.discoveries
 if (registry.defense?.length) index.defense = lineups.flatMap((l) => l.defense ?? [])
 if (registry.history.length) index.lifecycle = summarizeLife(registry.history)
+const replayDir = process.env.BOARD_NODE_REPLAYS
+const priorReplays = previous
+  ? optional<SeasonIndex>(join(previous, 'seasonPicks.json'))?.replays
+  : undefined
+if (replayDir) {
+  const entry = targets.find(({ t }) => t.id === siegeNode)
+  if (!entry) throw Error('本期未发布此复算节点')
+  const data = readNodeReplacement(replayDir, entry.t)
+  index.replays = {
+    [siegeNode]: replaceNode(entry.t, data, list, priorReplays?.[siegeNode], entry.old),
+  }
+  entry.rows = data.rows
+  entry.runs = data.runs
+} else if (priorReplays?.[siegeNode] && priorReplays[siegeNode].engine !== rollSchema) {
+  throw Error('本期节点已升级，旧规则发布器需要 BOARD_NODE_REPLAYS')
+}
 const dataCount = baseStages.length * benchSamples * builds
 assert.ok(completed <= total && baseCompleted <= dataCount)
 const state = readErrors
@@ -364,6 +381,7 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
     index.findings = {
       ...feed,
       items: feed.items.flatMap((d) => {
+        if (index.replays?.[d.node]) return []
         const found = targets.find(({ t }) => t.id === d.node)
         const formal = registered.get(rosterKey(d.line.team))
         if (!found || (formal && formal.id !== d.line.id)) return []
@@ -403,6 +421,8 @@ for (const entry of board.rows) {
   }
 }
 for (const { t, rows } of targets) {
+  // 更换计分规则时，乐观试算也只允许来自新规则。
+  if (index.replays?.[t.id]) continue
   for (const [tier, bucket] of rows.entries())
     for (const row of bucket) {
       delete row.optimistic
@@ -467,6 +487,7 @@ try {
       id: t.id,
       samples: benchSamples,
       runs,
+      ...(index.replays?.[t.id] ? { replay: index.replays[t.id] } : {}),
       rows,
     })
   }

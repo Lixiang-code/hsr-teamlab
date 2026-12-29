@@ -130,7 +130,7 @@ const rules: Record<string, Rule> = {
     'freeze',
   ),
   '1313': specialist('角色与召唤物拉条、充能与暴击增益'),
-  '1314': hybrid('收债人提速与群攻追击联动'),
+  '1314': attacker, // 翡翠只参与输出评选，仍可作为队友联动的受益者
   '1315': attacker,
   '1317': attacker,
   '8005': specialist('伴舞超击破与击破特攻共享'),
@@ -188,19 +188,11 @@ const rules: Record<string, Rule> = {
     'battery',
     'battery-eagle',
   ),
-  '1509': hybrid(paired(['1014', '1302', '1510'], '按能量上限为终结技队友提高攻击与暴伤')),
-  '1510': hybrid('领航旗语与助战协议增益'),
+  '1509': attacker, // 吉尔伽美什
+  '1510': attacker, // 姬子·启行的助战机制保留，榜单按输出处理
   '1511': specialist('令使授予与命途升格'),
   '1512': specialist('晴空乐手提速、拉条与易伤'),
-  '1513': hybrid(({ stars, withAny }) =>
-    stars >= 4
-      ? '战技提供全队穿防'
-      : withAny(elation)
-        ? '多欢愉队共享欢愉度'
-        : withAny(multiHit)
-          ? '单欢愉追击为队友补充触发次数'
-          : undefined,
-  ),
+  '1513': attacker, // 砂金·戏浪
   '1514': attacker,
   '1515': specialist('普攻增益、团队附伤与舞台易伤'),
   '8009': specialist('指定队友再施放欢愉技并分享好活当赏'),

@@ -166,6 +166,34 @@ export function RecommendationRow({
   apply: (stage?: string, versus?: boolean, cfg?: Config) => void
 }) {
   const [more, expand] = useState(details)
+  const panel = (targetsOnly || more) && score && (
+    <RacePanel
+      key={kind}
+      targetsOnly={targetsOnly}
+      row={score}
+      tier={tier}
+      kind={kind}
+      initialMode={mode}
+      locked={locked}
+      hero={selected}
+      rival={rival}
+      line={line}
+      reference={referenceFor(line)}
+      action={(stage, cfg) => apply(stage, false, cfg)}
+      compare={(stage) => apply(stage, true)}
+      rankScores={
+        targetsOnly && (
+          <div className="rd-meta">
+            <span>综合输出分</span>
+            <Scores row={score} tier={tier} four />
+            <Specialties row={score} />
+            {score.tiers[tier].pending && <small className="pending-kit">待更新</small>}
+          </div>
+        )
+      }
+    />
+  )
+  if (targetsOnly && panel) return <article className="recommend-row rd-layout">{panel}</article>
   const target = trialStage(kind, mode, score?.tiers[tier])
   const roles = score ? benchOutfit(line, tier, target, locked) : line.roles
   const changed = budgetChange({ line, tier, roles })
@@ -231,23 +259,7 @@ export function RecommendationRow({
           : ''}
         {line.why}
       </p>
-      {more && score && (
-        <RacePanel
-          key={kind}
-          targetsOnly={targetsOnly}
-          row={score}
-          tier={tier}
-          kind={kind}
-          initialMode={mode}
-          locked={locked}
-          hero={selected}
-          rival={rival}
-          line={line}
-          reference={referenceFor(line)}
-          action={(stage, cfg) => apply(stage, false, cfg)}
-          compare={(stage) => apply(stage, true)}
-        />
-      )}
+      {panel}
     </article>
   )
 }

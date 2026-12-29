@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { character, chars, identity } from '../engine/model'
 import { Avatar } from './Symbols'
@@ -38,6 +38,20 @@ export function RankMemberSearch({ keyword, selected, onChange, label, placehold
         )
     : []
   const options = open ? matches : []
+  // 候选占用正常布局，等外部点击已经交给目标后再合起，避免按下和抬起之间控件位移。
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (
+        e.target instanceof Node &&
+        !box.current?.parentElement?.contains(e.target) &&
+        !document.getElementById(id)?.contains(e.target)
+      )
+        setOpen(false)
+    }
+    document.addEventListener('click', close)
+    return () => document.removeEventListener('click', close)
+  }, [open, id])
   const active = cursor >= 0 && cursor < options.length ? cursor : -1
   function focusStar() {
     requestAnimationFrame(() =>
@@ -76,6 +90,7 @@ export function RankMemberSearch({ keyword, selected, onChange, label, placehold
   }
   function keys(e: KeyboardEvent<HTMLInputElement>) {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return
+    if (e.key === 'Tab') setOpen(false)
     if (e.key === 'Escape' && open) {
       e.preventDefault()
       setOpen(false)
@@ -145,7 +160,6 @@ export function RankMemberSearch({ keyword, selected, onChange, label, placehold
             setCursor(-1)
           }}
           onClick={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
           onKeyDown={keys}
           onChange={(e) => {
             setOpen(true)
@@ -166,29 +180,29 @@ export function RankMemberSearch({ keyword, selected, onChange, label, placehold
             <X size={15} aria-hidden />
           </button>
         )}
-        {!!options.length && (
-          <div id={id} className="rms-options" role="listbox" aria-label="匹配的角色">
-            {options.map((c, i) => (
-              <button
-                key={c.id}
-                id={id + '-' + i}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={active === i}
-                aria-label={c.name}
-                data-member={c.id}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(c.id)}
-              >
-                <Avatar id={c.id} size={30} />
-                <span>{c.name}</span>
-                <small>{c.path}</small>
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+      {!!options.length && (
+        <div id={id} className="rms-options" role="listbox" aria-label="匹配的角色">
+          {options.map((c, i) => (
+            <button
+              key={c.id}
+              id={id + '-' + i}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={active === i}
+              aria-label={c.name}
+              data-member={c.id}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(c.id)}
+            >
+              <Avatar id={c.id} size={30} />
+              <span>{c.name}</span>
+              <small>{c.path}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {!!selected.length && (
         <div className="rms-filters">
           <div className="rms-chips" role="group" aria-label="已选角色">

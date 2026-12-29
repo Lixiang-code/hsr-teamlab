@@ -64,11 +64,17 @@
 .sd-actions button:hover {
   box-shadow: inset 0 0 0 1px var(--brand);
 }
+.sd-board .sd-tiers button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--onbrand);
+}
 .sd-board .rk-search {
   width: min(100%, 320px);
 }
 .sd-board .rk-summary {
   scroll-margin-top: 90px;
+  min-height: 50px;
+  padding-block: 9px;
 }
 .sd-board .rk-summary span {
   padding: 0;
@@ -90,11 +96,11 @@
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 16px 18px 12px;
+  padding: 14px 16px 10px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -116,6 +122,9 @@
 .sd-top b {
   margin-right: 6px;
 }
+.sd-top time {
+  margin-left: auto;
+}
 .sd-top time,
 .sd-result strong,
 .sd-compare strong,
@@ -127,10 +136,13 @@
   color: var(--brand);
 }
 .sd-result strong {
-  font-size: 17px;
+  font-size: 18px;
 }
 .sd-members {
   display: grid;
+  padding: 6px 2px;
+  background: var(--subtle);
+  border-radius: 11px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
@@ -139,9 +151,9 @@
   align-content: start;
   justify-items: center;
   gap: 3px;
-  border-radius: 10px;
-  padding: 7px 2px;
-  background: var(--subtle);
+  border-radius: 9px;
+  padding: 3px 2px;
+  background: transparent;
   min-width: 0;
   font-size: 12px;
   font-weight: 600;
@@ -151,19 +163,30 @@
   font-weight: 400;
 }
 .sd-stat {
-  justify-content: space-between;
+  justify-content: start;
   flex-wrap: wrap;
+}
+.sd-stat > span:first-child {
+  color: var(--ink);
+  margin-right: auto;
 }
 .sd-reason {
   font-size: 15px;
+  min-width: 0;
+}
+.sd-reason b {
+  font-weight: 650;
+}
+.sd-stat > span:nth-child(3) {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
 }
 .sd-compare {
   margin-top: auto;
-  padding: 9px 10px;
+  padding-block: 8px 2px;
   display: grid;
   gap: 5px;
-  border-radius: 9px;
-  background: var(--subtle);
+  border-top: 1px solid var(--line);
 }
 .sd-compare button {
   text-align: left;
@@ -198,6 +221,29 @@
   justify-items: center;
   gap: 10px;
   margin-top: 0;
+}
+@media (min-width: 901px) {
+  .sd-board .sb-bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+  .sd-board .sb-pick:first-child,
+  .sd-board .so-bar {
+    display: contents;
+  }
+  .sd-board .season-tabs {
+    justify-self: start;
+  }
+  .sd-board .sd-tiers {
+    grid-area: 1/3;
+  }
+  .sd-board .so-trigger {
+    grid-area: 1/2;
+  }
+  .sd-board .sd-select,
+  .sd-board .so-details {
+    grid-column: 1/-1;
+  }
 }
 @media (max-width: 1030px) {
   .sd-board .sb-tabs button {
@@ -239,6 +285,12 @@
   }
 }
 @media (max-width: 480px) {
+  .sd-board .sd-select .rk-search input {
+    font-size: 12px;
+  }
+  .sd-top time {
+    font-size: 11px;
+  }
   .sd-card {
     gap: 7px;
     padding: 11px 10px 8px;

@@ -4,7 +4,7 @@ import { OperationStatus } from './OperationStatus'
 import { withSustain } from '../engine/rush'
 import './theme'
 import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
-import { ClientHeader, clientViews } from './Navigation'
+import { ClientHeader, clientViews, clientPage } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
 import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
@@ -133,7 +133,7 @@ function initialPage() {
   if (query.get('audit') === 'auto') return 3
   if (openPair) return 1
   if (demo || query.has('calc')) return 0
-  const known = clientViews.indexOf(query.get('view') ?? '')
+  const known = clientPage(query)
   return known >= 0 ? known : directLineup ? 8 : 7
 }
 function initial(): Config {
@@ -443,8 +443,16 @@ function App() {
   // 显式导航才入历史记录。装备和筛选留在当前页，返回不会重新发起旧的计算。
   function navigate(next: number) {
     const url = new URL(location.href)
-    if (page === 5 || page === 6 || page === 12 || page === 13) sectionSearch.set(page, url.search)
-    url.search = sectionSearch.get(next) ?? ''
+    if ([5, 6, 12, 13, 14].includes(page)) sectionSearch.set(page, url.search)
+    const saved = sectionSearch.get(next)
+    const crossing = (page === 12 && next === 14) || (page === 14 && next === 12)
+    if (!saved && crossing) {
+      // 第一次打开另一个榜时沿用当前的比较条件。之后两个入口各自保留筛选和分页。
+      for (const k of [...url.searchParams.keys()])
+        if (!['tier', 'mode', 'style', 'kind', 'review', 'optimistic'].includes(k))
+          url.searchParams.delete(k)
+    } else url.search = saved ?? ''
+    if (next === 14) url.searchParams.set('list', 'heroes')
     if (next !== 7) url.searchParams.set('view', clientViews[next])
     if (next === 6) {
       if (labTab === 'compare') url.searchParams.delete('tab')
@@ -458,8 +466,11 @@ function App() {
     const back = () => {
       cancel()
       close()
-      const view = clientViews.indexOf(new URL(location.href).searchParams.get('view') ?? '')
-      const current = history.state?.section ?? (view >= 0 ? view : initialPage())
+      const view = clientPage(new URL(location.href).searchParams)
+      const current =
+        view === 12 || view === 14
+          ? view
+          : (history.state?.section ?? (view >= 0 ? view : initialPage()))
       if (current === 6) {
         const key = new URL(location.href).searchParams.get('tab')
         setLabTab(key === 'assign' || key === 'pool' ? key : 'compare')
@@ -662,8 +673,8 @@ function App() {
             )}
             {page === 13 ? (
               <SeasonBoard apply={applySeason} />
-            ) : page === 12 ? (
-              <Leaderboard apply={applyLineup} />
+            ) : page === 12 || page === 14 ? (
+              <Leaderboard key={page} apply={applyLineup} />
             ) : page === 7 ? (
               <HeroIndex cfg={cfg} apply={applyLineup} filters={roster} resume={() => route(8)} />
             ) : page === 8 ? (

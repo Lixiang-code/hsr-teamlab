@@ -111,8 +111,30 @@ test('同一角色能兼任多个职责，不死途按实装分支区分追击�
   const healer = [entry('heal', squad, stat([150, 450, 0, 400], { protect: [0, 0, 0, 6000] }))]
   assert.equal(find(healer, '1409')?.proof.share, 0.4)
   assert.match(find(healer, '1409', 'sustain')!.proof.reason!, /治疗/)
-  assert.ok(find(healer, '1409', 'support'))
+  assert.equal(find(healer, '1409', 'support'), undefined)
+  const low = [entry('low', squad, stat([150, 450, 0, 400], { protect: [0, 0, 0, 599] }))]
+  assert.ok(find(low, '1409', 'support'))
+  assert.equal(find(low, '1409', 'sustain'), undefined)
   assert.equal(find(healer, '1220', 'support'), undefined)
+})
+
+test('综合榜同队两靶辅助、两靶保护时只投盾奶，个人输出独立，另一套队伍仍可计辅助', () => {
+  const heal = stat([0, 600, 0, 400], { protect: [0, 0, 0, 600] })
+  const boost = stat([0, 600, 0, 400], { kit: ['2/main', '2/main', '2/main', '2/main'] })
+  const split = entry('split', squad, [heal, boost, heal, boost])
+  const other = entry('other', ['1504', '1220', '1101', '1409'], [boost, heal, boost, boost])
+  const roles = (role: Role, star?: number) =>
+    roleRankings([split, other], { ...output, mode: -1, role, member: { id: '1409', star } }).rows.find(
+      ({ hero }) => hero.id === '1409',
+    )!.hero
+  const shields = roles('sustain')
+  assert.deepEqual([...shields.evidence.keys()], ['split'])
+  assert.equal(shields.proof.matches, 2)
+  const support = roles('support')
+  assert.deepEqual([...support.evidence.keys()], ['other'])
+  assert.equal(support.proof.matches, 3)
+  assert.deepEqual([...roles('support', 2).evidence.keys()], ['other'])
+  assert.equal(roles('damage').uses, 2)
 })
 
 test('前百按四人去重后截取，派生照常计票，星魂筛选不改变分母，也不按搜索结果补入第 101 队', () => {
@@ -161,11 +183,12 @@ test('前百按四人去重后截取，派生照常计票，星魂筛选不改�
   )
 })
 
-test('同选用次数按新角色在前并列，下一名跳号。输出比较最佳队而非选用次数', () => {
+test('选用次数或个人伤害相同时并列，新角色靠前，跳号不受队伍名次和搭配数量影响', () => {
   const all = [
     entry('old', ['1102', '1101', '1512', '1202'], stat([1000, 0, 0, 0]), 99),
-    entry('new', ['1506', '1101', '1512', '1201'], stat([1000, 0, 0, 0]), 99),
+    entry('new', ['1506', '1101', '1512', '1201'], stat([1000, 0, 0, 0]), 95),
     entry('more', ['1102', '1001', '1105', '1104'], stat([1000, 0, 0, 0]), 80),
+    entry('third', ['1209', '1001', '1105', '1104'], stat([999, 0, 0, 0]), 79),
   ]
   const order = (role: Role) =>
     roleRankings(all, { ...output, role }).rows.map(({ hero, rank }) => [hero.id, rank])
@@ -177,10 +200,55 @@ test('同选用次数按新角色在前并列，下一名跳号。输出比较�
   assert.deepEqual(order('damage'), [
     ['1506', 1],
     ['1102', 1],
+    ['1209', 3],
   ])
-  const broad = roleRankings(all, { ...output, breadth: true }, all[2])
-  assert.equal(broad.rows[0].hero.id, '1102')
-  assert.equal(broad.rows[0].hero.strong, 2)
+})
+
+test('每人的最佳搭配、分金变体和换人派生均按本人均伤排序，排序不修改原队伍榜', () => {
+  const all = [
+    entry('same~gold', squad, stat([600, 700, 0, 0]), 99),
+    entry('side', ['1504', '1220', '1101', '1104'], stat([700, 400, 0, 0]), 98),
+    entry('same~base', squad, stat([900, 150, 0, 0]), 97),
+    entry('another', ['1504', '1101', '1403', '1217'], stat([850, 0, 0, 0]), 95),
+    entry('third', ['1504', '1220', '1202', '1104'], stat([800, 0, 0, 0]), 90),
+  ]
+  const board = roleRankings(all, output)
+  const [first, second] = board.rows.map(({ hero }) => hero)
+  assert.deepEqual(
+    [first.id, first.proof.amount, second.id, second.proof.amount],
+    ['1504', 900, '1220', 700],
+  )
+  assert.deepEqual(
+    first.groups.map((g) => g.lead.line.id),
+    ['same~base', 'another'],
+  )
+  assert.deepEqual(
+    first.groups[0].variants.map((t) => t.line.id),
+    ['third', 'side', 'same~gold'],
+  )
+  assert.equal(first.evidence.get('same~gold')?.amount, 600)
+  assert.equal(second.groups[0].lead.line.id, 'same~gold')
+  assert.deepEqual(
+    all.map((t) => t.score),
+    [99, 98, 97, 95, 90],
+  )
+})
+
+test('四靶均伤给每个靶相同权重，包含未达门槛的靶，不混用其他队伍的单靶最佳场', () => {
+  const peak = stat([600, 400, 0, 0])
+  const low = stat([0, 400, 0, 0], { samples: 1 })
+  const stable = stat([310, 0, 0, 0])
+  const teams = [
+    entry('peak', squad, [peak, peak, low, low], 99),
+    entry('stable', ['1504', '1101', '1403', '1217'], [stable, stable, stable, stable], 85),
+  ]
+  const findBest = (mode: number) =>
+    roleRankings(teams, { ...output, mode }).rows.find(({ hero }) => hero.id === '1504')!.hero
+  const combined = findBest(-1)
+  assert.equal(combined.groups[0].lead.line.id, 'stable')
+  assert.equal(combined.proof.amount, 310)
+  assert.equal(combined.evidence.get('peak')?.amount, 300)
+  assert.equal(findBest(0).proof.amount, 600)
 })
 
 test('四靶中至少两项达标，按靶分别定标与核对星魂，缺靶和坏数据不计入已测', () => {
@@ -213,6 +281,9 @@ test('四靶中至少两项达标，按靶分别定标与核对星魂，缺靶�
     null,
     { ...hit, kit: ['2/main'] },
     { ...hit, samples: 0 },
+    { ...hit, samples: 1.5 },
+    { ...hit, samples: NaN },
+    { ...hit, samples: 7 },
     { ...hit, protect: [0, 0, NaN, 0] },
     { ...hit, damage: [1, -1, 1, 1] },
   ]) {
@@ -223,7 +294,7 @@ test('四靶中至少两项达标，按靶分别定标与核对星魂，缺靶�
 
 test('综合速通用最快关的速通记录与配装，指定关卡取对应列，缺失或非最佳记录保留进度提示', () => {
   const big = stat([1000000, 0, 0, 0])
-  const another = stat([0, 1000, 0, 0])
+  const another = stat([0, 1000, 0, 0], { samples: 1, best: true })
   const fast = stat([0, 0, 0, 800], { samples: 1, best: true })
   const board = [entry('race', squad, [big, big, big, big, null, another, fast, null])]
   const options = { ...output, kind: 'sprint', mode: -1 } as const
@@ -243,6 +314,55 @@ test('综合速通用最快关的速通记录与配装，指定关卡取对应�
     specified.rows.map(({ hero }) => hero.id),
     ['1220'],
   )
-  assert.equal(specified.partial, 1)
+  assert.equal(specified.partial, 0)
   assert.equal(roleRankings(board, { ...options, mode: 0 }).ready, 0)
+})
+
+test('速通输出榜只比较各队最快通关场的个人伤害，未过关不参赛，缺最快场时不拿均值代替', () => {
+  const race = (id: string, amount: number, time: number | null, best = true) => {
+    const t = entry(id, squad, [
+      null,
+      null,
+      null,
+      null,
+      stat([amount, 0, 0, 0], { samples: best ? 1 : 6, best }),
+    ])
+    const trial = t.row.tiers[0].modes[0].sprint
+    trial.bestAV = time
+    trial.clear = time == null ? 0 : 1
+    return t
+  }
+  const all = [
+    race('missing', 3000, 10, false),
+    race('fast', 600, 30),
+    race('hard', 900, 90),
+    race('fail', 9000, null, false),
+  ]
+  const result = roleRankings(all, { ...output, kind: 'sprint' })
+  assert.deepEqual([result.expected, result.ready, result.partial], [3, 2, 0])
+  const hero = result.rows[0].hero
+  assert.equal(hero.groups[0].lead.line.id, 'hard')
+  assert.equal(hero.proof.amount, 900)
+  assert.equal(hero.uses, 2)
+  const auxiliary = roleRankings(all, { ...output, kind: 'sprint', role: 'support' })
+  assert.equal(auxiliary.partial, 1)
+})
+
+test('盾丹靠同袍加攻也不会把已计盾奶的队伍再投给辅助，搜索星魂或切换速通时同样互斥', () => {
+  const shield = stat([800, 100, 80, 20], { protect: [0, 0, 0, 23350], best: true })
+  const team = entry('shield', ['1506', '1502', '1511', '1414'], Array(8).fill(shield))
+  for (const kind of ['output', 'sprint'] as const) {
+    for (const mode of [2, -1]) {
+      const tally = (role: Role) =>
+        roleRankings([team], {
+          ...output,
+          kind,
+          mode,
+          role,
+          member: { id: '1414', star: 6 },
+        }).rows.find(({ hero }) => hero.id === '1414')?.hero.uses ?? 0
+      assert.equal(tally('sustain'), 1)
+      assert.equal(tally('support'), 0)
+    }
+  }
 })

@@ -35,7 +35,12 @@ async function check(browser, width) {
   try {
     await p.goto(url)
     await p.locator('.hero-pick').first().waitFor()
-    assert.deepEqual(await primary.getByRole('button').allTextContents(), ['英雄', '排行榜', '攻略'])
+    assert.deepEqual(await primary.getByRole('button').allTextContents(), [
+      '英雄',
+      '队伍榜',
+      '角色榜',
+      '攻略',
+    ])
     assert.deepEqual(await steps.getByRole('button').allTextContents(), [
       '角色',
       '队伍',
@@ -44,7 +49,7 @@ async function check(browser, width) {
       '战报',
     ])
     await layout()
-    assert.equal(await button('排行榜').count(), 1)
+    assert.equal(await button('队伍榜').count(), 1)
     await p.getByLabel('搜索角色', { exact: true }).fill('盾丹')
     await button('丹恒·腾荒').first().waitFor()
     await button('配装', steps).click()
@@ -53,10 +58,27 @@ async function check(browser, width) {
     const members = p.locator('.party-tabs button')
     await members.nth(2).click()
     const memberName = await members.nth(2).innerText()
-    await jump('排行榜')
+    await jump('队伍榜')
     await p.locator('.rk-list').waitFor()
     assert.equal(await steps.count(), 0)
     await button('中配').click()
+    await jump('角色榜')
+    await p.locator('.rk-role-tabs').waitFor()
+    assert.equal(params().get('tier'), '3')
+    assert.equal(params().get('list'), 'heroes')
+    assert.equal(await button('角色榜', primary).getAttribute('aria-current'), 'page')
+    await button('盾奶榜').click()
+    await button('顶配').click()
+    await jump('队伍榜')
+    assert.equal(params().get('tier'), '3')
+    assert.equal(params().get('list'), null)
+    await p.goBack()
+    await p.locator('.rk-role-tabs').waitFor()
+    assert.equal(params().get('role'), 'sustain')
+    assert.equal(params().get('tier'), '2')
+    await p.goForward()
+    await p.locator('.rk-absolute').waitFor()
+    assert.equal(params().get('tier'), '3')
     await layout()
     await jump('攻略')
     await p.locator('.sb-bar').waitFor()

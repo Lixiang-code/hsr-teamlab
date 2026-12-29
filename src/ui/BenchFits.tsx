@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowUpRight, ChevronDown, Shirt } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowUpRight, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
 import { originalId } from '../engine/boardVariants'
 import { boardUrl } from '../engine/liveBoard'
 import {
@@ -33,9 +33,98 @@ import { roleFor } from '../engine/relicPlans'
 import { character, type Config } from '../engine/model'
 import type { Lineup } from '../engine/lineups'
 import { fmt, stat } from './common'
-import { BudgetTag, MemberMark, memberBudget } from './TeamBudget'
+import { BudgetNote, BudgetTag, MemberMark, memberBudget, budgetChange } from './TeamBudget'
 import { Avatar } from './Symbols'
 import { gradeLabel } from '../engine/gradeStars'
+import './rank-details.css'
+
+// 左栏与右栏的选中行共用同一关卡和快照。切换评分靶或速通靶后，成员、用金、预览和载入一起更新。
+export function RankLineup({
+  line,
+  tier,
+  locked,
+  stage,
+  hero,
+  open,
+  load,
+  badges,
+  optimistic = false,
+}: {
+  line: Lineup
+  tier: number
+  locked?: LockedBench
+  stage: string
+  hero?: string
+  open: (slot: number) => void
+  load?: () => void
+  badges?: ReactNode
+  optimistic?: boolean
+}) {
+  const roles = benchOutfit(line, tier, stage, locked)
+  const cones = teamCones(line, tier, roles)
+  const change = budgetChange({ line, tier, roles })
+  const sprint = sprintModes.findIndex((id) => id === stage)
+  const index = sprint >= 0 ? sprint : benchModes.findIndex((id) => id === stage)
+  const label = tier === 0 ? '低配' : gradeLabel(benchGrades[tier])
+  return (
+    <aside className="rd-squad">
+      <div className="rd-heading">
+        <h3>{line.name}</h3>
+        {badges}
+        {line.ex?.length ? <em>奇缘</em> : null}
+      </div>
+      <div className="tb-strip" aria-live="polite">
+        <strong>
+          {label} · {benchNames[index]}
+          {sprint >= 0 ? '速通靶' : '评分靶'}
+        </strong>
+        <BudgetTag line={line} tier={tier} roles={roles} compact />
+      </div>
+      <div className="rd-crew">
+        {line.team.map((id, i) => {
+          const name = character(id).name
+          const gear = cones[i]
+          return (
+            <button
+              type="button"
+              key={id}
+              className={id === hero ? 'rd-current' : undefined}
+              aria-label={'查看' + name + '的配装'}
+              onClick={() => open(i)}
+            >
+              <Avatar id={id} size={40} />
+              <span>
+                <span className="rd-name">
+                  <strong>{name}</strong>
+                  <MemberMark line={line} tier={tier} roles={roles} i={i} />
+                  {line.ex?.includes(id) && <em>奇缘</em>}
+                </span>
+                <small>
+                  {roleFor(id, roles[id]).title} · {coneName(gear.cone)} 叠{gear.rank}
+                </small>
+              </span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          )
+        })}
+      </div>
+      <div className={'rd-actions' + (optimistic ? ' rk-opt-actions' : '')}>
+        <PreviewButton open={() => open(Math.max(0, line.team.indexOf(hero ?? '')))} />
+        {load && (
+          <button type="button" className="primary" onClick={load}>
+            {optimistic ? '载入正式配装' : '载入队伍'} <ArrowUpRight size={15} />
+          </button>
+        )}
+      </div>
+      <details className="rd-info">
+        <summary>配队思路与分金</summary>
+        <p>{line.why}</p>
+        {change && <p>相对原配 · {change}</p>}
+        <BudgetNote tier={tier} />
+      </details>
+    </aside>
+  )
+}
 
 // 只对照同一靶子、同一套正式上榜装。试算没有其他配装的成绩，也没有可重放的正式战报。
 export function OptimisticFit({
@@ -60,14 +149,13 @@ export function OptimisticFit({
   apply: (stage: string, cfg?: Config) => void
 }) {
   const [tab, select] = useState(kind)
-  const [preview, show] = useState(false)
+  const [preview, show] = useState<number>()
   const initial = (which: typeof kind) =>
     mode >= 0 ? mode : which === 'sprint' ? bestRace(estimate, -1, which).index : 0
   const [index, choose] = useState(() => initial(kind))
   const output = tab === 'output'
   const stages = output ? benchModes : sprintModes
   const stage = stages[index]
-  const roles = benchOutfit(line, tier, stage, locked)
   const below = (id: string) => estimate.optimisticBelow?.includes(id) ?? false
   const metric = (t: TierMark, i: number) => {
     const m = t.modes[i]
@@ -75,91 +163,82 @@ export function OptimisticFit({
     return m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' 行动值'
   }
   return (
-    <section className="rk-opt-fit">
-      <h3>
-        {line.name} · {tier === 0 ? '低配' : gradeLabel(benchGrades[tier])}
-      </h3>
-      <p>各靶沿用正式上榜配装。乐观仅试算首场的有利随机结果，不计入正式成绩。</p>
-      <div className="race-tabs" role="group" aria-label="分项内容">
-        {(['output', 'sprint'] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={tab === k}
-            onClick={() => {
-              select(k)
-              choose(initial(k))
-            }}
-          >
-            {k === 'output' ? '前 300 行动值输出' : '速通靶'}
-          </button>
-        ))}
-      </div>
-      <div className="rk-opt-table">
-        <div>
-          <span>环境</span>
-          <span>{output ? '正式均伤' : '正式最快'}</span>
-          <span>乐观单场</span>
-        </div>
-        {benchNames.map((name, i) => {
-          const m = official.modes[i]
-          const samples = (output ? m.samples : m.sprint.samples) ?? benchSamples
-          return (
+    <section className="rk-opt-fit rd-layout">
+      <RankLineup
+        line={line}
+        tier={tier}
+        locked={locked}
+        hero={hero}
+        stage={stage}
+        open={show}
+        load={() => apply(stage)}
+        optimistic
+      />
+      <section className="rd-results">
+        <div className="rd-meta">沿用正式上榜配装 · 乐观仅试算一场</div>
+        <div className="race-tabs" role="group" aria-label="分项内容">
+          {(['output', 'sprint'] as const).map((k) => (
             <button
+              key={k}
               type="button"
-              key={name}
-              data-stage={stages[i]}
-              aria-pressed={index === i}
-              onClick={() => choose(i)}
+              aria-pressed={tab === k}
+              onClick={() => {
+                select(k)
+                choose(initial(k))
+              }}
             >
-              <span>
-                {name}
-                {below(stages[i]) && <small className="rk-opt-review">待复查</small>}
-              </span>
-              <span>
-                {metric(official, i)}
-                <small>{output ? samples + ' 场' : '通关 ' + m.sprint.clear + '/' + samples}</small>
-              </span>
-              <span>{metric(estimate, i)}</span>
+              {k === 'output' ? '前 300 行动值输出' : '速通靶'}
             </button>
-          )
-        })}
-      </div>
-      <small>
-        待复查表示乐观结果低于正式表现。各环境分别选装，点选一行可查看或载入对应的正式配装。
-      </small>
-      <div className="rk-opt-lineup">
-        {line.team.map((id, i) => (
-          <div key={id}>
-            <Avatar id={id} size={39} />
-            <span>{character(id).name}</span>
-            <MemberMark line={line} tier={tier} roles={roles} i={i} />
+          ))}
+        </div>
+        <div className="rk-opt-table">
+          <div>
+            <span>环境</span>
+            <span>{output ? '正式均伤' : '正式最快'}</span>
+            <span>乐观单场</span>
           </div>
-        ))}
-      </div>
-      <div className="tb-strip">
-        <strong>
-          {benchNames[index]} · {output ? '评分靶' : '速通靶'}
-        </strong>
-        <BudgetTag line={line} tier={tier} roles={roles} compact />
-      </div>
-      <div className="rk-opt-actions">
-        <PreviewButton open={() => show(true)} />
-        <button type="button" className="primary" onClick={() => apply(stage)}>
-          载入正式配装 <ArrowUpRight size={15} />
-        </button>
-      </div>
-      {preview && (
+          {benchNames.map((name, i) => {
+            const m = official.modes[i]
+            const samples = (output ? m.samples : m.sprint.samples) ?? benchSamples
+            return (
+              <button
+                type="button"
+                key={name}
+                data-stage={stages[i]}
+                aria-pressed={index === i}
+                onClick={() => choose(i)}
+              >
+                <span>
+                  {name}
+                  {below(stages[i]) && <small className="rk-opt-review">待复查</small>}
+                </span>
+                <span>
+                  {metric(official, i)}
+                  <small>{output ? samples + ' 场' : '通关 ' + m.sprint.clear + '/' + samples}</small>
+                </span>
+                <span>{metric(estimate, i)}</span>
+              </button>
+            )
+          })}
+        </div>
+        <details className="rd-info">
+          <summary>乐观试算与待复查</summary>
+          <p>
+            各靶分别选装。乐观试算沿用正式上榜配装，让首场的随机结果偏向玩家。试算不计入正式成绩，低于正式表现时标记为「待复查」。
+          </p>
+        </details>
+      </section>
+      {preview != null && (
         <RankGear
           line={line}
           tier={tier}
           initial={stage}
-          start={Math.max(0, line.team.indexOf(hero ?? ''))}
+          start={preview}
           pages={benchPages(line, tier, official, locked, true).map((p) => ({
             ...p,
             result: <>正式 · {p.result}</>,
           }))}
-          close={() => show(false)}
+          close={() => show(undefined)}
           use={apply}
         />
       )}
@@ -189,6 +268,7 @@ function read(stamp: string, revision: string) {
 }
 
 export function BenchFits({
+  rankDetails,
   line,
   tier,
   kind,
@@ -199,6 +279,7 @@ export function BenchFits({
   hero,
   registeredStars,
 }: {
+  rankDetails?: boolean
   hero?: string
   registeredStars?: number
   line: Lineup
@@ -311,9 +392,17 @@ export function BenchFits({
       >
         <Shirt size={15} />
         <span>
-          {names[index]} · {label(win)}
-          <BudgetTag line={line} tier={tier} roles={kits[win]} compact />
-          <small>比较 {kits.length} 套配装</small>
+          {rankDetails ? (
+            <>
+              {names[index]} · 比较 {kits.length} 套配装
+            </>
+          ) : (
+            <>
+              {names[index]} · {label(win)}
+              <BudgetTag line={line} tier={tier} roles={kits[win]} compact />
+              <small>比较 {kits.length} 套配装</small>
+            </>
+          )}
         </span>
         <ChevronDown size={15} />
       </button>

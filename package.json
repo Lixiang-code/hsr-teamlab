@@ -25,6 +25,7 @@
     "targets:check": "node --import tsx scripts/calibrate.ts --check",
     "boards": "node --import tsx scripts/board-control.ts",
     "boards:survival": "node --import tsx scripts/board-maintain.ts survival",
+    "boards:node": "node --import tsx scripts/board-node.ts",
     "boards:roles": "node --import tsx scripts/board-roles.ts",
     "boards:outlook": "node --import tsx scripts/board-outlook.ts",
     "boards:budget": "node --import tsx scripts/board-budget.ts",

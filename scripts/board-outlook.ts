@@ -250,6 +250,7 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
   }
   const targets = new Map([...seasonTargets, ...outgoingTargets].map((t) => [t.id, t]))
   for (const [stage, stamp] of Object.entries(index.stamps ?? {})) {
+    if (index.replays?.[stage]) continue
     const t = targets.get(stage)
     if (!t) throw Error('未登记的节点 ' + stage)
     const raw = read<SeasonSnapshot>(join(folder, 'season', stage + '.json'))

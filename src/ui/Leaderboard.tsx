@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CornerDownRight,
   Trophy,
-  UsersRound,
   UserRound,
 } from 'lucide-react'
 import {
@@ -21,7 +20,7 @@ import { roleRankings, roleTitles, type Role, type RoleHero } from '../engine/ro
 import { character, type Config } from '../engine/model'
 import { benchOutfit, lockBench, lockedParty, type LockedBench } from './RankGear'
 import { OptimisticFit } from './BenchFits'
-import { BudgetRules, BudgetNote, BudgetTag } from './TeamBudget'
+import { BudgetRules, BudgetTag } from './TeamBudget'
 import { rankedEntries } from '../engine/boardVariants'
 import { lineupById, type Lineup } from '../engine/lineups'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
@@ -70,7 +69,6 @@ type Filters = Omit<BoardOptions, 'kind'> & {
   heroes: boolean
   role: Role
   absolute: boolean
-  breadth: boolean
   optimistic: boolean
   review: boolean
   members?: FocusMember[]
@@ -82,7 +80,6 @@ const defaults: Filters = {
   heroes: false,
   role: 'damage',
   absolute: false,
-  breadth: false,
   optimistic: false,
   review: false,
   keyword: '',
@@ -109,7 +106,6 @@ function readFilters(): Filters {
     absolute: q.get('absolute') === '1',
     heroes: q.get('list') === 'heroes',
     role: (Object.keys(roleTitles) as Role[]).find((k) => k === q.get('role')) ?? 'damage',
-    breadth: q.get('order') === 'breadth',
     keyword: q.get('q') ?? '',
     members: readSelected(q, 'member', q.get('list') === 'heroes' ? 1 : 4),
     trait: traits.find((t) => t === q.get('trait')) ?? '',
@@ -129,14 +125,13 @@ function remember(f: Filters) {
   if (f.optimistic && f.review) q.set('review', '1')
   if (f.heroes) q.set('list', 'heroes')
   if (f.heroes && f.role !== 'damage') q.set('role', f.role)
-  if (f.breadth && f.heroes) q.set('order', 'breadth')
   writeSelected(q, f.members)
   if (f.keyword) q.set('q', f.keyword)
   if (f.trait && f.heroes) q.set('trait', f.trait)
   if (f.page) q.set('page', String(f.page + 1))
   q.set('mode', String(f.mode))
   for (const k of ['tier', 'kind', 'style'] as const) if (f[k] !== defaults[k]) q.set(k, String(f[k]))
-  rememberQuery(12, url)
+  rememberQuery(f.heroes ? 14 : 12, url)
 }
 function TargetNotes() {
   return (
@@ -175,7 +170,10 @@ function TargetNotes() {
 function RankingHelp() {
   return (
     <Hint title="排行榜怎么算">
-      <BudgetRules />
+      <details>
+        <summary>星魂、光锥与用金</summary>
+        <BudgetRules />
+      </details>
       <p>
         每套预设按所选档位独立推演。低配对应基础档，顶配使用极高档遗器。各环境最多 6
         场拟合自动，榜单只读预先算好的结果。
@@ -208,16 +206,16 @@ function RankingHelp() {
         　按成绩从高到低处理。与已有代表队共享至少两名角色就归入派生，优先归给共同成员更多的队，再看代表排名。只和代表比，派生不再吸收其他队。不同形态分开计算。派生队的分差和均伤变化都相对本组代表队。
       </p>
       <p>
-        <b>输出榜</b>　按整队成绩排名。个人伤害占四人可归属伤害至少
-        25%，不低于最高一人的一半，且达到同靶前百队最高伤害成员中位数的
-        10%。同一角色可以在不同队伍、不同定位上榜。强队线仍取代表队前四分之一。
+        <b>输出榜</b>
+        　取每位角色个人均伤最高的搭配。四靶综合比四靶个人均伤，速通只看各队最快通关场的个人伤害。个人伤害占四人可归属伤害至少
+        25%，不低于最高一人的一半，且达到同靶前百队最高伤害成员中位数的 10%。实际队伍分数仅作参考。
       </p>
       <p>
         <b>辅助榜与盾奶榜</b>
         　按入选前百队的次数排序，次数相同并列，新角色靠前。包含换人派生队，同一四人只取成绩最好的一套。队伍类型筛选先于取前百，角色搜索不会改变分母。选用率仅反映模拟阵容，未完成定位的队伍暂不计入分母。
       </p>
       <p>
-        三榜独立判定，同队成员可兼任多种职责。辅助需有能服务队友的增益、减益或机制联动。专职或明确辅助配装需有队友造成伤害，其他兼任者需有至少一名队友贡献
+        输出独立判定。同一角色在同一支队伍达到盾奶门槛时，优先计入盾奶榜，辅助榜不重复计数。辅助需有能服务队友的增益、减益或机制联动。专职或明确辅助配装需有队友造成伤害，其他兼任者需有至少一名队友贡献
         20% 的队内伤害。本人伤害高也可计入。
       </p>
       <p>
@@ -235,6 +233,7 @@ function RankingHelp() {
 }
 
 type Actions = {
+  evidence?: RoleHero['evidence']
   absoluteRanks?: Map<string, number>
   searching: boolean
   filter: Filters
@@ -377,6 +376,7 @@ function Identity({
         <span>
           <b>{line.name}</b>
           <TeamStyle line={line} />
+          <BudgetTag line={line} tier={tier} roles={roles} compact />
           {team.row.variant && (
             <span className="rk-allocation" data-kind={team.row.variant}>
               {variantLabel(team)}
@@ -384,8 +384,7 @@ function Identity({
           )}
           {line.ex?.length ? <em>奇缘</em> : null}
         </span>
-        <small>{changes ?? names(line.team)}</small>
-        <BudgetTag line={line} tier={tier} roles={roles} compact />
+        <small title={names(line.team)}>{changes ?? names(line.team)}</small>
       </span>
     </button>
   )
@@ -416,10 +415,22 @@ function TeamRow({
   actions: Actions
 }) {
   const { lead, peer, variants } = group
+  const measure = (team: BoardTeam, base?: BoardTeam) => {
+    const proof = actions.evidence?.get(team.line.id)
+    if (proof && actions.filter.role === 'damage')
+      return (
+        <div className="rk-value">
+          <strong>{fmt(proof.amount)}</strong>
+          <span>个人占比 {stat(proof.share * 100)}%</span>
+        </div>
+      )
+    return <Measure team={team} base={base} filter={actions.filter} />
+  }
   const [expanded, show] = useState(false)
   const [originalOpen, showOriginal] = useState(false)
   const peerRank = peer && actions.absoluteRanks?.get(peer.line.id)
   const title = lead.line.name
+  const peerLabel = peer?.row.variant === 'gold' ? '变体' : '原配'
   return (
     <div className="rk-group">
       <div className="rk-line" data-lineup={lead.line.id} data-variant={lead.row.variant}>
@@ -427,7 +438,7 @@ function TeamRow({
           {rank ?? <CornerDownRight size={15} />}
         </span>
         <Identity team={lead} hero={hero} actions={actions} />
-        <Measure team={lead} filter={actions.filter} />
+        {measure(lead)}
         {!actions.searching && (
           <div className="rk-options">
             {peer && (
@@ -435,10 +446,11 @@ function TeamRow({
                 type="button"
                 className="rk-original"
                 aria-expanded={originalOpen}
-                aria-label={(originalOpen ? '收起原配 ' : '查看原配 ') + title}
+                aria-label={(originalOpen ? '收起' : '查看') + peerLabel + ' ' + title}
                 onClick={() => showOriginal((v) => !v)}
               >
-                {originalOpen ? '收起原配' : '查看原配'}
+                {originalOpen ? '收起' : '查看'}
+                {peerLabel}
                 <ChevronDown size={13} />
               </button>
             )}
@@ -466,7 +478,7 @@ function TeamRow({
             {peerRank ?? <CornerDownRight size={15} />}
           </span>
           <Identity team={peer} hero={hero} actions={actions} />
-          <Measure team={peer} filter={actions.filter} />
+          {measure(peer)}
           <small className="rk-overlap">同一阵容</small>
           <LoadButton team={peer} hero={hero} actions={actions} />
         </div>
@@ -484,10 +496,10 @@ function TeamRow({
                 {actions.absoluteRanks?.get(team.line.id) ?? <CornerDownRight size={14} />}
               </span>
               <Identity team={team} hero={hero} base={lead} actions={actions} />
-              <Measure team={team} base={lead} filter={actions.filter} />
+              {measure(team, lead)}
               <small className="rk-overlap">
                 相同 {team.line.team.filter((id) => lead.line.team.includes(id)).length} 人
-                {actions.filter.kind === 'output' && (
+                {actions.filter.kind === 'output' && !actions.evidence && (
                   <DamageChange team={team} lead={lead} filter={actions.filter} />
                 )}
               </small>
@@ -517,12 +529,7 @@ function HeroRow({
   const role = actions.filter.role
   const { proof, uses } = hero
   const usage = role !== 'damage'
-  const metric =
-    role === 'damage'
-      ? '个人占比 ' + stat(proof.share * 100) + '%'
-      : role === 'sustain'
-        ? '对队友保护 ' + fmt(proof.protection)
-        : proof.reason
+  const metric = role === 'sustain' ? '保护量 ' + fmt(proof.protection) : proof.reason
   return (
     <div className="rk-group" data-role={role} data-hero={id}>
       <div className="rk-line rk-hero">
@@ -536,15 +543,6 @@ function HeroRow({
             <Traits id={id} />
           </span>
         </button>
-        <div className="rk-role-team">
-          <Identity team={best} hero={id} actions={actions} />
-          <small className="rk-proof">
-            {metric}
-            {proof.targets > 1 && ' · ' + proof.matches + '/4 靶'}
-            {proof.partial && ' · 初测'}
-          </small>
-        </div>
-        <Measure team={best} filter={actions.filter} />
         {usage ? (
           <span className="rk-usage" data-uses={uses} data-pool={pool}>
             <b>{stat((100 * uses) / pool)}%</b>
@@ -553,11 +551,16 @@ function HeroRow({
             </small>
           </span>
         ) : (
-          <span className="rk-strong">
-            <b>{strong}</b>
-            <small> / {groups.length}</small>
+          <span className="rk-usage rk-individual" data-amount={proof.amount}>
+            <b>{fmt(proof.amount)}</b>
+            <small className="rk-proof">个人占比 {stat(proof.share * 100)}%</small>
           </span>
         )}
+        <div className="rk-role-team">
+          <Identity team={best} hero={id} actions={actions} />
+          {usage && <small className="rk-proof">{metric}</small>}
+        </div>
+        <Measure team={best} filter={actions.filter} />
         <button
           type="button"
           className="rk-expand"
@@ -576,12 +579,18 @@ function HeroRow({
             {usage
               ? '入选 ' + uses + ' 队，归为 ' + groups.length + ' 组搭配'
               : groups.length + ' 组搭配，其中 ' + strong + ' 组达到强队线'}
-            {' · 最佳队伍实测 ' + proof.samples + ' 场'}
+            {' · 个人样本 ' + proof.samples + ' 场'}
+            {proof.targets > 1 && ' · ' + proof.matches + '/4 靶达标'}
             {role === 'damage' ? ' · 个人伤害 ' + fmt(proof.amount) : ' · ' + proof.reason}
             {proof.partial && ' · 样本补测中'}
           </small>
           {visiblePeers(groups, compareTeams).groups.map((group) => (
-            <TeamRow key={group.lead.line.id} group={group} hero={id} actions={actions} />
+            <TeamRow
+              key={group.lead.line.id}
+              group={group}
+              hero={id}
+              actions={{ ...actions, evidence: hero.evidence }}
+            />
           ))}
         </section>
       )}
@@ -613,7 +622,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
     official?: TierMark
   }>()
   const root = useRef<HTMLDivElement>(null)
-  const { tier, mode, kind, style, heroes, role, breadth, keyword, trait, optimistic, review } = filter
+  const { tier, mode, kind, style, heroes, role, keyword, trait, optimistic, review } = filter
   const usage = heroes && role !== 'damage'
   const query = normalizeSearch(keyword)
   const terms = teamTerms(heroes ? '' : keyword)
@@ -653,9 +662,9 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const roles = useMemo(
     () =>
       heroes && board
-        ? roleRankings(board.ordered, { tier, mode, kind, role, breadth, member }, board.cutoff)
+        ? roleRankings(board.ordered, { tier, mode, kind, role, member }, board.cutoff)
         : undefined,
-    [heroes, board, tier, mode, kind, role, breadth, member],
+    [heroes, board, tier, mode, kind, role, member],
   )
   const { groups, ranks, peerCount } = visiblePeers(
     hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? [],
@@ -715,54 +724,35 @@ export function Leaderboard({ apply }: { apply: Apply }) {
         ? '速通靶 · 单场'
         : '所在节点 · 通关场次'
   return (
-    <div className="rk" ref={root} onChangeCapture={keepFilterPosition}>
+    <div
+      className="rk rank-board"
+      data-list={heroes ? role : 'teams'}
+      ref={root}
+      onChangeCapture={keepFilterPosition}
+    >
       <div className="rk-title">
         <div>
           <h1>
-            <Trophy size={24} />
-            排行榜 <RankingHelp />
+            {heroes ? <UserRound size={24} /> : <Trophy size={24} />}
+            {heroes ? '角色榜' : '队伍榜'} <RankingHelp />
           </h1>
-          <p>
-            {heroes
-              ? usage
-                ? '统计前 100 支不同队伍中的入选次数，包含换人派生队，同队分金只计一次。'
-                : '按角色实际承担的输出筛选，按所在队伍的最佳成绩排名。'
-              : absolute
-                ? '全榜计入派生队。搜索或筛选队伍类型时保留全榜名次。'
-                : '按当前筛选结果排名。搜索时逐队列出所有匹配的阵容。'}
-          </p>
         </div>
-        <div className="rk-actions">
-          <div className="rk-switch" role="group" aria-label="榜单类型">
-            <button
-              type="button"
-              aria-pressed={!heroes}
-              onClick={() => heroes && change({ heroes: false, keyword: '', members: [] })}
-            >
-              <UsersRound size={17} />
-              队伍榜
-            </button>
-            <button
-              type="button"
-              aria-pressed={heroes}
-              onClick={() => !heroes && change({ heroes: true, keyword: '', members: [] })}
-            >
-              <UserRound size={17} />
-              角色榜
-            </button>
+        {heroes && (
+          <div className="rk-role-tabs" role="group" aria-label="角色定位">
+            {(Object.keys(roleTitles) as Role[]).map((k) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={role === k}
+                onClick={() => change({ role: k })}
+              >
+                {roleTitles[k]}
+              </button>
+            ))}
           </div>
-        </div>
+        )}
+        <LiveBoard />
       </div>
-      {heroes && (
-        <div className="rk-role-tabs" role="group" aria-label="角色定位">
-          {(Object.keys(roleTitles) as Role[]).map((k) => (
-            <button type="button" key={k} aria-pressed={role === k} onClick={() => change({ role: k })}>
-              {roleTitles[k]}
-            </button>
-          ))}
-        </div>
-      )}
-      <LiveBoard />
       <div className="rk-filters">
         <SeasonTabs
           label="排行环境"
@@ -779,61 +769,51 @@ export function Leaderboard({ apply }: { apply: Apply }) {
           </button>
         </SeasonTabs>
         <GradePicker four tier={tier} change={(tier) => change({ tier })} />
-        <div className="race-tabs" role="group" aria-label="排行依据">
-          {(Object.keys(sorts) as RankKind[]).map((k) => (
-            <button type="button" key={k} aria-pressed={kind === k} onClick={() => change({ kind: k })}>
-              {sorts[k]}
-            </button>
-          ))}
+        <div className="rk-filter-line">
+          <div className="race-tabs" role="group" aria-label="排行依据">
+            {(Object.keys(sorts) as RankKind[]).map((k) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={kind === k}
+                onClick={() => change({ kind: k })}
+              >
+                {sorts[k]}
+              </button>
+            ))}
+          </div>
+          <select
+            aria-label="队伍类型"
+            value={style}
+            onChange={(e) => change({ style: e.target.value as StyleFilter })}
+          >
+            {(Object.keys(styleNames) as StyleFilter[]).map((k) => (
+              <option value={k} key={k}>
+                {k === 'all' ? '全部队伍' : styleNames[k]}
+              </option>
+            ))}
+          </select>
+          <RankMemberSearch
+            keyword={keyword}
+            selected={members ?? []}
+            single={heroes}
+            label={heroes ? '搜索榜单角色' : '搜索阵容或队员'}
+            placeholder={heroes ? '搜索并选定角色' : '搜队名或选角色，按星魂筛选'}
+            onChange={(keyword, members) => change({ keyword, members })}
+          />
+          <div className="rk-opt-strip">
+            <div className="rk-opt-controls">
+              <label className="rk-opt-switch">
+                <input
+                  type="checkbox"
+                  checked={optimistic}
+                  onChange={(e) => change({ optimistic: e.target.checked, review: false })}
+                />
+                乐观预估
+              </label>
+            </div>
+          </div>
         </div>
-        <select
-          aria-label="队伍类型"
-          value={style}
-          onChange={(e) => change({ style: e.target.value as StyleFilter })}
-        >
-          {(Object.keys(styleNames) as StyleFilter[]).map((k) => (
-            <option value={k} key={k}>
-              {k === 'all' ? '全部队伍' : styleNames[k]}
-            </option>
-          ))}
-        </select>
-        <RankMemberSearch
-          keyword={keyword}
-          selected={members ?? []}
-          single={heroes}
-          label={heroes ? '搜索榜单角色' : '搜索阵容或队员'}
-          placeholder={heroes ? '搜索并选定角色' : '搜队名或选角色，按星魂筛选'}
-          onChange={(keyword, members) => change({ keyword, members })}
-        />
-      </div>
-      <div className="tb-strip rk-opt-strip">
-        <div className="rk-opt-controls">
-          <label className="rk-opt-switch">
-            <input
-              type="checkbox"
-              checked={optimistic}
-              onChange={(e) => change({ optimistic: e.target.checked, review: false })}
-            />
-            乐观预估
-          </label>
-          {optimistic && (
-            <label className="rk-opt-switch">
-              <input
-                type="checkbox"
-                checked={review}
-                onChange={(e) => change({ review: e.target.checked })}
-              />
-              仅看待复查
-            </label>
-          )}
-        </div>
-        {optimistic && ranked && scores && (
-          <small className="rk-opt-coverage" role="status">
-            本档已试算 {ranked.rows.length}/{scores.rows.length} 队 · 正式配装 · 每靶 1 场
-          </small>
-        )}
-        <BudgetNote tier={tier} />
-        {mode < 0 && kind === 'output' && <small>四靶分别选装，下方显示载入时的混沌靶方案。</small>}
       </div>
       {error ? (
         <div className="warning" role="alert">
@@ -847,60 +827,55 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       ) : (
         <>
           <div className="rk-summary">
+            {optimistic && (
+              <label className="rk-opt-switch">
+                <input
+                  type="checkbox"
+                  checked={review}
+                  onChange={(e) => change({ review: e.target.checked })}
+                />
+                仅看待复查
+              </label>
+            )}
             <div aria-live="polite">
               {heroes ? (
                 <>
-                  <b>{total}</b> 名角色 <span>·</span> {usage ? '模拟选用率' : '整队成绩'}{' '}
-                  <span>·</span>
-                  {usage ? '已判定 ' : '定位覆盖 '}
-                  {roles?.ready} / {roles?.expected} {usage ? '队' : '套'}
-                  {!!roles?.partial && (
-                    <>
-                      {' '}
-                      <span>·</span> {roles.partial} {usage ? '队' : '套'}初测
-                    </>
-                  )}
-                  {!usage && board.cutoff && (
-                    <>
-                      {' '}
-                      <span>·</span> 强队线{' '}
-                      {kind === 'output' ? stat(board.cutoff.score) + ' 分' : '前 25%'}
-                    </>
-                  )}
+                  <b>{total}</b> 名角色 ·{' '}
+                  {usage
+                    ? '前百选用率'
+                    : kind === 'sprint'
+                      ? '最快场个人伤害'
+                      : mode < 0
+                        ? '四靶个人均伤'
+                        : '个人最高均伤'}
+                  <span className="rk-sample-info">
+                    {' '}
+                    · 已判定 {roles?.ready}/{roles?.expected}
+                    {usage ? ' 队' : ' 套'}
+                    {roles?.partial ? ' · ' + roles.partial + ' 项初测' : ''}
+                  </span>
                 </>
               ) : searching ? (
                 <>
-                  匹配 <b>{total}</b> {hits?.some((team) => team.row.variant) ? '套方案' : '支队伍'}{' '}
-                  <span>·</span> 已含派生队
+                  匹配 <b>{total}</b> 套 · 含派生
                 </>
               ) : (
                 <>
-                  <b>{board.teams.length}</b> 支代表队 <span>·</span>{' '}
-                  {peerCount > 0 && (
-                    <>
-                      {peerCount} 组双方案 <span>·</span>{' '}
-                    </>
-                  )}
-                  {board.count - board.teams.length - peerCount} 套派生 <span>·</span> 共 {board.count}{' '}
-                  套{peerCount ? '方案' : '预设'}
+                  <b>{board.teams.length}</b> 支代表队 · {board.count - board.teams.length - peerCount}{' '}
+                  套派生 · 共 {board.count} 套
                 </>
               )}
             </div>
+            {optimistic && ranked && scores && (
+              <small className="rk-opt-coverage" role="status">
+                已试算 {ranked.rows.length}/{scores.rows.length} 队 · 每靶 1 场
+              </small>
+            )}
             {!heroes && (
               <RankToggle checked={absolute} onChange={(absolute) => change({ absolute, page })} />
             )}
             {heroes ? (
               <div className="rk-extra">
-                {!usage && (
-                  <select
-                    aria-label="角色排序"
-                    value={breadth ? 'breadth' : 'best'}
-                    onChange={(e) => change({ breadth: e.target.value === 'breadth' })}
-                  >
-                    <option value="best">最佳成绩优先</option>
-                    <option value="breadth">强队数优先</option>
-                  </select>
-                )}
                 <select
                   aria-label="命途或属性"
                   value={trait}
@@ -919,19 +894,20 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   </optgroup>
                 </select>
               </div>
-            ) : (
-              <small>
-                {kind === 'sprint' ? '速通靶 · 300 行动值内清场' : '评分靶 · 前 300 行动值'}
-                {' · '}
-                {optimistic ? '乐观试算' : '每项最多 ' + scores?.samples + ' 场'}
-              </small>
-            )}
+            ) : null}
           </div>
           {optimistic && !ranked?.rows.length ? (
             <div className="rk-empty">
               本档暂时没有完成全部 8 项试算的队伍
               <button className="link" onClick={() => change({ optimistic: false, review: false })}>
                 查看正式榜
+              </button>
+            </div>
+          ) : heroes && !usage && kind === 'sprint' && roles?.expected === 0 ? (
+            <div className="rk-empty">
+              当前条件下没有在 300 行动值内通关的队伍。
+              <button className="link" onClick={() => change({ kind: 'output' })}>
+                改看个人均伤
               </button>
             </div>
           ) : heroes && roles && !roles.ready && roles.expected ? (
@@ -957,29 +933,26 @@ export function Leaderboard({ apply }: { apply: Apply }) {
             >
               <div className={'rk-line rk-head' + (heroes ? ' rk-hero' : '')}>
                 <span>{absolute ? '全榜名次' : '名次'}</span>
-                {heroes && <span>角色</span>}
+                {heroes && (
+                  <>
+                    <span>角色</span>
+                    <span className="rk-metric-title">
+                      {usage ? '模拟选用率' : kind === 'sprint' ? '最快场个人伤害' : '个人最高均伤'}
+                    </span>
+                  </>
+                )}
                 <span>
-                  {heroes ? '最佳队伍' : searching ? '匹配队伍' : '代表队'}{' '}
-                  <small>· 点击队名看分项</small>
+                  {heroes ? (usage ? '代表搭配' : '个人最佳搭配') : searching ? '匹配队伍' : '代表队'}
                 </span>
                 <div className="rk-value">
                   <b>
                     {optimistic ? '乐观 · ' : ''}
+                    {heroes ? '队伍 · ' : ''}
                     {valueLabel(filter)}
                   </b>
                   <span>{secondary}</span>
                 </div>
-                {!searching && (
-                  <span>
-                    {usage
-                      ? '选用率 / 队数'
-                      : heroes
-                        ? '强队 / 搭配'
-                        : peerCount
-                          ? '原配与派生'
-                          : '派生队伍'}
-                  </span>
-                )}
+                {!heroes && !searching && <span>其他搭配</span>}
                 <span>{heroes ? '详情' : '使用'}</span>
               </div>
               {heroes
@@ -1037,6 +1010,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       )}
       {detail && (
         <Modal
+          className="rank-details"
           wide
           title={
             detail.official

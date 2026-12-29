@@ -10,6 +10,7 @@ import type { SeasonSnapshot } from '../src/engine/seasonRanking'
 
 import { seasonLife } from '../src/engine/benchWinners'
 const ids = lineups.map((l) => l.id)
+const replays: Record<string, NonNullable<SeasonSnapshot['replay']>> = {}
 const stamps: Record<string, string> = {}
 const targets: Record<string, [number, string | null][][]> = {}
 let runs = 0
@@ -22,6 +23,7 @@ for (const target of seasonTargets) {
   assert.equal(data.samples, benchSamples)
   assert.ok(data.stamp)
   stamps[target.id] = data.stamp
+  if (data.replay) replays[target.id] = data.replay
   runs += data.runs
   assert.equal(data.rows.length, benchGrades.length)
   targets[target.id] = data.rows.map((rows, g) => {
@@ -53,9 +55,14 @@ const previous = JSON.parse(readFileSync(path, 'utf8'))
 const lifecycle = previous.lifecycle
 // 离线重算不能沿用上一份配装、对照或赛期；动态发布器会从同批复核记录重新构建。
 const findings =
-  Object.keys(stamps).length === Object.keys(previous.stamps ?? {}).length &&
-  Object.entries(stamps).every(([key, stamp]) => previous.stamps?.[key] === stamp)
-    ? previous.findings
+  previous.findings && JSON.stringify(ids) === JSON.stringify(previous.ids)
+    ? {
+        ...previous.findings,
+        items: previous.findings.items.filter(
+          (d: { node: string }) =>
+            !!stamps[d.node] && previous.stamps?.[d.node] === stamps[d.node] && !replays[d.node],
+        ),
+      }
     : undefined
 const defense = lineups.flatMap((l) => l.defense ?? [])
 const index = {
@@ -63,6 +70,7 @@ const index = {
   ids,
   targets,
   stamps,
+  ...(Object.keys(replays).length ? { replays } : {}),
   ...(discoveries.length ? { discoveries } : {}),
   ...(findings ? { findings } : {}),
   ...(lifecycle ? { lifecycle } : {}),

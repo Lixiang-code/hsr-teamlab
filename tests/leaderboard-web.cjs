@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const url = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const scores = require('../public/team-scores.json')
 require('tsx/cjs/api').register()
+const { roleRankings } = require('../src/engine/roleRankings.ts')
 const { buildLeaderboard } = require('../src/engine/leaderboard.ts')
 const { lineups } = require('../src/engine/lineups.ts')
 const { character } = require('../src/engine/model.ts')
@@ -90,7 +91,7 @@ async function check(browser, width) {
     // 动态换榜另由 live-board-web 覆盖，固定本次跨页操作的成绩快照。
     await p.route('**/api/boards', (route) => route.fulfill({ json: { active: false } }))
     await p.goto(url + '/')
-    await button('排行榜').click()
+    await button('队伍榜').click()
     const env = p.getByRole('group', { name: '排行环境' })
     await env.locator('[data-mode=all]').click()
     await group.waitFor()
@@ -188,10 +189,25 @@ async function check(browser, width) {
     await button('角色榜').click()
     const first = rows.filter({ has: p.locator('.rk-position[data-pos="1"]') })
     const names = await first.locator('.rk-person b').allTextContents()
-    const top = board.ordered[0].line.team.map(character)
-    assert.ok(
-      names.length > 0 && names.length < 4 && names.every((name) => top.some((c) => c.name === name)),
+    const personal = roleRankings(board.ordered, {
+      tier: 1,
+      mode: -1,
+      kind: 'output',
+      role: 'damage',
+    }).rows
+    const top = personal.filter((r) => r.rank === 1).map((r) => character(r.hero.id))
+    assert.deepEqual(
+      names,
+      top.map((c) => c.name),
     )
+    const shown = await rows
+      .locator('.rk-individual')
+      .evaluateAll((xs) => xs.map((x) => Number(x.dataset.amount)))
+    assert.deepEqual(
+      shown,
+      personal.slice(0, 10).map((r) => r.hero.proof.amount),
+    )
+    assert.ok(shown.every((x, i) => !i || shown[i - 1] >= x))
     const versions = names.map((name) => Number(top.find((hero) => hero.name === name).release))
     assert.ok(versions.every(Number.isFinite))
     assert.deepEqual(
@@ -226,8 +242,11 @@ async function check(browser, width) {
     await p.getByLabel('搜索阵容或队员').fill('查无此队')
     await button('清除筛选').click()
     await button('角色榜').click()
+    assert.equal(await button('高配').getAttribute('aria-pressed'), 'true')
+    await button('中配').click()
+    await env.locator('[data-mode=pf]').click()
     await button('夜间模式').click()
-    await p.getByLabel('角色排序').selectOption('breadth')
+    assert.equal(await p.getByLabel('角色排序').count(), 0)
     await layout('heroes')
     assert.deepEqual(await tabs.allTextContents(), ['输出分', '速通'])
     await p.getByLabel('命途或属性').selectOption('欢愉')
@@ -235,7 +254,7 @@ async function check(browser, width) {
     await p.waitForURL((u) => u.searchParams.get('q') === '银狼999')
     await p.reload()
     await group.waitFor()
-    assert.equal(await p.getByLabel('角色排序').inputValue(), 'breadth')
+    assert.equal(await button('输出榜').getAttribute('aria-pressed'), 'true')
     assert.equal(await p.getByLabel('命途或属性').inputValue(), '欢愉')
     assert.equal(await button('中配').getAttribute('aria-pressed'), 'true')
     assert.equal(await p.locator('.rk-person').count(), 1)

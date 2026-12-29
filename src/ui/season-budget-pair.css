@@ -3,7 +3,7 @@
   border-top: 1px dashed var(--line);
   background-color: color-mix(in srgb, var(--subtle) 48%, transparent);
 }
-.sb-name .sb-budget-kind {
+.sb-tags .sb-budget-kind {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.45;
@@ -13,7 +13,7 @@
   background: var(--subtle);
   white-space: nowrap;
 }
-.sb-name .sb-budget-kind[data-kind='gold'] {
+.sb-tags .sb-budget-kind[data-kind='gold'] {
   color: var(--brand);
   background: var(--light);
 }

@@ -66,8 +66,7 @@
     font-size: 11px;
     gap: 2px 7px;
   }
-  .live-board > span:not(:first-of-type, .live-actions, [role='status']),
-  .live-board .live-actions small {
+  .live-board .live-time {
     display: none;
   }
   .live-board b {
@@ -84,5 +83,43 @@
   }
   .live-board progress {
     min-width: 45px;
+  }
+}
+.live-board {
+  min-width: 0;
+  gap: 5px 12px;
+}
+.live-board > b {
+  white-space: nowrap;
+}
+.live-board .live-actions {
+  gap: 2px;
+}
+.live-board > .live-actions > button {
+  min-height: 30px;
+  min-width: 27px;
+  justify-content: center;
+}
+.rank-board .rk-title .live-board {
+  margin: 0 0 0 auto;
+  gap: 4px 9px;
+  justify-content: end;
+}
+.rank-board .rk-title progress {
+  width: 64px;
+  min-width: 48px;
+  flex: none;
+}
+.rank-board .live-time {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .rank-board .rk-title .live-board {
+    margin: 0;
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .rank-board .rk-title progress {
+    flex: 1;
   }
 }

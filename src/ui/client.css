@@ -1,19 +1,27 @@
 html:root {
-  --bg: #f4f6fb;
+  --bg: #e9eef6;
   --card: #fff;
-  --subtle: #f6f7fc;
+  --subtle: #edf1f9;
   --ink: #1b2641;
-  --muted: #596882;
-  --line: #dce2f0;
+  --muted: #485a76;
+  --line: #bac6d9;
+  --outline: #8597b3;
+  --tool-control-line: var(--outline);
+  --tool-line: var(--line);
+  --tool-accent-line: #97a7dc;
+  --tool-muted: var(--muted);
+  --tool-copy: var(--ink);
+  --tool-inset: var(--subtle);
+  --tool-subtle: var(--subtle);
   --brand: #4759bb;
   --dark: #131d39;
-  --light: #e9edff;
+  --light: #dce4ff;
   --accent: #975706;
   --onbrand: white;
-  --shadow: 0 1px 3px #162a4205, 0 5px 16px #384e8407;
+  --shadow: 0 1px 3px #12264910, 0 4px 14px #30466c0e;
   --iconActive: brightness(0) saturate(100%) invert(34%) sepia(54%) saturate(1479%) hue-rotate(204deg);
-  --backglow: #e6ecfe;
-  --sky: #efedf9;
+  --backglow: #dce5f7;
+  --sky: #e9e5f4;
   --nav: #ffffffef;
   --tool-focus: #6172d8;
   accent-color: var(--brand);
@@ -40,6 +48,42 @@ html[data-theme='dark'] {
   --nav: #111625f2;
   color-scheme: dark;
   accent-color: var(--brand);
+}
+/* 浅色下用不同深度区分内容分隔线、可操作边框和焦点。保持深色主题独立。 */
+html:not([data-theme='dark'])
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea,
+    select,
+    .secondary,
+    .rk-search,
+    .roster-search,
+    .client-tools .switch-night
+  ):not(:disabled, :focus, :focus-within, :hover) {
+  border-color: var(--outline);
+}
+html:not([data-theme='dark'])
+  :is(.race-tabs, .rs-tier, .season-tabs, .rk-switch, .sp-choice, .seg, .gp-choices, .segmented) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+html:not([data-theme='dark']) .seg .active {
+  box-shadow:
+    0 1px 3px #12264912,
+    inset 0 0 0 1px var(--tool-accent-line);
+}
+html:not([data-theme='dark']) .gp-plan-choices button {
+  text-wrap: balance;
+}
+html:not([data-theme='dark']) dialog[open] {
+  border-color: var(--outline);
+  box-shadow: 0 20px 68px #1c2b4c35;
+}
+html:not([data-theme='dark']) dialog::backdrop {
+  background: #1b284e66;
+}
+html:not([data-theme='dark']) :is(button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 html body {
   background:
@@ -341,8 +385,8 @@ dialog::backdrop {
     gap: 4px;
   }
   .client-primary button {
-    min-width: 88px;
-    padding-inline: 13px;
+    min-width: 78px;
+    padding-inline: 10px;
   }
   .client-tools {
     gap: 5px;
@@ -351,7 +395,7 @@ dialog::backdrop {
     padding: 8px 6px;
   }
 }
-@media (max-width: 1010px) {
+@media (max-width: 1090px) {
   .client-inner {
     grid-template-columns: auto 1fr auto;
   }
@@ -432,9 +476,11 @@ dialog::backdrop {
     gap: 0;
   }
   .client-primary button {
-    flex: 1;
-    font-size: 15px;
-    gap: 6px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: clamp(13px, 3.6vw, 15px);
+    gap: 4px;
   }
   .client-primary button svg {
     width: 17px;
@@ -529,5 +575,10 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .client-primary button::after {
     transition: none;
+  }
+}
+@media (max-width: 355px) {
+  .client-primary button svg {
+    display: none;
   }
 }

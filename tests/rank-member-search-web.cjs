@@ -67,7 +67,7 @@ async function check(browser, width) {
   }
   try {
     await p.goto(root + '/')
-    await button('排行榜').click()
+    await button('队伍榜').click()
     await rows.first().waitFor()
     // 原有多词检索在未选中角色时仍生效。选择头像后再按角色独立筛星魂。
     await input.fill('白厄 盾丹')

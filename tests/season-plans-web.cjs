@@ -139,7 +139,7 @@ async function check(browser, width) {
     await snap('king')
   }
   assert.deepEqual(workers, [])
-  if (width === 1360) {
+  if (width === 1360 && process.env.UI_ONLY !== '1') {
     await btn('末日幻影').click()
     await btn('星启三队').click()
     await ready(3)

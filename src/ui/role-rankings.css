@@ -1,19 +1,30 @@
+/* 常规榜。把排行口径紧贴角色，队伍一列只承担搭配和详情入口。 */
+.rank-board .rk-title {
+  justify-content: flex-start;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+}
 .rk-role-tabs {
   display: flex;
-  width: fit-content;
-  gap: 4px;
-  margin-top: 16px;
-  border-radius: 12px;
-  background: var(--bg);
-  padding: 4px;
-  border: 1px solid var(--line);
+  align-items: center;
+  gap: 12px;
+}
+.rk-role-tabs {
+  gap: 3px;
+}
+.rk-role-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 8px 15px;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 650;
 }
 .rk-role-tabs button {
   color: var(--muted);
-  padding: 8px 25px;
-  border-radius: 8px;
-  font-weight: 650;
-  white-space: nowrap;
 }
 .rk-role-tabs button:hover {
   color: var(--ink);
@@ -21,68 +32,479 @@
 .rk-role-tabs button[aria-pressed='true'] {
   color: var(--brand);
   background: var(--light);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 32%, transparent);
 }
-.rk-role-team {
+.rank-board .rk-filters {
+  margin-top: 15px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 18px;
+  padding: 14px 18px;
+}
+.rank-board .rk-filters > .season-tabs,
+.rank-board .rk-filters > .rs-tier {
+  grid-column: auto;
+}
+.rk-filter-line {
+  grid-column: 1/-1;
   display: grid;
-  gap: 5px;
+  grid-template-columns: 146px 151px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.rank-board .rk-filter-line .rk-search {
+  grid-column: 3;
+}
+.rank-board .rk-filter-line .race-tabs {
+  width: 100%;
+}
+.rank-board .rk-filter-line .race-tabs button {
+  padding: 6px;
+}
+.rank-board .rk-opt-strip {
+  grid-column: 4;
+  grid-row: 1;
+}
+.rank-board .rk-opt-controls {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.rank-board .rk-opt-switch {
+  height: 37px;
+}
+.rank-board .rk-summary {
+  justify-content: flex-start;
+  min-height: 50px;
+  gap: 8px 15px;
+  padding-block: 8px;
+}
+.rank-board .rk-summary :is(.rk-absolute, .rk-extra) {
+  margin-left: auto;
+}
+.rank-board .rk-sample-info {
+  font-size: 12px;
+}
+.rank-board .rk-head {
+  padding-block: 8px;
+  min-height: 42px;
+}
+.rank-board .rk-head .rk-value {
+  display: flex;
+  align-items: end;
+  flex-direction: column;
+}
+.rank-board .rk-line:not(.rk-head) {
+  padding-block: 10px;
+}
+.rank-board .rk-line:not(.rk-head):hover {
+  background: color-mix(in srgb, var(--brand) 5%, transparent);
+}
+.rank-board .rk-line.rk-hero {
+  grid-template-columns:
+    40px minmax(158px, 1fr) minmax(128px, 0.9fr) minmax(0, 2.8fr) minmax(114px, 0.87fr)
+    70px;
+  text-align: center;
+}
+.rank-board .rk-metric-title {
+  text-align: right;
+}
+.rank-board .rk-role-team {
   min-width: 0;
   text-align: left;
+  display: grid;
+  gap: 3px;
 }
-.rk-proof {
-  line-height: 1.5;
-  color: var(--brand);
-  font-size: 12px;
+.rank-board .rk-role-team,
+.rank-board .rk-head.rk-hero > span:nth-child(4) {
+  padding-left: 14px;
+  text-align: left;
+}
+.rank-board .rk-role-team .rk-identity {
+  gap: 12px;
+}
+.rank-board .rk-role-team .rk-names > small {
+  display: none;
+}
+.rank-board .rk-names .tb-tag strong {
+  background: none;
+  color: var(--muted);
+  padding: 0;
+  font-weight: 500;
+}
+.rank-board .rk-role-team .rk-names .tb-tag strong {
+  font-size: 11px;
+}
+.rank-board .rk-names .tb-tag {
+  display: flex;
+}
+.rank-board .rk-person {
+  gap: 10px;
+}
+.rank-board .rk-person b {
+  overflow-wrap: anywhere;
+}
+.rank-board .rk-hero .rk-value strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+.rank-board .rk-hero .rk-value {
+  min-width: 0;
+  padding-right: 0;
+}
+.rank-board .rk-hero .rk-value span {
+  font-size: 11px;
 }
 .rk-usage {
   display: grid;
-  justify-items: center;
   gap: 3px;
-  line-height: 1.35;
-  color: var(--brand);
+  justify-items: end;
+  min-width: 0;
 }
 .rk-usage b {
-  font-size: 19px;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--brand);
 }
-.rk-usage small {
+.rk-usage small,
+.rk-proof {
   font-size: 12px;
+  line-height: 1.5;
   color: var(--muted);
 }
-.rk-list[data-usage] .rk-hero > .rk-value strong {
-  font-size: 16px;
-  color: var(--ink);
+.rank-board .rk-hero .rk-usage small {
+  white-space: nowrap;
+}
+.rank-board .rk-role-team > .rk-proof {
+  display: none;
+}
+.rank-board .rk-hero .rk-role-team .rk-identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  width: 100%;
+  grid-row: 1/3;
+  grid-column: 1;
+  align-items: center;
+}
+.rank-board .rk-role-team .rk-names b {
+  font-size: 14px;
+}
+.rank-board .rk-head.rk-hero > .rk-metric-title {
+  text-align: right;
+  color: var(--brand);
+  font-weight: 650;
+}
+.rank-board .rk-line .pending-kit {
+  font-size: 11px;
+}
+.rank-board .rk-line .rk-options {
+  gap: 0;
+}
+.rank-board .rk-original {
+  background: none;
+  color: var(--muted);
+}
+.rank-board .rk-options .rk-expand {
+  min-height: 29px;
+}
+.rank-board .rk-head .rk-value > span {
+  font-size: 11px;
+}
+.rank-board .rk-hero > .rk-expand {
+  border: 1px solid var(--line);
+}
+.rank-board .rk-combos {
+  max-height: min(505px, 58vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rank-board .rk-combos .rk-derived {
+  max-height: none;
+}
+.rank-board .rk-combos > small {
+  line-height: 1.6;
+}
+.rank-board .rk-names .rk-allocation {
+  font-size: 11px;
+}
+.rank-board .rk-value strong,
+.rank-board .rk-usage b {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1101px) {
+  .rank-board .rk-role-team .rk-identity .team-faces {
+    width: 166px;
+    justify-content: flex-start;
+  }
+  .rank-board[data-list='support'] .rk-role-team .rk-names,
+  .rank-board[data-list='sustain'] .rk-role-team .rk-names {
+    align-self: start;
+    margin-top: 5px;
+  }
+  .rank-board .rk-role-team > .rk-proof {
+    grid-row: 2;
+    grid-column: 1;
+    display: block;
+    margin-left: 178px;
+    align-self: end;
+    padding-bottom: 3px;
+    pointer-events: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rank-board .rk-role-team:has(> .rk-proof) .rk-names .tb-tag,
+  .rank-board .rk-role-team .rk-names .race-tag {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .rank-board .rk-line.rk-hero {
+    grid-template-columns:
+      30px minmax(114px, 1.25fr) minmax(108px, 1fr) minmax(0, 2.4fr) minmax(98px, 0.85fr)
+      58px;
+    gap: 8px;
+  }
+  .rank-board .rk-role-team .rk-names > span > :not(b) {
+    display: none;
+  }
+  .rank-board .rk-role-team .rk-identity .hsr-face {
+    width: 29px !important;
+    height: 29px !important;
+  }
+  .rank-board .rk-line.rk-hero .rk-usage b {
+    font-size: 16px;
+  }
+  .rank-board .rk-role-team,
+  .rank-board .rk-head.rk-hero > span:nth-child(4) {
+    padding-left: 5px;
+  }
+  .rank-board .rk-filter-line {
+    grid-template-columns: 122px 124px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .rank-board .rk-filters {
+    padding: 12px;
+  }
+  .rank-board .rk-filters .rs-tier button {
+    padding-inline: 9px;
+  }
+  .rank-board .rk-hero .rk-role-team .rk-identity {
+    gap: 6px;
+  }
+}
+@media (min-width: 761px) and (max-width: 910px) {
+  .rank-board .rk-hero .rk-role-team .rk-identity {
+    display: flex;
+    align-items: start;
+    flex-direction: column-reverse;
+  }
+  .rank-board .rk-role-team .rk-names b {
+    font-size: 12px;
+  }
+  .rank-board .rk-hero .rk-person .hsr-traits {
+    display: none;
+  }
+  .rank-board .rk-person {
+    gap: 6px;
+  }
+  .rank-board .rk-usage b {
+    font-size: 15px;
+  }
+  .rank-board .rk-hero .pending-kit {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
-  .rk-role-tabs {
+  .rank-board .rk-title {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 7px;
+  }
+  .rank-board .rk-title .rk-role-tabs {
+    justify-self: end;
+    gap: 0;
+  }
+  .rank-board[data-list='teams'] .rk-title .live-board {
+    grid-column: 2;
+    justify-self: end;
+    width: auto;
+  }
+  .rank-board[data-list='teams'] .rk-title progress {
+    max-width: 60px;
+  }
+  .rank-board .rk-title .rk-role-tabs button {
+    padding-inline: clamp(6px, 2vw, 12px);
+    font-size: clamp(12px, 3vw, 14px);
+  }
+  .rank-board .rk-title .live-board {
+    grid-column: 1/-1;
+  }
+  .rank-board .rk-role-tabs button {
+    flex: 1;
+    padding: 7px 8px;
+  }
+  .rank-board .rk-filters {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .rank-board .rk-filters > .season-tabs,
+  .rank-board .rk-filters > .rs-tier {
+    justify-self: stretch;
+    grid-column: 1/-1;
     width: 100%;
   }
-  .rk-role-tabs button {
-    flex: 1;
-    padding: 7px 4px;
-    font-size: 13px;
+  .rk-filter-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 7px;
+    padding-top: 8px;
   }
-  .rk-role-team {
-    grid-column: 2/5;
+  .rank-board .rk-filter-line .rk-search {
+    grid-column: 1/-1;
+    grid-row: 2;
+    margin-right: 93px;
+    width: calc(100% - 93px);
+  }
+  .rank-board .rk-opt-strip {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .rank-board .rk-filter-line .rk-opt-switch {
+    height: 37px;
+    padding-inline: 7px;
+  }
+  .rank-board .rk-title .rk-role-tabs {
+    background: var(--card);
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    padding: 3px;
+  }
+  .rank-board .rk-opt-switch {
+    font-size: 12px;
+    height: 30px;
+    min-height: 30px;
+    background: none;
+  }
+  .rank-board .rk-summary {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .rank-board .rk-summary .rk-extra {
+    width: auto;
+  }
+  .rank-board .rk-summary select {
+    max-width: 105px;
+  }
+  .rank-board .rk-sample-info {
+    display: block;
+    font-size: 11px;
+  }
+  .rank-board .rk-line.rk-hero {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .rank-board .rk-hero .rk-person {
+    grid-column: 2;
+    min-width: 0;
+    gap: 7px;
+  }
+  .rank-board .rk-hero .rk-position {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+  }
+  .rank-board .rk-hero .rk-usage {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .rank-board .rk-hero .rk-usage b {
+    font-size: 16px;
+  }
+  .rank-board .rk-hero .rk-usage small {
+    font-size: 11px;
+  }
+  .rank-board .rk-hero .rk-role-team {
+    grid-column: 2/4;
     grid-row: 2;
   }
-  .rk-role-team .rk-identity {
+  .rank-board .rk-hero .rk-role-team,
+  .rank-board .rk-hero .rk-role-team .rk-identity {
+    padding-left: 0;
+  }
+  .rank-board .rk-hero .rk-role-team .rk-identity {
+    gap: 7px;
+  }
+  .rank-board .rk-hero .rk-role-team .team-faces {
+    display: inline-flex;
+  }
+  .rank-board .rk-line.rk-hero > .rk-value {
+    grid-row: 3;
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rank-board .rk-line.rk-hero > .rk-value::before {
+    content: '队伍';
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .rank-board .rk-line.rk-hero > .rk-value strong {
+    font-size: 13px;
+  }
+  .rank-board .rk-hero > .rk-expand {
+    grid-column: 3;
+    grid-row: 3;
+    justify-self: end;
+  }
+  .rank-board .rk-hero .rk-names > span > :not(b) {
+    display: none;
+  }
+  .rank-board .rk-hero .rk-names b {
+    font-size: 12px;
+  }
+  .rank-board .rk-hero .pending-kit {
+    display: none;
+  }
+  .rank-board .rk-hero .rk-role-team .rk-identity .hsr-face {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .rank-board .rk-combos {
+    margin-inline: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .rank-board .rk-hero .rk-person .hsr-traits {
+    display: none;
+  }
+  .rank-board .rk-hero .rk-identity .team-faces {
     grid-column: 1;
     grid-row: 1;
   }
-  .rk-proof {
-    font-size: 11px;
+  .rank-board .rk-hero .rk-role-team .rk-names {
+    grid-column: 2;
+    grid-row: 1;
   }
-  .rk-usage {
-    grid-column: 2/4;
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
+  .rank-board .rk-hero .rk-identity .team-faces > span {
+    margin-inline: 0;
   }
-  .rk-usage::before {
-    content: '选用率';
-    color: var(--muted);
-    font-size: 12px;
+  .rank-board .rk-role-team .team-faces .tb-member {
+    font-size: 9px;
   }
-  .rk-usage b {
-    font-size: 16px;
+  .rank-board .rk-hero .rk-person .hsr-face {
+    width: 29px !important;
+    height: 29px !important;
+  }
+}
+@media (max-width: 465px) {
+  .rank-board[data-list='teams'] .rk-title progress {
+    display: none;
   }
 }

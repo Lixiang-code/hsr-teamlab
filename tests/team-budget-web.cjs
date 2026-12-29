@@ -278,7 +278,7 @@ async function check(browser, width) {
           sample.map((m) => gradeStars(m.id, benchGrades[g])),
         )
     }
-    await btn('角色榜', group('榜单类型')).click()
+    await btn('角色榜', p.getByRole('navigation', { name: '主导航' })).click()
     const hero = main.first()
     const ids = await hero.locator('.tb-member').evaluateAll((ns) => ns.map((e) => e.dataset.id))
     const best = [...lineupById.values()].find((l) => l.team.join('/') === ids.join('/'))

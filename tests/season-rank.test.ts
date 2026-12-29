@@ -253,7 +253,10 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     const replay = [trace.combat!.clearAV, trace.combat!.stageScore ?? null, trace.damage300]
     // 旧榜是 board-1 规则。仅在该固定快照与 board-2 的组合下，分别验证旧成绩和
     // 分金变更之前 0541efe 的逐关回放，不修改榜单或把新引擎结果冒充原始记录。
-    if (scores.stamp === before.stamp && rollSchema === before.engine) {
+    if (d.replay) {
+      assert.equal(d.replay.engine, rollSchema)
+      assert.deepEqual(replay, recorded, target.id)
+    } else if (scores.stamp === before.stamp && rollSchema === before.engine) {
       const previous = before.nodes.find((x) => x.stage === target.id)
       assert.ok(previous, target.id)
       assert.deepEqual(
