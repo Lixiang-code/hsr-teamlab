@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Shirt, LockKeyhole } from 'lucide-react'
 import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
-import { teamOutfits, type Outfit } from '../engine/benchKits'
+import type { Outfit } from '../engine/benchKits'
+import { boardOutfits } from '../engine/boardVariants'
 import { picks, fitStages, kitIndex, benchIndices } from '../engine/benchWinners'
 import { chooseStars } from '../engine/gearChoices'
 import { recordMember } from './manualChanges'
@@ -42,16 +43,10 @@ export function lockedKit(locked: LockedBench, stage: string) {
   return k
 }
 // 只读取已发布的候选下标。同一队不同关卡可能用不同的星魂和光锥。
-const outfits = new WeakMap<Lineup, Map<number, Outfit[]>>()
 export function benchOutfit(line: Lineup, tier: number, stage: string, locked?: LockedBench) {
   const k = locked ? lockedKit(locked, stage) : kitIndex(line.id, tier, stage)
   if (!k) return line.roles ?? {}
-  const grades = outfits.get(line) ?? new Map<number, Outfit[]>()
-  if (!grades.has(tier)) {
-    grades.set(tier, teamOutfits(line, benchGrades[tier]))
-    outfits.set(line, grades)
-  }
-  const roles = grades.get(tier)?.[k]
+  const roles = boardOutfits(line, tier)[k]
   if (!roles) throw Error('该批次的配装已失效')
   return roles
 }

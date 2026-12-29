@@ -115,6 +115,11 @@ function update() {
       info.version !== version ||
       (info.budgetRule !== budgetRule && info.budgetRule !== highBudgetRule) ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(rev) ||
+      !Number.isFinite(info.publishedAt) ||
+      !Number.isSafeInteger(info.covered) ||
+      !Number.isSafeInteger(info.expected) ||
+      info.covered < 0 ||
+      info.expected < 0 ||
       !(info.total > 0) ||
       !(info.completed >= 0 && info.completed <= info.total)
     )
@@ -210,9 +215,14 @@ function update() {
     installIndexes(bench, season)
     loaded = team
     activate(info)
-  })().finally(() => {
-    updating = undefined
-  })
+  })()
+    .catch((error) => {
+      lastCheck = 0
+      throw error
+    })
+    .finally(() => {
+      updating = undefined
+    })
   return updating
 }
 
@@ -223,8 +233,13 @@ export function useScores(need: boolean) {
   const [again, retry] = useState(0)
   useEffect(() => {
     if (!need) return
-    let alive = true
     fail(false)
+    // 动态批次的 activate 已通知订阅者，无需把同一份完整榜单再写入组件状态。
+    if (currentScores()) {
+      void prepareBoards()
+      return
+    }
+    let alive = true
     requestScores().then(
       (data) => {
         if (alive) set(data)
@@ -263,13 +278,30 @@ export function LiveBoard() {
           if (active) setBusy(false)
         })
     }
-    refresh()
-    const id = window.setInterval(refresh, refreshMs)
-    document.addEventListener('visibilitychange', refresh)
+    // 多个页面共用上次检查时间，切页不重复请求，也不让反复切页把轮询无限向后延。
+    let timeout: number | undefined
+    let interval: number | undefined
+    function schedule(force = false) {
+      clearTimeout(timeout)
+      clearInterval(interval)
+      if (document.hidden) return
+      const wait = lastCheck + refreshMs - Date.now()
+      if (!force && !updating && wait > 0) {
+        timeout = window.setTimeout(() => schedule(true), wait)
+      } else refresh()
+      interval = window.setInterval(() => {
+        clearTimeout(timeout)
+        refresh()
+      }, refreshMs)
+    }
+    const onVisibility = () => schedule()
+    schedule(checked > 0)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       active = false
-      window.clearInterval(id)
-      document.removeEventListener('visibilitychange', refresh)
+      clearTimeout(timeout)
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [checked])
   if (!status && !failed) return null

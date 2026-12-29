@@ -7,7 +7,9 @@ import { HitTable } from './HitTable'
 import { Phases } from './Phases'
 import { observationHeader } from '../engine/compare'
 import { EncounterFrame, EncounterReport } from './Encounter'
-import { useState, useEffect } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { replayIndex, eventLane } from './replayIndex'
+import { numberSnapshot, numberText, type NumberMode } from './numbers'
 import {
   Play,
   Pause,
@@ -72,7 +74,8 @@ function Count({ data, cfg, play }: Context & { play?: (index: number) => void }
     <BattleOutcome result={outcome} stage={activeStage(cfg)} score={r.stageScore} play={play}>
       <div className="damage300-summary bo-damage">
         <div>
-          <span>{single ? '前 300 行动值总伤' : '前 300 行动值平均总伤'}</span> <b>{fmt(r.damage300.mean)}</b>
+          <span>{single ? '前 300 行动值总伤' : '前 300 行动值平均总伤'}</span>{' '}
+          <b>{fmt(r.damage300.mean)}</b>
         </div>
         <div>
           <span>{single ? '单次有效伤害' : '平均有效伤害'}</span> <b>{fmt(r.mean)}</b>
@@ -199,6 +202,47 @@ function DamageCount({ data, cfg }: Context) {
     </section>
   )
 }
+const ReplayPins = memo(function ReplayPins({
+  pins,
+  events,
+  move,
+  selected,
+  through,
+  mode,
+  color,
+}: {
+  pins: ReturnType<typeof replayIndex>['lanes'][number]
+  events: Trace['events']
+  move: (index: number) => void
+  selected: number
+  through: number
+  mode: NumberMode
+  color: string
+}) {
+  // 缓存每个标记的题注与跳转。点击和逐步播放只更新当前或刚离开的那条行动轴。
+  const buttons = useMemo(
+    () =>
+      pins.map(({ index, kind, top, left }) => {
+        const event = events[index]
+        const title =
+          event.name + ' · ' + event.action + ' · ' + numberText(event.av, mode, 3) + ' 行动值'
+        const label = event.name + event.action + ' ' + numberText(event.av, mode, 2)
+        return { index, kind, title, label, style: { left, top, color }, select: () => move(index) }
+      }),
+    [pins, events, move, color, mode],
+  )
+  return buttons.map(({ index, kind, title, label, select, style }) => (
+    <button
+      key={index}
+      title={title}
+      aria-label={label}
+      onClick={select}
+      className={'pin ' + kind + (index === selected ? ' focused' : '')}
+      style={index >= through ? { ...style, opacity: 0.33 } : style}
+    />
+  ))
+})
+
 function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
   const events = trace.events
   const [pos, go] = useState(() => {
@@ -260,14 +304,17 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
     [playing, play] = useState(false),
     [rate, speed] = useState(1)
   const e = events[pos],
-    team = cfg.team.map(resolve),
+    team = useMemo(() => cfg.team.map(resolve), [cfg.team]),
     waves = trace.combat?.waves,
-    nEnemies = waves
-      ? Math.max(1, ...events.map((e) => e.frame?.enemies?.length ?? 1))
-      : (cfg.encounter?.enemies?.length ?? 1),
+    numbered = !!(waves || cfg.encounter?.enemies),
     end = waves
       ? Math.max(battleLimit(cfg), Math.ceil((trace.timeline.at(-1)?.av ?? 0) / 25) * 25)
       : battleLimit(cfg)
+  const {
+    lanes,
+    waves: waveStart,
+    enemies,
+  } = useMemo(() => replayIndex(events, end, numbered), [events, end, numbered])
   useEffect(() => {
     if (!playing) return
     if (pos >= events.length - 1) {
@@ -277,10 +324,13 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
     const id = setTimeout(() => go(pos + 1), 1200 / rate)
     return () => clearTimeout(id)
   }, [pos, playing, rate, events.length])
-  const move = (i: number) => {
-    play(false)
-    go(Math.min(events.length - 1, Math.max(i, 0)))
-  }
+  const move = useCallback(
+    (i: number) => {
+      play(false)
+      go(Math.min(events.length - 1, Math.max(i, 0)))
+    },
+    [events.length],
+  )
   const stage = getStage(cfg.encounter?.challenge)
   const clear = trace.combat?.clearAV
   const finishAV = clear ?? trace.timeline.at(-1)?.av
@@ -353,7 +403,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
       {waves && (
         <div className="wave-jumps" aria-label="跳转波次">
           {waves.map((w) => {
-            const ix = events.findIndex((v) => v.frame?.wave === w.wave)
+            const ix = waveStart.get(w.wave) ?? -1
             return (
               <button
                 key={w.wave}
@@ -382,7 +432,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
           {(waves
             ? [
                 ...team,
-                ...Array.from({ length: nEnemies }, (_, j) => ({
+                ...Array.from({ length: enemies }, (_, j) => ({
                   id: 'wave' + j,
                   c: { name: '敌位 ' + (j + 1) },
                 })),
@@ -416,48 +466,18 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
                   />
                 ))}
                 <span className="playHead" style={{ left: (e.av / end) * 100 + '%' }} />
-                {events.map(
-                  (v, j) =>
-                    (i < 4
-                      ? v.slot === i
-                      : v.slot === 4 &&
-                        ((!waves && !cfg.encounter?.enemies) || v.frame?.targetNumber === i - 3)) && (
-                      <button
-                        title={v.name + ' · ' + v.action + ' · ' + fmt(v.av, 3) + ' 行动值'}
-                        aria-label={v.name + v.action + ' ' + fmt(v.av, 2)}
-                        key={j}
-                        onClick={() => move(j)}
-                        className={
-                          'pin ' +
-                          (v.action.endsWith('普攻')
-                            ? 'basic'
-                            : v.action === '战技'
-                              ? 'skill'
-                              : v.action === '终结技'
-                                ? 'ult'
-                                : 'reactPin') +
-                          (pos === j ? ' focused' : '')
-                        }
-                        style={{
-                          left: (v.av / end) * 100 + '%',
-                          color: colors[Math.min(4, i)],
-                          top:
-                            v.action === '终结技'
-                              ? '18%'
-                              : events
-                                    .slice(Math.max(0, j - 6), j)
-                                    .some(
-                                      (y) =>
-                                        y.slot === v.slot &&
-                                        y.action !== '终结技' &&
-                                        v.av - y.av < end * 0.025,
-                                    )
-                                ? '82%'
-                                : '51%',
-                          opacity: playing && j > pos ? 0.33 : 1,
-                        }}
-                      />
-                    ),
+                {lanes[i] && (
+                  <ReplayPins
+                    pins={lanes[i]}
+                    events={events}
+                    move={move}
+                    color={colors[Math.min(4, i)]}
+                    mode={numberSnapshot()}
+                    selected={eventLane(e, numbered) === i ? pos : -1}
+                    through={
+                      playing ? (lanes[i].find((pin) => pin.index > pos)?.index ?? Infinity) : Infinity
+                    }
+                  />
                 )}
               </div>
             </div>
@@ -511,7 +531,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         </p>
       </div>
       <FieldCompare cfg={cfg} events={events} pos={pos} jump={move} />
-      <EncounterFrame cfg={cfg} event={e} />
+      <EncounterFrame cfg={cfg} event={e} team={team} />
       <div className="row controls">
         <button title="回到开头" onClick={() => move(0)}>
           <RotateCcw size={16} />
@@ -552,7 +572,8 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         </select>
       </div>
       <div className="footline">
-        样本 {index + 1}　·　{fmt(e.av, 3)} 行动值　·　累计{cfg.encounter ? '伤害' : '直伤'} {fmt(e.total)}
+        样本 {index + 1}　·　{fmt(e.av, 3)} 行动值　·　累计{cfg.encounter ? '伤害' : '直伤'}{' '}
+        {fmt(e.total)}
         　·　
         {waves
           ? '第 ' +
@@ -718,7 +739,7 @@ function Details({ data, cfg, trace, index }: Context & { trace?: Trace; index: 
   const [log, set] = useState(false)
   const r = data.report,
     p = r.policy,
-    team = cfg.team.map(resolve)
+    team = cfg.team
   const exportCsv = (trace: Trace) =>
     download(
       '推演日志-' + (index + 1) + '.csv',
@@ -817,7 +838,7 @@ function Details({ data, cfg, trace, index }: Context & { trace?: Trace; index: 
             {r.by.map((u, i) => (
               <div className="row" key={i}>
                 <span className="who">
-                  <Avatar id={team[i].id} size={23} /> {team[i].c.name}
+                  <Avatar id={team[i].id} size={23} /> {character(team[i].id).name}
                 </span>
                 <div className="barLine">
                   <i
@@ -852,7 +873,7 @@ function Details({ data, cfg, trace, index }: Context & { trace?: Trace; index: 
                     (p.secondary ? '允许副攻消耗余点' : '优先给主输出留点') +
                     '。'
               : '自动模式使用社区观察和规则拟合，尚未用实战校准。'}
-            主输出为{team[p.carry].c.name}。
+            主输出为{character(team[p.carry].id).name}。
             {team[p.carry].id === '1213' &&
               (p.bankForThree ? '饮月在不能三阶强化时普攻留点。' : '饮月优先使用可支付的最高阶普攻。')}
             {team[p.carry].id === '1201' &&

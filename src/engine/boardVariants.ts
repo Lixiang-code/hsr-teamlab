@@ -1,4 +1,5 @@
 import { boardTeam, compareTeams } from './leaderboard'
+import { teamOutfits, type Outfit } from './benchKits'
 import { lineupById, type Lineup } from './lineups'
 import { bestRace, sprintProgress, type SortKind } from './rush'
 import { outfitStars, outfitPaidCone } from './teamBudget'
@@ -9,14 +10,32 @@ import type { BenchData, BenchRow, FundingSide } from './teamBench'
 
 export const originalId = (id: string) => id.replace(/~(base|gold)$/, '')
 
+// 原配与分金行只有胜出下标不同。保留创建显示行时的目录对象，避免榜单刷新后
+// 已打开的旧详情按同名新队（可能新增了保命方案）解释下标。
+const originals = new WeakMap<Lineup, Lineup>()
+const kits = new WeakMap<Lineup, Map<number, Outfit[]>>()
+export function boardOutfits(line: Lineup, tier: number): readonly Outfit[] {
+  const key = originals.get(line) ?? line
+  let grades = kits.get(key)
+  if (!grades) kits.set(key, (grades = new Map()))
+  let rows = grades.get(tier)
+  if (!rows) grades.set(tier, (rows = teamOutfits(key, benchGrades[tier])))
+  return rows
+}
+
 // 展示用编号不进入队伍名册。更新时 installDiscoveries 会同步清除这批临时查找项。
 function displayLine(line: Lineup, side: FundingSide, row: BenchRow) {
   const id = line.id + '~' + side
   const known = lineupById.get(id)
-  if (known && known.variantIndices?.every((keys, i) => keys === row.tiers[i].variants?.[side].picks))
+  if (
+    known &&
+    originals.get(known) === line &&
+    known.variantIndices?.every((keys, i) => keys === row.tiers[i].variants?.[side].picks)
+  )
     return known
   const copy: Lineup = { ...line, id }
   copy.variantIndices = row.tiers.map((t) => t.variants?.[side].picks)
+  originals.set(copy, line)
   lineupById.set(id, copy)
   return copy
 }

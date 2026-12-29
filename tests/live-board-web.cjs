@@ -180,7 +180,11 @@ async function check(browser, width) {
     async (route) => {
       const path = new URL(route.request().url()).pathname
       requests.push(path)
-      if (path === '/api/boards') return route.fulfill({ json: get(current).manifest })
+      if (path === '/api/boards') {
+        if (current === 9)
+          return route.fulfill({ json: { ...get(1).manifest, revision: revision(9), covered: null } })
+        return route.fulfill({ json: get(current).manifest })
+      }
       const match = path.match(/^\/api\/boards\/browser-(\d+)\/(.+)$/)
       const n = Number(match?.[1]),
         key = match?.[2]
@@ -275,6 +279,11 @@ async function check(browser, width) {
       false,
     )
 
+    // 发布清单缺少进度字段时，保留可读版本并避免下载整个无效批次。
+    await manual(9)
+    await p.locator('.live-board [role=status]').waitFor()
+    await result(1)
+    assert.ok(!requests.some((path) => path.startsWith('/api/boards/' + revision(9) + '/')))
     await timer(2)
     await result(2)
     await p.locator('.rk-list .rk-identity').first().click()

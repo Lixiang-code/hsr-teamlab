@@ -28,6 +28,9 @@ type Observation = {
   i: number
   stat: RoleStat
   partial: boolean
+  total: number
+  lead: number
+  guardLine: number
 }
 type RoleProof = {
   share: number
@@ -76,16 +79,24 @@ function observations(t: BoardTeam, { tier, kind, mode, role }: Options): Observ
       sprint && mark.modes[i].sprint.bestAV != null
         ? !stat.best
         : stat.samples < (trial.samples ?? benchSamples)
-    list.push({ i, stat, partial })
+    list.push({
+      i,
+      stat,
+      partial,
+      total: sum(stat.damage),
+      lead: Math.max(...stat.damage),
+      guardLine: sum(stat.protect) * 0.25,
+    })
   }
   return list
 }
 
 // 优先按同靶其他队的实际贡献设基线。速通靶的总生命较低，四靶分开定标。
 function thresholds(entries: Observation[][]) {
+  const observations = entries.flat()
   return benchModes.map((_, i) => {
-    const readings = entries.flat().filter((o) => o.i === i)
-    const first = readings.map((o) => Math.max(...o.stat.damage)).filter(Boolean)
+    const readings = observations.filter((o) => o.i === i)
+    const first = readings.map((o) => o.lead).filter(Boolean)
     const shields = readings.map((o) => Math.max(...o.stat.protect)).filter(Boolean)
     return {
       damage: middle(first) * 0.1,
@@ -108,36 +119,47 @@ function classify(
     amount = 0,
     protection = 0,
     reason: string | undefined
-  for (const { i, stat } of readings) {
-    const [e, role] = stat.kit![slot].split('/')
-    const stars = Number(e)
-    const hit = stat.damage[slot],
-      lead = Math.max(...stat.damage)
-    const total = sum(stat.damage)
+  for (const { i, stat, lead, total, guardLine } of readings) {
+    const hit = stat.damage[slot]
     const fraction = hit / Math.max(1, total)
     const saved = stat.protect[slot]
-    const capability = roleEligibility(id, stars, role, team.line.team, team.line.ex?.includes(id))
-    const damage = hit >= limits[i].damage && fraction >= 0.25 && hit >= lead * 0.5
-    const sustain =
-      capability.sustain && saved >= limits[i].protect && saved >= sum(stat.protect) * 0.25
-    // 保护达标的靶子只投盾奶票。先定职责再筛星魂，搜索不会把同一队改投辅助。
-    if (sustain) guards++
-    const support =
-      !sustain &&
-      capability.support &&
-      stat.damage.some((n, j) => j !== slot && n > 0 && (capability.supportBuild || n >= total * 0.2))
     share += fraction
     amount += hit
     protection += saved
-    if (o.member?.id === id && o.member.star != null && o.member.star !== stars) continue
-    if (!{ damage, support, sustain }[o.role]) continue
+    const kit = stat.kit![slot]
+    const stars = Number(kit[0])
+    const excluded = o.member?.id === id && o.member.star != null && o.member.star !== stars
+    // 输出单独判定，不必为每个位置计算辅助和生存资质。
+    if (o.role === 'damage') {
+      if (!excluded && hit >= limits[i].damage && fraction >= 0.25 && hit >= lead * 0.5) matches++
+      continue
+    }
+    const capability = roleEligibility(
+      id,
+      stars,
+      kit.split('/')[1],
+      team.line.team,
+      team.line.ex?.includes(id),
+    )
+    const sustain = capability.sustain && saved >= limits[i].protect && saved >= guardLine
+    // 保护达标的靶子只投盾奶票。先定职责再筛星魂，搜索不会把同一队改投辅助。
+    if (sustain) guards++
+    if (excluded) continue
+    if (o.role === 'sustain') {
+      if (!sustain) continue
+      reason ??= capability.sustainReason
+    } else {
+      if (
+        sustain ||
+        !capability.support ||
+        !stat.damage.some(
+          (n, j) => j !== slot && n > 0 && (capability.supportBuild || n >= total * 0.2),
+        )
+      )
+        continue
+      reason ??= capability.supportReason
+    }
     matches++
-    reason ??=
-      o.role === 'sustain'
-        ? capability.sustainReason
-        : o.role === 'support'
-          ? capability.supportReason
-          : undefined
   }
   const targets = readings.length
   const required = Math.ceil(targets / 2)
@@ -176,8 +198,9 @@ export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTea
   for (const team of eligible) {
     const key = team.line.team.slice().sort().join('/')
     if (!distinct.has(key)) distinct.set(key, team)
+    if (distinct.size === 100) break
   }
-  const top = [...distinct.values()].slice(0, 100)
+  const top = [...distinct.values()]
   const candidates = usage ? top : eligible
   const observed = new Map(candidates.map((t) => [t, observations(t, o)]))
   const limits = thresholds(top.map((t) => observed.get(t)!))

@@ -136,21 +136,38 @@ function steady(p: PlanEntry) {
   ]
 }
 
-type Option = { p: PlanEntry; ids: string[]; key: number[] }
+type Option = { p: PlanEntry; ids?: string[]; key: number[] }
+// 只给尚有机会胜出的候选分配单份光锥。空数组表示队内冲突，跨样本仍不可用。
+function resources(opt: Option, tier: number) {
+  if (opt.ids) return opt.ids
+  const { p } = opt
+  const limited = limitedCones(p.line, tier, p.row.roles)
+  p.limited = limited
+  opt.ids =
+    limited.length > 1 && new Set(limited).size !== limited.length
+      ? []
+      : [...p.line.team.map(identity), ...limited.map((id) => 'cone:' + id)]
+  return opt.ids
+}
 function sum(a: number[], b: number[]) {
   return a.map((x, i) => x + b[i])
 }
-function optimal(candidates: PlanEntry[][], value: (p: PlanEntry) => number[] | undefined) {
+// 与 comparePriority(sum(sum(total, candidate), rest), best) 同序，提前剪枝不分配两组数组。
+function canBeat(total: number[], candidate: number[], rest: number[], best: number[]) {
+  for (let i = 0; i < total.length; i++) {
+    const upper = total[i] + candidate[i] + rest[i]
+    if (upper !== best[i]) return upper > best[i]
+  }
+  return false
+}
+function optimal(candidates: Option[][], tier: number, value: (p: PlanEntry) => number[] | undefined) {
   const lists = candidates.map((group) => {
     const list: Option[] = []
-    for (const p of group) {
-      const key = value(p)
-      if (key)
-        list.push({
-          p,
-          ids: [...p.line.team.map(identity), ...(p.limited ?? []).map((id) => 'cone:' + id)],
-          key,
-        })
+    for (const opt of group) {
+      const key = value(opt.p)
+      if (!key) continue
+      opt.key = key
+      list.push(opt)
     }
     return list.sort((a, b) => comparePriority(a.key, b.key) || (a.p.line.id < b.p.line.id ? -1 : 1))
   })
@@ -163,9 +180,10 @@ function optimal(candidates: PlanEntry[][], value: (p: PlanEntry) => number[] | 
   let best: { picks: PlanEntry[]; key: number[] } | undefined
   function walk(i: number, total: number[]) {
     for (const opt of lists[i]) {
+      if (best && !canBeat(total, opt.key, bounds[i + 1], best.key)) break
+      const ids = resources(opt, tier)
+      if (!ids.length || chosen.some((x) => ids.some((id) => x.ids!.includes(id)))) continue
       const key = sum(total, opt.key)
-      if (best && comparePriority(sum(key, bounds[i + 1]), best.key) >= 0) break
-      if (chosen.some((x) => opt.ids.some((id) => x.ids.includes(id)))) continue
       chosen.push(opt)
       if (i + 1 === lists.length) {
         best = { picks: chosen.map((c) => c.p), key }
@@ -214,39 +232,44 @@ export function recommendSeason(
 ): SeasonPlan | undefined {
   if (!targets.length || targets.some((t, i) => t.id !== snapshots[i]?.id)) return
   const candidates = targets.map((target, i) => {
-    const entries: PlanEntry[] = []
+    const entries: Option[] = []
     const data = snapshots[i]
     for (const row of data.rows[tier] ?? []) {
       const line = teams.get(row.id)
       if (!line || (locks[target.id] && locks[target.id] !== row.id)) continue
       for (const variant of [row, ...(row.alternatives ?? [])]) {
-        const limited = limitedCones(line, tier, variant.roles)
-        if (new Set(limited).size !== limited.length) continue
         entries.push({
-          line,
-          row: variant,
-          target,
-          samples: variant.samples ?? data.samples,
-          limited,
-          alternate: variant !== row,
+          p: {
+            line,
+            row: variant,
+            target,
+            samples: variant.samples ?? data.samples,
+            alternate: variant !== row,
+          },
+          key: [],
         })
       }
     }
     return entries
   })
   if (candidates.some((l) => !l.length)) return
-  const complete = candidates.every((list) => list.every((p) => p.row.trials || p.samples === 1))
+  // 不合法的旧配装缺少明细时，不能迫使其他队改用聚合成绩。
+  const complete = candidates.every((list) =>
+    list.every((o) => o.p.row.trials || o.p.samples === 1 || !resources(o, tier).length),
+  )
   let winner: ReturnType<typeof optimal>
   // 有逐场数据时，冲分要按每个编号分别求合法最优，避免将不同场次的峰值直接拼接。
   if (complete && bias === 'rush') {
     let exact: ReturnType<typeof optimal>
-    const n = Math.min(...candidates.map((l) => Math.max(...l.map((p) => p.samples))))
+    const n = Math.min(...candidates.map((l) => Math.max(...l.map(({ p }) => p.samples))))
     for (let i = 0; i < n; i++) {
-      const choice = optimal(candidates, (p) => (i < p.samples ? peak(p, series(p)[i]) : undefined))
+      const choice = optimal(candidates, tier, (p) =>
+        i < p.samples ? peak(p, series(p)[i]) : undefined,
+      )
       if (choice && (!exact || comparePriority(choice.key, exact.key) < 0)) exact = choice
     }
     winner = exact
-  } else winner = optimal(candidates, bias === 'steady' ? steady : peak)
+  } else winner = optimal(candidates, tier, bias === 'steady' ? steady : peak)
   if (!winner) return
   const picks = winner.picks
   const summary = summarizePlan(

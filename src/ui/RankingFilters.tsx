@@ -34,6 +34,7 @@ const index = new Map(
 )
 export const matchesMember = (id: string, term: string) =>
   index.get(id)?.some((name) => name.includes(term)) ?? false
+export const exactMemberName = (id: string, term: string) => index.get(id)?.[0] === term
 export const teamTerms = (query: string) =>
   query
     .normalize('NFKC')
@@ -41,12 +42,17 @@ export const teamTerms = (query: string) =>
     .map(normalizeSearch)
     .filter(Boolean)
 
+// 随榜单阵容对象释放，连续输入时复用标准化的队名。
+const teamNames = new WeakMap<Lineup, string>()
 // 四个位置均可检索，推荐入口的 focus 只影响角色页。用空格分开的条件必须同时成立。
 export function matchesTeam(line: Lineup, terms: readonly string[]) {
-  return terms.every(
-    (term) =>
-      line.team.some((id) => matchesMember(id, term)) || normalizeSearch(line.name).includes(term),
-  )
+  if (!terms.length) return true
+  let name = teamNames.get(line)
+  if (name === undefined) {
+    name = normalizeSearch(line.name)
+    teamNames.set(line, name)
+  }
+  return terms.every((term) => name.includes(term) || line.team.some((id) => matchesMember(id, term)))
 }
 
 // 星魂与角色形态一起保存，E0 不能与不限混同。筛选基于当前条目对应的胜出配装。

@@ -8,17 +8,28 @@ const localArt =
     .trim()
     .split(/\r?\n/)
     .every((row) => existsSync('public/icons/' + row.slice(66)))
+// 大表独立成内容寻址的资源。页面与求解线程使用相同的分块名，UI 变更无需重下整张表。
+function dataChunk(id: string) {
+  if (id.endsWith('/engine/relicExpected.json')) return 'relic-expected'
+  if (id.includes('node_modules/zod/')) return 'schema'
+}
 export default defineConfig({
   define: { __HSR_LOCAL_ART__: JSON.stringify(localArt) },
   plugins: [react()],
   server: { proxy: { '/api': 'http://127.0.0.1:8897' } },
+  worker: {
+    format: 'es',
+    rollupOptions: { output: { manualChunks: dataChunk, generatedCode: { constBindings: true } } },
+  },
   build: {
+    cssCodeSplit: false,
     outDir: 'dist/web',
     emptyOutDir: true,
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/zod/')) return 'schema'
+          const chunk = dataChunk(id)
+          if (chunk) return chunk
           if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
         },
       },

@@ -6,6 +6,7 @@ import {
   allocateCones,
   coneConflicts,
   coneOptions,
+  coneSlot,
   midConeChoices,
   singleCopy,
   suggestedMidCones,
@@ -33,6 +34,16 @@ import { recoverConfig } from '../src/ui/manualChanges'
 const mid = (id: string) => newMember(id, '中')
 const lineup = () => ['1506', '1502', '1511', '1503'].map(mid)
 const wear = (team: Member[]) => team.map(({ id, cone, rank }) => ({ id, cone, rank }))
+
+test('低中配光锥候选与完整装备逐项同序，所有角色定位沿用原配装编号', () => {
+  for (const line of lineups) {
+    for (const grade of ['低', '中'] as const) {
+      const slots = line.team.map((id) => coneSlot(id, grade, line.roles?.[id]))
+      const full = line.team.map((id) => newMember(id, grade, line.roles?.[id]))
+      assert.deepEqual(coneOptions(slots), coneOptions(full), line.id + ' ' + grade)
+    }
+  }
+})
 
 test('限一按本体计，活动复刻不额外增加一份。各定位的中配都有同命途普通备选', () => {
   assert.equal(cones.filter((c) => singleCopy(c.id)).length, 17)

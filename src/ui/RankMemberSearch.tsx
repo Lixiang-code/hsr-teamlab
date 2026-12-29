@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import { character, chars, identity } from '../engine/model'
 import { Avatar } from './Symbols'
-import { matchesMember, normalizeSearch } from './RankingFilters'
+import { exactMemberName, matchesMember, normalizeSearch } from './RankingFilters'
 import './rank-member-search.css'
 
 export type FocusMember = { id: string; star?: number }
@@ -26,17 +26,21 @@ export function RankMemberSearch({ keyword, selected, onChange, label, placehold
   const id = useId()
   const term = normalizeSearch(keyword)
   const editing = selected.find((m) => m.id === editor)
-  const matches = term
-    ? chars
-        .filter(
-          (c) =>
-            matchesMember(c.id, term) &&
-            (single || selected.length < 4 || selected.some((m) => identity(m.id) === identity(c.id))),
-        )
-        .sort(
-          (a, b) => Number(normalizeSearch(b.name) === term) - Number(normalizeSearch(a.name) === term),
-        )
-    : []
+  const matches = useMemo(
+    () =>
+      term
+        ? chars
+            .filter(
+              (c) =>
+                matchesMember(c.id, term) &&
+                (single ||
+                  selected.length < 4 ||
+                  selected.some((m) => identity(m.id) === identity(c.id))),
+            )
+            .sort((a, b) => Number(exactMemberName(b.id, term)) - Number(exactMemberName(a.id, term)))
+        : [],
+    [term, single, selected],
+  )
   const options = open ? matches : []
   // 候选占用正常布局，等外部点击已经交给目标后再合起，避免按下和抬起之间控件位移。
   useEffect(() => {

@@ -191,3 +191,24 @@ test(
     assert.equal((await read('/' + revision + '/season/peak-12-1.json')).status, 404)
   },
 )
+
+test('动态榜压缩缓存仅复用同一份已校验的文件，原位更新、替换和撤下均生效', async (t) => {
+  const { read, release, revision } = await fixture(t)
+  const name = join(release, 'team-scores.json')
+  const path = '/' + revision + '/team-scores.json'
+  const packed = async () => read(path, 'GET', 'gzip')
+  const first = JSON.stringify({ value: 'A'.repeat(10000) })
+  await writeFile(name, first)
+  assert.equal(gunzipSync((await packed()).body).toString(), first)
+  const hit = await packed()
+  assert.equal(Number(hit.headers['content-length']), hit.body.length)
+  assert.equal(gunzipSync(hit.body).toString(), first)
+  const second = JSON.stringify({ value: 'B'.repeat(11000) })
+  await writeFile(name, second)
+  assert.equal(gunzipSync((await packed()).body).toString(), second)
+  await writeFile(name + '.tmp', first)
+  await rename(name + '.tmp', name)
+  assert.equal(gunzipSync((await packed()).body).toString(), first)
+  await rename(name, name + '.old')
+  assert.equal((await packed()).status, 404)
+})

@@ -21,7 +21,8 @@ import { studyBlock, type StudyPart, type StudyClock } from '../engine/studyBudg
 import { reviewSeason, type SeasonReview } from '../engine/seasonReview'
 import type { Config } from '../engine/model'
 import type { RunBudget } from '../engine/budget'
-import { LocalPool, answerPart, parallelismFor } from './parallel'
+import { LocalPool, answerPart, parallelismFor, type PartMessage } from './parallel'
+import { progressGate } from './workerProgress'
 
 export type StudyRequest =
   | SearchRequest
@@ -58,8 +59,8 @@ export type StudyResponse =
 let pool: LocalPool<StudyPart, ReturnType<typeof studyBlock>> | undefined
 
 // 仅复用预热线程。候选、策略、时钟和结果都归本次点击所有。
-self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) => {
-  if ('part' in data) return answerPart(data.part, studyBlock)
+self.onmessage = async ({ data }: MessageEvent<StudyJob | PartMessage<StudyPart>>) => {
+  if ('part' in data) return answerPart(data, studyBlock)
   try {
     // 与普通推演共用页面提交时刻。短预算优先利用已加载的主计算线程，
     // 避免冷启多个子线程挤掉最低两场。长预算及固定千场可以分块并行。
@@ -73,10 +74,13 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) 
       count > 1
         ? (pool ??= new LocalPool<StudyPart, ReturnType<typeof studyBlock>>(threads))
         : undefined
+    const due = progressGate('worker')
     const clock: StudyClock = {
       workers: count,
       startTime,
-      progress: (progress) => self.postMessage({ progress }),
+      progress: (progress) => {
+        if (due()) self.postMessage({ progress })
+      },
       execute: workers ? (part) => workers.exec(part, studyBlock) : undefined,
     }
     if ('joint' in data) {
@@ -106,6 +110,7 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | { part: StudyPart }>) 
       const result = await searchWithBudget(data, budget, clock)
       self.postMessage({ result })
     }
+    workers?.finish()
   } catch (e) {
     self.postMessage({
       error: e instanceof Error ? e.message : '当前方案无法完成比较',

@@ -180,7 +180,8 @@ function Entry({
         : presetParty({ ...line, roles }, tier, stage, row?.choice))
     apply(line, tier, which, hero, compare, registeredParty(party, hero, stars))
   }
-  const choice = row?.choice && getStage(stage)?.choices?.find((x) => x.key === row.choice)?.name
+  const choice =
+    details && row?.choice && getStage(stage)?.choices?.find((x) => x.key === row.choice)?.name
   return (
     <article className="recommend-row hr-row" data-lineup={line.id} data-stage={stage} data-tier={tier}>
       <div className="hr-line">
@@ -319,14 +320,23 @@ export function Recommendations({ id, apply, close }: Props) {
     if (kind === 'season') return rows && heroPicks(id, stars, style, { kind, nodes: rows }, tier)
     return scores && heroPicks(id, stars, style, { kind, data: scores, mode: selectedMode }, tier)
   }, [id, stars, tier, style, kind, rows, scores, selectedMode])
-  const byId = new Map(picks?.map((p) => [p.line.id, p]))
-  const families = groupTeams(id, picks?.map((p) => p.line) ?? [])
-  const ordered = flat ? (picks?.map(({ line }) => ({ options: [line] })) ?? []) : families
+  const { byId, families, single, minStars, maxStars } = useMemo(() => {
+    const list = picks ?? []
+    const measured = list.map((p) => outfitStars(id, benchGrades[tier], p.roles))
+    return {
+      byId: new Map(list.map((p) => [p.line.id, p])),
+      families: groupTeams(
+        id,
+        list.map((p) => p.line),
+      ),
+      single: list.map(({ line }) => ({ options: [line] })),
+      minStars: Math.min(...measured),
+      maxStars: Math.max(...measured),
+    }
+  }, [picks, id, tier])
+  const ordered = flat ? single : families
   const partial = kind === 'season' && rows && rows.length < nodes.length
   const failed = kind === 'season' ? partial : board.error
-  const measured = (picks ?? []).map((p) => outfitStars(id, benchGrades[tier], p.roles))
-  const minStars = Math.min(...measured)
-  const maxStars = Math.max(...measured)
   const adjusted = !fixed && minStars < stars
   const selected = kind === 'season' ? scope : String(selectedMode)
   const key = [revision, kind, selected, tier, stars, style, flat].join('/')

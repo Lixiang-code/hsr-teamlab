@@ -4,6 +4,7 @@ import { open, readlink, realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { acceptsGzip } from './assets'
 import { createGzip } from 'node:zlib'
 
 const revisionPattern = /^[A-Za-z0-9_-]{1,64}$/
@@ -30,7 +31,11 @@ async function openPublished(directory: string, name: string) {
     // Linux 上再核对已打开的文件，防止检查与打开之间父目录被换成指向别处的链接。
     if (process.platform === 'linux' && (await readlink('/proc/self/fd/' + file.fd)) !== path)
       throw Error()
-    return { file, size: stat.size }
+    return {
+      file,
+      size: stat.size,
+      key: [path, stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(':'),
+    }
   } catch (error) {
     await file.close()
     throw error
@@ -53,14 +58,19 @@ async function manifest(directory: string) {
   }
 }
 
-function acceptsGzip(value: string) {
-  return value.split(',').some((item) => {
-    const [encoding, quality] = item
-      .trim()
-      .toLowerCase()
-      .split(/\s*;\s*/)
-    return encoding === 'gzip' && (quality === undefined || Number(quality.replace(/^q=/, '')) > 0)
-  })
+// 文件仍逐次打开并校验。只保留最近成功发送的压缩结果，不缓存清单、文件句柄或未压缩大表。
+const cache = new Map<string, Buffer>()
+const cap = 12 * 1024 * 1024
+let used = 0
+function remember(key: string, data: Buffer) {
+  if (cache.has(key) || data.length > cap) return
+  while (used + data.length > cap) {
+    const first = cache.keys().next().value!
+    used -= cache.get(first)!.length
+    cache.delete(first)
+  }
+  cache.set(key, data)
+  used += data.length
 }
 
 export async function serveBoards(
@@ -92,13 +102,30 @@ export async function serveBoards(
     const gzip = acceptsGzip(req.headers['accept-encoding'] ?? '')
     if (gzip) res.setHeader('Content-Encoding', 'gzip')
     else res.setHeader('Content-Length', input?.size ?? body.length)
+    const hit = input && gzip && cache.get(input.key)
+    if (hit) {
+      res.setHeader('Content-Length', hit.length)
+      res.end(req.method === 'HEAD' ? undefined : hit)
+      return
+    }
     if (req.method === 'HEAD') {
       res.end()
       return
     }
     const stream = input ? input.file.createReadStream() : Readable.from([body])
-    if (gzip) await pipeline(stream, createGzip({ level: 2 }), res)
-    else await pipeline(stream, res)
+    if (!gzip) return await pipeline(stream, res)
+    const zip = createGzip({ level: 2 })
+    // 首次请求边传边收集，避免等整份榜单压缩完才开始下载。
+    const chunks: Buffer[] = []
+    let bytes = 0
+    if (input)
+      zip.on('data', (chunk: Buffer) => {
+        bytes += chunk.length
+        if (bytes <= cap) chunks.push(chunk)
+        else chunks.length = 0
+      })
+    await pipeline(stream, zip, res)
+    if (input && chunks.length) remember(input.key, Buffer.concat(chunks, bytes))
   } catch {
     // 客户端可能已断开，传输中也不能改回静态版本。
     res.destroy()

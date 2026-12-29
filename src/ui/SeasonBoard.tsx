@@ -15,25 +15,26 @@ import {
   Pin,
   X,
 } from 'lucide-react'
-import { RankGear, PreviewButton, gearPage, presetParty } from './RankGear'
+import { RankGear, PreviewButton, benchOutfit, gearPage, presetParty } from './RankGear'
 import { SeasonLife } from './SeasonLife'
-import { seasonStamp, winningLine, seasonLife } from '../engine/benchWinners'
-import { LiveBoard, useBoardRevision } from './LiveBoard'
+import { seasonStamp, seasonLife } from '../engine/benchWinners'
+import { LiveBoard, prepareBoards, useBoardRevision } from './LiveBoard'
+import { getRevision } from '../engine/liveBoard'
 import { rememberQuery } from './sectionHistory'
 import { competitionRanks, groupRanked, visiblePeers } from '../engine/leaderboard'
-import { originalId, seasonEntries } from '../engine/boardVariants'
+import { boardOutfits, originalId, seasonEntries } from '../engine/boardVariants'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
 import { matchesSelected, readSelected, writeSelected } from './RankingFilters'
 import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
 import { type Lineup, lineups, lineupById as teams } from '../engine/lineups'
 import { character, identity, resolve, type Config } from '../engine/model'
 import { BudgetTag, BudgetNote, BudgetRules, MemberMark, budgetChange } from './TeamBudget'
-import { teamOutfits, sameOutfit } from '../engine/benchKits'
+import { sameOutfit } from '../engine/benchKits'
 import { teamCones, limitedCones } from '../engine/stock'
 import { survivalLabel } from '../engine/survivalGear'
 import { coneName } from './ConeFit'
 import { roleFor } from '../engine/relicPlans'
-import { loadSeason, type SeasonRow, seasonOrder } from '../engine/seasonRanking'
+import { cachedSeason, loadSeason, type SeasonRow, seasonOrder } from '../engine/seasonRanking'
 import {
   outgoingTargets,
   seasonTargets as baseTargets,
@@ -92,6 +93,8 @@ type Selection = {
 }
 type Data = Awaited<ReturnType<typeof loadSeason>>
 const pageSize = 10
+const emptyPicks: Selection['picks'] = {}
+const emptyRows: SeasonRow[] = []
 const targets = new Map([...outgoingTargets, ...baseTargets].map((t) => [t.id, t]))
 const points = (t: SeasonTarget) => t.mode === 'pf' || t.mode === 'as'
 const shared = (t: SeasonTarget) => t.mode !== 'king' || getStage(t.id)?.peak?.role === 'knight'
@@ -158,9 +161,7 @@ function tierPicks(picks: Selection['picks']) {
 }
 // 只保存经榜单核验过的索引和增益。载入 URL 时重新匹配，不把参数作为装备配置执行。
 function kitToken(line: Lineup, tier: number, row: SeasonRow) {
-  const index = teamOutfits(line, benchGrades[tier]).findIndex((o) =>
-    sameOutfit(line.team, o, row.roles),
-  )
+  const index = boardOutfits(line, tier).findIndex((o) => sameOutfit(line.team, o, row.roles))
   return [tier, index, row.choice ?? ''].join('.')
 }
 function initial(): Selection {
@@ -831,7 +832,8 @@ export function SeasonBoard({ apply }: Props) {
   const reviewOnly = optimistic && !!state.reviewOnly
   const byTier = useMemo(() => tierPicks(state.picks), [state.picks, revision])
   // 乐观视图不读取正式锁队，也不允许反向写入。返回正式视图后恢复先前的选择。
-  const picks: Selection['picks'] = optimistic ? {} : byTier[tier]
+  const single = !plan && !discovery
+  const picks = optimistic ? emptyPicks : byTier[tier]
   const target = state.followLatest
     ? activeSeasons()[0].first
     : (seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
@@ -874,59 +876,69 @@ export function SeasonBoard({ apply }: Props) {
 
   useEffect(() => warn(''), [target, tier, optimistic])
   const stamp = seasonStamp(target.id)
+  const source = loaded[target.id]
+  const current = source?.revision === revision && source.data?.stamp === stamp && !source.failed
   useEffect(() => {
-    if (!stamp || plan || discovery) return
+    if (!stamp || !single || current) return
     let active = true
-    loadSeason(target, revision)
-      .then((data) => {
-        if (active) save((old) => ({ ...old, [target.id]: { revision, data } }))
-      })
-      .catch(() => {
-        if (active)
+    const valid = () => active && getRevision() === revision
+    const load = async () => {
+      await prepareBoards()
+      if (!valid()) return
+      try {
+        const data = await loadSeason(target, revision)
+        if (valid()) save((old) => ({ ...old, [target.id]: { revision, data } }))
+      } catch {
+        if (valid())
           save((old) => ({
             ...old,
             [target.id]: { revision, data: old[target.id]?.data, failed: true },
           }))
-      })
+      }
+    }
+    void load()
     return () => {
       active = false
     }
-  }, [target, stamp, revision, attempt, plan, discovery])
+  }, [target, stamp, revision, attempt, single, current])
 
   // 已读节点刷新时保留上一批内容，任何时候都不借用其他档位或节点的行。
-  const source = loaded[target.id]
-  const failed = source?.revision === revision && source.failed
-  const data = source?.data
+  // 从英雄推荐或整套规划返回单关时，直接复用同批节点，避免先展示空表再重排。
+  const data = single ? (cachedSeason(target, revision) ?? source?.data) : undefined
+  const failed = source?.revision === revision && source.failed && data === source.data
   const samples = data?.samples ?? benchSamples
-  const rows = data?.rows[tier] ?? []
+  const rows = data?.rows[tier] ?? emptyRows
   const feed = getDiscoveries()
   const discoveries = useMemo(() => discoveryRows(feed, seasonTargets), [feed, seasonTargets, revision])
-  const localIds = new Set(
-    discoveries
-      .filter(
-        (d) =>
+  const { localIds, expected } = useMemo(() => {
+    const localIds = new Set<string>()
+    const expected = new Set<string>()
+    if (single) {
+      for (const d of discoveries)
+        if (
           d.target.id === target.id &&
           d.tier === tier &&
-          (!optimistic || optimisticRow(d.line.team, d.row)),
+          (!optimistic || optimisticRow(d.line.team, d.row))
+        )
+          localIds.add(d.line.id)
+      // 仅参加这一关这一档的新队不计入其他关的分母，晋升为常规阵容后也只计一次。
+      const retired = new Set(
+        (seasonLife() ?? [])
+          .filter((e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review)
+          .map((e) => e.id),
       )
-      .map((d) => d.line.id),
-  )
-  // 仅参加这一关这一档的新队不计入其他关的分母，晋升为常规阵容后也只计一次。
-  const retired = new Set(
-    (seasonLife() ?? [])
-      .filter((e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review)
-      .map((e) => e.id),
-  )
-  const expected = new Set(lineups.filter((l) => !retired.has(l.id)).map((l) => l.id))
-  for (const row of rows) expected.add(row.id)
+      for (const line of lineups) if (!retired.has(line.id)) expected.add(line.id)
+      for (const row of rows) expected.add(row.id)
+    }
+    return { localIds, expected }
+  }, [single, discoveries, target, tier, optimistic, rows, revision])
   const retryButton = (
     <button className="link" type="button" onClick={() => retry((x) => x + 1)}>
       重试
     </button>
   )
   const nodes = seasonTargets.filter((t) => t.mode === target.mode)
-  const selections = nodes.filter((t) => teams.has(picks[t.id]))
-  const occupied = taken(picks, target)
+  const occupied = useMemo(() => taken(picks, target), [picks, target, revision])
   // 只按本关当前档的实测行计算全榜，队伍编号仅稳定同分顺序。不要原地改动动态快照。
   const { ordered, absoluteRanks } = useMemo(() => {
     const entries: Entry[] = []
@@ -950,21 +962,25 @@ export function SeasonBoard({ apply }: Props) {
       absoluteRanks: new Map(entries.map(({ line }, i) => [line.id, ranks[i]] as const)),
     }
   }, [target, rows, tier, revision, optimistic])
-  const terms = teamTerms(query)
-  const searching = !!(terms.length || state.members?.length || reviewOnly)
-  const matched = ordered.filter(
-    ({ line, row }) =>
-      matches(filter, target, row) &&
-      (includeUsed || !line.team.some((id) => occupied.has(identity(id)))) &&
-      matchesSelected(line, state.members, benchGrades[tier], row.roles) &&
-      matchesTeam(line, terms),
-  )
-  const flagged = matched.filter(({ row }) => row.optimisticBelow)
-  const visible = reviewOnly ? flagged : matched
-  const { groups, ranks, peerCount } = visiblePeers(
-    searching ? visible.map((lead) => ({ lead, variants: [] as Entry[] })) : groupRanked(visible),
-    (a, b) => seasonOrder(target, a.row, b.row),
-  )
+  // 打开详情、翻页、切换名次口径时，筛选条件与派生组不变。
+  const { groups, ranks, peerCount, visible, flagged, searching } = useMemo(() => {
+    const terms = teamTerms(query)
+    const searching = !!(terms.length || state.members?.length || reviewOnly)
+    const matched = ordered.filter(
+      ({ line, row }) =>
+        matches(filter, target, row) &&
+        (includeUsed || !occupied.size || !line.team.some((id) => occupied.has(identity(id)))) &&
+        matchesSelected(line, state.members, benchGrades[tier], row.roles) &&
+        matchesTeam(line, terms),
+    )
+    const flagged = matched.filter(({ row }) => row.optimisticBelow)
+    const visible = reviewOnly ? flagged : matched
+    const grouped = visiblePeers(
+      searching ? visible.map((lead) => ({ lead, variants: [] as Entry[] })) : groupRanked(visible),
+      (a, b) => seasonOrder(target, a.row, b.row),
+    )
+    return { ...grouped, visible, flagged, searching }
+  }, [ordered, filter, target, tier, includeUsed, occupied, state.members, query, reviewOnly])
   const pages = Math.max(1, Math.ceil(groups.length / pageSize))
   const page = rows.length ? Math.min(state.page, pages - 1) : state.page
   useEffect(() => {
@@ -974,14 +990,48 @@ export function SeasonBoard({ apply }: Props) {
     change({ page })
     root.current?.scrollIntoView({ block: 'start' })
   }
-  const token = state.kits[target.id]
-  const choices = ordered.filter((e) => originalId(e.line.id) === picks[target.id])
-  // 同队的两种分配也可能互为单份光锥替补，先查对应行，再查同一行的备选。
-  const picked =
-    token && token.startsWith(tier + '.')
-      ? (choices.find((e) => kitToken(e.line, tier, e.row) === token) ??
-        choices.find((e) => e.row.alternatives?.some((r) => kitToken(e.line, tier, r) === token)))
-      : choices[0]
+  const { selections, picked, pinned, claimed, conflicts } = useMemo(() => {
+    const selections = single
+      ? seasonTargets.filter((t) => t.mode === target.mode && teams.has(picks[t.id]))
+      : []
+    const token = state.kits[target.id]
+    const choices = picks[target.id]
+      ? ordered.filter((e) => originalId(e.line.id) === picks[target.id])
+      : []
+    // 同队的两种分配也可能互为单份光锥替补，先查对应行，再查同一行的备选。
+    const picked =
+      token && token.startsWith(tier + '.')
+        ? (choices.find((e) => kitToken(e.line, tier, e.row) === token) ??
+          choices.find((e) => e.row.alternatives?.some((r) => kitToken(e.line, tier, r) === token)))
+        : choices[0]
+    const claimed = new Map<string, string>()
+    const conflicts = new Set<string>()
+    for (const t of selections) {
+      const line = teams.get(picks[t.id])
+      if (!line) continue
+      const token = state.kits[t.id]
+      const kit =
+        token && token.startsWith(tier + '.')
+          ? boardOutfits(line, tier)[Number(token.split('.')[1])]
+          : undefined
+      const roles = kit ?? benchOutfit(line, tier, t.id)
+      for (const cone of limitedCones(line, tier, roles)) {
+        if (claimed.has(cone)) conflicts.add(cone)
+        if (t.id !== target.id) claimed.set(cone, t.label)
+      }
+    }
+    const chosen =
+      picked && token && token.startsWith(tier + '.')
+        ? [picked.row, ...(picked.row.alternatives ?? [])].find(
+            (r) => kitToken(picked.line, tier, r) === token,
+          )
+        : picked?.row
+    const pinned = picked && chosen ? { ...picked, row: chosen } : undefined
+    if (pinned)
+      for (const c of limitedCones(pinned.line, tier, pinned.row.roles))
+        if (claimed.has(c)) conflicts.add(c)
+    return { selections, picked, pinned, claimed, conflicts }
+  }, [single, ordered, target, tier, picks, state.kits, seasonTargets, revision])
   const ctx: Context = {
     target,
     tier,
@@ -1018,32 +1068,6 @@ export function SeasonBoard({ apply }: Props) {
       },
     })
   }
-  const claimed = new Map<string, string>()
-  const conflicts = new Set<string>()
-  for (const t of selections) {
-    const line = teams.get(picks[t.id])
-    if (!line) continue
-    const token = state.kits[t.id]
-    const kit =
-      token && token.startsWith(tier + '.')
-        ? teamOutfits(line, benchGrades[tier])[Number(token.split('.')[1])]
-        : undefined
-    const roles = kit ?? winningLine(line, tier, t.id).roles ?? {}
-    for (const cone of limitedCones(line, tier, roles)) {
-      if (claimed.has(cone)) conflicts.add(cone)
-      if (t.id !== target.id) claimed.set(cone, t.label)
-    }
-  }
-  const chosen =
-    picked && token && token.startsWith(tier + '.')
-      ? [picked.row, ...(picked.row.alternatives ?? [])].find(
-          (r) => kitToken(picked.line, tier, r) === token,
-        )
-      : picked?.row
-  const pinned = picked && chosen ? { ...picked, row: chosen } : undefined
-  if (pinned)
-    for (const c of limitedCones(pinned.line, tier, pinned.row.roles))
-      if (claimed.has(c)) conflicts.add(c)
   function acceptPlan(entries: PlanEntry[], grade: number) {
     if (entries.length === 1) {
       const { line, row, target } = entries[0]

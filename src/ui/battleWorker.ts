@@ -3,7 +3,8 @@ import { run } from '../engine/rotation'
 import { analyze } from '../engine/analysis'
 import { BudgetTooShort, defaultBudget, validBudget } from '../engine/budget'
 import { clientTrials, computeTrial, type LocalTrial, type TrialValue } from '../engine/clientTrials'
-import { answerPart, LocalPool, parallelismFor } from './parallel'
+import { answerPart, LocalPool, parallelismFor, type PartMessage } from './parallel'
+import { progressGate } from './workerProgress'
 import type { BattleJob, BattleReply } from './clientBattle'
 
 const emit = (message: BattleReply) => self.postMessage(message)
@@ -37,13 +38,12 @@ async function start(job: BattleJob) {
   const capacity = Math.max(1, Math.min(6, job.threads))
   const threads = parallelismFor(budget, capacity, pool?.readyCount)
   const workers = threads > 1 ? (pool ??= new LocalPool<LocalTrial, TrialValue>(capacity)) : undefined
-  let last = -Infinity,
-    used = 1
+  const due = progressGate('worker')
+  let used = 1
   const progress = (stage: string, done: number, total: number) => {
-    const now = performance.now()
-    if (done > 0 && done < total && now - last < 100) return
-    last = now
-    const publish = () => emit({ type: 'progress', stage, done, total, threads: used })
+    if (!due()) return
+    const publish = () =>
+      emit({ type: 'progress', stage, done, total, threads: workers?.readyCount === 0 ? 1 : used })
     if (!done && total > 1 && threads > 1) queueMicrotask(publish)
     else publish()
   }
@@ -62,10 +62,11 @@ async function start(job: BattleJob) {
     progress,
     startTime,
   )
+  workers?.finish()
   emit({ type: 'result', value: result })
 }
-self.onmessage = ({ data }: MessageEvent<BattleJob | { part: LocalTrial }>) => {
-  if ('part' in data) answerPart(data.part, computeTrial)
+self.onmessage = ({ data }: MessageEvent<BattleJob | PartMessage<LocalTrial>>) => {
+  if ('part' in data) answerPart(data, computeTrial)
   else
     void start(data).catch((e) =>
       emit({

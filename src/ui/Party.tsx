@@ -12,7 +12,7 @@ import type { Grade } from '../engine/relicTypes'
 import type { Lineup } from '../engine/lineups'
 import { KingHP } from './KingHealth'
 import { gradeLabel, buildGrade } from '../engine/gradeStars'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   ArrowRight,
   ArrowLeft,
@@ -137,11 +137,14 @@ export function Party({ a }: { a: PartyActions }) {
   const data = scores?.rows.find((r) => r.id === lineup?.id)
   const tier = benchGrades.findIndex((g) => cfg.team.every((m) => buildGrade(m) === g))
   const [peek, showTier] = useState(1)
-  const original =
-    lineup && tier !== -1 && rankedParty(lineup, tier, activeStage(cfg)?.id ?? benchModes[0])
-  const pristine =
-    original &&
-    cfg.team.every((m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])))
+  const pristine = useMemo(() => {
+    if (!lineup || tier < 0) return false
+    const original = rankedParty(lineup, tier, activeStage(cfg)?.id ?? benchModes[0])
+    return cfg.team.every(
+      (m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])),
+    )
+  }, [cfg, lineup, tier, scores])
+  const panels = useMemo(() => cfg.team.map(panelAttributes), [cfg.team])
   const review = useSwitchGuard()
   function exchange(i: number) {
     if (swap === i || swap === -1) {
@@ -224,7 +227,7 @@ export function Party({ a }: { a: PartyActions }) {
       )}
       <div className="four-cards">
         {cfg.team.map((m, i) => {
-          const { u, plan, focus, rows } = panelAttributes(m)
+          const { u, plan, focus, rows } = panels[i]
           const name = u.c.name
           const priority = focus.partyRows(rows)
           const gear = () => {
@@ -410,16 +413,20 @@ type RunActions = {
   progress: BattleProgress | null
   cancel: () => void
 }
+const challengeStages = [...ratingStages, ...sprintStages, ...allStages]
+const sceneOptions = new Map(
+  ['avg', ...modes].map((key) => [
+    key,
+    challengeStages.filter((x) => (key === 'avg' ? x.neutral : x.mode === key && !x.neutral)),
+  ]),
+)
 export function Challenge({ a, control }: { a: PartyActions; control: RunActions }) {
   const { cfg, go, replaceConfig, stage, open } = a,
     { precision, set, run, busy, cancel, progress, single, selectBudget } = control
   const budget = useBudget(single && !precision)
   const env = activeStage(cfg)
   const mode = env?.neutral ? 'avg' : (env?.mode ?? 'custom')
-  const scenes = (key: string) =>
-    [...ratingStages, ...sprintStages, ...allStages].filter((x) =>
-      key === 'avg' ? x.neutral : x.mode === key && !x.neutral,
-    )
+  const scenes = (key: string) => sceneOptions.get(key) ?? []
   const skills = cfg.encounter?.techniques ?? []
   function custom(fixed: boolean) {
     replaceConfig({

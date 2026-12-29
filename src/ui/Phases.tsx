@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { turnIndex } from './replayIndex'
 import {
   ChevronDown,
   ChevronLeft,
@@ -37,19 +38,12 @@ function titleOf(turn: TurnRecord) {
   return turn.owner ? turn.owner + '回合' : kinds[turn.kind]
 }
 
-// 回合以事件区间划分，不能把同一个行动值上相继发生的两个回合合并。
-function findCurrent(timeline: TurnRecord[], selected: number) {
-  if (selected < 0) return -1
-  const bound = timeline.findIndex((t) => t.stages.some((s) => s.event === selected))
-  if (bound >= 0) return bound
-  return timeline.findIndex((t) => selected >= t.start && selected < t.end)
-}
-
 export function Phases({ timeline, events, selected, jump }: Props) {
   const [open, toggle] = useState(() => new URLSearchParams(location.search).has('case'))
   const [preview, view] = useState<number | null>(null)
   const list = useRef<HTMLOListElement>(null)
-  const current = findCurrent(timeline, selected)
+  const findCurrent = useMemo(() => turnIndex(timeline), [timeline])
+  const current = findCurrent(selected)
   const focus = timeline[current]
   const index = preview !== null && timeline[preview] ? preview : Math.max(current, 0)
   const turn = timeline[index]
@@ -79,7 +73,10 @@ export function Phases({ timeline, events, selected, jump }: Props) {
     view(null)
     jump(i)
   }
-  const sameTime = timeline.filter((t) => t.av === turn.av && !isBoundary(t.kind))
+  const sameTime =
+    open && !isBoundary(turn.kind)
+      ? timeline.filter((t) => t.av === turn.av && !isBoundary(t.kind))
+      : []
   const simultaneous = !isBoundary(turn.kind) && sameTime.length > 1
   const n = turn.end - turn.start
   return (

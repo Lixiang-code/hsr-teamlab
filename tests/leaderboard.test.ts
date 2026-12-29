@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   buildLeaderboard,
+  boardView,
+  sortBoard,
   visiblePeers,
   boardTeam,
   compareHeroes,
@@ -13,7 +15,7 @@ import {
   type BoardGroup,
   type BoardTeam,
 } from '../src/engine/leaderboard'
-import { rankedEntries } from '../src/engine/boardVariants'
+import { boardOutfits, rankedEntries } from '../src/engine/boardVariants'
 import { neutralStages } from '../src/engine/stages'
 import { benchIndices, fitStages, kitIndex, winningLine, rankedParty } from '../src/engine/benchWinners'
 import { teamOutfits, invested } from '../src/engine/benchKits'
@@ -262,6 +264,7 @@ test('分金只在严格胜出时进入对应单靶或综合榜，每行按其�
   assert.deepEqual(entries(), ['gold', 'base'])
   for (const row of rankedEntries(scores, tier, 'output', 0)) {
     const chosen = lineupById.get(row.id)!
+    assert.equal(boardOutfits(chosen, tier), boardOutfits(line, tier))
     const { picks } = variants[row.variant!]
     assert.deepEqual(benchIndices(chosen, tier), picks)
     for (const [i, target] of fitStages.entries()) {
@@ -275,6 +278,53 @@ test('分金只在严格胜出时进入对应单靶或综合榜，每行按其�
   }
   assert.ok(!lineups.some((l) => keys.includes(l.id)))
   assert.equal(lineupById.get(line.id), line)
+
+  // 同名新队多了一套防御装。旧详情可继续用原下标，不能被新目录覆盖。
+  const old = lineupById.get(keys[0])!
+  const snapshot = boardOutfits(old, tier)
+  const updated: Lineup = {
+    ...line,
+    defense: [
+      ...(line.defense ?? []),
+      { id: line.id, grade: '高', roles: { $survival: 'test' }, afterBudget: true },
+    ],
+  }
+  t.after(() => {
+    lineupById.set(line.id, line)
+  })
+  lineupById.set(line.id, updated)
+  rankedEntries(scores, tier, 'output', 0)
+  const fresh = lineupById.get(keys[0])!
+  assert.notEqual(fresh, old)
+  assert.equal(boardOutfits(fresh, tier).length, snapshot.length + 1)
+  assert.equal(boardOutfits(fresh, tier), boardOutfits(updated, tier))
+  assert.equal(boardOutfits(old, tier), snapshot)
+})
+
+test('队型与待复查只过滤已有排序，局部代表和强队线重排，绝对排名不动', () => {
+  const candidates = [
+    make('a', '1234'),
+    make('b', '1256'),
+    make('c', '5678'),
+    make('d', '91ab'),
+    make('e', '92ab'),
+  ]
+  candidates[3].style = 'rush'
+  const data = fixture(candidates, [0, 1, 2, 3, 4])
+  const sorted = sortBoard(data, options, candidates)
+  const visible = boardView(sorted, 'safe', ({ line }) => line.id !== 'a')
+  assert.deepEqual(
+    visible.ordered.map((v) => v.line.id),
+    ['b', 'c', 'e'],
+  )
+  assert.deepEqual(
+    visible.teams.map((g) => g.lead.line.id),
+    ['b', 'e'],
+  )
+  assert.equal(visible.cutoff?.line.id, 'b')
+  assert.equal(visible.absoluteRanks.get('b'), 2)
+  assert.equal(visible.absoluteRanks.get('e'), 5)
+  assert.equal(sorted.all.length, 5)
 })
 
 test('派生只与代表比。重合三人优先，再看代表排名，派生之间的相似不传递', () => {

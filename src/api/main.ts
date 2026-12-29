@@ -1,5 +1,6 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { SimulationPool, defaultThreads } from './runner'
+import { acceptsGzip, sendAsset } from './assets'
 import { serveBoards } from './boardFiles'
 import { gzip } from 'node:zlib'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -62,16 +63,7 @@ const server = createServer(async (req, r) => {
     const file = path === '/' ? '/index.html' : path
     const body = files.get(file)
     if (!body) return send(r, 404, { error: '找不到该资源' })
-    r.writeHead(200, {
-      'Content-Type': types[extname(file)] || 'application/octet-stream',
-      'Cache-Control': file.startsWith('/assets/')
-        ? 'public,max-age=86400,immutable'
-        : file.startsWith('/icons/')
-          ? 'public,max-age=86400'
-          : 'no-cache',
-      'Content-Length': body.length,
-    })
-    return r.end(body)
+    return sendAsset(req, r, file, types[extname(file)] || 'application/octet-stream', body)
   }
   if (req.method !== 'POST' || path !== '/api/analyze') return send(r, 405, { error: '请求方式不支持' })
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
@@ -97,7 +89,7 @@ const server = createServer(async (req, r) => {
       precision = Number(param)
     if (quick && (![1, 2, 5].includes(precision) || result.data.scan || result.data.pair))
       return send(r, 400, { error: '快速预估仅支持队伍与关卡，目标误差为 1、2 或 5%' })
-    const compression = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding'] ?? '')
+    const compression = acceptsGzip(req.headers['accept-encoding'])
     const controller = new AbortController()
     const cancel = () => controller.abort()
     r.once('close', cancel)

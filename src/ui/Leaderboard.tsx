@@ -9,7 +9,8 @@ import {
   UserRound,
 } from 'lucide-react'
 import {
-  buildLeaderboard,
+  boardView,
+  sortBoard,
   compareTeams,
   visiblePeers,
   type BoardOptions,
@@ -660,7 +661,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const usage = heroes && role !== 'damage'
   const sprintDamage = heroes && !usage && kind === 'sprint'
   const query = normalizeSearch(keyword)
-  const terms = teamTerms(heroes ? '' : keyword)
+  const terms = useMemo(() => teamTerms(heroes ? '' : keyword), [heroes, keyword])
   const members = filter.members
   const searching = !heroes && (terms.length > 0 || !!members?.length)
   const absolute = !heroes && filter.absolute
@@ -675,25 +676,29 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       const line = lineupById.get(id)
       return line ? [line] : []
     })
-    return buildLeaderboard(ranked, { tier, mode, style, kind }, candidates)
-  }, [ranked, tier, mode, style, kind])
+    return sortBoard(ranked, { tier, mode, kind }, candidates)
+  }, [ranked, tier, mode, kind])
   const board = useMemo(() => {
-    if (!ranked || !full || !review) return full
-    const lines = full.ordered
-      .filter((t) => reviewCount(t.row.tiers[tier], kind, mode))
-      .map((t) => t.line)
-    return buildLeaderboard(ranked, { tier, mode, style, kind }, lines)
-  }, [ranked, full, review, tier, mode, style, kind])
-  const eligible = (team: BoardTeam) => {
-    if (!members?.length) return true
-    if (!members.every((m) => team.line.team.includes(m.id))) return false
-    const roles = benchOutfit(team.line, tier, trialStage(kind, mode, team.row.tiers[tier]))
-    return matchesSelected(team.line, members, benchGrades[tier], roles)
-  }
-  const hits = searching
-    ? board?.ordered.filter((team) => matchesTeam(team.line, terms) && eligible(team))
-    : undefined
-  const member = members?.[0]
+    if (!full) return
+    return boardView(
+      full,
+      style,
+      review ? (t) => reviewCount(t.row.tiers[tier], kind, mode) > 0 : undefined,
+    )
+  }, [full, review, tier, mode, style, kind])
+  const hits = useMemo(() => {
+    if (!searching || !board) return
+    // 不限星魂时只查队员。不要为翻页前看不到的几十支队生成全部配装。
+    const filterStars = members?.some((m) => m.star != null)
+    return board.ordered.filter((team) => {
+      if (members && !members.every((m) => team.line.team.includes(m.id))) return false
+      if (!matchesTeam(team.line, terms)) return false
+      if (!filterStars) return true
+      const roles = benchOutfit(team.line, tier, trialStage(kind, mode, team.row.tiers[tier]))
+      return matchesSelected(team.line, members, benchGrades[tier], roles)
+    })
+  }, [searching, board, members, terms, tier, mode, kind])
+  const member = members?.[0]?.star == null ? undefined : members[0]
   const roles = useMemo(
     () =>
       heroes && board
@@ -701,9 +706,13 @@ export function Leaderboard({ apply }: { apply: Apply }) {
         : undefined,
     [heroes, board, tier, mode, kind, role, member],
   )
-  const { groups, ranks, peerCount } = visiblePeers(
-    hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? [],
-    compareTeams,
+  const { groups, ranks, peerCount } = useMemo(
+    () =>
+      visiblePeers(
+        heroes ? [] : (hits?.map((lead) => ({ lead, variants: [] })) ?? board?.teams ?? []),
+        compareTeams,
+      ),
+    [heroes, hits, board],
   )
   const visibleHeroes = (roles?.rows ?? []).filter(({ hero }) => {
     const c = character(hero.id)

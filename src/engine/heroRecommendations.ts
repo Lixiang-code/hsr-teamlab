@@ -1,5 +1,5 @@
-import { teamOutfits, type Outfit } from './benchKits'
-import { rankedEntries, seasonEntries, originalId } from './boardVariants'
+import type { Outfit } from './benchKits'
+import { boardOutfits, rankedEntries, seasonEntries, originalId } from './boardVariants'
 import { benchIndices, picks, seasonLife, seasonStamp } from './benchWinners'
 import { starGroup } from './gradeStars'
 import { lineupById, type Lineup } from './lineups'
@@ -32,18 +32,11 @@ export type HeroQuery =
   | { kind: 'season'; nodes: { target: SeasonTarget; data: SeasonSnapshot }[] }
   | { kind: 'output' | 'sprint'; data: BenchData; mode: number }
 
-// 单靶的配装编号来自同批发布索引。换榜会重建阵容对象，不跨对象复用编号。
-const kits = new WeakMap<Lineup, Map<number, Outfit[]>>()
 function benchRoles(line: Lineup, tier: number, slot: number) {
   const index = benchIndices(line, tier)?.[slot]
   if (index == null) return
   if (!index) return line.roles ?? {}
-  const cache = kits.get(line) ?? new Map<number, Outfit[]>()
-  if (!cache.has(tier)) {
-    cache.set(tier, teamOutfits(line, benchGrades[tier]))
-    kits.set(line, cache)
-  }
-  return cache.get(tier)![index]
+  return boardOutfits(line, tier)[index]
 }
 
 type Candidate = { pick: HeroPick; priority: number[]; cost: number }

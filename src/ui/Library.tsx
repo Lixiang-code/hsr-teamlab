@@ -14,7 +14,7 @@ import { knownCounts } from '../engine/weights'
 import { kitNotes } from '../engine/coverage'
 import { loadoutNotes } from '../engine/loadout'
 import { RelicSetNames } from './RelicFit'
-import { Fragment, useState } from 'react'
+import { Fragment, memo, useMemo, useRef, useLayoutEffect, useState } from 'react'
 import {
   ArrowDownWideNarrow,
   Crosshair,
@@ -148,11 +148,16 @@ function ItemMeta({ item }: { item: Item }) {
     </span>
   )
 }
+const searchTerms = new WeakMap<Item, string>()
 function searchable(item: Item) {
+  const cached = searchTerms.get(item)
+  if (cached) return cached
   const role = 'spd' in item ? (profiles[item.id]?.role ?? '') : ''
-  return normalize(
+  const text = normalize(
     [item.name, item.id, rowMeta(item), role, 'rarity' in item ? item.rarity + '星' : ''].join(' '),
   )
+  searchTerms.set(item, text)
+  return text
 }
 
 function StatPanel({ item }: { item: Character | Cone }) {
@@ -492,6 +497,46 @@ function Detail({ item, pick }: { item: Item; pick: (id: string, role: string) =
   )
 }
 
+const CatalogRow = memo(function CatalogRow({
+  item,
+  active,
+  select,
+}: {
+  item: Item
+  active: boolean
+  select: (id: string) => void
+}) {
+  return (
+    <button type="button" className="lib-row" onClick={() => select(item.id)} aria-pressed={active}>
+      <ItemPicture item={item} size={36} />
+      <span className="lib-row-title">
+        {item.name}
+        <small>
+          <ItemMeta item={item} />
+        </small>
+      </span>
+      <span className="lib-measure">
+        {'spd' in item ? (
+          <>
+            <StatIcon name="spd" size={14} />
+            速度 <b>{stat(item.spd)}</b>
+          </>
+        ) : 'atk' in item ? (
+          <>
+            <StatIcon name="atk" size={14} />
+            攻击 <b>{stat(item.atk)}</b>
+          </>
+        ) : item.kind === 'planar' ? (
+          '2 件'
+        ) : (
+          '2 / 4 件'
+        )}
+      </span>
+      {active ? <Check aria-hidden size={15} /> : <ChevronRight aria-hidden size={15} />}
+    </button>
+  )
+})
+
 export default function Library({ pick }: { pick: (id: string, role: string) => void }) {
   const [kind, changeKind] = useState<Kind>('characters')
   const [scope, setScope] = useState('all')
@@ -499,22 +544,35 @@ export default function Library({ pick }: { pick: (id: string, role: string) => 
   const [active, select] = useState('')
   const [order, setOrder] = useState('release')
   const extended = scope === '2+'
-  const groups = tabs.map((tab) => {
-    const items: readonly Item[] = extended ? catalog[tab.id] : tab.list
-    return {
-      ...tab,
-      items: items.filter(
-        (item) =>
-          scope === 'all' ||
-          (scope.endsWith('.x') ? item.release.startsWith(scope.slice(0, 2)) : item.release === scope),
-      ),
-    }
-  })
+  const groups = useMemo(
+    () =>
+      tabs.map((tab) => {
+        const items: readonly Item[] = extended ? catalog[tab.id] : tab.list
+        return {
+          ...tab,
+          items: items.filter(
+            (item) =>
+              scope === 'all' ||
+              (scope.endsWith('.x')
+                ? item.release.startsWith(scope.slice(0, 2))
+                : item.release === scope),
+          ),
+        }
+      }),
+    [scope, extended],
+  )
   const group = groups.find((t) => t.id === kind)!
-  const words = query.split(/\s+/u).map(normalize).filter(Boolean)
-  const results = group.items.filter((item) => words.every((s) => searchable(item).includes(s)))
-  if (order === 'speed') results.sort((a, b) => ('spd' in b ? b.spd : 0) - ('spd' in a ? a.spd : 0))
-  if (order === 'atk') results.sort((a, b) => ('atk' in b ? b.atk : 0) - ('atk' in a ? a.atk : 0))
+  const results = useMemo(() => {
+    const words = query.split(/\s+/u).map(normalize).filter(Boolean)
+    const results = group.items.filter((item) => words.every((s) => searchable(item).includes(s)))
+    if (order === 'speed') results.sort((a, b) => ('spd' in b ? b.spd : 0) - ('spd' in a ? a.spd : 0))
+    if (order === 'atk') results.sort((a, b) => ('atk' in b ? b.atk : 0) - ('atk' in a ? a.atk : 0))
+    return results
+  }, [group, query, order])
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (list.current) list.current.scrollTop = 0
+  }, [results])
   const current = results.find((item) => item.id === active) ?? results[0]
   function reset() {
     setScope('all')
@@ -617,45 +675,9 @@ export default function Library({ pick }: { pick: (id: string, role: string) => 
                 </label>
               )}
             </div>
-            <div className="lib-list" key={[scope, kind, query, order].join('/')}>
+            <div className="lib-list" ref={list}>
               {results.map((item) => (
-                <button
-                  type="button"
-                  key={item.id}
-                  className="lib-row"
-                  onClick={() => select(item.id)}
-                  aria-pressed={item.id === current.id}
-                >
-                  <ItemPicture item={item} size={36} />
-                  <span className="lib-row-title">
-                    {item.name}
-                    <small>
-                      <ItemMeta item={item} />
-                    </small>
-                  </span>
-                  <span className="lib-measure">
-                    {'spd' in item ? (
-                      <>
-                        <StatIcon name="spd" size={14} />
-                        速度 <b>{stat(item.spd)}</b>
-                      </>
-                    ) : 'atk' in item ? (
-                      <>
-                        <StatIcon name="atk" size={14} />
-                        攻击 <b>{stat(item.atk)}</b>
-                      </>
-                    ) : item.kind === 'planar' ? (
-                      '2 件'
-                    ) : (
-                      '2 / 4 件'
-                    )}
-                  </span>
-                  {current.id === item.id ? (
-                    <Check aria-hidden size={15} />
-                  ) : (
-                    <ChevronRight aria-hidden size={15} />
-                  )}
-                </button>
+                <CatalogRow key={item.id} item={item} active={item.id === current.id} select={select} />
               ))}
             </div>
           </div>

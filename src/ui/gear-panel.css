@@ -609,3 +609,12 @@
   min-height: 36px;
   padding: 6px;
 }
+
+/* 保留全部搜索结果和键盘顺序，滚动区域之外的装备行暂缓布局和绘制。 */
+.gp-list .gp-option {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 62px;
+}
+.gp-list .gp-cone-option {
+  contain-intrinsic-block-size: auto 106px;
+}

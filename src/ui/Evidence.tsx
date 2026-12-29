@@ -20,7 +20,7 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
   const [key, select] = useState(() => new URLSearchParams(location.search).get('study'))
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/evidence.json', { signal: controller.signal, cache: 'no-store' })
+    fetch('/evidence.json', { signal: controller.signal, cache: 'no-cache' })
       .then(async (res) => {
         const data: Evidence = await res.json()
         if (data.version !== version || !data.rows.length) throw Error()

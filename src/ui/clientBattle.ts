@@ -2,6 +2,7 @@ import { defaultBudget, graceMs, type RunBudget } from '../engine/budget'
 import type { Query } from '../engine/model'
 import type { Analysis, BrowserAnalysis } from '../engine/analysis'
 import type { Estimate } from '../engine/estimate'
+import { progressGate } from './workerProgress'
 
 export type BattleProgress = { stage: string; done: number; total: number; threads: number }
 export type OnProgress = (status: BattleProgress) => void
@@ -80,9 +81,13 @@ export function runLocal<T>(
     signal.addEventListener('abort', cancel, { once: true })
     window.addEventListener('pagehide', cancel, { once: true })
     current.onerror = current.onmessageerror = () => finish(new Error(startup))
+    const due = progressGate('display')
     current.onmessage = ({ data }: MessageEvent<BattleReply>) => {
       if (current !== worker || signal.aborted) return
-      if (data.type === 'progress') return report?.(data)
+      if (data.type === 'progress') {
+        if (due()) report?.(data)
+        return
+      }
       if (data.type === 'error') return finish(new Error(data.error))
       finish()
       accept(data.value as T)

@@ -266,6 +266,9 @@ export function RecommendationRow({
   )
 }
 const sorted = [...chars].reverse().sort((a, b) => Number(b.release) - Number(a.release))
+const rosterTerms = new Map(
+  chars.map((c) => [c.id, normalizeSearch(c.name + c.element + c.path + c.id + c.release)]),
+)
 const favorites = 'hsr:favorites:1'
 function initialFav(): string[] {
   try {
@@ -353,17 +356,19 @@ export function HeroIndex({
     return () => window.removeEventListener('resize', resize)
   }, [])
   const term = normalizeSearch(keyword)
-  const list = (suggestions?.roster ?? sorted).filter(
-    (x) =>
-      (!only || fav.includes(x.id)) &&
-      (!path || x.path === path) &&
-      (!element || x.element === element) &&
-      (matchesMember(x.id, term) ||
-        normalizeSearch(x.name + x.element + x.path + x.id + x.release).includes(term)),
-  )
-  if (order === 'rarity') list.sort((a, b) => b.rarity - a.rarity)
-  if (order === 'speed') list.sort((a, b) => b.spd - a.spd)
-  if (order === 'old') list.reverse()
+  const list = useMemo(() => {
+    const rows = (suggestions?.roster ?? sorted).filter(
+      (x) =>
+        (!only || fav.includes(x.id)) &&
+        (!path || x.path === path) &&
+        (!element || x.element === element) &&
+        (!term || matchesMember(x.id, term) || rosterTerms.get(x.id)!.includes(term)),
+    )
+    if (order === 'rarity') rows.sort((a, b) => b.rarity - a.rarity)
+    if (order === 'speed') rows.sort((a, b) => b.spd - a.spd)
+    if (order === 'old') rows.reverse()
+    return rows
+  }, [suggestions, only, fav, path, element, term, order])
   const count = replace ? (phone ? 8 : 12) : phone ? 12 : 24
   const pages = Math.ceil(list.length / count)
   const n = Math.max(0, Math.min(page, pages - 1))

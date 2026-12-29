@@ -206,6 +206,8 @@
   scrollbar-width: thin;
 }
 .lib-list .lib-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
   display: grid;
   width: 100%;
   text-align: left;

@@ -1,7 +1,7 @@
 import { memberCode } from './investment'
 import { recordMember } from './manualChanges'
 import type { GearSwitch } from './ProtectSwitch'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronRight, Pin, Search, Settings2, Star } from 'lucide-react'
 import { type Member, character, cones, displayEffects, elements, resolve } from '../engine/model'
 import {
@@ -80,7 +80,7 @@ export function panelAttributes(m: Member) {
   return { u, plan, focus, rows }
 }
 function Attributes({ member: m, full = false }: { member: Member; full?: boolean }) {
-  const { u, plan, focus, rows } = panelAttributes(m)
+  const { u, plan, focus, rows } = useMemo(() => panelAttributes(m), [m])
   // 窄屏优先给方案重点留位，余位依次展示配速、欢愉度和次要词条。
   const priorities = new Set([...focus.high].map((k) => k.replace('Pct', '')))
   const extra = [
@@ -128,9 +128,16 @@ function ItemArt({ kind, item: x, size = 40 }: { kind: GearKind; item: GearChoic
   )
 }
 function ItemInfo({ item: x }: { item: GearChoice }) {
-  const cone = itemMap.get(x.id)
   return (
     <Hint title={gearName(x)}>
+      <ItemEffects item={x} />
+    </Hint>
+  )
+}
+function ItemEffects({ item: x }: { item: GearChoice }) {
+  const cone = itemMap.get(x.id)
+  return (
+    <>
       {cone && (
         <p>
           <PathIcon name={cone.path} /> {cone.path} · {cone.rarity} 星 · 80 级
@@ -148,7 +155,7 @@ function ItemInfo({ item: x }: { item: GearChoice }) {
         </p>
       ))}
       {x.other !== undefined && x.other !== x.id && <p>每套仅启用两件效果。</p>}
-    </Hint>
+    </>
   )
 }
 function Option({
@@ -236,6 +243,34 @@ function Option({
   )
 }
 
+// 过滤时沿用仍在列表内的行，避免重建每件光锥的五个叠影按钮和图标。
+const InventoryOption = memo(function InventoryOption({
+  id,
+  reason,
+  kind,
+  selected,
+  rank,
+  choose,
+}: {
+  id: string
+  reason: string
+  kind: GearKind
+  selected: boolean
+  rank: number
+  choose: (item: GearChoice, rank?: number) => void
+}) {
+  const item = { id, reason }
+  return (
+    <Option
+      kind={kind}
+      item={item}
+      selected={selected}
+      rank={rank}
+      pick={(value) => choose(item, value)}
+    />
+  )
+})
+
 function Inventory({
   member: m,
   kind,
@@ -256,14 +291,21 @@ function Inventory({
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0
   }, [query, path, piece])
-  const combined = (x: GearChoice) =>
-    kind !== 'cavern'
-      ? x
-      : piece === 1
-        ? { ...x, other: m.set2 }
-        : piece === 2
-          ? { ...x, id: m.set1, other: x.id }
-          : { ...x, other: x.id }
+  const combined = useCallback(
+    (x: GearChoice) =>
+      kind !== 'cavern'
+        ? x
+        : piece === 1
+          ? { ...x, other: m.set2 }
+          : piece === 2
+            ? { ...x, id: m.set1, other: x.id }
+            : { ...x, other: x.id },
+    [kind, piece, m.set1, m.set2],
+  )
+  const pick = useCallback(
+    (x: GearChoice, rank?: number) => choose(combined(x), rank),
+    [choose, combined],
+  )
   return (
     <Modal title={'全部' + sections[kind]} close={close} wide>
       <div className="gp-inventory">
@@ -315,15 +357,16 @@ function Inventory({
         </div>
         <div className="gp-list" ref={list}>
           {choices.map((x) => (
-            <Option
+            <InventoryOption
               key={x.id}
               kind={kind}
-              item={x}
+              id={x.id}
+              reason={x.reason}
+              choose={pick}
               selected={
                 piece ? x.id === (piece === 1 ? m.set1 : m.set2) : sameGear(combined(x), current)
               }
               rank={m.rank}
-              pick={(rank) => choose(combined(x), rank)}
             />
           ))}
           {!choices.length && <p>没有找到匹配的{sections[kind]}。</p>}
@@ -463,7 +506,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
   const ex = exRanks[m.id]
   const rank = m.eidolon ?? 0
   const current = worn(m, tab)
-  const list = gearChoices(m, tab)
+  const list = useMemo(() => gearChoices(m, tab), [m, tab])
   const inactive = m.cone && itemMap.get(m.cone)?.path !== who.path
   const inList = current && list.some((x) => sameGear(x, current))
   function choose(kind: GearKind, x: GearChoice, coneRank?: number) {

@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Pin, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { character, version } from '../engine/model'
 import type { SeasonTarget } from '../engine/seasonTargets'
-import { loadSeason, type SeasonSnapshot, type SeasonTrial } from '../engine/seasonRanking'
+import {
+  cachedSeason,
+  loadSeason,
+  type SeasonSnapshot,
+  type SeasonTrial,
+} from '../engine/seasonRanking'
+import { getRevision } from '../engine/liveBoard'
+import { prepareBoards } from './LiveBoard'
 import {
   planRules,
   recommendSeason,
@@ -123,7 +130,16 @@ function PlanActions({
   const { seasonReview: review, clear, submit, progress, busy, error, stop } = useStudyWorker()
   const budget = useBudget()
   const nodes = plan.picks.map((p) => p.target)
-  const observed = review && summarizePlan(nodes, review.trials, review.start)
+  const observed = useMemo(
+    () =>
+      review &&
+      summarizePlan(
+        plan.picks.map((p) => p.target),
+        review.trials,
+        review.start,
+      ),
+    [plan, review],
+  )
   useEffect(() => {
     hold(!!review || busy)
     return () => hold(false)
@@ -190,9 +206,34 @@ function PlanActions({
   )
 }
 
+// 快照与本批有效的锁队一起保留。每个视图只求解已请求的倾向，最多缓存两种倾向 × 两种锁队状态。
+function planBatch(
+  targets: SeasonTarget[],
+  data: SeasonSnapshot[],
+  revision: string,
+  locks: Props['locks'],
+) {
+  const cache = new Map<string, (SeasonPlan | undefined)[]>()
+  function plans(bias: PlanBias, free: boolean) {
+    const key = bias + '/' + free
+    let table = cache.get(key)
+    if (!table) {
+      table = boardTiers.map((g) =>
+        recommendSeason(targets, data, g, bias, free ? {} : locks[g], oldRecords),
+      )
+      cache.set(key, table)
+    }
+    return table
+  }
+  return { revision, data, locks, plans }
+}
+
 function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Props }) {
   const { revision, tier, bias, locks, free, change, preview, use } = options
-  const [batch, set] = useState<{ revision: string; data: SeasonSnapshot[] }>()
+  const [batch, set] = useState(() => {
+    const data = targets.map((t) => cachedSeason(t, revision))
+    if (data.every((s): s is SeasonSnapshot => !!s)) return planBatch(targets, data, revision, locks)
+  })
   const [fixed, hold] = useState(false)
   const data = batch?.data
   const update = !!batch && batch.revision !== revision
@@ -200,26 +241,26 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
   const [retry, reload] = useState(0)
   const key = targets.map((t) => t.id).join('/')
   useEffect(() => {
-    if (fixed) return
+    if (fixed || batch?.revision === revision) return
     let active = true
+    const valid = () => active && getRevision() === revision
     fail(false)
-    Promise.all(targets.map((t) => loadSeason(t, revision)))
-      .then((d) => {
-        if (active) set({ revision, data: d })
-      })
-      .catch(() => {
-        if (active) fail(true)
-      })
+    const load = async () => {
+      await prepareBoards()
+      if (!valid()) return
+      try {
+        const d = await Promise.all(targets.map((t) => loadSeason(t, revision)))
+        if (valid()) set(planBatch(targets, d, revision, locks))
+      } catch {
+        if (valid()) fail(true)
+      }
+    }
+    void load()
     return () => {
       active = false
     }
-  }, [key, revision, retry, fixed])
-  const plans = useMemo(
-    () =>
-      data &&
-      boardTiers.map((g) => recommendSeason(targets, data, g, bias, free ? {} : locks[g], oldRecords)),
-    [data, bias, free, locks, key],
-  )
+  }, [key, revision, retry, fixed, batch, locks])
+  const plans = batch?.plans(bias, free)
   if (failed && !plans)
     return (
       <div className="sb-error" role="alert">
@@ -417,7 +458,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
       </div>
       {selected && (
         <PlanActions
-          key={JSON.stringify([bias, free, locks, tier, batch?.revision, retry])}
+          key={JSON.stringify([bias, free, batch?.locks, tier, batch?.revision, retry])}
           hold={hold}
           plan={selected}
           tier={tier}

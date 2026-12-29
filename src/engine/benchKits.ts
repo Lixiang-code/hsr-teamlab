@@ -5,8 +5,7 @@ import { allocations, budgetCap, outfitCost, outfitPaidCone, outfitStars } from 
 import { goldRules } from './goldRules'
 import { gradeStars } from './gradeStars'
 import { character } from './model'
-import { newMember } from './relics'
-import { coneOptions, type ConeOverrides } from './coneAllocation'
+import { coneOptions, coneSlot, type ConeOverrides } from './coneAllocation'
 
 // 数字键是遗器方案，@ 免费光锥，! 付费叠一，# 实际星魂（包括显式 0）。
 export type Outfit = Record<string, string>
@@ -111,7 +110,7 @@ export function baseOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
   pair('1317', 'eagle', '1225', 'regen')
   // 装备试穿的自定义档已有固定光锥。榜单补充原队的资源备选，避免全体分支做笛卡尔积。
   if (!stars && (grade === '中' || grade === '低')) {
-    const members = ids.map((id) => newMember(id, grade, original[id]))
+    const members = ids.map((id) => coneSlot(id, grade, original[id]))
     const [, ...choices] = coneOptions(members)
     for (const choice of choices) {
       const next = { ...plans[0] }

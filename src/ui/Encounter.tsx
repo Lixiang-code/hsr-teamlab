@@ -9,7 +9,13 @@ import { Techniques } from './Techniques'
 import { useState } from 'react'
 import { Check, Crosshair, HeartPulse, Shield, Swords, Target, Zap } from 'lucide-react'
 import type { BrowserAnalysis as Analysis } from '../engine/analysis'
-import { defaultEncounter, resolve, type Config, type Encounter, type EnemySpec } from '../engine/model'
+import {
+  defaultEncounter,
+  type Unit,
+  type Config,
+  type Encounter,
+  type EnemySpec,
+} from '../engine/model'
 import type { Event } from '../engine/rotation'
 import { colors, fmt, Num, stat } from './common'
 import './encounter.css'
@@ -686,7 +692,7 @@ function Gauge({
   )
 }
 
-export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
+export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event; team: Unit[] }) {
   const target = cfg.encounter
   const frame = event.frame
   if (!frame || !target) return null
@@ -745,7 +751,9 @@ export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
             </b>
             <span>阿哈 {stat(frame.elation.speed)} 速</span>
             <span>
-              {frame.elation.wait == null ? '等待笑点' : '剩余 ' + fmt(frame.elation.wait, 2) + ' 行动值'}
+              {frame.elation.wait == null
+                ? '等待笑点'
+                : '剩余 ' + fmt(frame.elation.wait, 2) + ' 行动值'}
             </span>
           </div>
           {frame.elation.source && (
@@ -757,7 +765,7 @@ export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
             <div className="aha-billing">
               {frame.elation.actors.map((x) => (
                 <span key={x.slot}>
-                  <b>{resolve(cfg.team[x.slot]).c.name}</b>
+                  <b>{team[x.slot].c.name}</b>
                   <small>
                     {x.order ? '顺位值 ' + x.order : '压轴'} · 欢愉度 {stat(x.rating)}%
                   </small>
@@ -860,7 +868,7 @@ export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
       )}
       <div className="enc-team">
         {cfg.team.map((m, i) => {
-          const u = resolve(m)
+          const u = team[i]
           const down = frame.hp[i] <= 0
           const spirit = frame.memos?.find((x) => x.owner === i)
           const taken = frame.memoHits?.find((x) => x.owner === i)

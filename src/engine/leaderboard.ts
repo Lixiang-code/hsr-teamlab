@@ -74,18 +74,39 @@ const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 export function groupRanked<T extends { line: Lineup }>(ordered: T[]) {
   type Group = { lead: T; variants: T[] }
   const groups: Group[] = []
-  for (const team of ordered) {
-    let best: Group | undefined
+  // 只访问同队员的代表。按本行编号复用计数，重合数相同时选排名靠前的代表。
+  const owners = new Map<string, number[]>()
+  const counts = new Uint8Array(ordered.length)
+  const touched = new Int32Array(ordered.length)
+  for (let i = 0; i < ordered.length; i++) {
+    const team = ordered[i]
+    let best = -1
     let overlap = 1
-    for (const g of groups) {
-      const common = g.lead.line.team.filter((id) => team.line.team.includes(id)).length
-      if (common > overlap) {
-        overlap = common
-        best = g
+    for (const id of team.line.team) {
+      const prior = owners.get(id)
+      if (!prior) continue
+      for (const j of prior) {
+        if (touched[j] !== i) {
+          touched[j] = i
+          counts[j] = 1
+          continue
+        }
+        const common = ++counts[j]
+        if (common > overlap || (common === overlap && j < best)) {
+          overlap = common
+          best = j
+        }
       }
     }
-    if (best) best.variants.push(team)
-    else groups.push({ lead: team, variants: [] })
+    if (best >= 0) groups[best].variants.push(team)
+    else {
+      for (const id of team.line.team) {
+        const prior = owners.get(id)
+        if (prior) prior.push(groups.length)
+        else owners.set(id, [groups.length])
+      }
+      groups.push({ lead: team, variants: [] })
+    }
   }
   return groups
 }
@@ -134,17 +155,17 @@ export function boardTeam(
   { tier, mode, kind }: Omit<BoardOptions, 'style'>,
 ): BoardTeam {
   const mark = row.tiers[tier]
-  const exact = mark.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
   const score =
     mode < 0 || kind === 'pressure'
-      ? exact.reduce((sum, value) => sum + value, 0) / exact.length
-      : exact[mode]
+      ? mark.modes.reduce((sum, m, i) => sum + outputMark(m.front, data.anchors[i]), 0) /
+        mark.modes.length
+      : outputMark(mark.modes[mode].front, data.anchors[mode])
   return { line, row, score, priority: ranking(mark, mode, kind, score) }
 }
 
-export function buildLeaderboard(
+export function sortBoard(
   data: BenchData,
-  { tier, mode, kind, style }: BoardOptions,
+  { tier, mode, kind }: Omit<BoardOptions, 'style'>,
   candidates: Lineup[] = lineups,
 ) {
   const rows = new Map(data.rows.map((r) => [r.id, r]))
@@ -158,10 +179,32 @@ export function buildLeaderboard(
   all.sort((a, b) => compareTeams(a, b) || byId(a.line.id, b.line.id))
   const overall = competitionRanks(all, compareTeams)
   const absoluteRanks = new Map(all.map(({ line }, i) => [line.id, overall[i]] as const))
-  const ordered = style === 'all' ? all : all.filter(({ line }) => styleOf(line) === style)
+  return { all, absoluteRanks }
+}
+
+// 类型及待复查筛选不改变原始次序。角色榜另按职责分组，浏览器无需提前对每个角色重复分组。
+export function boardView(
+  { all, absoluteRanks }: ReturnType<typeof sortBoard>,
+  style: StyleFilter,
+  accept?: (team: BoardTeam) => boolean,
+) {
+  const ordered =
+    style === 'all' && !accept
+      ? all
+      : all.filter((t) => (style === 'all' || styleOf(t.line) === style) && (!accept || accept(t)))
   const teams = groupRanked(ordered)
   // 以同档、同玩法、同类型代表队的前四分之一为门槛，临界同分全部计入。
   const cutoff = teams[Math.ceil(teams.length / 4) - 1]?.lead
+  return { teams, ordered, absoluteRanks, count: ordered.length, cutoff }
+}
+
+export function buildLeaderboard(
+  data: BenchData,
+  options: BoardOptions,
+  candidates: Lineup[] = lineups,
+) {
+  const view = boardView(sortBoard(data, options, candidates), options.style)
+  const { teams, ordered, cutoff } = view
   const pools = new Map<string, BoardTeam[]>()
   for (const team of ordered) {
     for (const id of team.line.team) {
@@ -179,5 +222,5 @@ export function buildLeaderboard(
   }
   heroes.sort((a, b) => displayOrder(a, b, false))
   const ranks = competitionRanks(teams, (a, b) => compareTeams(a.lead, b.lead))
-  return { teams, ranks, ordered, absoluteRanks, heroes, count: ordered.length, cutoff }
+  return { ...view, ranks, heroes }
 }

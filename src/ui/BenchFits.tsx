@@ -2,7 +2,7 @@ import { sprintMetric, sprintTime } from './sprintDisplay'
 import type { Trial } from '../engine/teamBench'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
-import { originalId } from '../engine/boardVariants'
+import { boardOutfits, originalId } from '../engine/boardVariants'
 import { boardUrl } from '../engine/liveBoard'
 import {
   RankGear,
@@ -15,7 +15,6 @@ import {
 } from './RankGear'
 import { gearCode } from './investment'
 import { useBoardRevision } from './LiveBoard'
-import { teamOutfits } from '../engine/benchKits'
 import { kitIndex, picks, readComparison } from '../engine/benchWinners'
 import {
   benchGrades,
@@ -311,7 +310,7 @@ export function BenchFits({
   const names = kind === 'pressure' ? pressureNames : benchNames
   const stage = stages[index] ?? stages[0]
   const win = locked ? lockedKit(locked, stage) : kitIndex(line.id, tier, stage)
-  const kits = teamOutfits(line, benchGrades[tier])
+  const kits = boardOutfits(line, tier)
   const label = (k: number) => {
     if (k === 0) return '原配'
     const roles = kits[k]

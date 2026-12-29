@@ -1,4 +1,5 @@
-import { conesFor } from './conePlans'
+import { conesFor, recommendedCone } from './conePlans'
+import type { Grade } from './relicTypes'
 import { duplicateCones, singleCopy, shardCones } from './coneTypes'
 import { buildGrade } from './gradeStars'
 import { character, cones, type Member } from './model'
@@ -20,6 +21,12 @@ type Slot = Pick<
 >
 const catalog = new Map(cones.map((c) => [c.id, c]))
 export { singleCopy }
+
+// 榜单列出候选和查询占用时只需这些字段，无需生成遗器和完整战斗面板。
+export function coneSlot(id: string, grade: Grade, relicRole?: string, paid?: string): Slot {
+  const { cone, rank } = paid ? { cone: paid, rank: 1 } : recommendedCone(id, grade, relicRole)
+  return { id, cone, rank, mode: 'gear', buildGrade: grade, relicRole }
+}
 
 export function coneConflicts(team: Member[]): string[] {
   return duplicateCones(team).map((cone) => {
@@ -137,7 +144,7 @@ export function updateMemberCones(team: Member[], index: number, next: Member) {
 }
 
 // 完整记下每个候选，既能从原始配装重放，也能从已解决冲突的配装重放。
-export function coneOptions(team: Member[]): ConeOverrides[] {
+export function coneOptions(team: Slot[]): ConeOverrides[] {
   const options: ConeOverrides[] = []
   const seen = new Set<string>()
   function add(requested: ConeOverrides, blocked?: Set<string>) {

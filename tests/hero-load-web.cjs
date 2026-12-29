@@ -37,6 +37,14 @@ async function check(browser) {
         revision,
         version: team.version,
         stamp: team.stamp,
+        publishedAt: Date.now(),
+        state: 'done',
+        kind: 'full',
+        covered: 1,
+        expected: 1,
+        round: 0,
+        kit: 0,
+        errors: 0,
         completed: 1,
         total: 1,
       },
@@ -72,6 +80,24 @@ async function check(browser) {
   await rows.first().waitFor()
   assert.equal(await page.evaluate(() => window.loadingFlashes), 0)
   assert.deepEqual([...requests].sort(), expected)
+  // 三个一级入口共享动态清单与节点，切页不能将轮询间隔重置为零。
+  await page.keyboard.press('Escape')
+  await page.locator('.hr-modal').waitFor({ state: 'detached' })
+  for (const [tab, selector] of [
+    ['队伍榜', '.rk-line[data-lineup]'],
+    ['角色榜', '.rk-group[data-hero]'],
+    ['攻略', '.sb-group .sb-row'],
+    ['队伍榜', '.rk-line[data-lineup]'],
+  ]) {
+    await button(tab).click()
+    await page.locator(selector).first().waitFor()
+  }
+  assert.deepEqual([...requests].sort(), expected)
+  await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === '/api/boards'),
+    button('刷新榜单').click(),
+  ])
+  assert.deepEqual([...requests].sort(), [...expected, '/api/boards'].sort())
   assert.deepEqual(errors, [])
   console.log('动态榜只读一个版本，切星魂、切档、换角色和返回本期均无额外下载或加载闪烁')
 }

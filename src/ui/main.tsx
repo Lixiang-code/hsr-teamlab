@@ -15,13 +15,10 @@ import { Leaderboard } from './Leaderboard'
 import { Avatar, Traits, StatIcon, Hint } from './Symbols'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
 import { lineups, type Lineup } from '../engine/lineups'
-import { useEffect, useRef } from 'react'
-import { AssignView } from './AssignView'
+import { useEffect, useMemo, useRef } from 'react'
 import { adaptInvestment, investmentFromGold } from '../engine/poolInvestment'
 import { availableGoals, openingMode } from '../engine/poolTeams'
-import { PoolView, type PoolCache } from './PoolView'
-import { GoldView } from './GoldView'
-import { Laboratory } from './Laboratory'
+import type { PoolCache } from './PoolView'
 import { StageModal, StageInfo, CurrentRules, activeStage } from './Stages'
 import { getStage, stageTag } from '../engine/stages'
 import { stageSetup } from '../engine/stageSetup'
@@ -33,10 +30,9 @@ import { grades, budgets, type Grade } from '../engine/relicTypes'
 import { pointLimit } from '../engine/capacity'
 import { CalculationSwitch, EstimateResult, ErrorSelect, initialPrecision } from './Estimate'
 import type { Estimate } from '../engine/estimate'
-import { Hall } from './Hall'
 import { assumptions, alternateRule, primaryRule } from '../engine/assumptions'
 import { EidolonNotes } from './Eidolons'
-import { scenarios } from '../engine/presets'
+import { deferred } from './Deferred'
 import { kitNotes } from '../engine/coverage'
 import { loadoutNotes } from '../engine/loadout'
 import { SwitchProvider, useSwitchModal } from './ProtectSwitch'
@@ -81,16 +77,24 @@ import {
   type Config,
 } from '../engine/model'
 import type { BrowserAnalysis as Analysis } from '../engine/analysis'
-import { SpeedDesk } from './Sweep'
-import { Results } from './Results'
-import { EvidenceView } from './Evidence'
-import { Verify } from './Verify'
-import { MemberEditor, Settings } from './Editors'
 import { download, fmt, stat, Glyph, Modal } from './common'
 import './style.css'
-import Library from './Library'
 import './night.css'
 import './client.css'
+const AssignView = deferred(() => import('./AssignView').then((m) => m.AssignView))
+const PoolView = deferred(() => import('./PoolView').then((m) => m.PoolView))
+const GoldView = deferred(() => import('./GoldView').then((m) => m.GoldView))
+const Laboratory = deferred(() => import('./Laboratory').then((m) => m.Laboratory))
+const Hall = deferred(() => import('./Hall').then((m) => m.Hall))
+const SpeedDesk = deferred(() => import('./Sweep').then((m) => m.SpeedDesk))
+const Results = deferred(() => import('./Results').then((m) => m.Results))
+const EvidenceView = deferred(() => import('./Evidence').then((m) => m.EvidenceView))
+const Verify = deferred(() => import('./Verify').then((m) => m.Verify))
+const MemberEditor = deferred(() => import('./Editors').then((m) => m.MemberEditor))
+const Settings = deferred(() => import('./Editors').then((m) => m.Settings))
+const Library = deferred(() => import('./Library').then((m) => m.default))
+const ScenarioList = deferred(() => import('./ScenarioList').then((m) => m.ScenarioList))
+
 const nav = [
   ['推演台', PanelTop],
   ['配速助手', ChartNoAxesCombined],
@@ -119,7 +123,7 @@ function loadSaved(): Preset[] {
 }
 const storage = 'hsr:last:1'
 const query = new URLSearchParams(window.location.search)
-const demo = scenarios.find((s) => s.key === query.get('case'))
+let demo: (typeof import('../engine/presets').scenarios)[number] | undefined
 const evidenceMode = query.get('view') === 'evidence'
 const studyMode = query.get('view') === 'lab'
 const openPair = query.get('view') === 'pair'
@@ -208,8 +212,8 @@ function App() {
   const [pick, choose] = useState(''),
     [pickRole, setPickRole] = useState('main'),
     [serial, increment] = useState(0)
-  const team = cfg.team.map(resolve)
-  const conflicts = coneConflicts(cfg.team)
+  const team = useMemo(() => cfg.team.map(resolve), [cfg.team])
+  const conflicts = useMemo(() => coneConflicts(cfg.team), [cfg.team])
   const preset = modal === 'equip' ? budgetPreset(cfg.team, allGrade, activeStage(cfg)) : undefined
   const previewTeam =
     modal === 'equip'
@@ -221,16 +225,18 @@ function App() {
       : []
   // 临时移除旧手改标签，切换确认仍根据原始记录列出会受影响的项目。
   const autoTeam = previewTeam.map((m) => ({ ...m, manualFields: undefined }))
-  const suggested = keepAllCones || preset ? undefined : suggestedMidCones(autoTeam)
-  const equipTeam = keepAllCones
-    ? previewTeam
-    : allocateCones(autoTeam, suggested).map((m, i) => ({
-        ...m,
-        manualFields: previewTeam[i].manualFields ?? m.manualFields,
-      }))
+  const suggested =
+    !previewTeam.length || keepAllCones || preset ? undefined : suggestedMidCones(autoTeam)
+  const equipTeam =
+    !previewTeam.length || keepAllCones
+      ? previewTeam
+      : allocateCones(autoTeam, suggested).map((m, i) => ({
+          ...m,
+          manualFields: previewTeam[i].manualFields ?? m.manualFields,
+        }))
   const equipConflicts = coneConflicts(equipTeam)
   const stage = getStage(cfg.encounter?.challenge)
-  const [lastTarget, remember] = useState(cfg.encounter ?? defaultEncounter())
+  const [lastTarget, remember] = useState(() => cfg.encounter ?? defaultEncounter())
   function switchTarget(active: boolean) {
     if (active === !!cfg.encounter) return
     review(
@@ -1565,16 +1571,7 @@ function App() {
             </button>
           </div>
           {!saved.length && <p className="hint">暂无本地方案。可保存当前方案或导入 JSON。</p>}
-          <details className="fold scenarios">
-            <summary>可复算的机制示例 · {scenarios.length} 组</summary>
-            <p className="hint">点击示例在新标签页载入。公开录像对照见实战校验页。</p>
-            {scenarios.map((d) => (
-              <a key={d.key} target="_blank" rel="noreferrer" href={'/?case=' + d.key}>
-                <b>{d.name} ↗</b>
-                <small>{d.info}</small>
-              </a>
-            ))}
-          </details>
+          <ScenarioList />
           {saved.map((x, i) => (
             <div className="savedItem" key={i}>
               <b>{x.name}</b>
@@ -1637,4 +1634,14 @@ function App() {
     </SwitchProvider>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const root = createRoot(document.getElementById('root')!)
+const demoKey = query.get('case')
+if (demoKey) {
+  import('../engine/presets').then(
+    ({ scenarios }) => {
+      demo = scenarios.find((s) => s.key === demoKey)
+      root.render(<App />)
+    },
+    () => root.render(<p role="alert">示例未加载，请刷新重试。</p>),
+  )
+} else root.render(<App />)

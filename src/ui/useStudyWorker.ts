@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { graceMs, type RunBudget } from '../engine/budget'
-import { previewInterval, type JointPreview } from '../engine/jointRanking'
+import type { JointPreview } from '../engine/jointRanking'
+import { progressGate } from './workerProgress'
 import { workerLimit } from './clientBattle'
 import type { OutfitPreview } from '../engine/outfitStudy'
 import type { StudyRequest, StudyResponse, StudyResult } from './studyWorker'
@@ -50,7 +51,7 @@ export function useStudyWorker() {
     const started = performance.timeOrigin + performance.now()
     const joint = 'joint' in request
     const outfit = 'outfit' in request
-    let displayed = performance.now()
+    const due = progressGate('display', performance.now())
     const assign = 'assignment' in request
     const review = 'seasonReview' in request
     const gold = 'gold' in request
@@ -82,29 +83,16 @@ export function useStudyWorker() {
       w.onmessage = ({ data }: MessageEvent<StudyResponse>) => {
         if (thread.current !== w) return
         if ('outfitPreview' in data) {
-          const now = performance.now()
-          if (outfit && now - displayed >= previewInterval) {
-            displayed = now
-            showOutfit(data.outfitPreview)
-          }
+          if (outfit && due()) showOutfit(data.outfitPreview)
           return
         }
         if ('preview' in data) {
-          // 页面从后台恢复时 Worker 消息可能挤在同一帧，显示端再限一次频率。
-          const now = performance.now()
-          if (joint && now - displayed >= previewInterval) {
-            displayed = now
-            update(data.preview)
-          }
+          if (joint && due()) update(data.preview)
           return
         }
         if ('progress' in data) {
-          if (review) {
-            const now = performance.now()
-            if (now - displayed < previewInterval) return
-            displayed = now
-          }
-          return mark(data.progress)
+          if (due()) mark(data.progress)
+          return
         }
         if ('error' in data) return fail(data.error)
         if (

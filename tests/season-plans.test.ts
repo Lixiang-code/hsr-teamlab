@@ -57,6 +57,31 @@ test('开拓者的两种命途也不能跨队，未保留的旧明细不拼接�
   assert.equal(plan.picks[1].line.id, 'cast-tribbie')
   assert.equal(plan.summary, undefined)
 })
+test('单份光锥冲突时选择实测替补，按同号成绩比较且不解析已剪枝配装', () => {
+  const first = item('ellen-concert', 3900, 3600)
+  const original = item('wolf-speed', 3999, 3999)
+  const alternative = { ...item('wolf-speed', 3590, 3960), roles: { '@1409': '21054' } }
+  original.alternatives = [alternative]
+  let reads = 0
+  const slower = {
+    ...item('cast-tribbie', 2300, 2500),
+    get roles() {
+      reads++
+      return {}
+    },
+  }
+  const data = [records(as[0], first, slower), records(as[1], original)]
+  for (const d of data) d.rows[3] = d.rows[0]
+  for (const bias of ['rush', 'steady'] as const) {
+    const plan = recommendSeason(as, data, 3, bias)!
+    assert.equal(plan.picks[1].row, alternative)
+    assert.ok(plan.picks[1].alternate)
+    assert.ok(plan.picks[0].limited!.includes('24005'))
+    assert.ok(!plan.picks[1].limited!.includes('24005'))
+    assert.equal(plan.summary!.best.score, 7560)
+  }
+  assert.equal(reads, 0)
+})
 test('冲分仅合计同编号，稳定倾向优先有多次通关证据的方案', () => {
   const ds = [
     records(as[0], item('wolf-aha', 3800, 3400)),
