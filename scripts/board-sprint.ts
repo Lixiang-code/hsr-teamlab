@@ -70,6 +70,37 @@ function verify(old: Shot, r: Shot, i: number) {
   )
 }
 
+// 维护断点还没有正式发布，必须先把短窗列补齐，才能同新样本一起聚合。
+// 只改维护进程私有的试算日志。已结束的战斗可直接补记进度。
+export function resumeSprint(
+  s: Spec,
+  log: Log,
+  stop: () => boolean,
+  count: () => void,
+  simulate = shot,
+) {
+  let updated = 0
+  for (const [k, rows] of log.core.entries()) {
+    if (!rows?.length || log.ready[k]) continue
+    for (const [sample, row] of rows.entries()) {
+      for (const [i, id] of sprintModes.entries()) {
+        const col = sourceColumn(i)
+        const old = row[col]
+        if (!old || old.limit != null) continue
+        assert.equal(old.sample, sample)
+        const ended = terminal(old)
+        if (!ended && stop()) return { updated, done: false }
+        const current = ended ? more(old, id) : simulate(s.line, s.g, s.options[k], id, sample)
+        verify(old, current, i)
+        if (!ended) count()
+        row[col] = current
+        updated++
+      }
+    }
+  }
+  return { updated, done: true }
+}
+
 // 仅覆盖发布器当次读取的内存副本。队伍分金任务的原始日志保持只读。
 export function sprintOverlay(dir: string, s: Spec, log: Log) {
   const data = read(dir, s)

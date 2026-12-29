@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { extendSprint, sprintOverlay, sprintQueue } from '../scripts/board-sprint'
+import { resumeSprint, extendSprint, sprintOverlay, sprintQueue } from '../scripts/board-sprint'
 import { baseStages, type Shot, type Log, type Spec, type shot } from '../scripts/boardRound'
 import { coreResult } from '../scripts/boardAggregate'
 import { lineupById } from '../src/engine/lineups'
@@ -111,4 +111,24 @@ test('只自动迁移完全匹配的旧三轮速通预设，编辑过的敌人�
     old.encounter!.waves![0][0].hp++
     assert.equal(configSchema.safeParse(old).success, false)
   }
+})
+
+test('晋升和复查断点仅补测短窗超时场，跨时间片不重跑，也不混入错误编号或前窗伤害', (t) => {
+  const { s, log, simulate } = fixture(t)
+  log.core[0][0][4].bestAV = 140
+  log.core[0][0][5].wipe = true
+  const existing = simulate(s.line, s.g, s.options[0], sprintModes[2], 0)
+  log.core[0][0][6] = existing
+  let n = 0
+  const count = () => n++
+  const first = resumeSprint(s, log, () => n >= 3, count, simulate)
+  assert.deepEqual(first, { updated: 5, done: false })
+  assert.equal(log.core[0][0][6], existing)
+  assert.ok(resumeSprint(s, log, () => false, count, simulate).done)
+  assert.equal(n, 3 * benchSamples * sprintModes.length - 3)
+  assert.equal(coreResult(s, log, 0)!.modes[0].sprint.bestAV, 140)
+  assert.equal(resumeSprint(s, log, () => false, count, simulate).updated, 0)
+  const old = fixture(t).log
+  old.core[0][0][4].damage300 = 9999
+  assert.throws(() => resumeSprint(s, old, () => false, count, simulate), /不一致/)
 })

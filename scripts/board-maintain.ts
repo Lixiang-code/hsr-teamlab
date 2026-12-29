@@ -30,6 +30,7 @@ import {
 } from '../src/engine/seasonLife'
 import type { WorkLog } from './boardPlan'
 import { cacheDirectory, claim } from './boardLock'
+import { resumeSprint } from './board-sprint'
 import { assessLife, extendHall, hallCheck, type CheckCache } from './boardLife'
 import { dueReviews, reviewable, readRegistry, reviewPeriod, saveRegistry } from './boardRoster'
 import { loadLog, rollSchema, runRound, storeLog, type Spec, type Log } from './boardRound'
@@ -342,6 +343,23 @@ function main() {
         targets.map((t) => (pressureStages.some((id) => id === t.id) ? 'bench' : t.id)),
       )
       if (requireBench || targets === seasonTargets) active.add('bench')
+      if (
+        active.has('bench') &&
+        log.core.length &&
+        (process.env.BOARD_SPRINT_CACHE ||
+          log.core.some(
+            (rows) =>
+              rows?.length &&
+              (rows.length < benchSamples || rows.some((row) => row.some((col) => col?.limit != null))),
+          ))
+      ) {
+        const { updated, done } = resumeSprint(spec, log, shouldYield, () => q.runs++)
+        if (updated) {
+          storeLog(destination, log)
+          save(path, q)
+        }
+        if (!done) return
+      }
       for (let round = 0; round < benchSamples; round++) {
         if (shouldYield()) return
         let extra = 0,

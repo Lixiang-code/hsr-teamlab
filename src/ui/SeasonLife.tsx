@@ -119,7 +119,7 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
                 <strong>玩法保留线 · {keepGoal[target.mode]}</strong>
                 <p>
                   本档任一节点过线即达标。首次未达标进入观察，连续 {retireAfter}{' '}
-                  期未达标暂停该玩法复算。 样本不足中断计数，整套通关需要的队伍会保留。
+                  期未达标暂停该玩法复算。样本不足中断计数，整套通关需要的队伍会保留。
                   {target.mode === 'moc' && '混沌按实际耗轮判定，榜单时限不足时单独补测。'}
                 </p>
                 <details>
@@ -130,7 +130,7 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
                     分、仲裁所有骑士和王棋均未通关，四项同时满足才暂停该档四种玩法的常规复算。
                   </p>
                   <p>
-                    两种退役都同步到所有更低档位，范围相同。跟随退役的档位不再单独复测，记录来自触发退役的档位。
+                    两种退役都同步到所有更低档位。跟随退役的队伍只显示来源档的记录。来源档恢复后，再按从高到低的顺序复测。
                   </p>
                 </details>
               </div>
