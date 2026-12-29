@@ -318,7 +318,7 @@ test('综合速通用最快关的速通记录与配装，指定关卡取对应�
   assert.equal(roleRankings(board, { ...options, mode: 0 }).ready, 0)
 })
 
-test('速通输出榜只比较各队最快通关场的个人伤害，未过关不参赛，缺最快场时不拿均值代替', () => {
+test('速通输出榜优先选用时最少的达标搭配，未过关不参赛，缺最快场时不拿均值代替', () => {
   const race = (id: string, amount: number, time: number | null, best = true) => {
     const t = entry(id, squad, [
       null,
@@ -334,18 +334,44 @@ test('速通输出榜只比较各队最快通关场的个人伤害，未过关�
   }
   const all = [
     race('missing', 3000, 10, false),
-    race('fast', 600, 30),
     race('hard', 900, 90),
+    race('fast', 600, 30),
     race('fail', 9000, null, false),
   ]
   const result = roleRankings(all, { ...output, kind: 'sprint' })
   assert.deepEqual([result.expected, result.ready, result.partial], [3, 2, 0])
   const hero = result.rows[0].hero
-  assert.equal(hero.groups[0].lead.line.id, 'hard')
-  assert.equal(hero.proof.amount, 900)
+  assert.equal(hero.groups[0].lead.line.id, 'fast')
+  assert.equal(hero.groups[0].variants[0].line.id, 'hard')
+  assert.equal(hero.proof.amount, 600)
   assert.equal(hero.uses, 2)
   const auxiliary = roleRankings(all, { ...output, kind: 'sprint', role: 'support' })
   assert.equal(auxiliary.partial, 1)
+})
+
+test('速通按未取整的行动值升序，零行动值有效，同场双核并列，角色不能借未达标的更快场次上榜', () => {
+  const race = (id: string, time: number, hits: number[]) => {
+    const t = entry(id, squad, [null, null, null, null, stat(hits, { samples: 1, best: true })])
+    t.row.tiers[0].modes[0].sprint.bestAV = time
+    return t
+  }
+  const rows = roleRankings(
+    [
+      race('slower', 145.84, [0, 0, 0, 1200]),
+      race('faster', 145.81, [0, 0, 900, 100]),
+      race('instant', 0, [400, 550, 50, 0]),
+    ],
+    { ...output, kind: 'sprint' },
+  ).rows
+  assert.deepEqual(
+    rows.map(({ hero, rank }) => [rank, hero.id, hero.groups[0].lead.line.id]),
+    [
+      [1, '1504', 'instant'],
+      [1, '1220', 'instant'],
+      [3, '1309', 'faster'],
+      [4, '1409', 'slower'],
+    ],
+  )
 })
 
 test('盾丹靠同袍加攻也不会把已计盾奶的队伍再投给辅助，搜索星魂或切换速通时同样互斥', () => {

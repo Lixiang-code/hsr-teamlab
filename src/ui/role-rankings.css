@@ -161,12 +161,18 @@
   justify-items: end;
   min-width: 0;
 }
-.rk-usage b {
+.rk-usage > :is(b, strong) {
   font-size: 20px;
   line-height: 1.3;
   letter-spacing: -0.02em;
   font-weight: 700;
   color: var(--brand);
+}
+.rk-usage.rk-time > span {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  white-space: normal;
 }
 .rk-usage small,
 .rk-proof {
@@ -230,7 +236,7 @@
   font-size: 11px;
 }
 .rank-board .rk-value strong,
-.rank-board .rk-usage b {
+.rank-board .rk-usage > :is(b, strong) {
   font-variant-numeric: tabular-nums;
 }
 @media (min-width: 1101px) {
@@ -274,7 +280,7 @@
     width: 29px !important;
     height: 29px !important;
   }
-  .rank-board .rk-line.rk-hero .rk-usage b {
+  .rank-board .rk-line.rk-hero .rk-usage > :is(b, strong) {
     font-size: 16px;
   }
   .rank-board .rk-role-team,
@@ -310,7 +316,7 @@
   .rank-board .rk-person {
     gap: 6px;
   }
-  .rank-board .rk-usage b {
+  .rank-board .rk-usage > :is(b, strong) {
     font-size: 15px;
   }
   .rank-board .rk-hero .pending-kit {
@@ -421,7 +427,7 @@
     grid-column: 3;
     grid-row: 1;
   }
-  .rank-board .rk-hero .rk-usage b {
+  .rank-board .rk-hero .rk-usage > :is(b, strong) {
     font-size: 16px;
   }
   .rank-board .rk-hero .rk-usage small {
@@ -454,6 +460,9 @@
     content: '队伍';
     font-size: 11px;
     color: var(--muted);
+  }
+  .rank-board .rk-line.rk-hero > .rk-individual.rk-value::before {
+    content: '个人伤害';
   }
   .rank-board .rk-line.rk-hero > .rk-value strong {
     font-size: 13px;

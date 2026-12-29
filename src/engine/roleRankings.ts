@@ -158,14 +158,19 @@ function classify(
 
 export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTeam) {
   const usage = o.role !== 'damage'
+  const sprintDamage = !usage && o.kind === 'sprint'
+  const times = new Map<BoardTeam, number>()
+  const fastestFirst = (a: BoardTeam, b: BoardTeam) => times.get(a)! - times.get(b)!
   // 未通关的队伍没有最快场。已通关但缺最快场个人记录的队伍仍计入待补测数量。
-  const eligible =
-    !usage && o.kind === 'sprint'
-      ? ordered.filter((t) => {
-          const { trial } = bestRace(t.row.tiers[o.tier], o.mode, o.kind)
-          return trial.clear > 0 && trial.bestAV != null
-        })
-      : ordered
+  const eligible = sprintDamage
+    ? ordered.filter((t) => {
+        const { trial } = bestRace(t.row.tiers[o.tier], o.mode, o.kind)
+        const time = trial.bestAV
+        if (!(trial.clear > 0) || time == null || !Number.isFinite(time) || time < 0) return false
+        times.set(t, time)
+        return true
+      })
+    : ordered
   // 先定前百，再按职责投票。角色筛选不改变分母，原配与变体不会重复计票。
   const distinct = new Map<string, BoardTeam>()
   for (const team of eligible) {
@@ -194,7 +199,8 @@ export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTea
   }
   const heroes: RoleHero[] = Array.from(pools, ([id, { teams, proof }]) => {
     // 每个角色单独排序后再聚类。同分沿用队伍榜先后，避免原班人马的分金变体盖过个人最佳。
-    if (!usage) teams.sort((a, b) => proof.get(b.line.id)!.amount - proof.get(a.line.id)!.amount)
+    if (sprintDamage) teams.sort(fastestFirst)
+    else if (!usage) teams.sort((a, b) => proof.get(b.line.id)!.amount - proof.get(a.line.id)!.amount)
     const groups = groupRanked(teams)
     const strong = groups.filter((g) => cutoff && compareTeams(g.lead, cutoff) <= 0).length
     return {
@@ -206,8 +212,11 @@ export function roleRankings(ordered: BoardTeam[], o: Options, cutoff?: BoardTea
       proof: proof.get(teams[0].line.id)!,
     }
   })
-  const compare = (a: RoleHero, b: RoleHero) =>
-    usage ? b.uses - a.uses : b.proof.amount - a.proof.amount
+  const compare = (a: RoleHero, b: RoleHero) => {
+    if (usage) return b.uses - a.uses
+    if (sprintDamage) return fastestFirst(a.groups[0].lead, b.groups[0].lead)
+    return b.proof.amount - a.proof.amount
+  }
   heroes.sort((a, b) => compare(a, b) || newestFirst(a.id, b.id))
   const positions = competitionRanks(heroes, compare)
   return {

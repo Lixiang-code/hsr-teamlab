@@ -213,9 +213,9 @@ function RankingHelp() {
       </p>
       <p>
         <b>输出榜</b>
-        　取每位角色个人均伤最高的搭配。四靶综合比四靶个人均伤，速通只看各队最快通关场的前 300
-        行动值个人伤害。个人伤害占四人可归属伤害至少
-        25%，不低于最高一人的一半，且达到同靶前百队最高伤害成员中位数的 10%。实际队伍分数仅作参考。
+        　「输出分」按个人最高均伤排名，四靶综合取四靶均值。「速通」取角色达到输出门槛的最快搭配，按通关行动值从小到大排，原始用时相同则并列。速通用最快场前
+        300 行动值的个人伤害判定资格。个人伤害须占四人可归属伤害至少
+        25%，不低于最高一人的一半，且达到同靶前百队最高伤害成员中位数的 10%。
       </p>
       <p>
         <b>辅助榜与盾奶榜</b>
@@ -230,7 +230,7 @@ function RankingHelp() {
         15%，最低 600，最高 1,800。自疗、溢出治疗、重复刷同量护盾不计。
       </p>
       <p>
-        四靶综合逐靶判定，至少两个靶满足同一职责。速通用最快通关场，未补齐时暂用已测样本均值。定位复核不改变原有队伍成绩。
+        四靶综合逐靶判定，至少两个靶满足同一职责。速通用最快通关场，未补齐时输出榜等待补测，辅助榜与盾奶榜暂用已测样本均值。定位复核不改变原有队伍成绩。
       </p>
       <p>
         搜索队名或队员时，命中阵容逐队列出。默认在筛选结果内排名。勾选「绝对排名」后，按所选档位、环境和排行依据下的全部队伍排名，包含派生阵容。搜索或筛选队伍类型时保留全榜名次。角色搜索和属性、命途筛选保留原名次。综合输出载入混沌评分靶，最快单靶载入对应成绩的速通靶。点队名可查看分项和配装。
@@ -284,7 +284,17 @@ function DamageChange({ team, lead, filter }: { team: BoardTeam; lead: BoardTeam
   const ratio = (meanDamage(team, filter) / original - 1) * 100
   return <span>均伤 {Math.abs(ratio) < 0.05 ? '≈ 0' : (ratio > 0 ? '+' : '') + stat(ratio)}%</span>
 }
-function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; base?: BoardTeam }) {
+function Measure({
+  team,
+  filter,
+  base,
+  primary,
+}: {
+  team: BoardTeam
+  filter: Filters
+  base?: BoardTeam
+  primary?: boolean
+}) {
   const { kind, mode, tier } = filter
   const t = team.row.tiers[tier]
   const below = filter.optimistic ? reviewCount(t, kind, mode) : 0
@@ -326,7 +336,11 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
         ? result.note
         : '未过 · ' + result.note
   return (
-    <div className="rk-value rk-time" data-result={result.state}>
+    <div
+      className={primary ? 'rk-usage rk-time' : 'rk-value rk-time'}
+      data-result={result.state}
+      data-av={trial.bestAV ?? undefined}
+    >
       <strong>
         {result.state === 'progress' && <small>推进 </small>}
         {result.value}
@@ -425,7 +439,7 @@ function TeamRow({
   const { lead, peer, variants } = group
   const measure = (team: BoardTeam, base?: BoardTeam) => {
     const proof = actions.evidence?.get(team.line.id)
-    if (proof && actions.filter.role === 'damage')
+    if (proof && actions.filter.role === 'damage' && actions.filter.kind === 'output')
       return (
         <div className="rk-value">
           <strong>{fmt(proof.amount)}</strong>
@@ -537,6 +551,7 @@ function HeroRow({
   const role = actions.filter.role
   const { proof, uses } = hero
   const usage = role !== 'damage'
+  const sprintDamage = !usage && actions.filter.kind === 'sprint'
   const metric = role === 'sustain' ? '保护量 ' + fmt(proof.protection) : proof.reason
   return (
     <div className="rk-group" data-role={role} data-hero={id}>
@@ -558,6 +573,8 @@ function HeroRow({
               {uses} / {pool} 队
             </small>
           </span>
+        ) : sprintDamage ? (
+          <Measure team={best} filter={actions.filter} primary />
         ) : (
           <span className="rk-usage rk-individual" data-amount={proof.amount}>
             <b>{fmt(proof.amount)}</b>
@@ -568,7 +585,14 @@ function HeroRow({
           <Identity team={best} hero={id} actions={actions} />
           {usage && <small className="rk-proof">{metric}</small>}
         </div>
-        <Measure team={best} filter={actions.filter} />
+        {sprintDamage ? (
+          <div className="rk-value rk-individual" data-amount={proof.amount}>
+            <strong>{fmt(proof.amount)}</strong>
+            <span className="rk-proof">个人占比 {stat(proof.share * 100)}%</span>
+          </div>
+        ) : (
+          <Measure team={best} filter={actions.filter} />
+        )}
         <button
           type="button"
           className="rk-expand"
@@ -589,7 +613,9 @@ function HeroRow({
               : groups.length + ' 组搭配，其中 ' + strong + ' 组达到强队线'}
             {' · 个人样本 ' + proof.samples + ' 场'}
             {proof.targets > 1 && ' · ' + proof.matches + '/4 靶达标'}
-            {role === 'damage' ? ' · 个人伤害 ' + fmt(proof.amount) : ' · ' + proof.reason}
+            {usage
+              ? ' · ' + proof.reason
+              : (sprintDamage ? ' · 最快场前 300 行动值个人伤害 ' : ' · 个人伤害 ') + fmt(proof.amount)}
             {proof.partial && ' · 样本补测中'}
           </small>
           {visiblePeers(groups, compareTeams).groups.map((group) => (
@@ -632,6 +658,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const root = useRef<HTMLDivElement>(null)
   const { tier, mode, kind, style, heroes, role, keyword, trait, optimistic, review } = filter
   const usage = heroes && role !== 'damage'
+  const sprintDamage = heroes && !usage && kind === 'sprint'
   const query = normalizeSearch(keyword)
   const terms = teamTerms(heroes ? '' : keyword)
   const members = filter.members
@@ -862,7 +889,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   {usage
                     ? '前百选用率'
                     : kind === 'sprint'
-                      ? '最快场前 300 个人伤害'
+                      ? '最快通关 · 行动值升序'
                       : mode < 0
                         ? '四靶个人均伤'
                         : '个人最高均伤'}
@@ -963,24 +990,28 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   <>
                     <span>角色</span>
                     <span className="rk-metric-title">
-                      {usage
-                        ? '模拟选用率'
-                        : kind === 'sprint'
-                          ? '最快场前 300 个人伤害'
-                          : '个人最高均伤'}
+                      {usage ? '模拟选用率' : kind === 'sprint' ? '最快通关 ↑' : '个人最高均伤'}
                     </span>
                   </>
                 )}
                 <span>
-                  {heroes ? (usage ? '代表搭配' : '个人最佳搭配') : searching ? '匹配队伍' : '代表队'}
+                  {heroes
+                    ? usage
+                      ? '代表搭配'
+                      : sprintDamage
+                        ? '最快搭配'
+                        : '个人最佳搭配'
+                    : searching
+                      ? '匹配队伍'
+                      : '代表队'}
                 </span>
                 <div className="rk-value">
                   <b>
                     {optimistic ? '乐观 · ' : ''}
-                    {heroes ? '队伍 · ' : ''}
-                    {valueLabel(filter)}
+                    {heroes && !sprintDamage ? '队伍 · ' : ''}
+                    {sprintDamage ? '个人伤害' : valueLabel(filter)}
                   </b>
-                  <span>{secondary}</span>
+                  <span>{sprintDamage ? '最快场前 300 行动值' : secondary}</span>
                 </div>
                 {!heroes && !searching && <span>其他搭配</span>}
                 <span>{heroes ? '详情' : '使用'}</span>
