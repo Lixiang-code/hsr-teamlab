@@ -438,7 +438,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
     // 赛飞儿先对主目标结算账本的四分之一。真实伤害不触发暴击、削韧、命中或新的攻击点。
     if (a.cash3 && fight && k === 0) {
       for (let t = 0; t < 5 && !fight.done && !fight.targetGone; t++) {
-        const part = fight.deal('direct', a.cash3 / 5, a.av, false, tag.trueDamage)
+        const part = fight.dealTrue(a.cash3 / 5, a.av)
         damage += part
         rows?.push({
           step: '清账 · ' + (t + 1) + '/5',

@@ -51,6 +51,7 @@ export type Move3 = Choice &
     approximate?: boolean
     pen?: number
     nightSpent?: number
+    deferAttack?: boolean
     hpScale?: boolean
     flat?: number
     memo?: Spirit
@@ -108,6 +109,8 @@ export class Amphoreus {
   private flames = 0
   private dragonScale = 0
   private finalBreath = false
+  private exploding?: Spirit
+  private volley = 0
   private dragonReturn = false
   private dragonActs = 0
   private healBank = 0
@@ -406,6 +409,7 @@ export class Amphoreus {
   }
   private retire(m: Spirit) {
     const i = m.owner
+    this.needHealing.delete(i + 4)
     if (m.id === '1402') {
       this.at(i).clear('浪漫')
       this.at(i).clear('诗篇回能')
@@ -420,27 +424,31 @@ export class Amphoreus {
       this.needHealing.clear()
     }
     if (m.id === '1413') this.nightLock = false
-    if (m.id === '1407') {
-      const n = has(this.team[i], 6) ? 9 : 6
-      this.memoJob(
-        m,
-        '死龙 · 离场冲击',
-        {
-          kind: 'talent',
-          tag: '龙息终结',
-          turn: false,
-          bonus: Math.min(180, this.flames * 30),
-          pen: pct(this.team[i], 'ult', 3),
-          flat: this.max(i) * (val(this.team[i], 'm06') + this.dragonScale) * n,
-          hits: equal(n),
-          lossSplit: equal(n),
-          pattern: { bounce: n, random: true, loss: 5 },
-          toughness: n * 5,
-          universal: has(this.team[i], 6) ? 1 : 0,
-        },
-        true,
-      )
-    }
+    if (m.id === '1407' && this.exploding !== m) this.detonate(m, false)
+  }
+  private detonate(m: Spirit, active: boolean) {
+    const i = m.owner
+    const n = has(this.team[i], 6) ? 9 : 6
+    if (active) this.exploding = m
+    this.memoJob(
+      m,
+      '死龙 · 离场冲击',
+      {
+        kind: 'talent',
+        tag: '龙息终结',
+        turn: false,
+        bonus: active ? Math.min(180, this.volley * 30) : 0,
+        // 主动尾爆时境界仍在场，仅被动退场需要补回已移除的减抗。
+        pen: active ? 0 : pct(this.team[i], 'ult', 3),
+        flat: this.max(i) * (val(this.team[i], 'm06') + this.dragonScale) * n,
+        hits: equal(n),
+        lossSplit: equal(n),
+        pattern: { bounce: n, random: true, loss: 5 },
+        toughness: n * 5,
+        universal: has(this.team[i], 6) ? 1 : 0,
+      },
+      true,
+    )
   }
   private addMem(n: number) {
     const m = this.memory
@@ -543,7 +551,7 @@ export class Amphoreus {
   private healAll(i: number, amount: number, tag: 'skill' | 'ult' | 'talent', skip = -1) {
     for (const k of this.living()) if (k !== skip) this.life?.heal(i, k, amount, tag)
     for (const m of this.memo.all())
-      if (!(i === m.owner && m.id === '1409'))
+      if (i !== m.owner || (m.id !== '1409' && m !== this.exploding))
         this.memo.restore(m.owner, amount * (1 + (this.team[i].heal + this.healBonus(i)) / 100), i)
   }
   private resize() {
@@ -984,7 +992,6 @@ export class Amphoreus {
         const main = pct(u, 'm01', 2),
           single = pct(u, 'm01'),
           mult = main + 4 * single
-        this.addMem(5)
         this.memoJob(m, '迷迷 · 连续攻击', {
           mult,
           energy: 10,
@@ -1002,19 +1009,15 @@ export class Amphoreus {
     if (m.id === '1413') {
       const aim = this.index(this.lastNight)
       if (this.memoria >= 16) {
-        const cost = this.memoria
         this.memoJob(m, '长夜 · 消耗忆质', {
-          flat: m.max * cost * val(u, 'm07'),
           pattern: { ...wide, splash: 0.5, loss: 10 },
           aim,
           tag: '长夜消失',
-          nightSpent: cost,
           toughness: 30,
           energy: 10,
         })
       } else
         this.memoJob(m, '长夜 · 独立行动', {
-          flat: m.max * (val(u, 'm01') + Math.floor(this.memoria / 4) * val(u, 'm01', 1)),
           aim,
           tag: '长夜',
           energy: 20,
@@ -1030,6 +1033,7 @@ export class Amphoreus {
     if (!free) this.memo.lose(m.owner, m.max * 0.25)
     this.finalBreath = finish
     this.flames++
+    this.volley = turn ? 1 : this.volley + 1
     this.memoJob(
       m,
       '死龙 · 焰息 ' + this.flames,
@@ -1043,10 +1047,14 @@ export class Amphoreus {
         pattern: wide,
         toughness: 10,
         universal: has(u, 6) ? 1 : 0,
-        bonus: Math.min(180, this.flames * 30),
+        bonus: Math.min(180, this.volley * 30),
       },
       true,
     )
+  }
+  // 连喷时 SkillPerformFinish 跳过攻击结算。仍能攻击才接下一喷或尾爆。
+  continuesBreath() {
+    return !this.f || (!this.f.pendingPhase && !this.f.done && this.f.selectable().length > 0)
   }
   private flameTurn() {
     const i = this.slots['1408'],
@@ -1373,7 +1381,7 @@ export class Amphoreus {
   heal(source: number, j: number, actual: number, n: number, m?: Spirit) {
     if (!this.opened || n <= 0) return
     const k = m ? j + 4 : j
-    if (this.e('1407') && m?.id !== '1407') {
+    if (this.e('1407') && m?.id !== '1407' && !this.exploding) {
       const prev = this.flowers.get(k) ?? 0,
         amount = Math.max(0, Math.min(n, 4080 - prev))
       this.flowers.set(k, prev + amount)
@@ -1409,7 +1417,7 @@ export class Amphoreus {
   }
   emergency() {
     const pony = this.spirit('1409')
-    if (!pony || !this.life || this.healing || !this.needHealing.size) return
+    if (!pony || !this.life || this.healing || this.exploding || !this.needHealing.size) return
     this.healing = true
     const i = pony.owner,
       n = this.max(i) * val(this.team[i], 'm03', 1) + val(this.team[i], 'm03', 2),
@@ -1996,17 +2004,31 @@ export class Amphoreus {
       k = this.best(i)
     const t = job?.third,
       m = t?.memo
+    // 长夜月监听施技，和「攻击结束」是两个时点。连喷仍逐次获得能量与忆质。
+    if (this.e('1413') && (id === '1413' || m) && t?.kind !== 'joint') {
+      this.charge('1413', 5)
+      this.addNight(1)
+    }
     if (id === '1413' && (!job || m)) {
       if (m) this.memo.lose(i, m.hp * 0.05)
       else if (this.life) this.life.lose(i, this.life.hp[i] * 0.05)
       b.set('夜色', 2, { cd: 15 })
       this.night?.buff.set('夜色', 2, { cd: 15 })
       if (!job && a === 'basic') this.lastNight = this.key
+      // 先结算施技和 5% 耗血，再锁定长夜本次实际使用的忆质。
+      if (m && t?.tag === '长夜消失') {
+        t.nightSpent = this.memoria
+        t.flat = m.max * this.memoria * val(u, 'm07')
+      } else if (m && t?.tag === '长夜') {
+        t.flat = m.max * (val(u, 'm01') + Math.floor(this.memoria / 4) * val(u, 'm01', 1))
+      }
     }
     if (m) {
       if (t?.turn) {
         this.memo.enter(m)
         this.f?.weather.memoEnter(i)
+        // 先重置自然行动路程，再让本次充满的迷迷立即行动。
+        if (m.id === '8007' && t.buffTo == null) this.addMem(5)
       }
       if (m.id !== '1402' && t?.turn) this.weave = 0
       if (m.id === '1402' && this.e('1402', 2) && t?.kind !== 'joint')
@@ -2366,7 +2388,7 @@ export class Amphoreus {
         }
         if (ult) {
           const x = this.summon(i)
-          this.dark = has(u, 2) ? 4 : 2
+          this.dark += has(u, 2) ? 4 : 2
           b.set('至暗之谜', 999)
           this.memoJob(x, '长夜 · 至暗之谜', {
             flat: x.max * val(u, 'ult'),
@@ -2583,10 +2605,6 @@ export class Amphoreus {
       if (this.e('1409')) this.heaven = 2
       if (this.e('1414')) this.earth = 3
     }
-    if (this.e('1413') && (id === '1413' || m) && r?.kind !== 'joint') {
-      this.charge('1413', 5)
-      this.addNight(1)
-    }
     if (this.e('8007', 4) && specialResource(id) && !job) this.addMem(3)
     if (!m) {
       if (id === '1401') {
@@ -2675,7 +2693,7 @@ export class Amphoreus {
       }
       if (r?.tag === '弑神') this.charging = false
     }
-    if (hit) {
+    if (hit && !r?.deferAttack) {
       if (this.e('1401')) {
         const extra = this.scholars >= 2
         this.h.charge(this.slots['1401'], 3 * Math.min(5, Math.max(extra ? 3 : 1, n)))
@@ -2793,7 +2811,7 @@ export class Amphoreus {
       }
       if (this.transform && id === '1408')
         this.life?.heal(i, i, this.max(i) * val(u, '05', 6), 'talent')
-      if (this.rain && this.e('1409', 1)) {
+      if (this.rain && this.e('1409', 1) && r?.tag !== '龙息终结' && r?.tag !== '长夜消失') {
         const source = this.slots['1409'],
           amount = 0.08 * this.max(source)
         if (m) {
@@ -2852,7 +2870,7 @@ export class Amphoreus {
     }
     if (this.e('1015') && this.h.sp() >= 4 && a === 'basic' && !job)
       this.at(this.slots['1015']).set('充盈', 1, { cd: 120 })
-    this.emergency()
+    if (!r?.deferAttack && r?.tag !== '长夜消失') this.emergency()
   }
   overlays(i: number, a: Action, rows: Row[], r: Move3 | undefined, damage: number, bonusFromMemo = 0) {
     const f = this.f,
@@ -2969,30 +2987,41 @@ export class Amphoreus {
         this.h.note?.('永续的燃烧', '刷新额外回合，获得 4 点毁伤')
       } else this.endTransform()
     }
-    if (r?.tag === '龙息终结')
-      this.healAll(i, this.max(i) * val(u, 'm06', 2) + val(u, 'm06', 3), 'talent')
     const m = r?.memo
+    if (r?.tag === '龙息终结' && m) {
+      // Skill23 先弹射、群疗，再移除境界与死龙。收尾的治疗不积累下一轮新蕊。
+      this.exploding = m
+      this.healAll(i, this.max(i) * val(u, 'm06', 2) + val(u, 'm06', 3), 'talent')
+      if (this.cast === m) {
+        this.memo.leave(m)
+        this.f?.weather.memoLeave(i)
+        this.memo.exit(i)
+      }
+      this.exploding = undefined
+    }
     if (m) {
       if (m.id === '1413' && r?.tag === '长夜消失') {
         const old = r.nightSpent ?? this.memoria
         this.memoria = Math.max(0, this.memoria - old) + (has(u, 6) ? Math.floor(old * 0.3) : 0)
-        if (this.e('1407')) this.sprout(m.hp)
         this.dark = Math.max(0, this.dark - 1)
         this.nightLock = false
         this.at(i).set('长夜离场', 1, { spdPct: 10 + Math.min(40, old) })
         this.h.point(1)
-        this.memo.exit(i)
+        // 舍命发生在消耗忆质之后，计入下一轮的忆质与新蕊，已离场的长夜不再获得应急治疗。
+        this.memo.lose(i, m.hp, true)
+        this.emergency()
       }
-      if (r?.tag === '焰息' && this.cast && this.finalBreath) {
-        this.memo.leave(m)
-        this.f?.weather.memoLeave(i)
-        this.memo.exit(i)
-      } else if (r?.tag === '焰息' && this.cast && this.f?.hp !== 0 && !this.f?.done) {
-        this.breath(m, false)
-      } else if (r?.tag === '焰息' && this.cast) {
-        this.memo.leave(m)
-        this.f?.weather.memoLeave(i)
-        if (this.dragonActs >= 3) this.memo.exit(i)
+      if (r?.tag === '焰息' && this.cast) {
+        if (r.deferAttack && this.continuesBreath()) {
+          if (this.finalBreath) this.detonate(m, true)
+          else this.breath(m, false)
+        } else {
+          this.memo.leave(m)
+          this.f?.weather.memoLeave(i)
+          m.buff.set('倒置的火炬', 1, { spdPct: 100 })
+          if (this.dragonActs >= 3) this.memo.exit(i)
+          this.emergency()
+        }
       } else if (r.turn) {
         this.memo.leave(m)
         this.f?.weather.memoLeave(i)

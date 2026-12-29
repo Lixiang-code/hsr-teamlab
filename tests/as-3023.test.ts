@@ -198,6 +198,56 @@ test('兵锋按消耗者累计荣耀，破甲返还战技点与笑点，转阶�
   assert.equal(previous.siege.armor(0), 49)
 })
 
+test('常胜军两阶段被征服者阵亡的削韧可以清空余甲，同一招的攻击结束不重复领奖', () => {
+  for (const phase of [1, 2]) {
+    const { f, hooks, siege, open } = field(general)
+    if (phase === 2) {
+      f.hp = 0
+      f.advancePhase(0, 1)
+    }
+    open()
+    const hp = f.hp
+    let sp = 0
+    hooks.point = (n) => {
+      sp += n
+    }
+    assert.equal(f.boss.locked(), phase === 2)
+    f.gauge.value = 40
+    f.select(1)
+    f.hp = 0
+    siege.defeated(1, hooks, 0)
+    assert.equal(f.index, 1)
+    f.select(0)
+    assert.equal(f.gauge.broken, true)
+    assert.equal(siege.armor(0), 0)
+    assert.equal(f.boss.locked(), false)
+    assert.equal(sp, 2)
+    assert.ok(Math.abs(f.hp - hp * 0.95) < 0.001)
+    const left = f.hp
+    siege.struck(0, hooks)
+    assert.equal(sp, 2)
+    assert.equal(f.hp, left)
+    siege.beginAttack()
+    siege.struck(0, hooks)
+    assert.ok(f.hp < left)
+  }
+})
+
+test('常胜军首段击破直接清甲，后续段立刻适用破甲后的倍率', () => {
+  const { f, siege, hooks, open } = field(general)
+  open()
+  const armored = siege.defense(0, 100)
+  assert.equal(siege.armor(0), 12)
+  f.gauge.value = 0
+  siege.onBreak(0, hooks)
+  assert.equal(siege.armor(0), 0)
+  assert.ok(siege.defense(0, 100) > armored)
+  const hp = f.hp
+  siege.onBreak(0, hooks)
+  siege.struck(0, hooks)
+  assert.equal(f.hp, hp)
+})
+
 test('不老仙三层韧性、得力干将的弱点交接、叠加击破易伤和补位分开结算', () => {
   const { f, siege, hooks, open } = field(deer, '3111019')
   open()

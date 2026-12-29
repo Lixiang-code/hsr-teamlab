@@ -113,7 +113,8 @@ test('普通王棋走真实配置，明确三阶段、裁决象限、通关轮�
   assert.equal(trace.combat?.stageScore, 3)
   assert.equal(trace.combat?.spentCycles, 2)
   assert.equal(navigator.trace.combat?.stageScore, 2)
-  near(trace.combat!.clearAV!, 459.07145190679825)
+  // 后段的盲盒真伤不再重复享受轮次易伤。前 300 行动值未触发这档倍率。
+  near(trace.combat!.clearAV!, 465.15729969014177)
   near(trace.damage300, 56951668.018413775)
   assert.ok(trace.damage300 < trace.total)
 })
@@ -129,13 +130,32 @@ test('绝境王棋使用120级配置，500 AV超时和提前击杀按各自窗�
   assert.equal(standard.trace.combat?.clearAV, null)
   assert.equal(standard.trace.combat?.stageScore, 0)
   assert.equal(standard.trace.timeline.at(-1)?.av, 500)
-  near(standard.trace.damage300, 23220269.579880547)
+  near(standard.trace.damage300, 23577695.27542886)
   opening(stress.trace, 133425726, 9375871)
   phases(stress.trace, [133425726, 313550456])
   assert.equal(stress.trace.combat?.stageScore, 1)
   assert.equal(stress.trace.combat?.spentCycles, 0)
   near(stress.trace.combat!.clearAV!, 152.91109793228708)
   assert.equal(stress.trace.damage300, stress.trace.total)
+})
+
+test('王棋真伤不会再次乘绝境护甲或普通后期易伤，仍然受盾量与剩余生命限制', () => {
+  for (const id of ['king-48-normal', 'king-48-plight']) {
+    const cfg = configSchema.parse(stageSetup(demoBase(), id, 'chortle'))
+    const f = new EncounterState(cfg, cfg.team.map(resolve), 0)
+    const av = id === 'king-48-normal' ? 400 : 0
+    const coefficient =
+      f.king!.armorMultiplier({ phase: f.bossPhase, instance: f.foe.instance }) *
+      f.king!.lateDamageMultiplier(av)
+    assert.notEqual(coefficient, 1)
+    near(f.deal('direct', 1000, av), 1000 * coefficient)
+    near(f.dealTrue(360, av), 360)
+    f.foe.shield.value = 260
+    near(f.dealTrue(360, av), 100)
+    f.hp = 60
+    near(f.dealTrue(360, av), 60)
+    near(f.result().damageTags.trueDamage, 520)
+  }
 })
 
 test('王棋轮盘伤害按最大生命逐枪翻倍，三阶段支援八段合计 4% 和 5 韧', () => {

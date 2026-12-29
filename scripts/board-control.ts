@@ -190,7 +190,7 @@ async function main() {
         'BOARD_CACHE=/path/to/boards node --import tsx scripts/board-control.ts <命令> [--workers 3]',
         'full         在仓库外的新目录或空目录全量计算',
         'incremental  指定 --teams、--heroes、--tiers、--nodes 中至少一项',
-        'resume       恢复该目录最近任务，也可直接恢复旧版的逐队原始记录',
+        'resume       恢复该目录最近任务，仅复用同一战斗规则的逐队原始记录',
         'status       打印 status.json，不启动模拟',
         '--screen     全量或指定完整节点增量时启用乐观初筛，resume 沿用原任务设置。',
         '不加 --screen 执行 incremental 可对选定范围取消暂缓并重新实测。',
@@ -232,6 +232,13 @@ async function main() {
       if (readdirSync(dir).some((f) => f !== 'control.lock' && f !== 'roster.json'))
         throw Error('全量计算请使用空目录')
     } else {
+      // 增量模式也会重写 control.json，须在写入前检查已有的规则版本。
+      for (const meta of [file, join(dir, 'status.json')]) {
+        if (!existsSync(meta)) continue
+        const { schema } = JSON.parse(readFileSync(meta, 'utf8'))
+        if (schema && schema !== rollSchema)
+          throw Error('战斗规则已更改，请使用空目录全量计算，不能追加旧成绩')
+      }
       if (command === 'resume' && existsSync(file)) {
         control = JSON.parse(readFileSync(file, 'utf8'))
         if (

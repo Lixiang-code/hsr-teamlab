@@ -219,4 +219,5 @@ export function runRound(
   return work
 }
 export const roster = lineups.map((l) => l.id)
-export const rollSchema = 'board-1-' + version
+// 旧样本把死龙连喷拆成多次攻击，真伤还会重复经过守备。新计算目录禁止续用这些成绩。
+export const rollSchema = 'board-2-' + version

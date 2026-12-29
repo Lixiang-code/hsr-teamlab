@@ -1328,6 +1328,12 @@ export class EncounterState {
         : {}),
     }
   }
+  // 迷迷等按实伤派生的真伤不再乘守备、战甲、易伤等系数。仍走免疫、护盾与实扣入口。
+  dealTrue(value: number, av: number, kind: Segment = 'direct') {
+    if (this.passives.shielded()) value = 0
+    if (this.boss.active) value = this.boss.receive(kind, value, true)
+    return this.deal(kind, value, av, true, tag.trueDamage)
+  }
   // 末日储存伤害与固定损血已按最终数值给出。继续结算血量、击破和死亡，不能再次吃易伤。
   deal(kind: Segment, value: number, av: number, fixedLoss = false, tags = 0) {
     if (!fixedLoss && kind === 'dot' && this.fiction) value *= 1 + this.fiction.dotVulnerability() / 100

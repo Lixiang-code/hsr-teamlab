@@ -10,6 +10,7 @@ import { loadLog, rollSchema, specs, storeLog, type Log } from './boardRound'
 
 const [source, destination, fingerprints] = process.argv.slice(2)
 assert.equal(version, '0.30.0')
+assert.equal(rollSchema, 'board-1-0.30.0', '本迁移只适用于旧战斗规则。新规则请使用空目录全量计算。')
 assert.ok(source && destination && fingerprints)
 const status = JSON.parse(readFileSync(join(source, 'status.json'), 'utf8'))
 assert.equal(status.state, 'done')

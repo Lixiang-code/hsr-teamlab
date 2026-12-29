@@ -23,6 +23,14 @@
 | 长夜月与长夜 | 战技基础 2，施放计 1，两次独立耗血各计 2，合计增加 7 点忆质。到 16 后在同一行动值消耗。 | [战技与忆质](https://www.taptap.cn/moment/719839332516495908) |
 | 昔涟与德谬歌 | 首次终结技需要 24 点追忆，每次实际消耗 12 点。示例中二魂包含一魂，故事满三点返还 6。界外德谬歌与昔涟同步生命比例。 | [昔涟技能表](https://www.hsrarchive.cc/characters/1415/) |
 
+## 连续施技与攻击结束
+
+[死龙](https://ol.3dmgame.com/gl/301868_4.html)连续焰息逐次消耗生命、造成伤害、削韧，整串与主动尾爆合计一次攻击。风堇一魂和小伊卡应急治疗不在中间反复给龙续命。尾爆伤害判定时仍保留死龙、境界和忆灵装备，随后群体治疗、退场，这次治疗不充下一条龙的新蕊。参见[尾爆脚本](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Servant/Servant_CastoriceServant_00_Ability.json#L3807-L3904)。
+
+[长夜月行迹](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Avatar/Avatar_Evernight_00_Ability.json#L4619-L4719)监听施技。当前按每次主动连喷触发处理，次数待逐帧复核。[长夜舍命](https://hsr.keqingmains.com/evernight/)计伤前先计入本次施技与耗血获得的忆质，舍命产生的忆质留给下一轮。至暗之谜充能可累积。
+
+[迷迷的声援](https://wiki.biligame.com/sr/开拓者•记忆)按实际伤害追加真伤。六魂记忆主声援遐蝶时为 30% 加 6%，首领守备与护甲不再重复修正这笔真伤。达到三忆灵门槛时，「前尘影事」增伤也适用于忆灵。[公理、真伤与声援回归](../tests/as-mem-support.test.ts)覆盖上述边界。
+
 ## 八组对照
 
 | 线上示例与本地输入 | 推荐核对项 |

@@ -933,7 +933,7 @@ function simulate(
           load.inflict(i)
           modern?.inflict()
         },
-        trueDamage: (i, label, n) => talentDamage(i, label, n, false, tag.trueDamage),
+        trueDamage: (i, label, n) => talentDamage(i, label, n, false, 'true'),
         direct: (i, label, raw, el = team[i].c.element, noCrit = false) => {
           if (!alive(i) || fight?.targetGone) return
           const x = offensive(i)
@@ -1045,7 +1045,7 @@ function simulate(
           }
         },
         finishShow: () => fight?.boss.aha4(bossHooks()),
-        truth: (i, name, n, loss) => talentDamage(i, name, n, false, loss ? 0 : tag.trueDamage),
+        truth: (i, name, n, loss) => talentDamage(i, name, n, false, loss ? 0 : 'true'),
         direct: (i, name, n) => dealCard(i, name, n, false),
         add: (i, name, n, profile, loss) => dealCard(i, name, n, true, profile, loss),
       },
@@ -1211,6 +1211,7 @@ function simulate(
     }
   }
   function shatter(i: number, virtual: boolean) {
+    if (!virtual && fight?.boss.siege?.war) fight.boss.siege.onBreak(i, bossHooks())
     if (!virtual && fight?.peak) fight.boss.peakBroken()
     if (!virtual && fight?.peak?.choice === 54)
       for (let j = 0; j < 4; j++) if (alive(j)) initiative.advance(j, 5)
@@ -1673,7 +1674,7 @@ function simulate(
       (i === yukong && has(u, 4) && states[i].buffs.yukong ? 30 : 0) +
       affinity +
       (fight?.boss.bonus3(i) ?? 0) +
-      (axiom?.memoTeamBonus && (era?.memo.count ?? 0) >= 3 ? axiom.memoTeamBonus : 0) +
+      memoTeamBonus() +
       (axiom?.physical && u.c.element === '物理' ? axiom.physical : 0) +
       (legacy?.bonus(i, action) ?? 0) +
       gear.bonus +
@@ -1765,8 +1766,12 @@ function simulate(
       ult,
     }
   }
+  function memoTeamBonus() {
+    return axiom?.memoTeamBonus && (era?.memo.count ?? 0) >= 3 ? axiom.memoTeamBonus : 0
+  }
   function memoStats(i: number, m: import('./memosprite').Spirit, basic: boolean) {
     const panel = era!.memoPanel(m, basic)
+    panel.bonus += memoTeamBonus()
     if (fight?.peak) {
       panel.bonus += fight.peak.bonus(fight, i, basic ? 'basic' : 'skill')
       panel.cd += fight.peak.cd(true)
@@ -2171,6 +2176,9 @@ function simulate(
     }
   }
   let continuedTurn = -1
+  // 连喷会多次施放技能，但焰息与主动尾爆只提交一次攻击。记录实际命中实例，
+  // 包括没有被收尾弹射选中的敌人，避免补位或换阶段继承上一条血的命中。
+  let breathTargets: Map<number, number> | undefined
   function cast(
     i: number,
     a: Action,
@@ -2258,7 +2266,10 @@ function simulate(
       fight.boss.beginAttack()
       fight.boss.sprite4 = !!sprite
     }
-    if (extra3?.kind !== 'joint') {
+    const continuing =
+      (extra3?.tag === '焰息' && !extra3.turn) || (extra3?.tag === '龙息终结' && !!breathTargets)
+    if (!continuing) fight?.boss.siege?.beginAttack()
+    if (!continuing && extra3?.kind !== 'joint') {
       climate?.actionStart()
       era?.actionStart()
     }
@@ -2803,7 +2814,7 @@ function simulate(
         pattern: dragonRank ? { all: true, splash: 1, loss: 10 } : mod?.pattern,
         lossSplit: dragonRank ? [0.16, 0.16, 0.16, 0.16, 0.16, 0.2] : mod?.lossSplit,
         onShatter:
-          fight && (modern || fight.foe.pool || cfg.encounter?.moc)
+          fight && (modern || fight.foe.pool || cfg.encounter?.moc || fight.boss.siege?.war)
             ? (virtual) => shatter(i, virtual)
             : undefined,
         damageTag: dragonRank ? 'basic' : crimsonRank ? 'ult' : undefined,
@@ -3533,7 +3544,8 @@ function simulate(
     if (count) cleanse.after(i, attack, crits)
     if (area?.length) focus(area[0].index)
     if (!sprite) load.after(i, gearAction, { hits: count, crits, broke, targets: area?.length })
-    const extraMemo = sprite ? load.memoAfter(i, count > 0) : 0
+    if (third?.tag === '焰息') third.deferAttack = era!.continuesBreath()
+    const extraMemo = sprite && !third?.deferAttack ? load.memoAfter(i, count > 0) : 0
     if (area)
       for (const t of area.slice(1)) {
         focus(t.index)
@@ -3674,8 +3686,24 @@ function simulate(
       era?.overlays(i, attack, affected, third, damage, extraMemo)
       return
     }
-    if (fight.king || fight.fiction || fight.peak) {
-      const contact = affected.filter((t) => t.count > 0).map((t) => t.index)
+    let completed: number[] | undefined
+    if (third?.tag === '焰息' || third?.tag === '龙息终结') {
+      if (!breathTargets || third.turn) breathTargets = new Map()
+      for (const t of affected) {
+        if (!t.count) continue
+        breathTargets.set(fight.foes[t.index].instance, t.index)
+      }
+      completed = []
+      if (!third.deferAttack) {
+        for (const [instance, slot] of breathTargets) {
+          const x = fight.foes[slot]
+          if (x?.instance === instance && x.hp > 0) completed.push(slot)
+        }
+        breathTargets = undefined
+      }
+    }
+    if (!third?.deferAttack && (fight.king || fight.fiction || fight.peak)) {
+      const contact = completed ?? affected.filter((t) => t.count > 0).map((t) => t.index)
       if (ult) fight.fiction?.ultimate(contact)
       if (fight.peak) {
         if (contact.length) fight.boss.peakAttack(i)
@@ -3707,22 +3735,22 @@ function simulate(
         armorEpoch,
       )
     }
-    if (fight.boss.active) {
+    if (fight.boss.active && !third?.deferAttack) {
+      const contact = completed ?? affected.filter((t) => t.count).map((t) => t.index)
       fight.boss.command(
         i,
         attack,
-        affected.filter((t) => t.count).map((t) => t.index),
+        contact,
         paid,
         bossHooks(),
         area ?? [{ index: mainIndex, damage: immediate?.damage ?? 0, instant: instantBreak }],
         dragonCost ?? paid,
       )
       focus(mainIndex)
-      for (const t of affected)
-        if (t.count) {
-          focus(t.index)
-          fight.boss.struck(i, bossHooks())
-        }
+      for (const j of contact) {
+        focus(j)
+        fight.boss.struck(i, bossHooks())
+      }
       focus(mainIndex)
     }
     if (legacy) {
@@ -3765,7 +3793,7 @@ function simulate(
       if (!t.value) continue
       focus(t.index)
       if (fight.done || fight.targetGone) continue
-      talentDamage(damageStars.butterflyOwner, '希儿 · 乱蝶', t.value, false, tag.trueDamage)
+      talentDamage(damageStars.butterflyOwner, '希儿 · 乱蝶', t.value, false, 'true')
       if (fight.done || (!fight.multiple && fight.targetNumber !== targetID)) return
     }
     for (const t of affected) {
@@ -3819,13 +3847,15 @@ function simulate(
     name: string,
     amount: number,
     isBreak: boolean,
-    mask = isBreak ? 0 : tag.additional,
+    mask: number | 'true' = isBreak ? 0 : tag.additional,
   ) {
     if (fight?.done || fight?.targetGone || amount <= 0 || !alive(i)) return
-    if (!isBreak && life?.polluxStruggling(i)) amount *= 0.1
-    const actual = fight
-      ? fight.deal(isBreak ? 'breakDamage' : 'direct', amount, av, false, mask)
-      : amount
+    if (!isBreak && mask !== 'true' && life?.polluxStruggling(i)) amount *= 0.1
+    const actual = !fight
+      ? amount
+      : mask === 'true'
+        ? fight.dealTrue(amount, av)
+        : fight.deal(isBreak ? 'breakDamage' : 'direct', amount, av, false, mask)
     if (isBreak && actual > 0) load.breakDamage(i)
     states[i].damage += actual
     total = fight ? fight.dealt : total + actual
@@ -4200,12 +4230,13 @@ function simulate(
     name: string,
     kind: 'chain' | 'turbulence',
     fixedLoss = false,
-    mask = 0,
+    mask: number | 'true' = 0,
   ) {
     if (!fight || !fight.foes[j]?.hp || !fight.life.anyAlive()) return
     const old = fight.index
     focus(j)
-    const dealt = fight.deal(kind, n, av, fixedLoss, mask)
+    const dealt =
+      mask === 'true' ? fight.dealTrue(n, av, kind) : fight.deal(kind, n, av, fixedLoss, mask)
     total = fight.dealt
     log(
       4,
@@ -4435,10 +4466,10 @@ function simulate(
           label + (kind === 'ice' ? ' · 冰属性支援' : ' · 真实伤害支援'),
           'chain',
           false,
-          kind === 'true' ? tag.trueDamage : 0,
+          kind === 'true' ? 'true' : 0,
         ),
       collateral: (j: number, n: number, name: string, fixedLoss = false, trueDamage = false) =>
-        manageDamage(j, n, name, 'chain', fixedLoss, trueDamage ? tag.trueDamage : 0),
+        manageDamage(j, n, name, 'chain', fixedLoss, trueDamage ? 'true' : 0),
     }
   }
   function openBoss() {
@@ -4544,9 +4575,7 @@ function simulate(
         '第 ' + k + ' / ' + n + ' 段',
         'turbulence',
         false,
-        climate?.rule?.effect === 'pointSurge' || climate?.rule?.effect === 'hitSurge'
-          ? tag.trueDamage
-          : 0,
+        climate?.rule?.effect === 'pointSurge' || climate?.rule?.effect === 'hitSurge' ? 'true' : 0,
       )
     },
     dots: (ratio) => {

@@ -43,6 +43,7 @@ export class Siege3023 {
   private readonly glory = [1, 1, 1, 1]
   private readonly nutrition = [0, 0, 0, 0]
   private readonly plates = new Map<number, number>()
+  private readonly brokenInAttack = new Set<number>()
   private kills = 0
   private phaseAV = 0
   private reserves = 0
@@ -146,6 +147,7 @@ export class Siege3023 {
     if (this.war) {
       this.glory.fill(1)
       this.plates.clear()
+      this.brokenInAttack.clear()
       this.plates.set(this.boss.instance, this.maxArmor)
     }
     if (this.wood) {
@@ -473,7 +475,7 @@ export class Siege3023 {
       this.boss.gap = 0
   }
 
-  private bossLoss(h: Hooks, ratio: number, toughness: number, reason: string) {
+  private bossLoss(h: Hooks, ratio: number, toughness: number, reason: string, killer = -1) {
     const x = this.boss
     if (x.hp <= 0) return
     if (!x.gauge.broken && toughness > 0) {
@@ -484,6 +486,7 @@ export class Siege3023 {
         x.brain?.interrupt()
         x.rooted = false
         this.charges = 0
+        this.onBreak(killer, h, this.f.bossSlot)
       }
     }
     h.collateral(this.f.bossSlot, x.target.hp * ratio, reason, true)
@@ -494,6 +497,17 @@ export class Siege3023 {
     if (this.f.axiom?.armorPunch) h.punch?.(this.f.axiom.armorPunch)
     if (this.second && i >= 0 && i < this.glory.length) this.glory[i] = Math.min(999, this.glory[i] + 1)
   }
+  beginAttack() {
+    this.brokenInAttack.clear()
+  }
+  // OnBeingBreak 与 OnAfterBeingAttacked 分开。真实韧性归零立即碎甲，
+  // 同一攻击不能再扣甲或触发一次破甲后的附伤。锁韧只限制普通削韧来源。
+  onBreak(i: number, h: Hooks, j = this.f.index) {
+    const x = this.f.foes[j]
+    if (!this.war || x.hp <= 0 || !x.gauge.broken || !this.armor(j)) return
+    this.brokenInAttack.add(x.instance)
+    this.shatterArmor(j, i, h)
+  }
   struck(i: number, h: Hooks) {
     const f = this.f,
       x = f.foe
@@ -502,7 +516,7 @@ export class Siege3023 {
       x.rooted = false
     }
     if (this.wood && x.hp > 0 && id(x) !== leaf && this.active(leaf)) x.gap = shift(x.gap, 6)
-    if (!this.war || x.hp <= 0) return
+    if (!this.war || x.hp <= 0 || this.brokenInAttack.has(x.instance)) return
     const boss = x === this.boss
     const armor = this.armor(f.index)
     if (!armor) {
@@ -510,17 +524,22 @@ export class Siege3023 {
       return
     }
     const left = x.gauge.broken ? 0 : Math.max(0, armor - (this.glory[i] ?? 1))
-    this.plates.set(x.instance, left)
-    if (left) return
+    if (left) this.plates.set(x.instance, left)
+    else this.shatterArmor(f.index, i, h)
+  }
+  private shatterArmor(j: number, i: number, h: Hooks) {
+    const x = this.f.foes[j]
+    this.plates.set(x.instance, 0)
     this.reward(i, h)
-    h.note('破坏战甲', f.name + ' · 恢复 1 战技点')
-    if (boss) {
+    const name = j === this.f.index ? this.f.name : '兵戈扰攘的常胜军'
+    h.note('破坏战甲', name + ' · 恢复 1 战技点')
+    if (x === this.boss) {
       x.gap = shift(x.gap, this.second ? -50 : -10)
       this.bossLoss(h, 0.03, this.second ? 320 : 80, '战甲破坏')
     } else {
       x.gauge.value = Math.max(0, x.gauge.value - (this.second ? 240 : 40))
       if (x.gauge.broken) x.breakAV ??= h.av
-      h.collateral(f.index, x.target.hp * 0.35, '被征服者 · 战甲破坏', true)
+      h.collateral(j, x.target.hp * 0.35, '被征服者 · 战甲破坏', true)
     }
   }
 
@@ -540,7 +559,7 @@ export class Siege3023 {
     if (this.war && id(x) === captive) {
       if (this.armor(j) > 0) this.reward(killer ?? -1, h)
       this.plates.delete(x.instance)
-      this.bossLoss(h, 0.02, 40, '被征服者阵亡')
+      this.bossLoss(h, 0.02, 40, '被征服者阵亡', killer)
     }
     if (!this.wood) return
     this.kills++

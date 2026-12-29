@@ -464,7 +464,7 @@ export class BossField {
   protectedBy(j: number) {
     return this.f.foes[j].shield.value
   }
-  receive(kind: Segment, damage: number) {
+  receive(kind: Segment, damage: number, trueDamage = false) {
     const x = this.f.foe
     if (
       this.immune(this.f.index) ||
@@ -476,13 +476,15 @@ export class BossField {
       x.blockCurrent = true
       return 0
     }
-    if (this.id() === '3025010' && x.shield.value > 0) damage *= 0.7
-    if (this.two) damage = this.two.receive(kind, damage)
-    if (this.three) damage = this.three.receive(kind, damage)
-    if (this.four) damage = this.four.receive(kind, damage)
-    if (this.siege && kind !== 'chain') damage = this.siege.defense(this.f.index, damage)
-    if (this.shadow && kind !== 'chain') damage = this.shadow.defense(this.f.index, damage)
-    if (x.shell) damage *= 0.7
+    if (!trueDamage) {
+      if (this.id() === '3025010' && x.shield.value > 0) damage *= 0.7
+      if (this.two) damage = this.two.receive(kind, damage)
+      if (this.three) damage = this.three.receive(kind, damage)
+      if (this.four) damage = this.four.receive(kind, damage)
+      if (this.siege && kind !== 'chain') damage = this.siege.defense(this.f.index, damage)
+      if (this.shadow && kind !== 'chain') damage = this.shadow.defense(this.f.index, damage)
+      if (x.shell) damage *= 0.7
+    }
     if (x.shield.value > 0) {
       const absorbed = Math.min(damage, x.shield.value)
       x.shield.value -= absorbed

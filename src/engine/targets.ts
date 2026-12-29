@@ -1,4 +1,3 @@
-import { tag } from './damageTags'
 import { frontWeights4 } from './segments4'
 import { silverSequence, silverLast } from './elation'
 // 一次攻击的空间分配。按实际命中者分开结算，动作成本、能量与回合仅由上层处理一次。
@@ -513,7 +512,7 @@ export function resolveGroup(
             const row = bySlot[target]
             if (row && damage > prior) {
               h.focus(target)
-              const paid = f.deal('direct', (damage - prior) * 0.2, a.av, false, tag.trueDamage)
+              const paid = f.dealTrue((damage - prior) * 0.2, a.av)
               damage += paid
               row.damage += paid
               if (segments) {

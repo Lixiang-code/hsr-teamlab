@@ -212,7 +212,9 @@ test('迷迷首次召唤获得90充能，累计回能到100后先声援再让主
 })
 test('死龙半血入场吸收全队耗血，末次焰息不漏伤，二魂增加两次免耗吐息，六魂尾击多三段', () => {
   for (const rank of [0, 2, 6]) {
-    const c = party(['1407'])
+    const c = party(['1407', '1106'])
+    // 让佩拉先动，从她的事件读取群疗后、遐蝶下次战技耗血前的新蕊。
+    c.team[1].spd = 225
     c.team[0].eidolon = rank
     c.encounter!.techniques = ['1407']
     const r = play(c),
@@ -227,6 +229,13 @@ test('死龙半血入场吸收全队耗血，末次焰息不漏伤，二魂增�
     assert.equal(first.at(-1)?.hits, rank === 6 ? 9 : 6)
     assert.ok(fire.every((e) => e.damage > 0 && e.hits === 10))
     near(fire.at(-1)!.frame!.memos!.find((x) => x.owner === 0)!.hp, 1)
+    const tail = first.at(-1)!
+    assert.ok(tail.frame!.memos!.some((x) => x.owner === 0))
+    const after = r.events[r.events.indexOf(tail) + 1]
+    assert.ok(after && !after.frame!.memos!.some((x) => x.owner === 0))
+    assert.equal(after.slot, 1)
+    // 无外来治疗时只有二魂强化战技的 30% 留存。尾爆群疗不能充给下一条龙。
+    near(after.energyTeam[0], rank >= 2 ? 10200 : 0)
   }
 })
 test('风堇先扣能再召唤。小伊卡无排条，首次召唤回45，首个额外攻击再回5', () => {
@@ -248,6 +257,20 @@ test('长夜月战技两次独立消耗与获得忆质，16点在同一AV排入�
   assert.match(r.events[skill].frame!.states![0].join(' '), /忆质 16 /)
   assert.equal(r.events[skill + 1].action, '长夜 · 消耗忆质')
   near(r.events[skill + 1].av, r.events[skill].av)
+})
+test('长夜消耗忆质前先计入自身施技和耗血，舍命所得的忆质留给下一轮', () => {
+  for (const rank of [0, 2]) {
+    const c = preset('evernight')
+    c.team[0].eidolon = rank
+    const { events } = play(c)
+    const i = events.findIndex((e) => e.action === '长夜 · 消耗忆质')
+    const stacks = (j: number) => Number(events[j].frame!.states![0].join(' ').match(/忆质 (\d+)/)?.[1])
+    assert.ok(i > 0)
+    assert.equal(stacks(i) - stacks(i - 1), rank ? 7 : 3)
+    assert.equal(events[i + 1].action, '战技')
+    // 舍命、战技的两次独立耗血、行迹与施放战技各加一次。
+    assert.equal(stacks(i + 1), rank ? 19 : 9)
+  }
 })
 test('昔涟首大门槛24实际消耗12，可同点再次施放，德谬歌在界外共享生命比例', () => {
   const r = play(preset('memoria'))

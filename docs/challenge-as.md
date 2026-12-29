@@ -77,6 +77,8 @@
 
 - 按[首领行为表](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAI/Monster_W4_Nikadory_00_AI_IF.json)和[天谴之矛与战甲脚本](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Monster/Monster_W4_Nikadory_00_Ability_IF.json)处理。天谴之矛随首领行动，后台召唤 4 名被征服者，共享首领本体计分。首领居中，被征服者左右各两名。
 - 各角色开场 1 层荣耀，每消耗 1 战技点加 1 层，每层增加 2% 暴伤。按攻击者荣耀扣目标战甲，一次多段攻击只结算一次。击破战甲回 1 战技点，二阶段另给攻击者 1 层荣耀。战技点上限按本场配置改为 999。
+- 实机核对中，死龙连续六喷和主动收尾在两阶段都合计扣一次甲。另测得姬子·启行的一整套大招也只扣一次甲。实际扣量取攻击者的荣耀层数。命中以敌方实例取并集，即使最后一次弹射漏掉首领，之前的群攻仍计入。姬子的助战单独结算。参见[死龙的连续施技](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Servant/Servant_CastoriceServant_00_Ability.json#L8373-L8416)、[姬子·启行的终结技和助战](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Avatar/Avatar_HimekoNova_00_Ability.json)和[扣甲回归](../tests/as-attack-boundary.test.ts)。
+- 实际击破时立即清空剩余战甲并给一次破甲奖励，同招后续段解除战甲减伤。第一阶段有实机确认。第二阶段普通攻击受锁韧限制，若关卡机制令本体韧性归零，按[百炼战甲的击破事件](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Monster/Monster_W4_Nikadory_00_Ability_IF.json#L11283-L11647)处理，尚缺提前击破的实机样本。
 - 首领开局 12 层战甲，蓄力时改为 25 层。第二阶段难度 1、2 有 49 层百炼战甲，难度 3、4 有 99 层，未破甲时锁韧。首领破甲时损失 3% 生命，两个阶段分别削韧 80、320。被征服者阵亡使首领损失 2% 生命和 40 韧性，矛自行回收不给击杀奖励。
 - 二阶段根据未破甲的被征服者人数决定强化攻击数量。矛雨首发选定目标后排除上一段目标，单人时连续命中。矛的吸收与首领动作用同一时点结算，控制打断、反击与回收的先后仍待校准。
 
