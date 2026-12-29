@@ -24,7 +24,7 @@
 | [#5 N 选 4](https://github.com/Lixiang-code/hsr-teamlab/issues/5) | [定向六选四、关键分支与隐藏强队回测](docs/scouting.md) | 让更多漏掉的组合进入真实复测 |
 | [#6 乐观预估](https://github.com/Lixiang-code/hsr-teamlab/issues/6) | [试探互斥主属性、随机事件与欠血](docs/optimistic.md) | 扩大留出验证，避免把试算当成上界 |
 | [#4 后台阵容推演](https://github.com/Lixiang-code/hsr-teamlab/issues/4) | [轮询、断点、四档复核和发布](docs/board-maintenance.md) | 持续评估新队的独立分队价值 |
-| [#2 退役和复测](https://github.com/Lixiang-code/hsr-teamlab/issues/2) | [同玩法同档位逐期结算、整套替补保护和复测](docs/retirement-study.md) | 积累三个独立赛期后验证真实节约量 |
+| [#2 退役和复测](https://github.com/Lixiang-code/hsr-teamlab/issues/2) | [连续两期玩法退役、四玩法综合退役、低档联动与复查](docs/board-maintenance.md#赛期结算和回归) | 跨期跟踪误退和实际节约的计算量 |
 
 ## 愿意重开 30 次，能凹到目标分吗？
 
