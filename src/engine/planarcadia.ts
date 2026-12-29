@@ -1106,7 +1106,6 @@ export class Planarcadia {
     const n = this.tempo >= 12 ? 3 : this.tempo >= 6 ? 2 : 1
     while (this.song < n) {
       this.song++
-      this.h.scaled(i, 20)
       this.h.note?.('晴空乐手', ['', '贝茜', '啾米', '派丁'][this.song] + ' 登台')
     }
     if (this.song === 3 && !this.music) {
@@ -1122,7 +1121,11 @@ export class Planarcadia {
     }
     this.bandSpeed()
   }
-  private lively(i: number, n: number) {
+  openingAttack(i: number) {
+    // 秘技先攻有攻击事件，但没有常规施放技能的标记，不触发二魂额外气氛。
+    if (this.e('1512')) this.lively(i, 1, false)
+  }
+  private lively(i: number, n: number, skillUse = true) {
     const j = this.get('1512')
     if (j < 0 || (this.music && i === j && !this.memo.active(j))) return
     const x = has(this.team[j], 2)
@@ -1131,7 +1134,7 @@ export class Planarcadia {
         this.rhythm--
         this.h.charge(j, 3)
       }
-      if (x) n += 2
+      if (x && skillUse) n += 2
       this.pulse = true
     }
     this.tempo = Math.min(x ? 70 : 50, this.tempo + n)
@@ -2124,6 +2127,8 @@ export class Planarcadia {
           } else {
             this.song = 0
             this.memo.spawn(i)
+            // 一组乐手只创建一个忆灵。后续登台和刷新战技都不再触发召唤回能。
+            this.h.scaled(i, 20)
           }
           this.recruit()
         }

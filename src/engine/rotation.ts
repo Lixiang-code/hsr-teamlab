@@ -5493,8 +5493,8 @@ function simulate(
       const count = hitsAll ? pool.length : id === '1210' && fight.multiple ? 4 : 1
       // 有伤害的秘技在首段前叠一层。多目标和弹射均只触发一次，单纯削韧不触发。
       if (count > 0 && !fight.done && (a.atk > 0 || a.hp > 0)) load.aeonStack(i)
-      let gained = false,
-        attacked = false
+      let gained = false
+      const attacked = new Set<number>()
       for (let r = 0; r < count && !fight.done; r++) {
         const candidates = fight.livingEnemies()
         const targetIndex = hitsAll
@@ -5625,7 +5625,7 @@ function simulate(
           }
           focus(targetIndex)
         }
-        if (landed > 0) attacked = true
+        if (landed > 0) attacked.add(targetIndex)
         states[i].damage += dmg + instant
         total = fight.dealt
         log(i, '秘技先攻', u.c.name + ' · 开场攻击不占自然行动', '敌方', dmg + instant, {
@@ -5641,7 +5641,12 @@ function simulate(
             true,
           )
       }
-      if (attacked) load.boxerStack(i, '秘技')
+      if (attacked.size) {
+        // 同一次秘技的多段、群攻和弹射只触发一次攻击，缇宝另按命中的不同敌人计数。
+        load.boxerStack(i, '秘技')
+        district?.openingAttack(i)
+        era?.tribbieEnergy(i, attacked.size)
+      }
     }
     if (!fight.done) focus(fight.livingEnemies()[0])
   }

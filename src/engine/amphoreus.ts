@@ -338,6 +338,9 @@ export class Amphoreus {
     const i = this.owner(id)
     if (i >= 0) this.h.scaled(i, n)
   }
+  tribbieEnergy(attacker: number, targets: number) {
+    if (this.team[attacker].id !== '1403') this.charge('1403', targets * 1.5)
+  }
   private advance(id: string, n: number) {
     const i = this.owner(id)
     if (i >= 0) this.h.advance(i, n)
@@ -2710,7 +2713,7 @@ export class Amphoreus {
         }
         if (extra) this.read(top, u.c.path === '智识' ? 3 : 1)
       }
-      if (id !== '1403') this.charge('1403', n * 1.5)
+      this.tribbieEnergy(i, n)
       if (this.e('1015') && id !== '1015' && this.arrows) {
         this.arrows--
         this.queue(this.slots['1015'], '心眼 · 追击', {

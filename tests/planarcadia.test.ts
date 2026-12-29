@@ -16,6 +16,9 @@ import {
   type Config,
 } from '../src/engine/model'
 import { scenarios } from '../src/engine/presets'
+import { newMember } from '../src/engine/relics'
+import { mainStats } from '../src/engine/relicTypes'
+import { stageSetup } from '../src/engine/stageSetup'
 import { run } from '../src/engine/rotation'
 import { skillParams, eidolonData } from '../src/engine/eidolonData'
 const example = (key: string) => structuredClone(scenarios.find((x) => x.key === key)!.config)
@@ -236,6 +239,65 @@ test('压轴与角色愿力分开，星神首次终结技后升格', () => {
   )
   const ult = r.events.find((x) => x.name === '星神★阿哈' && x.action === '终结技')!
   assert.ok(ult.frame!.elation!.up)
+})
+test('晴歌召唤只回一次能，补齐乐手和乐手合奏各自结算', () => {
+  const c = party(['1512', '1104', '1105', '1110'])
+  c.encounter!.techniques = ['1512']
+  c.team.slice(1).forEach((m) => (m.spd = 50))
+  c.sp = 5
+  c.cycles = 2
+  const [first, refresh, concert] = play(c).events
+  assert.equal(first.frame!.memos![0].charge, 2)
+  near(first.energyTeam[0], 30 + 20)
+  assert.equal(refresh.action, '战技')
+  assert.equal(refresh.frame!.memos![0].charge, 3)
+  near(refresh.energyTeam[0], 50 + 30)
+  assert.equal(concert.name, '晴空乐手')
+  near(concert.energyTeam[0], 80 + 20)
+})
+test('兵锋仙客星启第三队，饮月秘技命中三人，晴歌首战技后两位辅助均未满能', () => {
+  const team = [
+    { ...newMember('1213', '高', 'active', 2), cone: '23015', exRank: true },
+    { ...newMember('1306', '中', undefined, 0), cone: '21018', rank: 5 },
+    { ...newMember('1512', '高', 'team-speed', 1), cone: '23063', rank: 1 },
+    { ...newMember('1403', '中', 'eagle', 0), cone: '21018', rank: 5, planar: '317' },
+  ]
+  team.forEach((m, i) => (m.spd += [143, 165, 154, 155][i] - resolve(m).spd))
+  const c = stageSetup(
+    {
+      ...defaultConfig(),
+      strategy: 'auto',
+      team,
+      encounter: { ...defaultEncounter(), techniques: team.map((m) => m.id) },
+    },
+    'as-3023-4-3',
+    '3111093',
+  )
+  const events = play(c, 4).events
+  const hit = events.findIndex((e) => e.action === '网络对线！')
+  assert.ok(hit > 0)
+  const opening = events.slice(0, hit)
+  assert.equal(opening.filter((e) => e.action === '秘技先攻').length, 3)
+  assert.ok(!opening.some((e) => e.action === '终结技'))
+  const skill = opening.find((e) => e.slot === 2 && e.action === '战技')!
+  near(skill.av, 5000 / 185)
+  assert.equal(skill.sp, 5)
+  assert.ok(skill.frame?.states?.[2]?.includes('气氛 7 · 乐手 2'))
+  near(skill.energyTeam[2], 70 + (50 * resolve(team[2]).err) / 100)
+  near(skill.energyTeam[3], 60 + ((30 + 3 * 1.5) * resolve(team[3]).err) / 100)
+  // 充能绳在这个样本受击后刚好开大。仅把主属性改成生命，受击后仍差 10 点。
+  near(events[hit].energyTeam[2], 140)
+  c.team[2].err -= mainStats.err
+  c.team[2].hpPct += mainStats.hpPct
+  const hp = play(c, 4).events
+  const first = hp.find((e) => e.slot === 2 && e.action === '战技')!
+  near(first.energyTeam[2], 120)
+  const room = hp.findIndex((e) => e.action === '抬你上麦！')
+  assert.ok(room > 0)
+  assert.ok(!hp.slice(0, room).some((e) => e.action === '终结技'))
+  near(hp[room].energyTeam[2], 130)
+  assert.equal(hp[room].sp, 5)
+  assert.ok(hp[room].frame?.states?.[2]?.includes('气氛 7 · 乐手 2'))
 })
 test('晴空乐手在Fever期间出手、队员面板仍为四个槽位', () => {
   const r = play(example('fever'))
