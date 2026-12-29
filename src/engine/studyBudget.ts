@@ -2,6 +2,8 @@ import { balancedTrials, BudgetTooShort, deadline, type RunBudget } from './budg
 import { inDamageWindow } from './math'
 import { resolve, type Config } from './model'
 import { run, optimize } from './rotation'
+import { OrderTrace } from './orderTrace'
+import { pickTimes, type OrderTime } from './orderPoints'
 
 export type StudySample = {
   damage300: number
@@ -19,6 +21,7 @@ export type StudySample = {
   sp: number
   // 加金报告只保留每个分块的队员合计。随整块首样本一起保留或舍弃。
   teamTotals?: { turns: number; ults: number; damage: number }[]
+  order?: OrderTime[]
 }
 export type StudyPart = {
   config: Config
@@ -29,6 +32,7 @@ export type StudyPart = {
   until: number
   collectTeam?: boolean
   collectOutfit?: boolean
+  orderKeys?: string[]
 }
 export type StudyClock = {
   startTime?: number
@@ -64,7 +68,8 @@ export function studyBlock(part: StudyPart, now = () => performance.timeOrigin +
   const totals = part.collectTeam ? team.map(() => ({ turns: 0, ults: 0, damage: 0 })) : undefined
   for (let i = 0; i < count; i++) {
     guard?.()
-    const r = run(config, team, policy, start + i, false, false, undefined, guard)
+    const trace = part.orderKeys ? new OrderTrace() : undefined
+    const r = run(config, team, policy, start + i, false, false, undefined, guard, undefined, trace)
     const f = r.combat,
       x = r.units[focus]
     if (totals)
@@ -74,6 +79,7 @@ export function studyBlock(part: StudyPart, now = () => performance.timeOrigin +
         totals[j].damage += r.units[j].damage
       }
     rows.push({
+      ...(trace && part.orderKeys ? { order: pickTimes(trace.steps, part.orderKeys) } : {}),
       damage300: r.damage300,
       total: r.total,
       personal: x.damage,

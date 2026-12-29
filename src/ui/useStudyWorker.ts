@@ -51,6 +51,7 @@ export function useStudyWorker() {
     const started = performance.timeOrigin + performance.now()
     const joint = 'joint' in request
     const outfit = 'outfit' in request
+    const order = 'order' in request
     const due = progressGate('display', performance.now())
     const assign = 'assignment' in request
     const review = 'seasonReview' in request
@@ -61,7 +62,7 @@ export function useStudyWorker() {
       const w = (thread.current ??= new Worker(new URL('./studyWorker.ts', import.meta.url), {
         type: 'module',
       }))
-      if (review) {
+      if (review || order) {
         finish(undefined)
         report('')
       }
@@ -70,6 +71,7 @@ export function useStudyWorker() {
         if (thread.current !== w) return
         if (!w.onmessage) return dispose()
         if (joint) fail('联合求解中断，未使用未完成的组合排名。')
+        else if (order) fail('顺序优化中断，未采用未完成的比较结果。')
         else if (review) fail('整套复核中断，请重试。')
         else if (outfit) fail('本关选装中断，请减少参选队员或增加预算。')
         else if (pool) fail('队伍对比未完成，请减少候选或延长预算。')
@@ -97,6 +99,7 @@ export function useStudyWorker() {
         if ('error' in data) return fail(data.error)
         if (
           joint !== 'joint' in data ||
+          order !== 'order' in data ||
           outfit !== 'outfit' in data ||
           assign !== 'assignment' in data ||
           review !== 'seasonReview' in data ||
@@ -142,6 +145,7 @@ export function useStudyWorker() {
     pool: completed?.pool,
     joint: completed?.joint,
     outfit: completed?.outfit,
+    order: completed?.order,
     outfitPreview,
     latest,
     progress,

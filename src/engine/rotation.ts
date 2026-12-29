@@ -1,4 +1,5 @@
 import type { RoleMeter } from './roleMeter'
+import type { OrderTrace } from './orderTrace'
 import { damageTagKeys, emptyDamageTags, hitTags, tag, type DamageTags } from './damageTags'
 import { favorableProc, outlook } from './optimistic'
 import { bossState, pendingBoss, type BossProgress } from './battleProgress'
@@ -224,6 +225,7 @@ export function run(
   observeCrit?: ObserveCrit,
   guard?: () => void,
   meter?: RoleMeter,
+  observe?: OrderTrace,
 ) {
   const scene = cfg.encounter
   if (observeCrit && (scene || expectation)) throw new Error('逐段暴击统计只支持固定靶的实际伤害路径')
@@ -240,6 +242,7 @@ export function run(
       0,
       guard,
       meter,
+      observe,
     )
   const part = (n: number, cycles: number): Config => ({
     ...cfg,
@@ -259,6 +262,7 @@ export function run(
     0,
     guard,
     meter,
+    observe,
   )
   const first = a.combat!
   if (first.clearAV == null || first.defeat) {
@@ -282,6 +286,7 @@ export function run(
     offset,
     guard,
     meter,
+    observe,
   )
   const second = b.combat!,
     shiftTime = (v: number | null) => (v == null ? null : v + offset)
@@ -383,6 +388,7 @@ function simulate(
   offsetAV = 0,
   guard?: () => void,
   meter?: RoleMeter,
+  observe?: OrderTrace,
 ) {
   // 固定单靶的解析模型只处理角色自身直伤，不创建队友追击和独立召唤物。
   if (!cfg.encounter && team.some((x) => x.exRank))
@@ -4806,11 +4812,13 @@ function simulate(
           true,
         )
       } else if (fight.foe.brain && conditions) {
+        observe?.commit()
         modern?.enemyAct()
         fight.foe.turns++
         useBrain()
         return
       } else {
+        observe?.commit()
         modern?.enemyAct()
         const before = [...fight.life.shield]
         const oldHeal = fight.life.healed
@@ -5046,6 +5054,7 @@ function simulate(
         '自身',
       )
     } else if (!fight?.done && alive(i)) {
+      observe?.commit()
       ledger.beforeAction()
       // 使用者先交出本回合的出手机会。拓星者归入姬子名下，额外回合不重置路程，不重跑进入行动。
       const beforeAssist = trace ? s.energy : 0,
@@ -5829,6 +5838,19 @@ function simulate(
       // 与前 300 AV 输出共用边界，先取血量快照再处理恰好 300 的技能或轮次效果。
       if (fight?.stage?.peak) bossAtZero = bossState(fight).bossProgress
     }
+    if (observe && !crossing && !expire)
+      observe.prepare(
+        offsetAV + av,
+        offsetAV + (av + dt),
+        carried ? 2 : (fight?.wave ?? 1),
+        next,
+        dts,
+        speeds,
+        fight,
+        fight?.multiple ? wait : cursor.gap / rate,
+        controller,
+        groupTime,
+      )
     av += dt
     for (let j = 0; j < states.length; j++)
       if (!district?.blocked(j) && !era?.blocked(j) && !modern?.blocked(j) && !fight?.boss.gripped(j))
@@ -5891,6 +5913,7 @@ function simulate(
     ) {
       const j = fight.foes.findIndex((x) => x.pool?.controller === controller)
       const member = fight.foes[j]
+      observe?.commit()
       clock?.open('enemy', controller.profile!.name, av)
       for (const [k, x] of fight.foes.entries())
         if (

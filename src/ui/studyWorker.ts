@@ -19,6 +19,8 @@ import {
 } from '../engine/assignment'
 import { studyBlock, type StudyPart, type StudyClock } from '../engine/studyBudget'
 import { reviewSeason, type SeasonReview } from '../engine/seasonReview'
+import { searchOrder } from '../engine/orderStudy'
+import type { OrderReport, OrderRequest } from '../engine/orderTypes'
 import type { Config } from '../engine/model'
 import type { RunBudget } from '../engine/budget'
 import { LocalPool, answerPart, parallelismFor, type PartMessage } from './parallel'
@@ -32,6 +34,7 @@ export type StudyRequest =
   | { pool: PoolRequest }
   | { joint: JointRequest }
   | { outfit: OutfitRequest }
+  | { order: OrderRequest }
 type StudyJob = StudyRequest & {
   started: number
   budget: RunBudget
@@ -45,6 +48,7 @@ type Reports = {
   pool: PoolResult
   joint: JointReport
   outfit: OutfitResult
+  order: OrderReport
 }
 export type StudyResult = {
   [K in keyof Reports]: Pick<Reports, K> & Partial<Record<Exclude<keyof Reports, K>, never>>
@@ -83,7 +87,9 @@ self.onmessage = async ({ data }: MessageEvent<StudyJob | PartMessage<StudyPart>
       },
       execute: workers ? (part) => workers.exec(part, studyBlock) : undefined,
     }
-    if ('joint' in data) {
+    if ('order' in data) {
+      self.postMessage({ order: await searchOrder(data.order, budget, clock) })
+    } else if ('joint' in data) {
       const joint = await searchJoint(data.joint, budget, {
         ...clock,
         preview: (preview) => self.postMessage({ preview }),

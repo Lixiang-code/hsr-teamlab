@@ -44,6 +44,7 @@ import {
   newSpeeds,
   type SpeedGoal,
 } from './speedPlan'
+import { OrderSpeed } from './OrderSpeed'
 import { SingleResults } from './SpeedResults'
 import './speed.css'
 type Props = {
@@ -322,6 +323,7 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
   const team = cfg.team.map(resolve)
   const budget = useBudget()
   const [dual, pairMode] = useState(startPair)
+  const [ordering, showOrder] = useState(false)
   const [x, first] = useState(0),
     [y, second] = useState(1)
   const [range, scope] = useState(10),
@@ -492,6 +494,17 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
               : '选队员，看看调到多少速能多动一次、抢到先手或打出更高的伤害。'}
           </p>
         </div>
+        {!result && (
+          <button
+            type="button"
+            className="secondary os-open"
+            disabled={busy}
+            onClick={() => showOrder(true)}
+          >
+            <ArrowRightLeft size={16} />
+            顺序优化
+          </button>
+        )}
         {result && (
           <button
             className="secondary"
@@ -825,6 +838,9 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
             />
           )}
         </div>
+      )}
+      {ordering && (
+        <OrderSpeed cfg={cfg} stage={stageTitle(cfg)} close={() => showOrder(false)} apply={apply} />
       )}
       {settings && (
         <Modal title="战斗设置" close={() => config(false)}>

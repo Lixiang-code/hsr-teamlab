@@ -26,7 +26,7 @@ import { roleFor } from '../engine/relicPlans'
 import { allocateCones, coneConflicts, fixedCone, suggestedMidCones } from '../engine/coneAllocation'
 import { coneName } from './ConeFit'
 import { equipRecommended, newLineup, newMember, defaultGrade } from '../engine/relics'
-import { grades, budgets, type Grade } from '../engine/relicTypes'
+import { grades, budgets, subKeys, type Grade } from '../engine/relicTypes'
 import { pointLimit } from '../engine/capacity'
 import { CalculationSwitch, EstimateResult, ErrorSelect, initialPrecision } from './Estimate'
 import type { Estimate } from '../engine/estimate'
@@ -662,7 +662,7 @@ function App() {
                 {
                   ...cfg,
                   team: team.map((m, i) =>
-                    m.spd === cfg.team[i].spd ? m : recordMember(cfg.team[i], m, ['spd']),
+                    m.spd === cfg.team[i].spd ? m : recordMember(cfg.team[i], m, subKeys),
                   ),
                 },
                 { name: caption, config: cfg },
