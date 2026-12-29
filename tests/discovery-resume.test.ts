@@ -9,7 +9,6 @@ import {
   discoveryScope,
   frontierName,
   newFrontier,
-  resetDaily,
   type Frontier,
 } from '../scripts/board-discover'
 import type { shot } from '../scripts/boardRound'
@@ -58,7 +57,6 @@ const batch = {
   why: '首轮推荐',
   budget: 16,
   top: 2,
-  daily: 120,
 }
 
 function restart(t: TestContext, state: Frontier) {
@@ -100,27 +98,38 @@ function recorder() {
   return { calls, simulate }
 }
 
-test('日预算不足时保留提名和增益，跨日优先核旧队，公开成绩只取正式六场', (t) => {
+test('已触及旧日上限的提名仍从原配装和增益续跑，公开成绩只取正式六场', (t) => {
   const state = newFrontier('test')
-  resetDaily(state, '2026-12-26')
   const { calls, simulate } = recorder()
   const first = discoveryBatch(
-    { ...batch, state, pool: original.team, budget: 8, top: 1, daily: 8 },
+    {
+      ...batch,
+      state,
+      pool: original.team,
+      budget: 8,
+      top: 1,
+      shouldYield: () => calls.some((c) => c.sample === realSample),
+    },
     simulate,
   )
   assert.equal(first.checked, 1)
   assert.equal(first.verified, 0)
   assert.equal(first.runs, calls.length)
   assert.equal(state.feed.items.length, 0)
-  assert.equal(state.queues[scope].nominated[0].reason, 'daily')
+  assert.equal(state.queues[scope].nominated[0].reason, 'pause')
   assert.deepEqual(state.queues[scope].nominated[0].team, original.team)
   assert.ok(calls.every((c) => c.sample >= pilotSample))
+  const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+  Object.assign(state, { day, spent: 48000 })
+  state.feed.runs = 70000
+  Object.assign(state.queues[scope].nominated[0], { reason: 'daily' })
   const next = restart(t, state)
-  resetDaily(next, state.day)
-  assert.equal(next.spent, first.runs)
-  resetDaily(next, '2026-12-27')
-  assert.equal(next.spent, 0)
-  const second = discoveryBatch({ ...batch, state: next, top: 1, why: '次日推荐' }, simulate)
+  assert.equal(next.queues[scope].nominated[0].reason, 'pause')
+  assert.ok(!('spent' in next) && !('day' in next))
+  const second = discoveryBatch(
+    { ...batch, state: next, top: 1, why: '新推荐', shouldYield: () => true },
+    simulate,
+  )
   assert.equal(second.verified, 1)
   assert.equal(second.accepted.length, 1)
   assert.equal(calls[first.runs].id, original.id)
@@ -128,8 +137,8 @@ test('日预算不足时保留提名和增益，跨日优先核旧队，公开�
   const resumed = calls.slice(first.runs).filter((c) => c.id === original.id)
   assert.ok(resumed.every((c) => c.sample < benchSamples))
   assert.equal(new Set(resumed.map((c) => c.choice + '/' + c.sample)).size, resumed.length)
-  assert.equal(next.spent, calls.length - first.runs)
-  assert.equal(next.feed.runs, calls.length)
+  assert.equal(second.totalRuns, 70000 + calls.length - first.runs)
+  assert.equal(next.feed.runs, second.totalRuns)
   assert.equal(next.feed.verified, 1)
   const [item] = next.feed.items
   assert.equal(item.line.id, original.id)
@@ -156,7 +165,7 @@ test('首队复核后正式任务抢占，断点恢复只核余队，重复轮�
   )
   assert.equal(first.verified, 1)
   assert.equal(state.feed.items.length, 1)
-  assert.equal(state.spent, calls.length)
+  assert.equal(state.feed.runs, calls.length)
   const next = restart(t, state)
   const [waiting] = next.queues[scope].nominated
   assert.equal(waiting.reason, 'pause')
@@ -172,7 +181,6 @@ test('首队复核后正式任务抢占，断点恢复只核余队，重复轮�
   assert.equal(next.checked[scope].length, 2)
   const third = discoveryBatch({ ...batch, state: next, pool: [...pool].reverse() }, simulate)
   assert.equal(third.runs, 0)
-  assert.equal(next.spent, calls.length)
   assert.equal(next.feed.runs, calls.length)
   assert.equal(next.feed.checked, 2)
   assert.equal(next.feed.verified, 2)
@@ -182,7 +190,10 @@ test('初筛后暂停，等待中已换位登记的提名不再复核', (t) => {
   const state = newFrontier('test')
   const { calls, simulate } = recorder()
   const request = { ...batch, pool: original.team }
-  const first = discoveryBatch({ ...request, state, idle: () => !calls.length }, simulate)
+  const first = discoveryBatch(
+    { ...request, state, idle: () => !calls.some((c) => c.sample === realSample) },
+    simulate,
+  )
   assert.equal(first.verified, 0)
   assert.equal(first.runs, calls.length)
   assert.equal(state.queues[scope].nominated[0].reason, 'pause')
@@ -192,5 +203,37 @@ test('初筛后暂停，等待中已换位登记的提名不再复核', (t) => {
   assert.equal(result.runs, 0)
   assert.equal(next.queues[scope].nominated.length, 0)
   assert.equal(next.feed.items.length, 0)
-  assert.equal(next.spent, calls.length)
+  assert.equal(next.feed.runs, calls.length)
+})
+
+test('极短窗口每轮推进一个完整单元，未复核的试装稍后只补两场，未试队不记为已测', (t) => {
+  const state = newFrontier('short')
+  const { calls, simulate } = recorder()
+  const first = discoveryBatch({ ...batch, state, shouldYield: () => true }, simulate)
+  assert.equal(first.checked, 1)
+  assert.equal(first.pending, 1)
+  assert.equal(first.verified, 0)
+  assert.deepEqual(state.checked[scope], [])
+  assert.ok(calls.length > 0 && calls.every((c) => c.sample === pilotSample))
+  const saved = state.queues[scope].pending[0]
+  const id = propose(saved.team).id
+  const next = restart(t, state)
+  const second = discoveryBatch({ ...batch, state: next, shouldYield: () => true }, simulate)
+  assert.equal(second.retried, 1)
+  assert.equal(second.checked, 0)
+  assert.equal(second.nominated, 1)
+  assert.deepEqual(
+    calls.slice(first.runs),
+    [realSample, realSample + 1].map((sample) => ({ id, sample, choice: saved.choice })),
+  )
+  const third = discoveryBatch({ ...batch, state: next, shouldYield: () => true }, simulate)
+  assert.equal(third.verified, 1)
+  assert.equal(next.feed.items[0].line.id, id)
+  assert.equal(next.checked[scope].length, 1)
+  const more = discoveryBatch({ ...batch, state: next }, (...args) => {
+    assert.notEqual(args[0].id, id)
+    return simulate(...args)
+  })
+  assert.ok(more.checked > 0)
+  assert.equal(next.feed.runs, calls.length)
 })

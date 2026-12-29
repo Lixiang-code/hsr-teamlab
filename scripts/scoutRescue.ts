@@ -35,6 +35,7 @@ type Checks = {
   real: number
   top: number
   diagnostic?: boolean
+  shouldYield?: () => boolean
   testedSwap?: (candidate: Candidate) => Shot[] | undefined
 }
 
@@ -68,7 +69,7 @@ export function checkSurvival(branches: Branch[], cfg: Checks, simulate = shot) 
     if (line.style !== 'rush' || roles.$survival) continue
     checkInvestment(line, tier, roles)
     const known = prior && clean(prior, pilot) ? prior : undefined
-    if (stats.runs + (known ? 2 : 3) > budget) {
+    if ((stats.checked > 0 && cfg.shouldYield?.()) || stats.runs + (known ? 2 : 3) > budget) {
       stats.pending++
       break
     }

@@ -25,7 +25,8 @@ import {
   saveSuggestion,
   skipRegistered,
 } from './discoveryQueue'
-import { discoveryRunLimit, verifyDiscovery } from './discoveryVerify'
+import { verifyDiscovery } from './discoveryVerify'
+import { siegeNode } from './nodeReplacement'
 
 export { discoveryScope } from './discoveryQueue'
 
@@ -33,8 +34,6 @@ const read = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8'))
 export type Frontier = {
   jobId: string
   schema: string
-  day: string
-  spent: number
   feed: DiscoveryFeed
   checked: Record<string, string[]>
   queues: Record<string, DiscoveryQueue>
@@ -45,8 +44,6 @@ export function newFrontier(jobId: string): Frontier {
   return {
     jobId,
     schema: rollSchema,
-    day: '',
-    spent: 0,
     checked: {},
     queues: {},
     leads: {},
@@ -55,8 +52,16 @@ export function newFrontier(jobId: string): Frontier {
 }
 export function currentFrontier(dir: string, jobId: string) {
   const file = join(dir, frontierName)
-  const data = existsSync(file) ? read<Frontier>(file) : undefined
+  const data = existsSync(file) ? read<Frontier & { day?: string; spent?: number }>(file) : undefined
   if (data?.jobId !== jobId || data.schema !== rollSchema) return newFrontier(jobId)
+  // 原有日计数只用于迁移旧统计。队伍提名、补查、轮询位置和已核名单原样续用。
+  if (data.spent !== undefined) {
+    data.feed.runs = Math.max(data.feed.runs, data.spent)
+    for (const queue of Object.values(data.queues ?? {}))
+      for (const item of queue.nominated) if (item.reason === 'daily') item.reason = 'pause'
+    delete data.spent
+    delete data.day
+  }
   if (!data.queues) {
     data.queues = {}
     for (const [scope, keys] of Object.entries(data.checked)) {
@@ -68,9 +73,9 @@ export function currentFrontier(dir: string, jobId: string) {
   return data
 }
 // 首轮交叉覆盖四种玩法和各档，避免先把一个玩法的所有配装刷完。
-export function nextCell(visits: Record<string, number>) {
+export function nextCell(visits: Record<string, number>, skip?: string) {
   const modes = [...new Set(seasonTargets.map((t) => t.mode))]
-  const groups = modes.map((m) => seasonTargets.filter((t) => t.mode === m))
+  const groups = modes.map((m) => seasonTargets.filter((t) => t.mode === m && t.id !== skip))
   const cells = Array.from({ length: Math.max(...groups.map((g) => g.length)) }, (_, i) =>
     groups.flatMap((g, j) => (g[i] ? [{ target: g[i], offset: i + j }] : [])),
   ).flat()
@@ -113,13 +118,6 @@ export function promotion(feed: DiscoveryFeed, lines: Lineup[], tried: (id: stri
     d.row.clear
   return candidates.sort((a, b) => priority(b) - priority(a) || a.at - b.at)[0]
 }
-export function resetDaily(state: Frontier, day: string) {
-  if (state.day !== day) {
-    state.day = day
-    state.spent = 0
-  }
-}
-
 type Batch = {
   state: Frontier
   target: SeasonTarget
@@ -131,7 +129,7 @@ type Batch = {
   why: string
   budget: number
   top: number
-  daily: number
+  shouldYield?: () => boolean
   idle?: () => boolean
 }
 
@@ -147,7 +145,7 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     why,
     budget,
     top,
-    daily,
+    shouldYield,
     idle = () => true,
   } = input
   const { feed } = state
@@ -164,21 +162,18 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     retried = 0,
     reviewRuns = 0,
     investments = 0
-  const remaining = () => daily - state.spent - runs
+  // 正式任务可随时抢占。软时限即使很短，也允许至少完成一份不可拆的初筛、抽查或单关复核。
+  const stop = (extra = 0) => !idle() || (runs + extra > 0 && !!shouldYield?.())
 
-  // 提名保留到完整单关复核完成。跨日优先接着做，不重花初筛和两场抽查的费用。
+  // 每格优先消化上次留下的提名，不重复初筛和两场真实抽查。
   function finishNominations() {
     while (queue.nominated.length && verified < top) {
-      if (!idle()) {
+      if (stop()) {
         for (const item of queue.nominated) item.reason = 'pause'
         return
       }
       const item = queue.nominated[0]
       const line = propose(item.team)
-      if (discoveryRunLimit(line, tier, target) > remaining()) {
-        for (const waiting of queue.nominated) waiting.reason = 'daily'
-        return
-      }
       const trial = verifyDiscovery({ line, tier, target, history, suggestion: item }, simulate)
       runs += trial.runs
       verified++
@@ -201,43 +196,49 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     }
   }
   finishNominations()
-  const allowance = Math.min(budget, remaining())
-  if (allowance > 0 && queue.nominated.length < top && idle()) {
-    const { reviewed, runs: cost } = reviewPending(queue, target, tier, allowance, simulate)
+  if (budget > 0 && queue.nominated.length < top && !stop()) {
+    const { reviewed, runs: cost } = reviewPending(queue, target, tier, budget, simulate, stop)
     reviewRuns = cost
     retried = reviewed.length
     runs += cost
     // 已排队、刚补查和已结束的阵容均不重新初筛。去重不依赖站位。
-    const result = scout(
-      {
-        node: target.id,
-        tier,
-        history: appendFindings(history, feed),
-        source,
-        pool,
-        required,
-        seed: cycle,
-        budget: allowance - cost,
-        top,
-        gate: tier === 0,
-        skipKnown: true,
-        excludeTeams: [
-          ...done,
-          ...reviewed.map((p) => rosterKey(p.line.team)),
-          ...queue.nominated.map((p) => rosterKey(p.team)),
-          ...queue.pending.map((p) => rosterKey(p.team)),
-        ],
-      },
-      simulate,
-    )
-    runs += result.stats.runs
-    investments = result.stats.investments
-    checked = result.screened.length + result.stats.gateDeferred
-    for (const p of result.pendingReviews)
-      queue.pending.push({ ...saveSuggestion(p, why), reason: p.reason })
+    const result = stop()
+      ? undefined
+      : scout(
+          {
+            node: target.id,
+            tier,
+            history: appendFindings(history, feed),
+            source,
+            pool,
+            required,
+            seed: cycle,
+            budget: budget - cost,
+            shouldYield: () => !idle() || !!shouldYield?.(),
+            top,
+            gate: tier === 0,
+            skipKnown: true,
+            excludeTeams: [
+              ...done,
+              ...reviewed.map((p) => rosterKey(p.line.team)),
+              ...queue.nominated.map((p) => rosterKey(p.team)),
+              ...queue.pending.map((p) => rosterKey(p.team)),
+            ],
+          },
+          simulate,
+        )
+    if (result) {
+      runs += result.stats.runs
+      investments = result.stats.investments
+      checked = result.screened.length + result.stats.gateDeferred
+      for (const p of result.pendingReviews)
+        queue.pending.push({ ...saveSuggestion(p, why), reason: p.reason })
+      const leads = (state.leads[key] ??= [])
+      leads.push(required[0])
+    }
 
     // 新旧队伍在相同的真实样本上竞争同一批提名，沿用单件光锥和角色让位规则。
-    const candidates = [...reviewed, ...result.verified.map((v) => ({ ...v, why }))]
+    const candidates = [...reviewed, ...(result?.verified ?? []).map((v) => ({ ...v, why }))]
     const ranked = candidates
       .filter((v) => v.qualified)
       .sort((a, b) => seasonOrder(target, a.best, b.best))
@@ -245,15 +246,12 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     for (const v of candidates) if (!picks.has(v)) done.add(rosterKey(v.line.team))
     for (const v of picks) queue.nominated.push({ ...saveSuggestion(v, v.why), reason: 'quota' })
     finishNominations()
-    const leads = (state.leads[key] ??= [])
-    leads.push(required[0])
   }
   state.checked[scope] = [...done]
   feed.visits![key] = cycle + 1
   feed.checked += checked
   feed.runs += runs
   feed.verified += verified
-  state.spent += runs
   feed.updatedAt = Date.now()
   return {
     key,
@@ -269,7 +267,7 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     verified,
     accepted,
     kept: feed.items.length,
-    spent: state.spent,
+    totalRuns: feed.runs,
   }
 }
 
@@ -284,12 +282,13 @@ function main() {
       batches: { type: 'string' },
       budget: { type: 'string' },
       top: { type: 'string' },
-      daily: { type: 'string' },
+      seconds: { type: 'string' },
     },
   })
   const batches = positive(v.batches, 1),
     top = positive(v.top, 3)
-  const daily = positive(v.daily, 48000)
+  const until = v.seconds === undefined ? Infinity : performance.now() + positive(v.seconds, 30) * 1000
+  const shouldYield = () => performance.now() >= until
   const dir = cacheDirectory(),
     output = process.env.HSR_BOARD_DIR
   if (!output || resolve(output) === dir || existsSync(join(dir, 'offline.json')))
@@ -318,15 +317,13 @@ function main() {
     const feed = state.feed
     const file = join(dir, frontierName)
     for (let i = 0; i < batches && idle(); i++) {
-      const day = new Date(Date.now() + 28800000).toISOString().slice(0, 10)
-      resetDaily(state, day)
-      const { target, tier, key, cycle } = nextCell(feed.visits!)
+      if (i && shouldYield()) break
+      const { target, tier, key, cycle } = nextCell(
+        feed.visits!,
+        process.env.BOARD_NODE_REPLAYS ? siegeNode : undefined,
+      )
       const capped = budgetCap(benchGrades[tier]) !== undefined
-      const budget = Math.min(daily, positive(v.budget, capped ? 180 : 120))
-      if (state.spent + budget > daily) {
-        if (process.send) process.exitCode = 3
-        return console.log('今日单关探索已到预算')
-      }
+      const budget = positive(v.budget, capped ? 180 : 120)
       const manifest = read<{
         revision: string
         budgetRule?: string
@@ -386,7 +383,7 @@ function main() {
         why,
         budget,
         top,
-        daily,
+        shouldYield,
         idle,
       })
       // 正式任务抢占时也保存已消费的场次与待核提名，但绝不覆盖新任务。

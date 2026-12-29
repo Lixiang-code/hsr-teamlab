@@ -40,6 +40,7 @@ export type ScoutRequest = {
   history?: SeasonSnapshot
   skipKnown?: boolean
   excludeTeams?: string[]
+  shouldYield?: () => boolean
 }
 
 export type Candidate = { line: Lineup; roles: Outfit; choice?: string }
@@ -220,7 +221,7 @@ function rosterBranches(
 
 // 已登记的三拐一单独轮转，保留其星魂、奇缘和站位，不必作为“新发现”再次注册。
 export function rescueRegistered(
-  input: Pick<ScoutRequest, 'tier' | 'node' | 'seed' | 'budget' | 'source' | 'top'>,
+  input: Pick<ScoutRequest, 'tier' | 'node' | 'seed' | 'budget' | 'source' | 'top' | 'shouldYield'>,
   simulate = shot,
 ) {
   validate(input)
@@ -229,7 +230,15 @@ export function rescueRegistered(
   const branches = rosterBranches(source, target, tier, seed, budget)
   return checkSurvival(
     branches,
-    { target, tier, budget, top, pilot: pilotSample + (seed % 500), real: realSample },
+    {
+      target,
+      tier,
+      budget,
+      top,
+      pilot: pilotSample + (seed % 500),
+      real: realSample,
+      shouldYield: input.shouldYield,
+    },
     simulate,
   )
 }
@@ -465,7 +474,9 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const verifyAll = method === 'full' || method === 'enumerate'
   const exhaustive = groups ? undefined : enumerate(pool, required)
   let exhausted = false
-  while (stats.runs < searchLimit) {
+  // 在完整初筛或两场真实对照之间让位。来不及复核的已筛候选会带着配装进入 pendingReviews。
+  const yielding = () => stats.runs > 0 && input.shouldYield?.()
+  while (stats.runs < searchLimit && !yielding()) {
     if (exhaustive) {
       const next = exhaustive.next()
       if (next.done) {
@@ -484,6 +495,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     stats.groups++
     const fresh: Preview[] = []
     for (const team of batch.teams) {
+      if (yielding()) break
       // 已登记和已测队仍可作为下一组六选的起点，过滤发生在真正使用预算之前。
       if (skip(team)) continue
       const probe = preview(byTeam.get(rosterKey(team)) ?? propose(team))
@@ -516,7 +528,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
           : undefined
       if (scheduled) leaders.add(priority ?? scheduled)
       for (const p of leaders) {
-        if (stats.runs + verifyCount > searchLimit) break
+        if (stats.runs + verifyCount > searchLimit || yielding()) break
         if (priority === p && priority !== scheduled) stats.riskReviews++
         verify(p)
       }
@@ -528,11 +540,11 @@ export function scout(input: ScoutRequest, simulate = shot) {
   const tested = new Set(verified.map((x) => x.line.id))
   if (!verifyAll)
     for (const p of screened.sort(order)) {
-      if (stats.runs + verifyCount > searchLimit) break
+      if (stats.runs + verifyCount > searchLimit || yielding()) break
       if (!tested.has(p.line.id)) verify(p)
     }
   verified.sort(order)
-  if (reserve) {
+  if (reserve && !yielding()) {
     const queues = verified.slice(0, 2).map(({ line, roles, choice }) => {
       const grade = benchGrades[tier]
       const allocation = budgetCap(grade) !== undefined ? investmentKey(line, tier, roles) : undefined
@@ -558,6 +570,7 @@ export function scout(input: ScoutRequest, simulate = shot) {
     // 两队轮流复核，首达标与首次被找回的成本不会因更换优胜配装而增加。
     const limit = Math.min(budget - rescueBudget, stats.runs + reserve)
     for (let j = 0; stats.runs + verifyCount <= limit && queues.some((q) => q.length); ++j) {
+      if (yielding()) break
       const i = j % queues.length
       const next = queues[i].shift()
       if (!next) continue
@@ -586,7 +599,8 @@ export function scout(input: ScoutRequest, simulate = shot) {
       target,
       tier,
       top,
-      budget: rescueBudget,
+      budget: yielding() ? 0 : rescueBudget,
+      shouldYield: input.shouldYield,
       pilot: pilotSample,
       real: realSample,
       testedSwap: (candidate) => branch(candidate).control,

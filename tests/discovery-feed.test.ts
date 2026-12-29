@@ -102,3 +102,16 @@ test('同批重启保留断点，正式任务换批后旧试验不参与新榜',
   assert.deepEqual(currentFrontier(dir, 'a'), state)
   assert.deepEqual(currentFrontier(dir, 'b'), newFrontier('b'))
 })
+
+test('独立复算节点不占普通发现时隙，其他节点各档仍轮转', () => {
+  const visits: Record<string, number> = {}
+  const withheld = seasonTargets.find((t) => t.mode === 'as')!.id
+  const count = (seasonTargets.length - 1) * benchGrades.length
+  for (let i = 0; i < 2 * count; i++) {
+    const cell = nextCell(visits, withheld)
+    assert.notEqual(cell.target.id, withheld)
+    assert.equal(cell.cycle, Math.floor(i / count))
+    visits[cell.key] = cell.cycle + 1
+  }
+  assert.equal(Object.keys(visits).length, count)
+})

@@ -17,7 +17,8 @@ import {
 
 type Saved = Omit<Candidate, 'line'> & { team: Quartet; why: string }
 type Waiting = Saved & { reason: PendingReview['reason'] | 'legacy' }
-type Nominee = Saved & { reason: 'daily' | 'pause' | 'quota' }
+// daily 仅在迁移旧断点时读到。
+type Nominee = Saved & { reason: 'pause' | 'quota' | 'daily' }
 export type DiscoveryQueue = { pending: Waiting[]; nominated: Nominee[]; credit?: number }
 
 export function discoveryScope(target: SeasonTarget, tier: number) {
@@ -49,6 +50,7 @@ export function reviewPending(
   tier: number,
   budget: number,
   simulate: typeof shot,
+  shouldYield?: (runs: number) => boolean,
 ) {
   // 常规窗口每批分出五分之一。自定义小窗口若连一队都跑不完，
   // 累积的是下批可分给补查的份额，实际花费仍从下批总额扣除。
@@ -59,6 +61,7 @@ export function reviewPending(
   const oversized: Waiting[] = []
   let runs = 0
   for (const item of queue.pending) {
+    if (shouldYield?.(runs)) break
     const remaining = limit - runs
     if (remaining < verifyCount) break
     let result: Verified | undefined

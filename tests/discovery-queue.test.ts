@@ -12,8 +12,9 @@ import {
 } from '../scripts/board-discover'
 import type { shot } from '../scripts/boardRound'
 import { propose, rosterKey, type Quartet } from '../scripts/scoutGroups'
-import { getTarget, realSample, pilotSample } from '../scripts/scoutSearch'
+import { getTarget, realSample, pilotSample, rescueRegistered } from '../scripts/scoutSearch'
 import { version } from '../src/engine/model'
+import { lineupById } from '../src/engine/lineups'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
 
 const pool = ['1510', '1004', '1313', '1414', '1224', '1512', '1306', '1217']
@@ -35,7 +36,6 @@ const options = {
   required: [pool[0]],
   source: [propose(pool.slice(0, 4) as Quartet)],
   budget: 180,
-  daily: 48000,
   top: 3,
   why: '队伍补查',
 }
@@ -76,8 +76,8 @@ test('#8 初筛 20 队，下一轮只为暂缓的 14 队补两场，同时继续
   assert.equal(second.reviewRuns, 28)
   assert.ok(second.checked > 0 && second.runs <= 180)
   assert.equal(state.feed.checked, first.checked + second.checked)
-  assert.equal(state.spent, first.runs + second.runs)
-  assert.equal(state.spent, state.feed.runs)
+  assert.equal(second.totalRuns, first.runs + second.runs)
+  assert.equal(second.totalRuns, state.feed.runs)
   const third = discoveryBatch({ ...options, state }, miss)
   assert.equal(third.pending, 0)
   const fourth = discoveryBatch({ ...options, state }, () => assert.fail('已完成组合不再试算'))
@@ -141,9 +141,8 @@ test('旧去重表按原范围一次性补查，读档保留已知主输出、�
   old.checked[scope] = [id, id]
   old.leads[target.id + '/1'] = ['1510']
   old.feed.checked = 1
-  old.spent = 30
   const file = join(dir, frontierName)
-  writeFileSync(file, JSON.stringify({ ...old, queues: undefined }))
+  writeFileSync(file, JSON.stringify({ ...old, queues: undefined, spent: 30 }))
   const state = currentFrontier(dir, 'old')
   assert.equal(state.queues[scope].pending[0].reason, 'legacy')
   const fixed = { ...options, pool: team, source: [] }
@@ -153,7 +152,7 @@ test('旧去重表按原范围一次性补查，读档保留已知主输出、�
   })
   assert.equal(result.retried, 1)
   assert.ok(result.reviewRuns > 2 && result.reviewRuns <= 36)
-  assert.equal(result.spent, 30 + result.reviewRuns)
+  assert.equal(result.totalRuns, 30 + result.reviewRuns)
   assert.equal(state.feed.checked, 1)
   writeFileSync(file, JSON.stringify(state))
   assert.equal(discoveryBatch({ ...fixed, state: currentFrontier(dir, 'old') }, miss).runs, 0)
@@ -198,7 +197,19 @@ test('小窗口可积攒补查份额，单批容不下的旧队不挡住后面�
       assert.equal(args[0].id, other.id)
       return miss(...args)
     })
-  assert.equal(another.spent, 2)
+  assert.equal(another.feed.runs, 2)
   assert.deepEqual(another.queues[scope].pending, [legacy])
   assert.equal(discoveryBatch({ ...request, state: another, budget: 180 }, miss).retried, 1)
+})
+
+test('保命换装轮到时至少完成一个独立分支，之后在下一次预筛之前让位', () => {
+  const source = [lineupById.get('rush-voyage-double')!]
+  const result = rescueRegistered(
+    { node: target.id, tier, source, budget: 90, shouldYield: () => true },
+    miss,
+  )
+  assert.equal(result.stats.checked, 1)
+  assert.equal(result.stats.runs, 2)
+  assert.equal(result.stats.pending, 1)
+  assert.equal(result.cases[0].decision, 'no-gap')
 })

@@ -1,6 +1,15 @@
 // 发布与计算分离。只有显式指定 --explore 才允许在正式任务结束后探索。
 import { fork, type ChildProcess } from 'node:child_process'
-import { statSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  statSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+  renameSync,
+} from 'node:fs'
+import { IdleRotation, idleCommand, type IdleJob } from './boardIdle'
 import { siegeNode } from './nodeReplacement'
 import { budgetPair } from './boardBudgetMirror'
 import { orderCacheFile, orderPlanFile } from './boardOrder'
@@ -21,53 +30,50 @@ function roleMtime() {
   }
 }
 const waitMs = 180_000
+let nextPublish = 0
 const until = process.argv.includes('--until-done')
 const explore = process.argv.includes('--explore')
 const tuning = process.env.HSR_BOARD_ORDER !== '0'
 const orderPath = join(cache, orderPlanFile)
 const orderResults = join(cache, orderCacheFile)
-let slot = 0
-let turn = 0
-let nextIdle = 0
-let nextPublish = 0
-const searchDelay = 12000
-const day = () => new Date(Date.now() + 28800000).toISOString().slice(0, 10)
-let searchedOut = '',
-  reviewedOut = ''
-let finishedPlan: number | undefined
-let orderChild: ChildProcess | undefined
-function nextPlan() {
-  if (!tuning) return
-  const mtime = statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
-  return mtime === finishedPlan ? undefined : mtime
+const scheduleFile = join(cache, 'idle-schedule.json')
+function resumeCursor() {
+  if (!explore || until || !existsSync(scheduleFile)) return 0
+  try {
+    return JSON.parse(readFileSync(scheduleFile, 'utf8')).cursor
+  } catch {
+    return 0
+  }
 }
-async function advance(plan: number | undefined, maintain: boolean) {
-  // 三个空闲时隙中留一个给换序，另两个仍按原配额轮转。其它队列日预算用完后独立推进。
-  const today = day()
-  const order = plan !== undefined && (!maintain || turn++ % 3 === 0)
-  const n = order ? -1 : slot++ % 8
-  const discover = !order && searchedOut !== today && (reviewedOut === today || n % 2 === 0 || n === 5)
-  const action = n === 7 ? 'survival' : 'idle'
-  const args =
-    order || discover ? [] : [action, '--slice', '320', ...(action === 'idle' ? ['--promote'] : [])]
-  const script = order ? 'board-order' : discover ? 'board-discover' : 'board-maintain'
-  const result = await new Promise<number>((resolve, reject) => {
-    const child = fork(new URL('./' + script + '.ts', import.meta.url), args, {
-      execArgv: ['--import', 'tsx'],
-      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+const rotation = new IdleRotation(resumeCursor())
+const pollMs = 12_000
+const handoffMs = 1_000
+let orderChild: ChildProcess | undefined
+async function advance(job: IdleJob) {
+  const { kind } = job
+  const { script, args } = idleCommand(kind)
+  const start = Date.now()
+  let result = 1
+  try {
+    // 先记录下一次的位置。调度服务重启时不会从头反复跑第一个队列。
+    const temp = scheduleFile + '.' + process.pid + '.tmp'
+    writeFileSync(temp, JSON.stringify({ cursor: rotation.cursor, kind, startedAt: start }) + '\n')
+    renameSync(temp, scheduleFile)
+    result = await new Promise<number>((resolve, reject) => {
+      const child = fork(new URL('./' + script + '.ts', import.meta.url), args, {
+        execArgv: ['--import', 'tsx'],
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      })
+      if (kind === 'order') orderChild = child
+      child.once('error', reject)
+      child.once('close', (code) => resolve(code ?? 1))
     })
-    if (order) orderChild = child
-    child.once('error', reject)
-    child.once('close', (code) => {
-      if (order) orderChild = undefined
-      resolve(code ?? 1)
-    })
-  })
-  if (result === 3) {
-    if (order) finishedPlan = plan
-    else if (discover) searchedOut = today
-    else reviewedOut = today
-  } else if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
+    if (result !== 0 && result !== 3) throw Error(kind + ' 空闲任务异常，三分钟后可重试，其他队列继续')
+  } finally {
+    orderChild = undefined
+    rotation.finish(job, result)
+    console.log(JSON.stringify({ idle: kind, code: result, elapsedMs: Date.now() - start }))
+  }
 }
 let last = ''
 let quit = false
@@ -80,6 +86,7 @@ function stop() {
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 async function tick() {
+  let delay = pollMs
   try {
     const file = join(cache!, 'status.json')
     if (!existsSync(file)) throw Error('等待调度器的第一批成绩')
@@ -133,38 +140,39 @@ async function tick() {
         if (rev !== current.revision && existsSync(join(output!, rev, 'benchPicks.json')))
           rmSync(join(output!, rev), { recursive: true })
     }
-    const plan = explore && orderCompatible(status.schema) ? nextPlan() : undefined
-    const maintain = status.schema === rollSchema && (searchedOut !== day() || reviewedOut !== day())
     if (
       explore &&
       !quit &&
       status.state === 'done' &&
       !status.errorCount &&
       !until &&
-      Date.now() >= nextIdle &&
-      !existsSync(join(cache!, 'control.lock')) &&
-      (maintain || plan !== undefined)
+      !existsSync(join(cache!, 'control.lock'))
     ) {
-      nextIdle = Date.now() + waitMs
-      await advance(plan, maintain)
-      nextIdle = Date.now() + searchDelay
+      const job = rotation.take({
+        jobId: status.jobId,
+        maintenance: status.schema === rollSchema,
+        plan:
+          tuning && orderCompatible(status.schema)
+            ? statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
+            : undefined,
+        roster: statSync(join(cache!, 'roster.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0,
+        discovery: statSync(join(cache!, 'discovery.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0,
+      })
+      if (job) {
+        delay = handoffMs
+        await advance(job)
+      }
     }
     if (until && done) return
   } catch (e) {
     console.warn(new Date().toISOString(), e instanceof Error ? e.message : '等待下一次发布')
   }
-  if (!quit)
+  if (!quit) {
+    const toPublish = nextPublish - Date.now()
     timer = setTimeout(
       tick,
-      explore
-        ? Math.max(
-            1000,
-            Math.min(
-              searchDelay,
-              nextPublish - Date.now() > 0 ? nextPublish - Date.now() : searchDelay,
-            ),
-          )
-        : waitMs,
+      explore ? Math.max(handoffMs, Math.min(delay, toPublish > 0 ? toPublish : delay)) : waitMs,
     )
+  }
 }
 void tick()

@@ -17,7 +17,7 @@ import { lineups, type Lineup } from '../src/engine/lineups'
 import { benchGrades, benchSamples, pressureStages } from '../src/engine/teamBench'
 import { teamOutfits } from '../src/engine/benchKits'
 import { optimalKits } from '../src/engine/benchWinners'
-import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
+import { seasonChoices, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import {
   misses,
@@ -32,7 +32,16 @@ import { dueReviews, readRegistry, reviewPeriod, saveRegistry } from './boardRos
 import { loadLog, rollSchema, runRound, storeLog, type Spec, type Log } from './boardRound'
 import { coreResult, halfResult, nodeResult } from './boardAggregate'
 import { addDefense, defensePilots } from './boardDefense'
-import { scout, getTarget, rescueRegistered } from './scoutSearch'
+import {
+  scout,
+  getTarget,
+  rescueRegistered,
+  initialVariants,
+  pilotSample,
+  realSample,
+} from './scoutSearch'
+import { checkSurvival, type Branch } from './scoutRescue'
+import { siegeNode } from './nodeReplacement'
 import { currentFrontier, promotion } from './board-discover'
 import { rosterKey, propose } from './scoutGroups'
 
@@ -46,10 +55,52 @@ type Queue = {
   promotionJob?: string
   endurance?: number
   fitting?: { id: string; tier: number; node: string; roles: Record<string, string>; jobId: string }
-  day: string
+  day?: string // 旧队列的日期，保留计数并在下次写入时移除
+  coverage?: { jobId: string; cells: Record<string, SurvivalCell> }
   runs: number
+  inconclusive?: Record<string, string>
   review?: { id: string; tier: number; mode: SeasonTarget['mode'] }
 }
+type SurvivalCell = { cursor: number; next: Record<string, number> }
+// 每轮每队最多提名一套。游标逐队记录下一种首筛配装与增益，-1 表示本任务已覆盖。
+function survivalCandidates(
+  cell: SurvivalCell,
+  source: Lineup[],
+  target: SeasonTarget,
+  g: number,
+  limit: number,
+) {
+  const start = cell.cursor % source.length
+  const branches: Branch[] = []
+  const progress = new Map<string, { index: number; next: number }>()
+  for (let i = 0; i < source.length && branches.length < limit; i++) {
+    const index = (start + i) % source.length
+    const line = source[index]
+    const k = cell.next[line.id] ?? 0
+    if (k < 0) continue
+    const fits = initialVariants(line, g, teamOutfits(line, benchGrades[g])).filter((o) => !o.$survival)
+    const choices = seasonChoices(target, line)
+    if (k >= fits.length * choices.length) {
+      cell.next[line.id] = -1
+      continue
+    }
+    branches.push({ line, roles: fits[k % fits.length], choice: choices[Math.floor(k / fits.length)] })
+    progress.set(line.id, { index, next: k + 1 === fits.length * choices.length ? -1 : k + 1 })
+  }
+  return {
+    branches,
+    record(report: ReturnType<typeof checkSurvival>, chosen?: string) {
+      for (const { line, decision } of report.cases) {
+        const { index, next } = progress.get(line.id)!
+        if (decision === 'pending') break
+        cell.cursor = index + 1
+        // 同批若发现多套提名，只把这轮能进入复核的那一队计作已完成。
+        if (decision !== 'confirmed' || !chosen || line.id === chosen) cell.next[line.id] = next
+      }
+    },
+  }
+}
+
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'))
 function save(path: string, data: unknown) {
   const tmp = path + '.' + process.pid + '.tmp'
@@ -85,7 +136,8 @@ function main() {
       budget: { type: 'string' },
       top: { type: 'string' },
       limit: { type: 'string' },
-      daily: { type: 'string' },
+      auto: { type: 'boolean' },
+      seconds: { type: 'string' },
       heroes: { type: 'string' },
       teams: { type: 'string' },
       rescue: { type: 'boolean' },
@@ -98,6 +150,7 @@ function main() {
   const action = positionals[0]
   if (positionals.length !== 1 || !['idle', 'review', 'settle', 'stage', 'survival'].includes(action))
     throw Error('请选择 idle、review、settle、survival 或 stage')
+  if (v.auto && action !== 'review') throw Error('--auto 仅用于退役复查')
   const dir = cacheDirectory()
   const stage = action === 'stage'
   if (stage && v.publish) throw Error('离线复核不能直接发布')
@@ -130,7 +183,7 @@ function main() {
       : s?.schema === rollSchema && s.state === 'done' && !s.errorCount && s.jobId === initial?.jobId
   }
   if (!idle()) {
-    if (['idle', 'survival'].includes(action)) return console.log('等待正式榜单完成')
+    if (v.auto || ['idle', 'survival'].includes(action)) return console.log('等待正式榜单完成')
     throw Error('正式榜单尚未就绪，离线复核请使用独立空目录')
   }
   const release = claim(dir, 'idle.lock')
@@ -139,21 +192,24 @@ function main() {
     const work = join(dir, 'maintenance', rollSchema)
     mkdirSync(work, { recursive: true })
     const path = join(work, 'queue.json')
-    const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
     const q: Queue = existsSync(path)
       ? read(path)
-      : { schema: rollSchema, cycle: reg.cursor, pending: [], day, runs: 0 }
+      : { schema: rollSchema, cycle: reg.cursor, pending: [], runs: 0 }
     if (q.schema !== rollSchema) throw Error('需重新评估跨版本提名')
-    if (q.day !== day) {
-      q.day = day
-      q.runs = 0
-    }
+    delete q.day
     if (q.promotionJob && q.promotionJob !== initial?.jobId) {
       q.pending = []
       delete q.promotionJob
     }
-    const daily = integer(v.daily, 12000)
-    const ceiling = v.slice ? Math.min(daily, q.runs + integer(v.slice, 320)) : daily
+    const ceiling = v.slice === undefined ? Infinity : q.runs + integer(v.slice, 320)
+    const until = v.seconds === undefined ? Infinity : performance.now() + 1000 * integer(v.seconds, 30)
+    const shouldYield = () => q.runs >= ceiling || performance.now() >= until || !idle()
+    function empty(message: string) {
+      if (process.send) process.exitCode = 3
+      console.log(message)
+    }
+    // 被独立引擎接管的节点仍保留完整底稿，但不以旧引擎的成绩作为达标依据。
+    const independent = (id: string) => !!process.env.BOARD_NODE_REPLAYS && id === siegeNode
     const budget = integer(v.budget, action === 'survival' ? 90 : 500)
     const publish = () => {
       if (!v.publish) return
@@ -246,10 +302,11 @@ function main() {
       )
       if (requireBench || targets === seasonTargets) active.add('bench')
       for (let round = 0; round < benchSamples; round++) {
-        if (!idle() || q.runs >= ceiling) return
-        let extra = 0
-        for (let k = 0; k < spec.options.length; k++) {
-          if (!idle() || q.runs >= ceiling) break
+        if (shouldYield()) return
+        let extra = 0,
+          k = 0
+        for (; k < spec.options.length; k++) {
+          if (shouldYield()) break
           const n = runRound(spec, log, round, k, active)
           extra += n
           q.runs += n
@@ -258,6 +315,7 @@ function main() {
           storeLog(destination, log)
           save(path, q)
         }
+        if (k < spec.options.length) return
       }
       const results = targets.map((t) => seasonResult(t, spec, log))
       if (
@@ -268,26 +326,26 @@ function main() {
         return
       return { log, results }
     }
-    const due = action === 'idle' && !q.pending.length ? dueReviews(reg) : []
-    if (action === 'review' || due.length) {
-      const automatic = action !== 'review'
+    if (action === 'review') {
+      const automatic = !!v.auto
+      // 独立节点缺测时不记失败，也不让同一支队连续用掉当期两个复查机会。
+      const key = (entry: NonNullable<Queue['review']>) => [entry.mode, entry.id, entry.tier].join('/')
+      const due = automatic
+        ? dueReviews(reg).filter((entry) => q.inconclusive?.[key(entry)] !== reviewPeriod(entry))
+        : reg.history
       const limit = automatic ? 1 : integer(v.limit, 2)
       const active = q.review
-      const list = reviewQueue(
-        automatic ? due : reg.history,
-        lineups,
-        reg.reviewCursor,
-        limit,
-        v.heroes?.split(','),
-      )
+      const list = reviewQueue(due, lineups, reg.reviewCursor, limit, v.heroes?.split(','))
       const prior =
         active &&
-        (automatic ? due : reg.history).find(
+        due.find(
           (e) =>
             e.id === active.id && e.tier === active.tier && e.mode === active.mode && misses(e) >= 3,
         )
       const queue = prior ? [prior, ...list.filter((e) => e !== prior)].slice(0, limit) : list
+      if (automatic && !queue.length) return empty('没有到期的退役复查')
       for (const entry of queue) {
+        if (shouldYield()) return
         const line = lineups.find((l) => l.id === entry.id)
         if (!line) continue
         const nodes = seasonTargets.filter((t) => t.mode === entry.mode)
@@ -300,7 +358,11 @@ function main() {
           join(work, 'review', entry.mode + '-' + reg.reviewCursor),
         )
         if (!result) return console.log('复测已保存，下一轮继续', entry.id)
-        const event = seasonVerdict(nodes, result.results, false)
+        const event = seasonVerdict(
+          nodes,
+          result.results.map((r, i) => (independent(nodes[i].id) ? undefined : r)),
+          false,
+        )
         if (
           !commit(() => {
             if (event.result === 'pass') {
@@ -324,6 +386,7 @@ function main() {
             if (automatic) {
               const spent = (reg.reviewBudget ??= {})
               const period = reviewPeriod(entry)
+              if (event.result === 'unknown') (q.inconclusive ??= {})[key(entry)] = period
               spent[period] = (spent[period] ?? 0) + 1
             }
             delete q.review
@@ -334,41 +397,75 @@ function main() {
       }
       return
     }
-    if (q.runs >= daily) {
-      if (process.send) process.exitCode = 3
-      return console.log('今日探索预算已用完')
-    }
     if (action === 'survival') {
       if (q.fitting?.jobId !== initial!.jobId) delete q.fitting
       if (!q.fitting) {
-        if (q.runs + budget > daily) return console.log('待下次复测窗口')
-        const cycle = q.endurance ?? 0
-        const target = v.node
-          ? getTarget(v.node)
-          : seasonTargets[Math.floor(cycle / 4) % seasonTargets.length]
-        const g = Number(v.tier ?? [3, 1, 0, 2][cycle % 4])
+        const automatic = !v.teams && !v.node && v.tier === undefined
+        const jobId = initial!.jobId
+        if (q.coverage?.jobId !== jobId) q.coverage = { jobId, cells: {} }
         const teams = v.teams?.split(',')
-        const source = lineups.filter(
-          (line) =>
-            line.style === 'rush' &&
-            (!teams || teams.includes(line.id)) &&
-            !reg.history.some(
-              (e) => e.id === line.id && e.mode === target.mode && e.tier === g && misses(e) >= 3,
-            ),
-        )
-        if (!source.length) return console.log('当前没有待复查的三拐一')
-        const report = rescueRegistered({
-          node: target.id,
-          tier: g,
-          budget,
-          seed: cycle,
-          source,
-          top: integer(v.limit, 4),
-        })
-        save(join(work, 'survival-' + cycle + '.json'), report)
+        const cells = seasonTargets.length * benchGrades.length
+        const first = q.endurance ?? 0
+        let selected:
+          | {
+              target: SeasonTarget
+              g: number
+              source: Lineup[]
+              cycle: number
+              check?: ReturnType<typeof survivalCandidates>
+            }
+          | undefined
+        for (let i = 0; i < (automatic ? cells : 1); i++) {
+          const cycle = first + i
+          const target = v.node
+            ? getTarget(v.node)
+            : seasonTargets[Math.floor(cycle / 4) % seasonTargets.length]
+          if (independent(target.id)) continue
+          const g = Number(v.tier ?? [3, 1, 0, 2][cycle % 4])
+          const source = lineups.filter(
+            (line) =>
+              line.style === 'rush' &&
+              (!teams || teams.includes(line.id)) &&
+              !reg.history.some(
+                (e) => e.id === line.id && e.mode === target.mode && e.tier === g && misses(e) >= 3,
+              ),
+          )
+          if (!source.length) continue
+          const cell = (q.coverage.cells[target.id + '/' + g] ??= { cursor: 0, next: {} })
+          const check = automatic ? survivalCandidates(cell, source, target, g, budget) : undefined
+          if (check && !check.branches.length) continue
+          selected = { target, g, source, cycle, check }
+          break
+        }
+        if (!selected) return empty('当前没有待复查的三拐一')
+        const { target, g, source, cycle, check } = selected
+        const top = integer(v.limit, 4)
+        if (shouldYield()) return
+        const report = check
+          ? checkSurvival(check.branches, {
+              target,
+              tier: g,
+              budget,
+              top,
+              pilot: pilotSample + (cycle % 500),
+              real: realSample,
+              shouldYield,
+            })
+          : rescueRegistered({
+              node: target.id,
+              tier: g,
+              budget,
+              seed: cycle,
+              source,
+              top,
+              shouldYield,
+            })
+        // 自动预筛每个节点每档只保留最新一份诊断，正式复测日志单独保存。
+        save(join(work, 'survival-' + (automatic ? target.id + '-' + g : cycle) + '.json'), report)
         q.runs += report.stats.runs
         q.endurance = cycle + 1
         const result = report.survival.find((r) => addDefense(r.line, g, r.roles))
+        check?.record(report, result?.line.id)
         if (result)
           q.fitting = {
             id: result.line.id,
@@ -393,7 +490,12 @@ function main() {
       const before = specification(line, g)
       const log = loadLog(dir, before)
       const destination = join(work, 'survival-' + q.endurance)
-      if (!existsSync(join(destination, line.id + '-' + g + '.json')))
+      if (shouldYield()) return
+      const detailed =
+        !Object.keys(log.ready).length &&
+        !log.screen?.bench?.deferred?.length &&
+        log.core.every((rows) => rows?.length === benchSamples)
+      if (detailed && !existsSync(join(destination, line.id + '-' + g + '.json')))
         storeLog(destination, defensePilots(log))
       const active = seasonTargets.filter(
         (t) =>
@@ -404,6 +506,7 @@ function main() {
       const measured = test(fit.next, g, active, destination, true)
       if (!measured) return console.log('保命复核已保存')
       const changes = active.flatMap((t, i) => {
+        if (independent(t.id)) return []
         const row = measured.results[i]!
         const old = seasonResult(t, before, log)
         if (!old || row.roles.$survival !== item.roles.$survival || seasonOrder(t, row, old) >= 0)
@@ -436,8 +539,12 @@ function main() {
     q.pending = pending
     if (!q.pending.length && v.promote && action === 'idle') {
       const feed = currentFrontier(dir, initial!.jobId).feed
-      const candidate = promotion(feed, lineups, (id) => existsSync(join(work, id + '.json')))
-      if (!candidate) return console.log('等待新的单关复核结果')
+      const candidate = promotion(
+        { ...feed, items: feed.items.filter((d) => !independent(d.node)) },
+        lineups,
+        (id) => existsSync(join(work, id + '.json')),
+      )
+      if (!candidate) return empty('等待新的单关复核结果')
       q.pending = [candidate.line]
       q.proposed = []
       q.node = candidate.node
@@ -448,7 +555,6 @@ function main() {
       console.log('从本期发现转入全榜复核', candidate.line.id, candidate.reason)
     }
     if (!q.pending.length) {
-      if (q.runs + budget > daily) return console.log('剩余预算不足以启动一次搜索')
       const node = v.node
         ? getTarget(v.node)
         : seasonTargets[Math.floor(q.cycle / benchGrades.length) % seasonTargets.length]
@@ -457,6 +563,7 @@ function main() {
         node: node.id,
         tier,
         source: lineups,
+        shouldYield,
         gate: v.gate ?? tier === 0,
         rescue: v.rescue ?? !stage,
         budget,
@@ -499,6 +606,7 @@ function main() {
         if (!data) return console.log('探索已保存，下一轮继续', line.id, q.runs)
         logs.push(data.log)
         for (const [i, t] of seasonTargets.entries()) {
+          if (independent(t.id)) continue
           const r = seasonVerdict([t], [data.results[i]], false)
           if (r.result === 'pass') reasons.push({ tier: g, node: t.id, best: r.best })
         }
@@ -520,7 +628,7 @@ function main() {
         })
       )
         return
-      console.log('正式复核', line.id, '达标节点与档位', reasons.length, '今日累计', q.runs)
+      console.log('正式复核', line.id, '达标节点与档位', reasons.length, '累计', q.runs)
     }
   } finally {
     release()
