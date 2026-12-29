@@ -19,7 +19,8 @@ import {
 } from './TeamBudget'
 import { kitIndex } from '../engine/benchWinners'
 import { gradeLabel } from '../engine/gradeStars'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { replacementOrder } from '../engine/replacementOrder'
 import {
   Search,
   Trophy,
@@ -537,7 +538,16 @@ export function HeroIndex({
   const [keyword, search] = useState(''),
     [path, choosePath] = useState(''),
     [element, chooseEl] = useState(''),
-    [order, sort] = useState('recent')
+    [order, sort] = useState(replace ? 'relevance' : 'recent')
+  // 在线批次会原地更新 lineups，按版本刷新；搜索、收藏和分页复用同一份顺序。
+  const revision = useBoardRevision()
+  const roster = useMemo(
+    () =>
+      order === 'relevance' && slot !== undefined
+        ? [...sorted].sort(replacementOrder(cfg.team, slot, lineups))
+        : sorted,
+    [cfg.team, slot, order, revision],
+  )
   const [page, setPage] = useState(0)
   const [phone, small] = useState(() => window.innerWidth < 700)
   const anchor = useRef<HTMLDivElement>(null)
@@ -547,7 +557,7 @@ export function HeroIndex({
     return () => window.removeEventListener('resize', resize)
   }, [])
   const norm = (s: string) => s.toLowerCase().replace(/[.\s·★&]/g, '')
-  const list = sorted.filter(
+  const list = roster.filter(
     (x) =>
       (!only || fav.includes(x.id)) &&
       (!path || x.path === path) &&
@@ -677,11 +687,17 @@ export function HeroIndex({
             <select
               value={order}
               aria-label="角色排序"
+              title={
+                order === 'relevance'
+                  ? '优先补成预设队伍，再看和其余队友的搭配记录。相同相关性按上线时间排序。'
+                  : undefined
+              }
               onChange={(e) => {
                 sort(e.target.value)
                 setPage(0)
               }}
             >
+              {replace && <option value="relevance">可能你想选</option>}
               <option value="recent">最新上线</option>
               <option value="old">最早上线</option>
               <option value="rarity">星级优先</option>
