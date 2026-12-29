@@ -1,3 +1,4 @@
+import { beginWarehouse, markWarehouse, warehouse } from './warehouse'
 import { TacticBattle, type TacticTrace } from './tacticBattle'
 import { tacticMatches } from './tactic'
 import type { RoleMeter } from './roleMeter'
@@ -216,7 +217,12 @@ function state(u: Unit, extraEnergy: number) {
     ord: 0,
   }
 }
-type CarryOver = { hp: number[]; energy: number[]; survivalDebt?: import('./optimistic').SurvivalDebt }
+type CarryOver = {
+  hp: number[]
+  energy: number[]
+  survivalDebt?: import('./optimistic').SurvivalDebt
+  moon?: import('./survival').MoonState
+}
 export function run(
   cfg: Config,
   team: Unit[],
@@ -230,6 +236,7 @@ export function run(
   observe?: OrderTrace,
   decisions?: TacticTrace,
 ) {
+  if (cfg.warehouse || warehouse(cfg)) cfg = beginWarehouse(cfg)
   const scene = cfg.encounter
   if (observeCrit && (scene || expectation)) throw new Error('逐段暴击统计只支持固定靶的实际伤害路径')
   if (!scene?.moc?.separate || scene.waves?.length !== 2)
@@ -478,6 +485,7 @@ function simulate(
       ? new TacticBattle(cfg.tactic, fight, decisions)
       : undefined
   const life = fight?.life
+  if (life && warehouse(cfg)) life.watchMoon(cfg, carried?.moon)
   if (meter && life && inDamageWindow(offsetAV)) life.roleMeter = meter
   const pf = pfStage(fight?.stage?.id)
   const axiom = fight?.axiom
@@ -674,6 +682,9 @@ function simulate(
     fight?.detailed && life
       ? new Afflictions(team, life, cfg.seed, sample, {
           note,
+          warehouseWall: warehouse(cfg)?.wall,
+          wave: () => fight.wave,
+          onControl: warehouse(cfg) ? () => markWarehouse(cfg, 'wall') : undefined,
           resistFirstControl: trial?.stage.includes('resistFirstControl'),
           guard: (i) => modern?.protected(i) || cleanse.resistPersonal(i),
           delay: (i, pct) => initiative.advance(i, -pct),
@@ -1348,6 +1359,7 @@ function simulate(
     )
   }
   if (fight && life) {
+    if (era && conditions && warehouse(cfg)) era.memo.onControl = () => conditions.controlLanded()
     fight.hasControl = (name) =>
       name === '禁锢' ? !!special?.imprisoned : name === '冻结' ? !!special?.frozen : false
     fight.bonusEhr = (i) => effectiveEhr(i, i === contextSlot ? actionContext : undefined) - team[i].ehr
@@ -4229,6 +4241,7 @@ function simulate(
   }
   function finalizeLethal(lethalSlots: number[], pendingEnd: boolean) {
     if (!fight) return
+    if (lethalSlots.length) fight.life.resolveMoon(lethalSlots)
     for (const k of lethalSlots) {
       if (!alive(k)) {
         fight.boss.ko3(k)
@@ -4971,6 +4984,10 @@ function simulate(
     }
   }
   function actorTurn(i: number) {
+    if (life?.moonState && life.moonTurn(i, onLethal)) {
+      finalize()
+      if (!alive(i)) return
+    }
     if (fight?.peak && life) {
       if (fight.peak.enter(i)) team.forEach((u, j) => charge(j, 0.25 * u.cap))
       if (fight.peak.choice === 53) district?.punch(6)
@@ -6028,6 +6045,7 @@ function simulate(
         ? {
             hp: [...life.hp],
             energy: states.map((t) => t.energy),
+            ...(life.moonState ? { moon: { ...life.moonState } } : {}),
             ...(life.survivalDebt ? { survivalDebt: { ...life.survivalDebt } } : {}),
           }
         : undefined,

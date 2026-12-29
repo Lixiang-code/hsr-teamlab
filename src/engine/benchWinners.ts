@@ -1,3 +1,4 @@
+import { topWarehouseSchema, type WarehouseChoice } from './warehouse'
 import { memberSchema, type Config } from './model'
 import { outfitRelicGrade, outfitStars } from './teamBudget'
 import { buildGrade } from './gradeStars'
@@ -71,6 +72,7 @@ export type BenchIndex = {
   picks: Record<string, number[][]>
 }
 export type SeasonIndex = {
+  warehouse?: Record<string, Record<string, WarehouseChoice>>
   tactics?: Record<string, Record<string, Tactic>>
   replays?: Record<string, { engine: string; done: number; total: number; complete: boolean }>
   findings?: DiscoveryFeed
@@ -227,11 +229,18 @@ export function winningLine(line: Lineup, tier: number, stage: string): Lineup {
   if (!roles) throw Error('配装快照过期，请刷新页面')
   return { ...line, roles }
 }
+export function rankedWarehouse(id: string, tier: number, stage: string) {
+  if (benchGrades[tier] !== '极高') return
+  const value = seasonData.warehouse?.[stage]?.[id] ?? discoveryAt(id, tier, stage)?.row.warehouse
+  if (value !== undefined) return topWarehouseSchema.parse(value)
+}
 export function rankedParty(line: Lineup, tier: number, stage: string) {
   const party = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier])
   const choice = seasonPick(line.id, tier, stage)?.[1]
   const cfg = choice ? stageSetup(party, stage, choice) : party
   const tactic = seasonData.tactics?.[stage]?.[line.id + '/' + tier]
+  const choiceOfPassives = rankedWarehouse(line.id, tier, stage)
+  if (choiceOfPassives) cfg.warehouse = choiceOfPassives
   return tactic && tacticMatches(tactic, cfg) ? { ...cfg, tactic } : cfg
 }
 

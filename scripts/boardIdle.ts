@@ -5,11 +5,13 @@ const turns = [
   'tactic',
   'promote',
   'review',
+  'warehouse',
   'order',
   'discover',
   'tactic',
   'promote',
   'survival',
+  'warehouse',
 ] as const
 export type IdleKind = (typeof turns)[number]
 export type IdleInputs = {
@@ -17,6 +19,7 @@ export type IdleInputs = {
   maintenance: boolean
   plan?: number
   tactic?: number
+  warehouse?: number
   assessment?: number
   roster: number
   discovery: number
@@ -25,7 +28,7 @@ export type IdleJob = { kind: IdleKind; revision: string }
 const seconds = '30'
 export function idleCommand(kind: IdleKind) {
   const time = ['--seconds', seconds]
-  if (kind === 'order' || kind === 'tactic' || kind === 'discover')
+  if (kind === 'order' || kind === 'tactic' || kind === 'warehouse' || kind === 'discover')
     return { script: 'board-' + kind, args: time }
   const action =
     kind === 'review'
@@ -38,8 +41,8 @@ export function idleCommand(kind: IdleKind) {
 
 function revision(kind: IdleKind, input: IdleInputs) {
   const { jobId, maintenance, roster, discovery } = input
-  if (kind === 'order' || kind === 'tactic') {
-    const plan = kind === 'order' ? input.plan : input.tactic
+  if (kind === 'order' || kind === 'tactic' || kind === 'warehouse') {
+    const plan = kind === 'order' ? input.plan : input[kind]
     return plan === undefined ? undefined : jobId + '/' + plan
   }
   if (!maintenance) return

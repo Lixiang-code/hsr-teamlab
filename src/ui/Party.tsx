@@ -8,6 +8,8 @@ import { winningLine } from '../engine/benchWinners'
 import { BudgetTag } from './TeamBudget'
 import { OrderTag } from './BoardOrder'
 import { TacticTag, TacticGuide } from './BoardTactic'
+import { WarehouseGuide } from './BoardWarehouse'
+import { withoutWarehouse } from './warehouseDisplay'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
@@ -160,7 +162,7 @@ export function Party({ a }: { a: PartyActions }) {
     const team = [...cfg.team]
     ;[team[swap], team[i]] = [team[i], team[swap]]
     move(-1)
-    replaceConfig({ ...cfg, team })
+    replaceConfig({ ...withoutWarehouse(cfg), team })
   }
   function substitute(id: string) {
     const team = cfg.team.map((m, i) =>
@@ -169,7 +171,7 @@ export function Party({ a }: { a: PartyActions }) {
     const old = cfg.team[pick].id
     const techniques = cfg.encounter?.techniques?.filter((k) => k !== old)
     const updated = {
-      ...cfg,
+      ...withoutWarehouse(cfg),
       team,
       sp: Math.min(cfg.sp, pointLimit(team)),
       encounter: cfg.encounter ? { ...cfg.encounter, techniques } : undefined,
@@ -435,7 +437,7 @@ export function Challenge({ a, control }: { a: PartyActions; control: RunActions
   const skills = cfg.encounter?.techniques ?? []
   function custom(fixed: boolean) {
     replaceConfig({
-      ...cfg,
+      ...withoutWarehouse(cfg),
       enemyLevel: 95,
       cycles: 3,
       encounter: fixed ? undefined : { ...defaultEncounter(), techniques: skills },
@@ -585,6 +587,11 @@ export function Challenge({ a, control }: { a: PartyActions; control: RunActions
               </button>
             ))}
           </div>
+          <WarehouseGuide
+            choice={cfg.warehouse}
+            fielded={cfg.team.some((m) => m.id === '1511')}
+            remove={() => replaceConfig(withoutWarehouse(cfg))}
+          />
           {cfg.tactic && (
             <TacticGuide
               tactic={cfg.tactic}

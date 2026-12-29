@@ -1,3 +1,4 @@
+import { warehouseSchema } from './warehouse'
 import { tacticSchema } from './tactic'
 import { duplicateCones } from './coneTypes'
 import { memberEdits, settingEdits } from './editKeys'
@@ -282,6 +283,7 @@ export function defaultEncounter(): Encounter {
 export const configSchema = z
   .strictObject({
     tactic: tacticSchema.optional(),
+    warehouse: warehouseSchema.optional(),
     manualSettings: z.array(z.enum(settingEdits)).max(settingEdits.length).optional(),
     manualTechniques: z.array(id).max(4).optional(),
     encounter: encounterSchema.optional(),

@@ -191,7 +191,7 @@ export function readOutlook(dir: string) {
       row: SeasonRow,
     ): (SeasonRow & { optimisticSample: number }) | undefined {
       if (row.id !== line.id) return
-      if (row.tactic)
+      if (row.tactic || row.warehouse)
         return row.optimistic?.optimisticSample === row.sample
           ? { ...row.optimistic, optimisticSample: row.sample }
           : undefined
@@ -285,6 +285,7 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
       if (scores && (!mark || mark.modes.length !== benchModes.length))
         throw Error('常规榜缺少冠军成绩 ' + id + ' ' + g)
       for (const [i, stage] of stages.entries()) {
+        if (benchGrades[g] === '极高' && index.warehouse?.[stage]?.[id]) continue
         const k = picks[g]?.[i]
         if (!Number.isSafeInteger(k) || !options[k])
           throw Error('冠军配装编号错误 ' + id + ' ' + g + ' ' + stage)
@@ -308,8 +309,8 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
     const data = index.findings ? appendFindings(raw, index.findings) : raw
     for (const g of tiers) {
       const rows = [...data.rows[g]].sort((a, b) => seasonOrder(t, a, b))
-      for (const { id, roles, choice, sample, tactic } of rows)
-        if (!tactic) add({ line: champion(id), g, stage, roles, choice, sample })
+      for (const { id, roles, choice, sample, tactic, warehouse } of rows)
+        if (!tactic && !warehouse) add({ line: champion(id), g, stage, roles, choice, sample })
     }
   }
   // 优先完成几支常用队。剩余目标按关卡和档位轮询，避免只跑完一个节点。

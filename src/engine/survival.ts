@@ -1,5 +1,6 @@
 import type { MemoField, MemoHit } from './memosprite'
-import type { Unit } from './model'
+import type { Config, Unit } from './model'
+import { markWarehouse, warehouse } from './warehouse'
 import type { SurvivalDebt, SurvivalProjection } from './optimistic'
 import type { RoleMeter } from './roleMeter'
 import { mainStats } from './relicTypes'
@@ -84,6 +85,7 @@ export type BatchStrike = {
 }
 
 type HealKind = 'skill' | 'ult' | 'talent' | 'hot'
+export type MoonState = { waiting: number; due: number }
 
 const timers = [
   'marchTurns',
@@ -248,6 +250,66 @@ export class Survival {
   readonly survivalDebt?: SurvivalDebt
   private readonly projected?: number
   private shortfall = 0
+  declare private moonConfig?: Config
+  declare moonState?: MoonState
+
+  // 遐蝶 3.2 月茧之庇。Avatar_GlobalSkill_Castorice_00_Ability 的 Insert 置 1 生命，
+  // DeathTime 在本人第二次 OnPhase1 强制倒下，实际回血或新盾可提前解除。
+  // https://wiki.biligame.com/sr/遐蝶
+  watchMoon(cfg: Config, prior?: MoonState) {
+    if (this.survivalDebt || !warehouse(cfg)) return
+    this.moonConfig = cfg
+    if (prior) this.moonState = { ...prior }
+  }
+
+  // 整招结束、原有救援都处理完后再分配唯一一次机会。生命置 1 不制造治疗，
+  // 后续攻击仍可直接击倒角色。触发标记与独立换波的下一组共享。
+  resolveMoon(slots: readonly number[]) {
+    const cfg = this.moonConfig
+    if (!cfg) return
+    const state = warehouse(cfg)!
+    if (state.moonUsed) return
+    let mask = 0
+    for (const i of slots) if (!this.alive(i)) mask |= 1 << i
+    if (!mask) return
+    markWarehouse(cfg, 'moon')
+    if (!state.moon) return
+    state.moonUsed = true
+    this.moonState = { waiting: mask, due: 0 }
+    for (let i = 0; i < this.hp.length; i++) {
+      if (!(mask & (1 << i))) continue
+      this.hp[i] = 1
+      this.hooks.note?.('月茧之庇', this.team[i].c.name + ' · 保留 1 点生命，暂缓倒下')
+    }
+  }
+
+  private releaseMoon(i: number, down = false) {
+    const moon = this.moonState
+    const bit = 1 << i
+    if (!moon || !((moon.waiting | moon.due) & bit)) return
+    moon.waiting &= ~bit
+    moon.due &= ~bit
+    if (!down) this.hooks.note?.('解除月茧', this.team[i].c.name + ' · 获得生命或护盾')
+  }
+
+  // 只在自然回合入口、持续治疗之前检查。追击、终结技和额外行动不消耗窗口。
+  moonTurn(i: number, onLethal: (i: number) => void) {
+    const moon = this.moonState
+    if (!moon) return false
+    const bit = 1 << i
+    if (moon.waiting & bit) {
+      moon.waiting &= ~bit
+      moon.due |= bit
+      return false
+    }
+    if (!(moon.due & bit)) return false
+    moon.due &= ~bit
+    this.hooks.note?.('月茧到期', this.team[i].c.name + ' · 未获救援，进入濒死判定')
+    this.hp[i] = 0
+    this.resolveUnsharedLethal(i, 0, onLethal)
+    if (i === this.fu && !this.alive(i) && this.matrixHP) this.closeMatrix()
+    return true
+  }
 
   // 乐观试跑先结算真实免死、复活和机制负载。只有仍会倒下的主输出可以借到 1 HP。
   private settleDebt(i: number) {
@@ -310,7 +372,10 @@ export class Survival {
       this.shortfall = (this.shortfall || 1) + amount - available
       return amount
     }
-    return Math.min(available, amount)
+    const damage = Math.min(available, amount)
+    // 再次濒死会结束原来的月茧。即使变身等机制直接重置了生命，也不再保留旧倒计时。
+    if (this.moonState && damage > 0 && damage >= this.hp[i]) this.releaseMoon(i, true)
+    return damage
   }
 
   constructor(
@@ -885,6 +950,7 @@ export class Survival {
     }
     const recovered = Math.min(cap, gain - paid)
     this.hp[i] += recovered
+    if (this.moonState && recovered > 0) this.releaseMoon(i)
     return recovered + paid
   }
 
@@ -901,6 +967,7 @@ export class Survival {
     if (!b.silverShieldTurns) this.grant(i, 'silverShieldTurns', 2)
     b.silverShield += this.max[i] * 0.1
     this.shieldView(i)
+    if (this.moonState) this.releaseMoon(i)
   }
   heal(source: number, j: number, raw: number, kind: HealKind, revive = false) {
     if (!this.alive(source) || (!revive && !this.alive(j))) return 0
@@ -1008,6 +1075,7 @@ export class Survival {
     this.buffs[j][kind] = value
     this.grant(j, `${kind}Turns`, turns)
     this.shieldView(j)
+    if (this.moonState && value > 0) this.releaseMoon(j)
     this.hooks.onShield?.(i, j, value)
     // 护盾按最大值抵扣。刷新或叠加只记队友实际增加的保护额度。
     const gained = Math.max(0, this.shield[j] - before)
@@ -1373,6 +1441,8 @@ export class Survival {
         ? [this.huohuo, ...lethal.filter((i) => i !== this.huohuo)]
         : lethal
     for (const i of rescueOrder) this.revive(i, saveParty, result)
+    // 传入 onLethal 时由调度器连同起爆和附加段一起结算。
+    if (this.moonConfig && lethal.length && !onLethal) this.resolveMoon(lethal)
     if (this.shortfall && this.projected !== undefined) this.settleDebt(this.projected)
     if (matrix && !this.alive(this.fu)) this.closeMatrix()
     if (!dot) {

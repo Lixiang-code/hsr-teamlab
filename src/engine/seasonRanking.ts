@@ -1,3 +1,9 @@
+import {
+  topWarehouseSchema,
+  extraWarehouseSchema,
+  type WarehouseChoice,
+  type WarehouseResult,
+} from './warehouse'
 import { tacticSchema, type Tactic } from './tactic'
 import { appendFindings, getDiscoveries } from './discoveries'
 import { seasonStamp } from './benchWinners'
@@ -20,6 +26,8 @@ export type StageRecord = {
 // 数组下标为从零开始的样本号。按行保留积分、耗轮、通关 AV、是否无减员。
 export type SeasonTrial = [number | null, number | null, number | null, 0 | 1]
 export type SeasonRow = StageRecord & {
+  warehouse?: WarehouseChoice
+  warehouseExtras?: WarehouseResult[]
   tactic?: Tactic
   beforeTactic?: StageRecord
   variant?: 'base' | 'gold'
@@ -108,6 +116,18 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
           const seen = new Set<string>()
           function invalid(v: SeasonRow) {
             if (!v || !v.roles || typeof v.roles !== 'object') return true
+            if (
+              v.warehouse !== undefined &&
+              (benchGrades[tier] !== '极高' || !topWarehouseSchema.safeParse(v.warehouse).success)
+            )
+              return true
+            if (
+              v.warehouseExtras !== undefined &&
+              (benchGrades[tier] === '极高' ||
+                !extraWarehouseSchema.safeParse(v.warehouseExtras).success ||
+                (benchGrades[tier] === '低' && v.warehouseExtras.some((r) => r.choice.aha === 1)))
+            )
+              return true
             if (v.tactic !== undefined) {
               const plan = tacticSchema.safeParse(v.tactic)
               if (

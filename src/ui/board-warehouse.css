@@ -1,0 +1,55 @@
+.board-warehouse,
+.sb-warehouse-list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.board-warehouse > div,
+.board-warehouse > div > b,
+.sb-warehouse-list > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+}
+.board-warehouse > div > b,
+.sb-warehouse-list b {
+  color: var(--brand);
+}
+.board-warehouse button {
+  justify-self: start;
+  font-size: 13px;
+}
+.rank-gear > .board-warehouse,
+.battle-card > .board-warehouse {
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.rank-gear > .board-warehouse,
+.rd-squad > .board-warehouse {
+  margin-bottom: 14px;
+}
+.sb-overview > .board-warehouse,
+.sb-overview > .sb-warehouse-extras {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.sb-warehouse-list {
+  margin-top: 8px;
+}
+.sb-warehouse-list > div {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--subtle);
+}
+.sb-warehouse-list small {
+  flex-basis: 100%;
+  font-size: 12px;
+}

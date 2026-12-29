@@ -6,13 +6,14 @@ import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
 import type { Outfit } from '../engine/benchKits'
 import { boardOutfits } from '../engine/boardVariants'
-import { picks, fitStages, kitIndex, benchIndices } from '../engine/benchWinners'
+import { picks, fitStages, kitIndex, benchIndices, rankedWarehouse } from '../engine/benchWinners'
 import { chooseStars } from '../engine/gearChoices'
 import { recordMember } from './manualChanges'
 import { memberCode, coneSuffix } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
 import { OrderDetail } from './BoardOrder'
 import { TacticGuide } from './BoardTactic'
+import { WarehouseGuide } from './BoardWarehouse'
 import type { Tactic } from '../engine/tactic'
 import { getRevision } from '../engine/liveBoard'
 import {
@@ -37,6 +38,7 @@ export function lockBench(line: Lineup, tier: number) {
     stamp: picks.stamp,
     revision: getRevision(),
     indices: [...(benchIndices(line, tier) ?? [])],
+    warehouses: fitStages.map((stage) => rankedWarehouse(line.id, tier, stage)),
   }
 }
 export type LockedBench = ReturnType<typeof lockBench>
@@ -55,7 +57,9 @@ export function benchOutfit(line: Lineup, tier: number, stage: string, locked?: 
 }
 export function lockedParty(line: Lineup, tier: number, stage: string, locked: LockedBench) {
   const roles = benchOutfit(line, tier, stage, locked)
-  return buildParty({ ...line, roles }, stage, benchGrades[tier])
+  const party = buildParty({ ...line, roles }, stage, benchGrades[tier])
+  const warehouse = locked.warehouses[fitStages.indexOf(stage)]
+  return warehouse ? { ...party, warehouse } : party
 }
 type Page = { id: string; label: string; result: ReactNode; roles?: Outfit; build: () => Config }
 export function benchPages(
@@ -101,10 +105,13 @@ export function presetParty(
   id: string,
   choice?: string,
   tactic?: Tactic,
+  warehouse?: Config['warehouse'],
 ): Config {
   const base = buildParty(line, id, benchGrades[tier])
   const party = choice ? stageSetup(base, id, choice) : base
-  return tactic ? { ...party, tactic } : party
+  if (tactic) party.tactic = tactic
+  if (warehouse) party.warehouse = warehouse
+  return party
 }
 export function gearPage(
   line: Lineup,
@@ -114,13 +121,14 @@ export function gearPage(
   result: ReactNode,
   choice?: string,
   tactic?: Tactic,
+  warehouse?: Config['warehouse'],
 ): Page {
   return {
     id,
     label,
     result,
     roles: line.roles,
-    build: () => presetParty(line, tier, id, choice, tactic),
+    build: () => presetParty(line, tier, id, choice, tactic, warehouse),
   }
 }
 
@@ -246,6 +254,7 @@ export function RankGear({
           )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
+        <WarehouseGuide choice={party.warehouse} fielded={line.team.includes('1511')} />
         {party.tactic && (
           <TacticGuide tactic={party.tactic}>
             {party !== original && <small>已按登记星魂调整配装，实际出手时机可能改变。</small>}

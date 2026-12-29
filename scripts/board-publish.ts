@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync 
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { tuneBoard, type Values, type BoardPart } from './boardOrderFeed'
+import { warehouseFeed } from './boardWarehouseFeed'
+import { getWarehouseCache, saveWarehousePlan } from './boardWarehouse'
 import { planTactics } from './boardTacticFeed'
 import { saveTacticPlan, getTacticCache } from './boardTactic'
 import { saveOrderPlan, getOrderCache } from './boardOrder'
@@ -264,7 +266,7 @@ function collect(s: Spec) {
           }
         } else {
           row = halfResult(t, s, log, k, trial)
-          if (log.ready[k]) memory[token] = row
+          if (log.ready[k]) memory[token] = { ...row }
         }
         if (!delayed) {
           completed++
@@ -369,6 +371,25 @@ const tactics =
     ? planTactics(status.jobId, list, targets, index.replays, getTacticCache(dir))
     : undefined
 if (tuning?.orders.length) index.orders = tuning.orders
+// 仅改本批次展示副本。顶配每个分项强制使用相同仓库条件的六场，不与旧的无仓库技成绩取高。
+const passives =
+  state === 'done' && !status?.errorCount && status?.jobId && process.env.HSR_BOARD_WAREHOUSE !== '0'
+    ? warehouseFeed(status.jobId, index, getWarehouseCache(dir))
+    : undefined
+const byId = new Map(lineups.map((line, i) => [line.id, { i, line }]))
+const topTier = benchGrades.indexOf('极高')
+if (passives) {
+  for (const { t, rows } of targets) {
+    for (const row of rows[topTier]) {
+      const line = byId.get(row.id)!.line
+      passives.node(t, line, topTier, row, parts.get(row.id)?.[topTier])
+    }
+  }
+  for (const s of list) {
+    const part = parts.get(s.line.id)?.[s.g]
+    if (part) passives.bench(s, part)
+  }
+}
 const picks: BenchIndex['picks'] = {},
   scores: Record<string, Values[]> = {}
 const input = lineups.flatMap((l) => {
@@ -382,7 +403,11 @@ if (!input.length) throw Error('首批榜单尚无四档齐备的阵容，保持
 const baseStamp = process.env.BOARD_SPRINT_CACHE
   ? digest([version, scores, picks, input.map((x) => x.results.map((ms) => ms.map((m) => m.sprint)))])
   : digest([version, scores, picks])
-const stamp = index.orders ? digest([baseStamp, index.orders]) : baseStamp
+const stamp = index.warehouse
+  ? digest([baseStamp, index.orders, index.warehouse, input.map((x) => x.results[topTier])])
+  : index.orders
+    ? digest([baseStamp, index.orders])
+    : baseStamp
 const board: BenchData = {
   version,
   stamp,
@@ -428,9 +453,16 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
     }
 }
 // 只在索引选装和正式资格确定后叠加。关卡和发现共用正式行时只归档一次。
-const outlook = outlookRanking(readOutlook(dir))
+const normalOutlook = readOutlook(dir)
+const outlook = outlookRanking({
+  ...normalOutlook,
+  bench(line, tier, stage, roles, sample) {
+    const r = tier === topTier && passives?.forecasts.get(line.id + '/' + stage)
+    if (r) return [r]
+    return normalOutlook.bench(line, tier, stage, roles, sample)
+  },
+})
 const attachRoles = readRoleFeed(process.env.BOARD_ROLE_CACHE ?? dir)
-const byId = new Map(lineups.map((line, i) => [line.id, { i, line }]))
 for (const entry of board.rows) {
   const { line, i } = byId.get(entry.id)!
   for (const [tier, mark] of entry.tiers.entries()) {
@@ -449,18 +481,31 @@ for (const { t, rows } of targets) {
   if (index.replays?.[t.id]) continue
   for (const [tier, bucket] of rows.entries())
     for (const row of bucket) {
-      if (!row.tactic) delete row.optimistic
+      if (!row.tactic && !row.warehouse) delete row.optimistic
       if (row.pending) continue
       const result = outlook.season(byId.get(row.id)!.line, tier, t, row)
       if (result) row.optimistic = result
     }
   for (const item of index.findings?.items ?? []) {
     if (item.node !== t.id || byId.has(item.line.id)) continue
+    if (item.tier === topTier) passives?.node(t, item.line, item.tier, item.row)
     const result = outlook.season(item.line, item.tier, t, item.row)
     if (result) item.row.optimistic = result
   }
 }
+// 低中高配只读取正式、乐观都已就绪的同号结果。独立重算节点自己携带乐观成绩。
+if (passives) {
+  for (const { t, rows } of targets) {
+    rows.forEach((bucket, g) => {
+      if (g !== topTier) for (const row of bucket) passives.node(t, byId.get(row.id)!.line, g, row)
+    })
+    for (const item of index.findings?.items ?? [])
+      if (item.node === t.id && item.tier !== topTier && !byId.has(item.line.id))
+        passives.node(t, item.line, item.tier, item.row)
+  }
+}
 const manifest: BoardManifest = {
+  ...passives?.progress(),
   active: true,
   ...tuning?.progress,
   ...tactics?.progress,
@@ -535,6 +580,7 @@ try {
   renameSync(stage, join(root, id))
   write(manifestPath + '.' + id, manifest)
   if (tuning) saveOrderPlan(dir, tuning.plan)
+  if (passives) saveWarehousePlan(dir, passives.plan())
   if (tactics) saveTacticPlan(dir, tactics.plan)
   renameSync(manifestPath + '.' + id, manifestPath)
   console.log(JSON.stringify(manifest))

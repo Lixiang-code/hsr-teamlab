@@ -47,6 +47,9 @@ const dots = new Set<Kind>(['feastWind', 'feastShock', 'burn', 'shock', 'bleed',
 type Active = { kind: Kind; timer: TurnCounter; value: number; source: string; stacks: number }
 type Hooks = {
   resistFirstControl?: boolean
+  warehouseWall?: boolean
+  wave?: () => number
+  onControl?: () => void
   guard?: (i: number) => boolean
   note?: (name: string, description: string) => void
   delay: (i: number, pct: number) => void
@@ -56,6 +59,8 @@ type Hooks = {
 // 负面按我方各自的自然回合计时。不同施法者的持续伤害并存；解除负面优先处理硬控制。
 export class Afflictions {
   private controlTried = 0
+  private wallWave = 0
+  private firewall?: TurnCounter[]
   private effects = Array.from({ length: 4 }, () => new Map<string, Active>())
   constructor(
     private team: Unit[],
@@ -72,6 +77,25 @@ export class Afflictions {
   private has(i: number, type: Kind) {
     for (const t of this.effects[i].values()) if (t.kind === type) return true
     return false
+  }
+  // 4.2 银狼 LV.999。Avatar_GlobalSkill_SilverWolf999_00 在普通控制附着后插入，
+  // 排除强制控制。首次命中的推条已结算，之后的控制由防火墙在命中前拦截。
+  // 角色和忆灵共享每波一次资格，已有防火墙按各自回合到期。
+  controlLanded() {
+    this.hooks.onControl?.()
+    if (!this.hooks.warehouseWall) return false
+    const wave = this.hooks.wave?.() ?? 1
+    if (this.wallWave === wave) return false
+    this.wallWave = wave
+    this.firewall ??= this.team.map(() => new TurnCounter())
+    for (let j = 0; j < this.team.length; j++) {
+      if (!this.life.alive(j)) continue
+      this.releaseControls(j)
+      this.firewall[j].set(1)
+    }
+    this.life.hooks.sprites?.firewall()
+    this.hooks.note?.('999安全卫士', '解除控制，存活角色与忆灵各获得 1 回合防火墙')
+    return true
   }
   slow(i: number) {
     return this.sum(i, 'slow') + this.cold(i) * 12 + (this.has(i, 'imprison') ? 10 : 0)
@@ -149,7 +173,8 @@ export class Afflictions {
     const c = m.get('concussion')
     if (!c) return
     m.delete('concussion')
-    if (this.life.resistDebuff(i, true, ordinal)) return
+    if (this.firewall?.[i].turns || this.life.resistDebuff(i, true, ordinal)) return
+    if (this.life.alive(i) && this.controlLanded()) return
     const timer = new TurnCounter()
     timer.set(1)
     m.set('stun', { ...c, kind: 'stun', timer })
@@ -188,7 +213,8 @@ export class Afflictions {
     return true
   }
   acceptDomination(i: number, chance: number, ordinal: number) {
-    if (!this.life.alive(i) || this.life.resistDebuff(i, true, ordinal)) return false
+    if (!this.life.alive(i) || this.firewall?.[i].turns || this.life.resistDebuff(i, true, ordinal))
+      return false
     const prob =
       chance *
       Math.max(0, 1 - (this.hooks.res(i) - this.sum(i, 'resDown')) / 100) *
@@ -196,7 +222,8 @@ export class Afflictions {
     return (
       !this.favorResist(i, prob) &&
       roll(this.seed, this.sample, -47, ordinal, 7400 + i) < prob &&
-      !this.hooks.guard?.(i)
+      !this.hooks.guard?.(i) &&
+      !this.controlLanded()
     )
   }
   hasShock(i: number) {
@@ -231,6 +258,7 @@ export class Afflictions {
   }
   clear(i: number) {
     this.effects[i].clear()
+    this.firewall?.[i].set(0)
   }
   // 知更鸟四魂只清除控制，不消耗或移除其他持续负面。
   releaseControls(i: number) {
@@ -254,18 +282,18 @@ export class Afflictions {
   apply(i: number, e: EnemyEffect, source: string, ordinal: number, atk: number) {
     if (!this.life.alive(i) || e.chance <= 0) return
     const type = e.type,
+      control = controls.has(type),
       tag = this.team[i].c.name + ' · ' + labels[type]
-    if (this.life.resistDebuff(i, controls.has(type), ordinal)) {
+    if ((control && this.firewall?.[i].turns) || this.life.resistDebuff(i, control, ordinal)) {
       this.hooks.note?.('免疫负面', tag)
       return
     }
     const p =
       (e.chance / 100) *
       Math.max(0, 1 - (this.hooks.res(i) - this.sum(i, 'resDown')) / 100) *
-      (1 -
-        (controls.has(type) ? this.life.controlRes(i) : dots.has(type) ? this.life.dotRes(i) : 0) / 100)
+      (1 - (control ? this.life.controlRes(i) : dots.has(type) ? this.life.dotRes(i) : 0) / 100)
     if (
-      (controls.has(type) && this.favorResist(i, p)) ||
+      (control && this.favorResist(i, p)) ||
       roll(this.seed, this.sample, -47, ordinal, 7400 + i) >= p
     ) {
       this.hooks.note?.('抵抗负面', tag)
@@ -275,6 +303,7 @@ export class Afflictions {
     if (type === 'entangle') this.hooks.delay(i, 50)
     if (type === 'stun' && e.value > 0) this.hooks.delay(i, e.value)
     if (type === 'delay' || type === 'imprison') this.hooks.delay(i, e.value)
+    if (control && this.controlLanded()) return
     if (type === 'concussion' && this.stunned(i)) return
     if (type !== 'delay') {
       const key = type + (dots.has(type) || type === 'seed' ? source : '')
@@ -305,6 +334,7 @@ export class Afflictions {
     )
   }
   enter(i: number) {
+    this.firewall?.[i].enter()
     if (this.has(i, 'dream'))
       this.life.restore(i, this.life.max[i] * (this.sum(i, 'dream') || 0.35), i, false)
     const ticks: { raw: number; name: string }[] = []
@@ -322,6 +352,7 @@ export class Afflictions {
       if (m.delete(k)) this.hooks.note?.('控制解除', this.team[i].c.name + ' · ' + labels[k])
   }
   leave(i: number) {
+    this.firewall?.[i].leave()
     for (const [key, t] of this.effects[i]) {
       if (t.kind === 'cold' || t.kind === 'seed') continue
       t.timer.leave()
@@ -329,13 +360,15 @@ export class Afflictions {
     }
   }
   snapshot() {
-    return this.effects.map((m) =>
-      [...m.values()].map(
+    return this.effects.map((m, i) => {
+      const labelsForActor = [...m.values()].map(
         (t) =>
           labels[t.kind] +
           (t.stacks > 1 ? '×' + t.stacks : '') +
           (t.kind === 'cold' || t.kind === 'seed' ? '' : ' ' + t.timer.turns),
-      ),
-    )
+      )
+      if (this.firewall?.[i].turns) labelsForActor.push('防火墙 1')
+      return labelsForActor
+    })
   }
 }

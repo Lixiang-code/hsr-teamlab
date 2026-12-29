@@ -13,6 +13,7 @@ import { IdleRotation, idleCommand, type IdleJob } from './boardIdle'
 import { siegeNode } from './nodeReplacement'
 import { budgetPair } from './boardBudgetMirror'
 import { orderCacheFile, orderPlanFile } from './boardOrder'
+import { warehouseCacheFile, warehousePlanFile } from './boardWarehouse'
 import { tacticCacheFile, tacticPlanFile } from './boardTactic'
 import { optimizerCompatible } from './boardOptimizers'
 import { rollSchema } from './boardRound'
@@ -40,6 +41,9 @@ const orderResults = join(cache, orderCacheFile)
 const tactics = process.env.HSR_BOARD_TACTIC !== '0'
 const tacticPath = join(cache, tacticPlanFile)
 const tacticResults = join(cache, tacticCacheFile)
+const warehouse = process.env.HSR_BOARD_WAREHOUSE !== '0'
+const warehousePath = join(cache, warehousePlanFile)
+const warehouseResults = join(cache, warehouseCacheFile)
 const scheduleFile = join(cache, 'idle-schedule.json')
 function resumeCursor() {
   if (!explore || until || !existsSync(scheduleFile)) return 0
@@ -68,7 +72,7 @@ async function advance(job: IdleJob) {
         execArgv: ['--import', 'tsx'],
         stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
       })
-      if (kind === 'order' || kind === 'tactic') optimizerChild = child
+      if (kind === 'order' || kind === 'tactic' || kind === 'warehouse') optimizerChild = child
       child.once('error', reject)
       child.once('close', (code) => resolve(code ?? 1))
     })
@@ -105,6 +109,7 @@ async function tick() {
       'runs' in status ? status.runs : '',
       roleMtime(),
       tuning ? (statSync(orderResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
+      warehouse ? (statSync(warehouseResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
       tactics ? (statSync(tacticResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
       process.env.BOARD_SPRINT_CACHE
         ? statSync(join(process.env.BOARD_SPRINT_CACHE, 'sprint-status.json'), {
@@ -163,6 +168,10 @@ async function tick() {
         assessment: Math.floor(Date.now() / 21_600_000),
         plan:
           tuning && compatible ? statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs : undefined,
+        warehouse:
+          warehouse && compatible
+            ? statSync(warehousePath, { throwIfNoEntry: false })?.mtimeMs
+            : undefined,
         tactic:
           tactics && compatible ? statSync(tacticPath, { throwIfNoEntry: false })?.mtimeMs : undefined,
         roster: statSync(join(cache!, 'roster.json'), { throwIfNoEntry: false })?.mtimeMs ?? 0,

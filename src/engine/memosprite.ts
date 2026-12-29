@@ -179,7 +179,17 @@ type Hooks = {
   retire: (m: Spirit) => void
   note?: (a: string, b: string) => void
 }
+
+const memoControls = new Map([
+  ['freeze', '冻结'],
+  ['stun', '控制'],
+  ['dream', '控制'],
+  ['fear', '控制'],
+  ['imprison', '禁锢'],
+])
+
 export class MemoField {
+  onControl?: () => boolean
   private seq = 0
   readonly slots: (Spirit | undefined)[] = []
   constructor(
@@ -403,16 +413,27 @@ export class MemoField {
     this.h.gain(i, en)
     return { owner: i, name: m.name, absorbed, damage, energy: en }
   }
+  // 只覆盖触发时存活的忆灵，新召唤实例不继承旧实例的防火墙。
+  firewall() {
+    for (const m of this.all()) {
+      if (m.hp <= 0) continue
+      m.buff.clear('冻结')
+      m.buff.clear('控制')
+      m.buff.clear('禁锢')
+      m.buff.set('防火墙', 1)
+    }
+  }
   control(i: number, name: string, chance: number, turns: number, ordinal: number) {
     const m = this.get(i)
-    if (!m || m.immune || m.id === '1409') return
+    if (!m || m.immune || m.buff.has('防火墙')) return
+    const label = memoControls.get(name)
+    if (!label) return
     if (
       roll(this.seed, this.sample, -380 - i, ordinal, 45) <
       (chance / 100) * (1 - this.team[i].res / 100)
     ) {
-      if (name === 'freeze') m.buff.set('冻结', turns)
-      if (name === 'stun' || name === 'dream' || name === 'fear') m.buff.set('控制', turns)
-      if (name === 'imprison') m.buff.set('禁锢', turns)
+      if (m.hp <= 0 || !this.h.alive(i) || this.onControl?.()) return
+      m.buff.set(label, turns)
     }
   }
 }

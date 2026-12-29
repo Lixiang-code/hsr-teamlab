@@ -1,0 +1,205 @@
+// 只替换浏览器收到的单关榜。顶配回放使用当前引擎的同号单场，低中高补测用界面夹具。
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+require('tsx/cjs/api').register()
+const { lineupById } = require('../src/engine/lineups.ts')
+const { resolve } = require('../src/engine/model.ts')
+const { prepareParty } = require('../src/engine/teamBench.ts')
+const { optimize, run } = require('../src/engine/rotation.ts')
+
+const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
+const stage = 'as-3023-4-3'
+const snapshot = structuredClone(require('../public/season/' + stage + '.json'))
+const id = 'moze-ash'
+const warehouse = { moon: true, wall: true, aha: 5 }
+const source = snapshot.rows[2].find((r) => r.id === id)
+const { roles, choice } = source
+const cfg = { ...prepareParty({ ...lineupById.get(id), roles }, '极高')(stage, choice), warehouse }
+const units = cfg.team.map(resolve)
+const trace = run(cfg, units, optimize(cfg, units), 0)
+const { stageScore: score, clearAV: bestAV } = trace.combat
+const top = {
+  id,
+  roles,
+  choice,
+  warehouse,
+  sample: 0,
+  score,
+  bestAV,
+  bestTurn: null,
+  candidates: 1,
+  damage300: trace.damage300,
+  clear: Number(bestAV != null),
+  zero: 0,
+  flawless: 0,
+}
+const high = {
+  id,
+  choice,
+  roles: snapshot.rows[1].find((r) => r.id === id).roles,
+  candidates: 1,
+  sample: 0,
+  score: 1499,
+  bestAV: null,
+  bestTurn: null,
+  damage300: 100,
+  clear: 0,
+  zero: 0,
+  flawless: 0,
+}
+const extras = [0, 1].map((aha) => ({
+  choice: { moon: false, wall: false, aha },
+  score: 3100 + aha,
+  bestAV: 900 - aha,
+  bestTurn: null,
+  passed: 2,
+  runs: 6,
+  sample: 4,
+}))
+const optimistic = {
+  ...high,
+  samples: 1,
+  optimisticSample: 0,
+  bestAV: 800,
+  score: 3200,
+  clear: 1,
+  trials: [[3200, null, 800, 1]],
+}
+snapshot.rows = [[], [{ ...high, optimistic, warehouseExtras: extras }], [top], []]
+
+async function checkProgress(page) {
+  const { highBudgetRule } = require('../src/engine/liveBoard.ts')
+  const team = require('../public/team-scores.json')
+  const revision = 'warehouse-web'
+  const files = {
+    'team-scores.json': team,
+    'benchPicks.json': require('../src/engine/benchPicks.json'),
+    'seasonPicks.json': {
+      ...require('../src/engine/seasonPicks.json'),
+      warehouse: { [stage]: { [id]: warehouse } },
+    },
+    [stage + '.json']: snapshot,
+  }
+  await page.route('**/api/boards', (r) =>
+    r.fulfill({
+      json: {
+        active: true,
+        revision,
+        stamp: team.stamp,
+        version: team.version,
+        budgetRule: highBudgetRule,
+        publishedAt: Date.now(),
+        state: 'done',
+        kind: 'incremental',
+        completed: 1,
+        total: 1,
+        expected: 1,
+        covered: 1,
+        round: 0,
+        kit: 0,
+        errors: 0,
+        orderDone: 2,
+        orderTotal: 2,
+        warehouseDone: 1,
+        warehouseTotal: 2,
+        warehouseStale: 1,
+      },
+    }),
+  )
+  await page.route('**/api/boards/' + revision + '/**', (r) =>
+    r.fulfill({ json: files[new URL(r.request().url()).pathname.split('/').at(-1)] }),
+  )
+  await page.goto(root + '/?view=season&stage=' + stage + '&tier=2')
+  assert.match(await page.locator('.live-board > b').innerText(), /仓库技复核.*75.0%/)
+  await page.getByRole('button', { name: '说明 · 榜单更新进度' }).click()
+  assert.match(await page.locator('.hsr-help').innerText(), /1 项旧基准未能复现/)
+  await page.goto(
+    root + '/?view=challenge&lineup=' + id + '&tier=2&target=' + stage + '&choice=' + choice,
+  )
+  await page.locator('.battle-card .board-warehouse').waitFor()
+}
+
+async function check(browser, width) {
+  const page = await browser.newPage({ viewport: { width, height: 930 }, locale: 'zh-CN' })
+  const problems = []
+  page.on('pageerror', (e) => problems.push(e.message))
+  page.setDefaultTimeout(15000)
+  await page.route('**/api/boards', (r) => r.fulfill({ json: { active: false } }))
+  await page.route('**/season/' + stage + '.json*', (r) => r.fulfill({ json: snapshot }))
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const detail = page.locator('.sb-detail')
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1') || 'null'))
+  async function open(tier, optimistic = 0) {
+    await page.goto(
+      root + '/?view=season&stage=' + stage + '&tier=' + tier + '&optimistic=' + optimistic,
+    )
+    await page.locator('.sb-row[data-lineup="moze-ash"] .sb-team').click()
+    await detail.waitFor()
+  }
+  const checkWidth = async () => {
+    const wide = await page
+      .locator('dialog[open],.sb-overview,.sb-warehouse-list,.board-warehouse')
+      .evaluateAll((el) => el.filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.className))
+    assert.deepEqual(wide, [])
+  }
+  try {
+    await open(1)
+    assert.equal(await detail.locator('.sb-warehouse-extras,.board-warehouse').count(), 0)
+    await open(1, 1)
+    const extras = detail.locator('.sb-warehouse-extras')
+    await extras.locator('summary').click()
+    assert.match(await extras.innerText(), /阿哈无光锥/)
+    assert.match(await extras.innerText(), /阿哈专锥叠影 1/)
+    assert.match(await extras.innerText(), /过线 2\/6/)
+    await checkWidth()
+    await button('带入正式挑战').click()
+    await page.locator('.battle-area').waitFor()
+    assert.equal((await read()).warehouse, undefined)
+    await open(2)
+    const guide = detail.locator('.board-warehouse')
+    assert.match(await guide.innerText(), /仓库技齐全/)
+    assert.match(await guide.innerText(), /阿哈专锥叠影 5/)
+    await checkWidth()
+    if (width > 760) {
+      await guide.getByRole('button', { name: /回放正式最佳场/ }).click()
+      await page.locator('.tactic-replay-modal .timeline').waitFor()
+      await page
+        .locator('.tactic-replay-modal')
+        .getByRole('button', { name: '关闭', exact: true })
+        .click()
+      assert.equal((await read()).warehouse, undefined)
+    }
+    await button('查看配装').click()
+    await page.locator('.rank-gear .board-warehouse').waitFor()
+    await button('使用这套配装').click()
+    await page.locator('.battle-card .board-warehouse').waitFor()
+    assert.deepEqual((await read()).warehouse, warehouse)
+    await button('移除仓库技').click()
+    assert.equal((await read()).warehouse, undefined)
+    await open(2)
+    await button('带入本关挑战').click()
+    await page.locator('.battle-card .board-warehouse').waitFor()
+    await page.locator('.mode-tiles').getByRole('button', { name: '混沌回忆' }).click()
+    await page.locator('.battle-card .board-warehouse').waitFor({ state: 'hidden' })
+    assert.equal((await read()).warehouse, undefined)
+    if (width > 760) await checkProgress(page)
+    assert.deepEqual(problems, [])
+    console.log(width, '仓库技补测隔离、预览和换关检查通过')
+  } finally {
+    await page.close()
+  }
+}
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  })
+  try {
+    for (const width of [1360, 390]) await check(browser, width)
+  } finally {
+    await browser.close()
+  }
+})().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

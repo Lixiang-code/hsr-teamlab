@@ -10,6 +10,9 @@ export type BoardManifest = {
   orderDone?: number
   orderTotal?: number
   orderWins?: number
+  warehouseDone?: number
+  warehouseTotal?: number
+  warehouseStale?: number
   tacticDone?: number
   tacticTotal?: number
   tacticWins?: number

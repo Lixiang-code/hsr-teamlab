@@ -33,7 +33,7 @@ export const optimizerCompatible = (schema: string) =>
 type Outcome = { runs: number; winner?: unknown }
 type Plan<Task> = { schema: string; jobId: string; tasks: Task[] }
 type Optimizer<Task, Result> = {
-  kind: 'order' | 'tactic'
+  kind: 'order' | 'tactic' | 'warehouse'
   schema: string
   planFile: string
   cacheFile: string
@@ -45,7 +45,7 @@ type Optimizer<Task, Result> = {
 export function optimizer<Task extends { key: string }, Result extends Outcome>(
   spec: Optimizer<Task, Result>,
 ) {
-  const label = spec.kind === 'order' ? '配速' : '操作'
+  const label = spec.kind === 'order' ? '配速' : spec.kind === 'tactic' ? '操作' : '仓库技'
   async function runSlice(options: Slice, solve = spec.solve) {
     const { dir, stop } = options
     const limit = integer(options.limit, 24)

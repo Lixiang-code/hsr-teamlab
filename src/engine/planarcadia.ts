@@ -2,7 +2,9 @@ import { Starblazer, type AssistUse } from './starblazer'
 import { auto4Assist, auto4Reserve } from './auto4'
 import { SparxiePrizes, silverLast, silverSequence } from './elation'
 import { nativeElation } from './elationBaseStats'
-import type { Unit } from './model'
+import { character, type Unit } from './model'
+import { baseSpeedBonus } from './equipment'
+import { markWarehouse, warehouse } from './warehouse'
 import type { Action, EncounterState, Follow } from './encounter'
 import type { Loadout } from './loadout'
 import type { Extra3, Move3 } from './amphoreus'
@@ -191,6 +193,8 @@ export class Planarcadia {
   private glasses = 0
   private fresh = false
   private boostSpeed = 0
+  private readonly offTeamBase?: number
+  private watchAha = false
   private pearl = -1
   private learning = 0
   private guard = 0
@@ -252,6 +256,13 @@ export class Planarcadia {
     this.grants = team.map(() => new Award())
     this.buffs = team.map(() => new Timed3())
     this.ids = Object.fromEntries(team.map((u, i) => [u.id, i]))
+    // 上阵者的 c.spd 已含实际装备的基础速度。未上阵的阿哈只影响时刻的基速。
+    if (this.ids['1511'] === undefined && warehouse(f?.cfg)) {
+      const rank = warehouse(f?.cfg)?.aha
+      this.watchAha = true
+      if (rank !== undefined)
+        this.offTeamBase = character('1511').spd + (rank ? baseSpeedBonus('23065', rank) : 0)
+    }
     this.billed = team
       .map((_, i) => i)
       .filter((i) => billing[team[i].id] != null)
@@ -502,7 +513,7 @@ export class Planarcadia {
   clockSpeed(speeds?: readonly number[]) {
     return ahaSpeed(
       this.cast.map((i) => (speeds ? speeds[i] : this.h.speed(i))),
-      (this.e('1511') ? this.u('1511').c.spd : 80) +
+      (this.e('1511') ? this.u('1511').c.spd : (this.offTeamBase ?? 80)) +
         this.boostSpeed +
         (this.f?.fiction?.ahaSpeed() ?? 0),
     )
@@ -522,7 +533,13 @@ export class Planarcadia {
     )
   }
   step(dt: number, ahaRate?: number) {
-    if (this.clock.punch > 0) this.clock.step(dt, ahaRate ?? this.ahaSpeed)
+    if (this.clock.punch > 0) {
+      if (this.watchAha && dt > 0 && this.f) {
+        markWarehouse(this.f.cfg, 'aha')
+        this.watchAha = false
+      }
+      this.clock.step(dt, ahaRate ?? this.ahaSpeed)
+    }
     this.timer -= dt
     this.shark -= dt
     this.fever -= dt

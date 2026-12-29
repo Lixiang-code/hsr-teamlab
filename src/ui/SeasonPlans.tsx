@@ -150,7 +150,14 @@ function PlanActions({
     submit(
       {
         seasonReview: plan.picks.map(({ line, row, target }) =>
-          presetParty({ ...line, roles: row.roles }, tier, target.id, row.choice, row.tactic),
+          presetParty(
+            { ...line, roles: row.roles },
+            tier,
+            target.id,
+            row.choice,
+            row.tactic,
+            row.warehouse,
+          ),
         ),
       },
       budget,

@@ -18,8 +18,10 @@ import {
 import { RankGear, PreviewButton, benchOutfit, gearPage, presetParty } from './RankGear'
 import { OrderTag, tunedSlot } from './BoardOrder'
 import { TacticGuide, TacticReplay, TacticTag } from './BoardTactic'
+import { WarehouseGuide } from './BoardWarehouse'
+import { warehouseLabel } from './warehouseDisplay'
 import { SeasonLife } from './SeasonLife'
-import { isRetired } from '../engine/seasonLife'
+import { isRetired, retention } from '../engine/seasonLife'
 import { seasonStamp, seasonLife } from '../engine/benchWinners'
 import { LiveBoard, prepareBoards, useBoardRevision } from './LiveBoard'
 import { getRevision } from '../engine/liveBoard'
@@ -64,6 +66,7 @@ import {
   OptimisticSwitch,
   optimisticRow,
   pairedResult as shortResult,
+  result as stageResult,
   discoveryRows,
   readDiscovery,
   writeDiscovery,
@@ -546,6 +549,36 @@ function Group({
     </section>
   )
 }
+function WarehouseExtras({ target, row }: { target: SeasonTarget; row: SeasonRow }) {
+  if (!row.warehouseExtras?.length) return null
+  const goal =
+    target.mode === 'moc'
+      ? `${retention.moc}T 内通关`
+      : target.mode === 'king'
+        ? target.maxScore === 1
+          ? '通关'
+          : `通关并获得至少 ${retention.king} 星`
+        : (target.mode === 'as' ? '通关且' : '') + '至少 ' + fmt(retention[target.mode]) + ' 分'
+  return (
+    <details className="sb-warehouse-extras">
+      <summary>仓库技补测 · {row.warehouseExtras.length} 组</summary>
+      <div className="sb-warehouse-list">
+        <small>正式最佳 · {shortResult(target, row)}</small>
+        {row.warehouseExtras.map((extra) => (
+          <div key={warehouseLabel(extra.choice)}>
+            <span>{warehouseLabel(extra.choice)}</span>
+            <b>{stageResult(target, extra)}</b>
+            <small>
+              第 {extra.sample + 1} 场最佳 · 过线 {extra.passed}/{benchSamples}
+            </small>
+          </div>
+        ))}
+        <small>过线需{goal}。按正常概率复核，仅作参考，载入挑战不附带补测条件。</small>
+      </div>
+    </details>
+  )
+}
+
 function Explanation({
   entry,
   ctx,
@@ -605,6 +638,7 @@ function Explanation({
     </>,
     row.choice,
     official.tactic,
+    official.warehouse,
   )
   const gear = start != null && (
     <RankGear
@@ -643,6 +677,12 @@ function Explanation({
                 <small>
                   第 {row.sample + 1} 场最佳 · 无减员通关 {row.flawless}/{samples}
                 </small>
+              )}
+              <WarehouseGuide choice={official.warehouse} fielded={line.team.includes('1511')}>
+                {!official.tactic && <TacticReplay build={page.build} best={official} />}
+              </WarehouseGuide>
+              {entry.formal && !official.warehouse && (
+                <WarehouseExtras target={target} row={official} />
               )}
             </div>
             {official.tactic && (
@@ -1075,6 +1115,7 @@ export function SeasonBoard({ apply }: Props) {
             target.id,
             row.choice,
             (formal ?? row).tactic,
+            (formal ?? row).warehouse,
           ),
       )
     },
@@ -1099,6 +1140,7 @@ export function SeasonBoard({ apply }: Props) {
                 p.target.id,
                 p.row.choice,
                 (p.formal ?? p.row).tactic,
+                (p.formal ?? p.row).warehouse,
               ),
           )
         },
@@ -1115,6 +1157,7 @@ export function SeasonBoard({ apply }: Props) {
           target.id,
           row.choice,
           (formal ?? row).tactic,
+          (formal ?? row).warehouse,
         ),
       )
       return

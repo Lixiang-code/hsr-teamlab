@@ -24,6 +24,7 @@ export function stageSetup(c: Config, id: string, choice?: string): Config {
     vulnerability: 0,
     broken: false,
   }
+  delete base.warehouse
   if (stage.mode === 'moc' && stage.season) {
     const s = stageConfig(base, stage.side as MocSide, {
       season: stage.season as MocSeasonId,

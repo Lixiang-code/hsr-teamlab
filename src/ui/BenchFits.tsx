@@ -15,8 +15,9 @@ import {
 } from './RankGear'
 import { gearCode } from './investment'
 import { OrderTag, tunedSlot } from './BoardOrder'
+import { WarehouseGuide } from './BoardWarehouse'
 import { useBoardRevision } from './LiveBoard'
-import { kitIndex, picks, readComparison } from '../engine/benchWinners'
+import { fitStages, kitIndex, picks, rankedWarehouse, readComparison } from '../engine/benchWinners'
 import {
   benchGrades,
   benchNames,
@@ -83,6 +84,12 @@ export function RankLineup({
         <BudgetTag line={line} tier={tier} roles={roles} compact />
         <OrderTag roles={roles} />
       </div>
+      <WarehouseGuide
+        choice={
+          locked ? locked.warehouses[fitStages.indexOf(stage)] : rankedWarehouse(line.id, tier, stage)
+        }
+        fielded={line.team.includes('1511')}
+      />
       <div className="rd-crew">
         {line.team.map((id, i) => {
           const name = character(id).name
@@ -523,6 +530,13 @@ export function BenchFits({
                               ' · ' +
                               (kind === 'output' ? '前 300 行动值均伤 ' : '') +
                               metric,
+                            undefined,
+                            undefined,
+                            k !== win
+                              ? undefined
+                              : locked
+                                ? locked.warehouses[fitStages.indexOf(stage)]
+                                : rankedWarehouse(line.id, tier, stage),
                           ),
                           start,
                         })

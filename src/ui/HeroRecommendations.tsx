@@ -179,7 +179,7 @@ function Entry({
       cfg ??
       (locked
         ? lockedParty(line, tier, which, locked)
-        : presetParty({ ...line, roles }, tier, stage, row?.choice, row?.tactic))
+        : presetParty({ ...line, roles }, tier, stage, row?.choice, row?.tactic, row?.warehouse))
     apply(line, tier, which, hero, compare, registeredParty(party, hero, stars))
   }
   const choice =
@@ -263,6 +263,7 @@ function Entry({
               </>,
               row.choice,
               row.tactic,
+              row.warehouse,
             ),
           ]}
           close={() => show(false)}

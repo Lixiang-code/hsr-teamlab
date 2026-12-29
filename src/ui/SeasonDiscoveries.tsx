@@ -8,6 +8,7 @@ import { character, identity } from '../engine/model'
 import type { PlanEntry } from '../engine/seasonPlans'
 import type { SeasonRow, StageRecord } from '../engine/seasonRanking'
 import { TacticTag } from './BoardTactic'
+import { sameWarehouse } from './warehouseDisplay'
 import { sameOutfit } from '../engine/benchKits'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { SeasonTabs } from './SeasonTabs'
@@ -69,6 +70,7 @@ export function optimisticRow(ids: string[], row: SeasonRow) {
     trial.sample !== 0 ||
     trial.trials?.length !== 1 ||
     trial.optimisticSample !== row.sample ||
+    !sameWarehouse(row.warehouse, trial.warehouse) ||
     !sameOutfit(ids, row.roles, trial.roles)
   )
     return
@@ -106,6 +108,7 @@ export function OptimisticSwitch({
             只展示已完成的试算。单场结果不能估算通关率，正式挑战也无法复现这些有利判定。若试算低于正式成绩，会标为「待复查」。
           </p>
           <p>选队、跨关分配和整套推荐使用正式成绩。切换视图不会启动推演。</p>
+          <p>顶配沿用正式场的仓库技。其他档位的仓库技补测另列在详情里，采用正常概率，不参与排名。</p>
         </Hint>
       </div>
       {active && (
@@ -170,7 +173,7 @@ export function discoveryRows(feed: DiscoveryFeed, targets: SeasonTarget[]): Ent
     .sort((a, b) => b.at - a.at)
 }
 
-export function result(t: SeasonTarget, r: StageRecord) {
+export function result(t: SeasonTarget, r: Pick<StageRecord, 'score' | 'bestTurn' | 'bestAV'>) {
   if (t.mode === 'pf' || t.mode === 'as') return r.score == null ? '暂无得分' : fmt(r.score, 1) + ' 分'
   if (r.bestAV == null) return '未通关'
   const tag =

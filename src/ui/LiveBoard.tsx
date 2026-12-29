@@ -11,12 +11,15 @@ import {
   type BoardManifest,
 } from '../engine/liveBoard'
 import {
+  fitStages,
   installIndexes,
   picks,
   validateOrderBatches,
   type BenchIndex,
   type SeasonIndex,
 } from '../engine/benchWinners'
+import { topWarehouseSchema, extraWarehouseSchema } from '../engine/warehouse'
+import { sameWarehouse } from './warehouseDisplay'
 import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine/teamBench'
 import { character, identity, version } from '../engine/model'
 import { assertPublishedOrder } from '../engine/benchKits'
@@ -136,6 +139,9 @@ function update() {
         info.orderTotal,
         info.orderDone,
         info.orderWins,
+        info.warehouseDone,
+        info.warehouseTotal,
+        info.warehouseStale,
         info.tacticMismatch,
         info.tacticTotal,
         info.tacticDone,
@@ -147,6 +153,8 @@ function update() {
       ].some((count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0)) ||
       (info.orderWins ?? 0) > (info.orderDone ?? 0) ||
       (info.orderDone ?? 0) > (info.orderTotal ?? 0) ||
+      (info.warehouseStale ?? 0) > (info.warehouseDone ?? 0) ||
+      (info.warehouseDone ?? 0) > (info.warehouseTotal ?? 0) ||
       (info.tacticWins ?? 0) > (info.tacticDone ?? 0) ||
       (info.tacticDone ?? 0) > (info.tacticTotal ?? 0) ||
       !(info.total > 0) ||
@@ -176,6 +184,7 @@ function update() {
       )
     )
       throw Error('探索阵容校验失败')
+    const extraTeams = new Set<string>()
     if (season.findings) {
       const { items, checked, verified, runs } = season.findings
       const known = new Map(roster.map((l) => [[...l.team].sort().join('/'), l.id]))
@@ -205,6 +214,12 @@ function update() {
           !line.name ||
           row.pending ||
           row.screened ||
+          (row.warehouse !== undefined &&
+            (benchGrades[tier] !== '极高' || !topWarehouseSchema.safeParse(row.warehouse).success)) ||
+          (row.warehouseExtras !== undefined &&
+            (benchGrades[tier] === '极高' ||
+              !extraWarehouseSchema.safeParse(row.warehouseExtras).success)) ||
+          (row.optimistic && !sameWarehouse(row.warehouse, row.optimistic.warehouse)) ||
           row.trials?.length !== benchSamples ||
           (row.samples ?? benchSamples) !== benchSamples ||
           !Number.isSafeInteger(d.at) ||
@@ -225,6 +240,26 @@ function update() {
           assertPublishedOrder({ ...source, orders: season.orders }, benchGrades[tier], reference.roles)
         }
         seen.add(token)
+        if (benchGrades[tier] === '极高') extraTeams.add(node + '/' + line.id)
+      }
+    }
+    if (season.warehouse !== undefined) {
+      const ids = new Set(roster.map((line) => line.id))
+      if (!season.warehouse || typeof season.warehouse !== 'object' || Array.isArray(season.warehouse))
+        throw Error('仓库技索引格式无效')
+      for (const [stage, entries] of Object.entries(season.warehouse)) {
+        if (
+          (!fitStages.includes(stage) && !Object.hasOwn(season.targets, stage)) ||
+          !entries ||
+          typeof entries !== 'object' ||
+          Array.isArray(entries) ||
+          Object.entries(entries).some(
+            ([id, choice]) =>
+              (!ids.has(id) && !extraTeams.has(stage + '/' + id)) ||
+              !topWarehouseSchema.safeParse(choice).success,
+          )
+        )
+          throw Error('仓库技与当前榜单不匹配')
       }
     }
     for (const fit of season.defense ?? []) {
@@ -308,6 +343,17 @@ export function useScores(need: boolean) {
   return { scores: currentScores() ?? scores, error, retry: () => retry((n) => n + 1) }
 }
 
+function optimizationLabel(s: BoardManifest) {
+  if (s.warehouseTotal) {
+    const otherPending =
+      (s.orderDone ?? 0) < (s.orderTotal ?? 0) || (s.tacticDone ?? 0) < (s.tacticTotal ?? 0)
+    if (!otherPending) return '仓库技复核'
+    if ((s.warehouseDone ?? 0) < s.warehouseTotal) return '配速、操作与仓库技'
+  }
+  if (s.tacticTotal) return s.orderTotal ? '配速与操作' : '操作优化'
+  return '配速优化'
+}
+
 export function LiveBoard() {
   const status = useSyncExternalStore(subscribeBoards, getBoardStatus)
   const [busy, setBusy] = useState(false)
@@ -363,18 +409,14 @@ export function LiveBoard() {
   const budget = status?.budget && !!status.jobTarget
   const completed = budget ? (status.jobDone ?? 0) : (status?.completed ?? 0)
   const total = budget ? status.jobTarget! : (status?.total ?? 1)
-  const optimized = (status?.orderDone ?? 0) + (status?.tacticDone ?? 0)
-  const planned = (status?.orderTotal ?? 0) + (status?.tacticTotal ?? 0)
+  const optimized = (status?.orderDone ?? 0) + (status?.tacticDone ?? 0) + (status?.warehouseDone ?? 0)
+  const planned = (status?.orderTotal ?? 0) + (status?.tacticTotal ?? 0) + (status?.warehouseTotal ?? 0)
   const tuning = status?.state === 'done' && optimized < planned
   const shown = tuning ? optimized : completed
   const target = tuning ? planned : total
   const percent = Math.floor((shown * 1000) / target) / 10
   const label = tuning
-    ? status.tacticTotal
-      ? status.orderTotal
-        ? '配速与操作'
-        : '操作优化'
-      : '配速优化'
+    ? optimizationLabel(status)
     : status?.state === 'done'
       ? '已完成'
       : status?.state === 'failed'
@@ -470,6 +512,15 @@ export function LiveBoard() {
                   {number(status.tacticWaiting ?? 0)}
                 </>
               )}
+              {!!status.warehouseTotal && (
+                <>
+                  <br />
+                  仓库技复核 {number(status.warehouseDone ?? 0)} / {number(status.warehouseTotal)}
+                  {!!status.warehouseStale && (
+                    <> · {number(status.warehouseStale)} 项旧基准未能复现，已跳过</>
+                  )}
+                </>
+              )}
             </p>
           )}
           {status && (
@@ -481,6 +532,13 @@ export function LiveBoard() {
           <p>
             服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
           </p>
+          {!!status?.warehouseTotal && (
+            <p>
+              顶配默认仓库技齐全。阿哈未上阵且战斗中出现阿哈时刻倒计时时，分别按无光锥和专锥叠影 5
+              复核六场，整组择优计入正式成绩。阿哈上阵时按实际配装计算。
+              低、中、高配只在正式未过线、乐观过线时补测，结果见乐观详情，不改正式成绩。
+            </p>
+          )}
           <p>
             {!!status?.tacticTotal &&
               '操作优化在本期实关比较出手时机和选敌，固定一套操作复测六场，成绩提高后才采用。'}

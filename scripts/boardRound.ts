@@ -1,3 +1,5 @@
+import { warehouseConfig, warehouse } from '../src/engine/warehouse'
+import { tacticMatches } from '../src/engine/tactic'
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { lineups, type Lineup } from '../src/engine/lineups'
@@ -127,6 +129,11 @@ function setup(l: Lineup, g: number, roles: Outfit, stage: string, choice?: stri
   return enter(stage, choice)
 }
 
+export type PassiveTrial = {
+  choice: Partial<import('../src/engine/warehouse').WarehouseChoice>
+  seen: Set<keyof import('../src/engine/warehouse').WarehouseChoice>
+  tactic?: import('../src/engine/tactic').Tactic
+}
 type Inputs = [
   l: Lineup,
   g: number,
@@ -138,6 +145,7 @@ type Inputs = [
   rescue?: { carry: string; limit: number },
   boost?: { atkPct: number; spd: number; err: number }[],
   observe?: OrderTrace,
+  passive?: PassiveTrial,
 ]
 export function shot(...args: Inputs) {
   return evaluate(undefined, ...args)
@@ -148,7 +156,7 @@ export function isolatedShot(...args: Inputs) {
 }
 function evaluate(
   prefix: RatingWindow | 'isolated' | undefined,
-  ...[l, g, roles, stage, sample, choice, optimistic, rescue, boost, observe]: Inputs
+  ...[l, g, roles, stage, sample, choice, optimistic, rescue, boost, observe, passive]: Inputs
 ): Shot {
   const entry = prefix === 'isolated' ? undefined : setup(l, g, roles, stage, choice)
   let base = entry?.base ?? buildParty({ ...l, roles }, stage, benchGrades[g])
@@ -166,6 +174,11 @@ function evaluate(
         err: m.err + boost[i].err,
       })),
     }
+  }
+  if (passive) {
+    if (boost || rescue || (passive.tactic && !tacticMatches(passive.tactic, base)))
+      throw Error('仓库技不能混用额外属性、欠血或不匹配的操作')
+    base = warehouseConfig(passive.tactic ? { ...base, tactic: passive.tactic } : base, passive.choice)
   }
   const c = optimistic && !boost ? optimisticConfig(base, rescue) : base
   const units = !entry || boost ? c.team.map(resolve) : entry.units
@@ -186,6 +199,7 @@ function evaluate(
     meter,
     observe,
   )
+  if (passive) for (const key of warehouse(c)!.seen) passive.seen.add(key)
   const f = r.combat!
   const time = f.clearAV
   if (!Number.isFinite(r.damage300)) throw Error(l.id + ' ' + stage + ' 伤害异常')

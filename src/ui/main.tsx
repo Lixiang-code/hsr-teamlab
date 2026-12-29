@@ -10,6 +10,7 @@ import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
 import { prepareBoards } from './LiveBoard'
 import { TacticTag } from './BoardTactic'
+import { withoutWarehouse } from './warehouseDisplay'
 import { tacticMatches } from '../engine/tactic'
 import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
 import { sectionSearch } from './sectionHistory'
@@ -152,7 +153,9 @@ function initial(): Config {
     const stage = getStage(query.get('target') ?? undefined)
     const choice = stage?.choices?.find((o) => o.key === query.get('choice'))?.key
     const party = rankedParty(directLineup, directTier < 0 ? 1 : directTier, stage?.id ?? benchModes[0])
-    return stage && choice ? currentTactic(stageSetup(party, stage.id, choice)) : party
+    return stage && choice && choice !== party.encounter?.challengeChoice
+      ? currentTactic(stageSetup(party, stage.id, choice))
+      : party
   }
 
   if (demo) return demo.config
@@ -191,7 +194,11 @@ function App() {
     [name, rename] = useState(''),
     [baseline, pin] = useState<Preset | null>(() =>
       compareSustain && directLineup
-        ? (withSustain(cfg, directLineup, benchGrades[directTier] ?? benchGrades[1]) ?? null)
+        ? (withSustain(
+            withoutWarehouse(cfg),
+            directLineup,
+            benchGrades[directTier] ?? benchGrades[1],
+          ) ?? null)
         : null,
     )
   const [precision, setPrecision] = useState(() =>
@@ -224,6 +231,8 @@ function App() {
     [pickRole, setPickRole] = useState('main'),
     [serial, increment] = useState(0)
   const team = useMemo(() => cfg.team.map(resolve), [cfg.team])
+  // 多队、加金等工具会生成新阵容，不能沿用某条榜单成绩选出的账号条件。
+  const toolInput = useMemo(() => withoutWarehouse(cfg), [cfg])
   const conflicts = useMemo(() => coneConflicts(cfg.team), [cfg.team])
   const preset = modal === 'equip' ? budgetPreset(cfg.team, allGrade, activeStage(cfg)) : undefined
   const previewTeam =
@@ -253,7 +262,7 @@ function App() {
     review(
       '切换战斗模式',
       [cfg],
-      [{ ...cfg, encounter: active ? lastTarget : undefined }],
+      [{ ...withoutWarehouse(cfg), encounter: active ? lastTarget : undefined }],
       ([next]) => {
         if (cfg.encounter) remember(cfg.encounter)
         update(next, null)
@@ -317,7 +326,7 @@ function App() {
       )
       setPrecision(0)
       const allocated = { ...active, team: allocateCones(active.team) }
-      const reference = compare ? withSustain(allocated, l, benchGrades[tier]) : null
+      const reference = compare ? withSustain(withoutWarehouse(allocated), l, benchGrades[tier]) : null
       update(allocated, reference ?? null, reference ? 10 : 8)
     })
   }
@@ -513,7 +522,7 @@ function App() {
       toast('该角色已在队伍中')
       return
     }
-    loadPlan('从资料库换人', { ...cfg, team: allocateCones(team) }, baseline)
+    loadPlan('从资料库换人', { ...withoutWarehouse(cfg), team: allocateCones(team) }, baseline)
   }
   // 导出沿用旧版输入格式。已完成的批量用实际场数，便于命令行按同一批样本复算。
   function exportConfig(c: Config) {
@@ -613,6 +622,8 @@ function App() {
           const winner = rankedParty(l, tier, key)
           next.team = winner.team
           next.tactic = winner.tactic
+          if (winner.warehouse && (!choice || choice === winner.encounter?.challengeChoice))
+            next.warehouse = winner.warehouse
           if (!choice && next.encounter && winner.encounter?.challengeChoice)
             next.encounter.challengeChoice = winner.encounter.challengeChoice
         }
@@ -907,13 +918,13 @@ function App() {
                   <PoolView
                     cache={poolCache}
                     key={poolRevision + JSON.stringify(cfg)}
-                    input={cfg}
+                    input={toolInput}
                     saved={saved}
                     load={(c, b) => loadPlan('套用队伍对比方案', c, b ?? null, 10)}
                   />
                 ) : labTab === 'assign' ? (
                   <AssignView
-                    input={cfg}
+                    input={toolInput}
                     saved={saved}
                     load={(c) => {
                       loadPlan('套用分队方案', c)
@@ -921,7 +932,7 @@ function App() {
                   />
                 ) : (
                   <Laboratory
-                    input={cfg}
+                    input={toolInput}
                     load={(c, b) => {
                       loadPlan('套用求解方案', c, b ?? null)
                     }}
@@ -935,7 +946,7 @@ function App() {
                 }}
               />
             ) : page === 4 ? (
-              <Hall current={cfg} saved={saved} copy={(c) => loadPlan('带回混沌阵容', c)} />
+              <Hall current={toolInput} saved={saved} copy={(c) => loadPlan('带回混沌阵容', c)} />
             ) : page === 2 ? (
               <Library
                 pick={(id, role) => {
@@ -1092,7 +1103,12 @@ function App() {
                           className="link"
                           onClick={() =>
                             changeChallenge(
-                              { ...cfg, cycles: 3, enemyLevel: 95, encounter: defaultEncounter() },
+                              {
+                                ...withoutWarehouse(cfg),
+                                cycles: 3,
+                                enemyLevel: 95,
+                                encounter: defaultEncounter(),
+                              },
                               null,
                             )
                           }
@@ -1323,9 +1339,9 @@ function App() {
         <Modal title="加金助手" className="gold-assistant" wide close={close}>
           <GoldView
             comparePool={(request) => {
-              const old = poolCache.current?.input === cfg ? poolCache.current : undefined
+              const old = poolCache.current?.input === toolInput ? poolCache.current : undefined
               const draft = old?.draft ?? { members: cfg.team, required: [] }
-              const env = old?.env ?? cfg
+              const env = old?.env ?? toolInput
               const base = investmentFromGold(request)
               const investment = adaptInvestment(base, cfg.team, draft.members)
               // 保留候选池中既有替补的勾选，不将原队第几位当成另一名角色。
@@ -1338,7 +1354,7 @@ function App() {
                 ]
               }
               poolCache.current = {
-                input: cfg,
+                input: toolInput,
                 draft,
                 env,
                 investment,
@@ -1353,7 +1369,7 @@ function App() {
               close()
               openLab('pool')
             }}
-            input={cfg}
+            input={toolInput}
             edit={() => (page === 9 ? close() : route(9))}
             challenge={() => open('gold-stage')}
             load={(c, b) => loadPlan('套用加金对照', c, b, 10)}
@@ -1517,7 +1533,13 @@ function App() {
                 review(
                   '应用全队配装',
                   [cfg],
-                  [{ ...cfg, team: equipTeam, sp: Math.min(cfg.sp, pointLimit(equipTeam)) }],
+                  [
+                    {
+                      ...withoutWarehouse(cfg),
+                      team: equipTeam,
+                      sp: Math.min(cfg.sp, pointLimit(equipTeam)),
+                    },
+                  ],
                   ([next]) => update({ ...next, team: allocateCones(next.team) }),
                 )
               }
