@@ -37,7 +37,11 @@ import {
   seasonTargets as baseTargets,
   type SeasonTarget,
 } from '../engine/seasonTargets'
-import { getStage, modes, modeNames } from '../engine/stages'
+import { getStage } from '../engine/stages'
+import { activeList, activeSeasons } from './seasonOrder'
+import { keepFilterPosition } from './RankingFilters'
+import { SeasonTabs } from './SeasonTabs'
+import { gearCode } from './investment'
 import { benchGrades, benchSamples, boardTiers } from '../engine/teamBench'
 import { GradePicker, TeamFaces } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
@@ -72,6 +76,7 @@ type Selection = {
   pair: boolean
   free: boolean
   target: SeasonTarget
+  followLatest?: boolean
   tier: number
   members?: FocusMember[]
   query: string
@@ -85,7 +90,6 @@ type Selection = {
 type Data = Awaited<ReturnType<typeof loadSeason>>
 const pageSize = 10
 const targets = new Map([...outgoingTargets, ...baseTargets].map((t) => [t.id, t]))
-const activeList = () => (seasonStamp('as-3022-4-1') ? outgoingTargets : baseTargets)
 const points = (t: SeasonTarget) => t.mode === 'pf' || t.mode === 'as'
 const shared = (t: SeasonTarget) => t.mode !== 'king' || getStage(t.id)?.peak?.role === 'knight'
 
@@ -158,7 +162,8 @@ function kitToken(line: Lineup, tier: number, row: SeasonRow) {
 }
 function initial(): Selection {
   const params = new URLSearchParams(location.search)
-  const target = targets.get(params.get('stage') ?? '') ?? activeList()[0]
+  const requested = targets.get(params.get('stage') ?? '')
+  const target = requested ?? activeSeasons()[0].first
   const picks: Selection['picks'] = {}
   const kits: Selection['kits'] = {}
   for (const item of params.getAll('pick')) {
@@ -177,6 +182,7 @@ function initial(): Selection {
     optimistic,
     reviewOnly: optimistic && params.get('review') === '1',
     target,
+    followLatest: !requested,
     picks,
     kits,
     discovery,
@@ -239,17 +245,17 @@ function Result({ entry, target, samples }: { entry: Entry; target: SeasonTarget
       <div className="sb-score so-score">
         <strong>{shortResult(target, r)}</strong>
         <small>正式 · {shortResult(target, entry.formal)}</small>
-        {(r.bestAV != null || points(target)) && <small>试算 300 AV · {fmt(r.damage300)}</small>}
+        {(r.bestAV != null || points(target)) && <small>试算 300 行动值 · {fmt(r.damage300)}</small>}
       </div>
     )
   if (r.bestAV === null && !points(target))
     return (
       <div className="sb-score sb-missed">
         <strong>{fmt(r.damage300)}</strong>
-        <small>未通关 · 前 300 AV 伤害</small>
+        <small>未通关 · 前 300 行动值伤害</small>
       </div>
     )
-  const av = r.bestAV == null ? '' : stat(r.bestAV) + ' AV'
+  const av = r.bestAV == null ? '' : stat(r.bestAV) + ' 行动值'
   const primary = points(target)
     ? r.score == null
       ? '—'
@@ -266,7 +272,7 @@ function Result({ entry, target, samples }: { entry: Entry; target: SeasonTarget
     <div className="sb-score">
       <strong>{primary}</strong>
       {extra.length > 0 && <small>{extra.join(' · ')}</small>}
-      <small>300 AV · {fmt(r.damage300)}</small>
+      <small>300 行动值 · {fmt(r.damage300)}</small>
     </div>
   )
 }
@@ -525,7 +531,7 @@ function Explanation({
     (points(target) ? fmt(row.score ?? 0) + ' 分 · ' : '') +
     (row.bestAV == null
       ? '未通关'
-      : (row.bestTurn == null ? '' : row.bestTurn + 'T · ') + stat(row.bestAV) + ' AV')
+      : (row.bestTurn == null ? '' : row.bestTurn + 'T · ') + stat(row.bestAV) + ' 行动值')
   const page = gearPage(
     { ...line, roles: row.roles },
     tier,
@@ -635,7 +641,12 @@ function Explanation({
               <Avatar id={id} size={34} />
               <span>
                 <b>
-                  {character(id).name} · E{memberBudget(id, tier, row.roles).stars}
+                  {character(id).name} ·{' '}
+                  {gearCode(
+                    memberBudget(id, tier, row.roles).stars,
+                    selectedGear[index].cone,
+                    selectedGear[index].rank,
+                  )}
                   {line.ex?.includes(id) ? ' · 奇缘' : ''}
                 </b>
                 <span>
@@ -643,7 +654,7 @@ function Explanation({
                   {roleFor(id, row.roles[id]).title}
                 </span>
                 <small>
-                  {coneName(selectedGear[index].cone)} · S{selectedGear[index].rank}
+                  {coneName(selectedGear[index].cone)} · 叠影 {selectedGear[index].rank}
                   {isPaidCone(selectedGear[index].cone) ? ' · 付费' : ''}
                 </small>
               </span>
@@ -686,8 +697,8 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
           ? '混沌按单队 5 轮比较，先看最少耗轮，同轮再看行动值。'
           : points(target)
             ? '虚构和末日看最高分。达标线取三星总分平摊，实际奖励由多队合计决定。'
-            : '看最快通关行动值，300 AV 前通关计为 0T。'}
-        前 300 AV
+            : '看最快通关行动值，300 行动值前通关计为 0T。'}
+        前 300 行动值
         伤害取自这一场。榜单光锥按档位和角色定位选取。挑战页的「按本关选装」保留当前光锥，只比较遗器。
       </p>
       <p>
@@ -720,10 +731,12 @@ export function SeasonBoard({ apply }: Props) {
   const byTier = useMemo(() => tierPicks(state.picks), [state.picks, revision])
   // 乐观视图不读取正式锁队，也不允许反向写入。返回正式视图后恢复先前的选择。
   const picks: Selection['picks'] = optimistic ? {} : byTier[tier]
-  const target =
-    seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
-    state.target
-  const change = (patch: Partial<Selection>) => set((s) => ({ ...s, page: 0, ...patch }))
+  const target = state.followLatest
+    ? activeSeasons()[0].first
+    : (seasonTargets.find((t) => t.mode === state.target.mode && t.label === state.target.label) ??
+      state.target)
+  const change = (patch: Partial<Selection>) =>
+    set((s) => ({ ...s, page: 0, ...patch, followLatest: !patch.target && s.followLatest }))
   const choose = (t: SeasonTarget) => {
     if (t !== target)
       change({ target: t, filter: available(t).some(([k]) => k === filter) ? filter : 'all' })
@@ -961,7 +974,12 @@ export function SeasonBoard({ apply }: Props) {
       page: state.page,
     })
   return (
-    <div className="rk season-board" ref={root}>
+    <div
+      className="rk season-board"
+      data-optimistic={optimistic || undefined}
+      ref={root}
+      onChangeCapture={keepFilterPosition}
+    >
       <div className="rk-title">
         <div>
           <h1>
@@ -969,13 +987,11 @@ export function SeasonBoard({ apply }: Props) {
             本期攻略 <SeasonRules target={target} />
           </h1>
           <p>
-            {optimistic || discovery?.optimistic
-              ? '乐观试算仅供探索。选队和整套推荐以正式成绩为准。'
-              : discovery
-                ? '后台探索的新阵容，按发现时间排列。点头像看配装。'
-                : plan
-                  ? '横向看分队，点队伍查看配装或挑战。'
-                  : '按单场最佳成绩排名。点队名查看增益和配装。'}
+            {discovery
+              ? '后台探索的新阵容，按发现时间排列。点头像看配装。'
+              : plan
+                ? '横向看分队，点队伍查看配装或挑战。'
+                : '按单场最佳成绩排名。点队名查看增益和配装。'}
           </p>
         </div>
         <div className="sp-navigation">
@@ -1014,7 +1030,7 @@ export function SeasonBoard({ apply }: Props) {
               {!!discoveries.length && <span aria-hidden>{discoveries.length}</span>}
             </button>
           </div>
-          {!discovery && !optimistic && (
+          {!discovery && (
             <SeasonLife
               targets={nodes}
               tier={tier}
@@ -1025,20 +1041,9 @@ export function SeasonBoard({ apply }: Props) {
       </div>
       <LiveBoard />
       {!discovery && (
-        <div className={'sb-bar' + (!plan && !optimistic ? ' sb-condensed' : '')}>
+        <div className={'sb-bar' + (!plan ? ' sb-condensed' : '')}>
           <div className="sb-pick">
-            <div className="sb-tabs" role="group" aria-label="本期玩法">
-              {modes.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={mode === target.mode}
-                  onClick={() => choose(seasonTargets.find((t) => t.mode === mode)!)}
-                >
-                  {mode === 'king' ? '异相仲裁' : modeNames[mode]}
-                </button>
-              ))}
-            </div>
+            <SeasonTabs label="本期玩法" mode={target.mode} choose={choose} />
             {plan ? (
               <div className="sp-choice" role="group" aria-label="推荐倾向">
                 <button
@@ -1073,7 +1078,7 @@ export function SeasonBoard({ apply }: Props) {
                       onClick={() => choose(t)}
                     >
                       {t.label}
-                      {picks[t.id] && <Check size={13} aria-hidden />}
+                      {byTier[tier][t.id] && <Check size={13} aria-hidden />}
                     </button>
                   ))}
                 </div>

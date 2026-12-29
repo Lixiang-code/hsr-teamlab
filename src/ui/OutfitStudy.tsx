@@ -42,7 +42,7 @@ function delta(s: OutfitStats, base: OutfitStats, goal: OutfitGoal) {
   const { key, delta: n } = outfitDifference(s, base, goal)
   if (!n) return '与原配持平'
   if (key === 'clear') return n > 0 ? '仅此方案通关' : '仅原配通关'
-  if (key === 'av') return (n > 0 ? '最快通关提前 ' : '最快通关延后 ') + stat(Math.abs(n)) + ' AV'
+  if (key === 'av') return (n > 0 ? '最快通关提前 ' : '最快通关延后 ') + stat(Math.abs(n)) + ' 行动值'
   if (key === 'cycles') return (n > 0 ? '少用 ' : '多用 ') + fmt(Math.abs(n)) + ' 轮'
   if (key === 'hp') return '剩余敌方生命 ' + (n < 0 ? '+' : '') + fmt(-n)
   if (key === 'score') return '最高分 ' + signed(n)
@@ -59,7 +59,7 @@ function record(s: OutfitStats) {
   const points = s.rule === 'points' && b.score != null ? fmt(b.score, 1) + ' 分 · ' : ''
   if (b.clear === null)
     return points + '未通关' + (b.remainingHP != null ? ' · 余血 ' + fmt(b.remainingHP) : '')
-  return points + (b.spentCycles != null ? b.spentCycles + ' 轮 · ' : '') + stat(b.clear) + ' AV'
+  return points + (b.spentCycles != null ? b.spentCycles + ' 轮 · ' : '') + stat(b.clear) + ' 行动值'
 }
 
 function Details({ team, original }: { team: Member[]; original: Member[] }) {
@@ -95,12 +95,12 @@ function Study({ cfg, apply, close }: Props & { close: () => void }) {
   const stage = activeStage(cfg)
   const scored = scoreUnit(stage)
   const showClears = !!cfg.encounter && !stage?.ratingTarget
-  const zero = cfg.encounter?.moc || stage?.peak ? '0T 率' : '300 AV 内通关率'
+  const zero = cfg.encounter?.moc || stage?.peak ? '0T 率' : '300 行动值内通关率'
   const rule = outfitRule(cfg)
   const labels: Record<OutfitGoal, string> = {
     best:
-      rule === 'damage' ? '300 AV 单场最高' : rule === 'points' ? scored + ' · 最高分' : '最佳通关成绩',
-    damage300: '300 AV 均伤',
+      rule === 'damage' ? '300 行动值单场最高' : rule === 'points' ? scored + ' · 最高分' : '最佳通关成绩',
+    damage300: '300 行动值均伤',
   }
   const order = outfit ? outfitOrder(outfit.states, goal) : []
   const lead = outfitPreview?.best
@@ -116,11 +116,11 @@ function Study({ cfg, apply, close }: Props & { close: () => void }) {
             </p>
             <p>
               每套使用相同的样本编号和战斗策略。混沌先看最少耗轮，同轮比用时。王棋看最快通关，虚构和末日看最高分。若均未通关，先比关卡得分，再比敌方余血。评分靶和固定单靶默认按前
-              300 AV 均伤排序。
+              300 行动值均伤排序。
             </p>
             <p>
               样本编号从 0 开始。0T 率和通关率供参考，单场最好成绩不保证下一次能复现。混沌按实际耗轮判断
-              0T，王棋按 300 AV 前通关判断。
+              0T，王棋按 300 行动值前通关判断。
             </p>
             <p>
               同一批结果可切换目标重新排序。锁住更多人可减少候选，给剩下的方案留出更充足的样本。手填面板、自定义预算、手改遗器和自选套装保持原样。
@@ -243,7 +243,7 @@ function Study({ cfg, apply, close }: Props & { close: () => void }) {
                   </div>
                   <div className="outfit-metrics">
                     <span>
-                      300 AV 均伤 <b>{fmt(s.damage300)}</b>
+                      300 行动值均伤 <b>{fmt(s.damage300)}</b>
                     </span>
                     <span>
                       最佳场 #{s.sample} <b>{record(s)}</b>

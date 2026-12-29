@@ -1,3 +1,4 @@
+import { displayTerms } from '../engine/displayTerms'
 import { CalibrationCheck } from './CalibrationCheck'
 import { SeasonGuide } from './SeasonGuide'
 import { useId, useState } from 'react'
@@ -67,7 +68,7 @@ export function StageScore({
       </div>
       {stage.peak && zeroClears != null && (
         <div className="zero-clears">
-          <span>0T 通关 · 300 AV 前</span>
+          <span>0T 通关 · 300 行动值前</span>
           <b>
             {stat((100 * zeroClears) / samples)}%{' '}
             <small>
@@ -231,11 +232,11 @@ export function StageSelect({
 }
 function objective(stage: Stage) {
   if (stage.ratingTarget)
-    return '只比前 300 AV 伤害。末波无后备时，最后一敌最低保留 1 点生命，继续全额记伤。'
-  if (stage.sprintTarget) return '在 300 AV 前清场，所有敌人均可击杀，完成后立即结束。'
-  if (stage.neutral) return '在时限内清场。可比较前 300 AV 伤害和通关用时，不计赛期积分。'
+    return '只比前 300 行动值伤害。末波无后备时，最后一敌最低保留 1 点生命，继续全额记伤。'
+  if (stage.sprintTarget) return '在 300 行动值前清场，所有敌人均可击杀，完成后立即结束。'
+  if (stage.neutral) return '在时限内清场。可比较前 300 行动值伤害和通关用时，不计赛期积分。'
   if (stage.mode === 'moc')
-    return '在轮次预算内清完当前分队的全部波次。每波首轮 150 AV，后续每轮 100 AV。'
+    return '在轮次预算内清完当前分队的全部波次。每波首轮 150 行动值，后续每轮 100 行动值。'
   if (stage.mode === 'pf') {
     const pf = pfStage(stage.id)
     return (
@@ -248,8 +249,8 @@ function objective(stage: Stage) {
     )
   }
   if (stage.mode === 'as')
-    return '通关得 ' + fmt(2000) + ' 分，每剩余 1 AV 加 1 分。未通关按首领生命削减进度计分。'
-  return stage.note
+    return '通关得 ' + fmt(2000) + ' 分，每剩余 1 行动值加 1 分。未通关按首领生命削减进度计分。'
+  return displayTerms(stage.note)
 }
 function mechanism(stage: Stage) {
   if (stage.calibrated)
@@ -258,8 +259,8 @@ function mechanism(stage: Stage) {
       (stage.mode === 'as' ? '未击破时承伤减半，击破后翻倍，复韧后重新减半。' : '') +
       (stage.mode === 'king' && stage.hard ? '绝境单独校准，不计入常规榜。' : '')
     )
-  if (stage.neutral) return stage.note
-  if (stage.mode === 'as') return '坚防首破前首领受伤减半，击破期间翻倍。' + stage.note
+  if (stage.neutral) return displayTerms(stage.note)
+  if (stage.mode === 'as') return '坚防首破前首领受伤减半，击破期间翻倍。' + displayTerms(stage.note)
   const pf = pfStage(stage.id)
   if (pf) {
     if (pf.rules === 'burst')
@@ -267,13 +268,13 @@ function mechanism(stage: Stage) {
     if (pf.rules === 'rumor')
       return '持续伤害易伤提高 35%。处于持续伤害状态的敌人造成伤害降低 35%，受到攻击后行动提前 35%。'
     return (
-      '消灭杂兵获得 5 战意，每个笑点额外提供 2 战意。满 100 触发战意汹涌，额外发动一次 20 笑点的阿哈时刻。接下来 100 AV 敌方易伤提高 50%，阿哈速度提高 40。' +
+      '消灭杂兵获得 5 战意，每个笑点额外提供 2 战意。满 100 触发战意汹涌，额外发动一次 20 笑点的阿哈时刻。接下来 100 行动值敌方易伤提高 50%，阿哈速度提高 40。' +
       (assistancePF(stage.id)
         ? '三级助阵使全队攻击、防御、生命、速度和暴伤分别提高 300、240、600、12 和 30%。'
         : '')
     )
   }
-  return stage.note
+  return displayTerms(stage.note)
 }
 const ruleTitle = (stage: Stage) =>
   stage.neutral
@@ -282,7 +283,7 @@ const ruleTitle = (stage: Stage) =>
 type Choice = NonNullable<Stage['choices']>[number]
 function benefit(choice: Choice) {
   if (choice.key === 'none') return '只使用本期基础机制，不额外选择终焉公理。'
-  return choice.note ?? '该项暂缺效果说明。'
+  return displayTerms(choice.note ?? '该项暂缺效果说明。')
 }
 
 function StageBenefit({
@@ -386,7 +387,7 @@ function ruleRows(stage: Stage) {
       [ruleTitle(stage), mechanism(stage)],
     ]
   // 仲裁关卡的 note 自带星级与计时。保留原规则文本，只将具名词条分列便于比较。
-  const [goal, ...modifiers] = stage.note.split(/(?=【)/)
+  const [goal, ...modifiers] = displayTerms(stage.note).split(/(?=【)/)
   if (!modifiers.length) {
     // 第 012 期王棋的专属规则没有词条标记，开场效果与时限分开显示。
     const [time, ...effects] = goal.split(/(?=入场)/)
@@ -480,7 +481,7 @@ export function StageInfo({
                 : '赛期数据'}
         </span>
         <span>
-          等级 {stage.level} · {stage.limit} AV
+          等级 {stage.level} · {stage.limit} 行动值
           {stage.mode === 'moc' && !stage.neutral ? ' 起始预算' : ''} · {stage.waves.length} 波
         </span>
       </div>
@@ -496,8 +497,8 @@ export function StageInfo({
               .join('，')}
           </p>
         )}
-        {(stage.calibrated || (stage.mode === 'pf' && !stage.neutral)) && <p>{stage.note}</p>}
-        {stage.caveat && <p className="stage-limit">{stage.caveat}</p>}
+        {(stage.calibrated || (stage.mode === 'pf' && !stage.neutral)) && <p>{displayTerms(stage.note)}</p>}
+        {stage.caveat && <p className="stage-limit">{displayTerms(stage.caveat)}</p>}
         {stage.calibrated && <CalibrationCheck stage={stage} />}
         {stage.waves.map((wave, j) => {
           const reserve = stage.reserves?.[j] ?? []

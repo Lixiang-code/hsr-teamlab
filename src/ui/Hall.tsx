@@ -1,3 +1,4 @@
+import { memberCode } from './investment'
 import { useSwitchGuard } from './ProtectSwitch'
 import { recoverConfig, recordSettings } from './manualChanges'
 import { BudgetSelect, useBudget, budgetLabel } from './Budget'
@@ -743,7 +744,7 @@ export function Hall({
                           </span>
                         </b>
                         <small>
-                          E{u.eidolon ?? 0}
+                          {memberCode(u)}
                           {u.exRank ? ' · 奇缘' : ''}　·　
                           <StatIcon name="spd" size={13} />
                           {stat(resolveSpeed(u))} 速
@@ -1029,7 +1030,7 @@ export function Hall({
           </section>
           {sides.every((s) => report(s).damage300) && (
             <section className="card damage300-hall">
-              <h2>各队前 300 AV 平均总伤</h2>
+              <h2>各队前 300 行动值平均总伤</h2>
               <div className="damage300-values">
                 {sides.map((s) => (
                   <div key={s}>
@@ -1038,7 +1039,7 @@ export function Hall({
                   </div>
                 ))}
               </div>
-              <p className="hint">每队单独统计 0 ≤ AV &lt; 300。短窗口或提前结束只计已推演部分。</p>
+              <p className="hint">每队单独统计 0 ≤ 行动值 &lt; 300。短窗口或提前结束只计已推演部分。</p>
             </section>
           )}
           <div className="hall-evidence">

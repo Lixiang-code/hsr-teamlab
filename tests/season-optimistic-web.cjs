@@ -130,6 +130,29 @@ async function check(browser, width) {
     await p.waitForLoadState('networkidle')
     await p.locator('.live-board').waitFor()
   }
+  // 固定筛选项、开关和实际点击区域的视口坐标都要保持不变。
+  async function toggleStable(control, checked) {
+    const positions = async () => {
+      await p.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
+      const fixed = await p
+        .locator(
+          '.sp-navigation [role="group"], .sb-bar .sb-tabs, .sb-bar .rs-tier, .sb-bar .sb-nodes, .sb-bar .rms, .so-trigger label',
+        )
+        .evaluateAll((elements) =>
+          elements.map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return [x, y, width, height]
+          }),
+        )
+      return { fixed, primary: await opt.boundingBox(), clicked: await control.boundingBox() }
+    }
+    await control.scrollIntoViewIfNeeded()
+    const before = await positions()
+    await control.setChecked(checked)
+    assert.deepEqual(await positions(), before, '切换乐观或复查后控件移位 @ ' + width)
+  }
   const checkLayout = async (section) => {
     assert.ok(
       await p.locator('.so-bar label').evaluateAll((labels) =>
@@ -159,7 +182,9 @@ async function check(browser, width) {
     await p.locator('.sb-pins').waitFor()
     const chosen = url().getAll('pick')
     assert.equal(chosen.length, 1)
-    await opt.check()
+    await toggleStable(opt, true)
+    await toggleStable(opt, false)
+    await toggleStable(opt, true)
     assert.equal(url().get('optimistic'), '1')
     assert.equal(await p.locator('.so-count').getAttribute('data-ready'), '3')
     assert.equal(await p.locator('.sb-pin,.sb-pins,.sp-locked').count(), 0)
@@ -167,11 +192,11 @@ async function check(browser, width) {
       other.id,
       first.id,
     ])
-    assert.match(await rows.first().innerText(), /71\.0 AV/)
-    assert.match(await rows.first().innerText(), /正式 · 0T · 95\.0 AV/)
+    assert.match(await rows.first().innerText(), /71\.0 行动值/)
+    assert.match(await rows.first().innerText(), /正式 · 0T · 95\.0 行动值/)
     assert.doesNotMatch(await p.locator('.rk-list').innerText(), /通关率|通关 [\d.]+%/)
     await checkLayout('single')
-    await below.check()
+    await toggleStable(below, true)
     assert.equal(await rows.count(), 1)
     assert.equal(await rows.first().getAttribute('data-lineup'), first.id)
     await rows.locator('.so-review').waitFor()
@@ -202,11 +227,13 @@ async function check(browser, width) {
     assert.equal(await rows.count(), 2)
     await go('&discover=all&doptimistic=1')
     assert.ok(await opt.isChecked())
+    await toggleStable(opt, false)
+    await toggleStable(opt, true)
     const card = p.locator('.sd-card')
     await card.locator('.so-review').waitFor()
-    assert.match(await card.innerText(), /137\.0 AV/)
-    assert.match(await card.innerText(), /101\.0 AV/)
-    await below.check()
+    assert.match(await card.innerText(), /137\.0 行动值/)
+    assert.match(await card.innerText(), /101\.0 行动值/)
+    await toggleStable(below, true)
     assert.equal(url().get('dreview'), '1')
     await checkLayout('discover')
     await btn('成绩与配装', card).click()

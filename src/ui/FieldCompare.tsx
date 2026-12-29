@@ -87,7 +87,7 @@ export function FieldCompare({
                 )}
               </>
             ) : ev ? (
-              ev.av.toFixed(2) + ' AV'
+              ev.av.toFixed(2) + ' 行动值'
             ) : (
               '—'
             )}

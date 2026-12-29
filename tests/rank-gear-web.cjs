@@ -11,6 +11,7 @@ const { teamOutfits } = require('../src/engine/benchKits.ts')
 const { rankedParty, fitStages } = require('../src/engine/benchWinners.ts')
 const { character, defaultConfig, resolve } = require('../src/engine/model.ts')
 const { savedKit } = require('../src/engine/relics.ts')
+const { gradeLabel } = require('../src/engine/gradeStars.ts')
 const { isPaidCone } = require('../src/engine/teamBudget.ts')
 const { planFor } = require('../src/engine/relicPlans.ts')
 const { itemName } = require('../src/engine/gearChoices.ts')
@@ -179,12 +180,14 @@ async function check(browser, width) {
       assert.equal(await tab.locator('b').textContent(), character(m.id).name)
       assert.equal(
         await tab.locator('small').textContent(),
-        'E' +
-          (m.eidolon ?? 0) +
+        (m.eidolon ?? 0) +
+          '+' +
+          (isPaidCone(m.cone) ? m.rank : 0) +
           (m.exRank ? ' · 奇缘' : '') +
-          ' · S' +
-          m.rank +
-          (isPaidCone(m.cone) ? ' · 付费' : ''),
+          (isPaidCone(m.cone) ? ' · 付费' : '') +
+          (m.relicFit && m.relicFit.grade !== benchGrades[tier]
+            ? ' · 遗器' + gradeLabel(m.relicFit.grade)
+            : ''),
       )
       await tab.click()
       await preview.locator('.gp-preview[data-member="' + m.id + '"]').waitFor()
@@ -312,8 +315,11 @@ async function check(browser, width) {
     // 分项对照中的备选本身也要能够打开，不能偷偷换成这一关的优胜分支。
     // 旧的下半链接不能被解读为虚构靶，也不能恢复已关闭的实关标签。
     await p.goto(pageUrl({ view: 'rank', tier: 3, kind: 'pressure', mode: 1, q: line.name }))
-    await p.waitForURL((u) => !u.searchParams.has('kind') && !u.searchParams.has('mode'))
-    assert.equal(await p.getByLabel('排行环境').inputValue(), '-1')
+    await p.waitForURL((u) => !u.searchParams.has('kind') && u.searchParams.get('mode') === '-1')
+    assert.equal(
+      await p.getByLabel('排行环境').locator('[aria-pressed=true]').getAttribute('data-mode'),
+      'all',
+    )
     assert.equal(await p.getByLabel('搜索阵容或队员').inputValue(), line.name)
     await p.locator('.rk-list > .rk-group > .rk-line .rk-identity').first().click()
     await p.locator('dialog .bf > button').click()

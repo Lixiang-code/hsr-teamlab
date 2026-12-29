@@ -201,7 +201,7 @@ export function Verify({
           </div>
         )}
         <p className="hint">
-          行动值（累计 AV）、能量和韧性的容差为 0.005。伤害、生命、损血与治疗容差为
+          累计行动值、能量和韧性的容差为 0.005。伤害、生命、损血与治疗容差为
           1，零值严格核对。无法观察的字段留空。
         </p>
         <button className="link" onClick={() => download('实战记录模板.csv', '\uFEFF' + header + '\n')}>

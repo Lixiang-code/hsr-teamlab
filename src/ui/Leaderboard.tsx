@@ -52,6 +52,9 @@ import {
 } from './RankingFilters'
 import { neutralSources, neutralStages, modeNames } from '../engine/stages'
 import { CalibrationCheck } from './CalibrationCheck'
+import { keepFilterPosition } from './RankingFilters'
+import { SeasonTabs } from './SeasonTabs'
+import { activeSeasons } from './seasonOrder'
 import { LiveBoard } from './LiveBoard'
 import { rememberQuery } from './sectionHistory'
 import './leaderboard.css'
@@ -61,6 +64,7 @@ const sorts = { output: '输出分', sprint: '速通' }
 type RankKind = keyof typeof sorts
 type Filters = Omit<BoardOptions, 'kind'> & {
   kind: RankKind
+  followLatest?: boolean
   heroes: boolean
   absolute: boolean
   breadth: boolean
@@ -91,7 +95,8 @@ function readFilters(): Filters {
   const q = new URLSearchParams(location.search)
   const kind = (Object.keys(sorts) as RankKind[]).find((k) => k === q.get('kind')) ?? defaults.kind
   // 旧实关链接的 0/1 指上下半，不能当成混沌靶或虚构靶。
-  const mode = q.get('kind') === 'pressure' ? -1 : Number(q.get('mode') ?? -1)
+  const mode = q.get('kind') === 'pressure' ? -1 : Number(q.get('mode') || NaN)
+  const explicit = mode === -1 || (Number.isInteger(mode) && !!benchNames[mode])
   const page = Number(q.get('page'))
   return {
     kind,
@@ -103,7 +108,8 @@ function readFilters(): Filters {
     keyword: q.get('q') ?? '',
     members: readSelected(q, 'member', q.get('list') === 'heroes' ? 1 : 4),
     trait: traits.find((t) => t === q.get('trait')) ?? '',
-    mode: Number.isInteger(mode) && benchNames[mode] ? mode : -1,
+    mode: explicit ? mode : activeSeasons()[0].index,
+    followLatest: !explicit,
     style: (Object.keys(styleNames) as StyleFilter[]).find((k) => k === q.get('style')) ?? 'all',
     tier: boardTiers.find((t) => String(t) === q.get('tier')) ?? defaults.tier,
     page: Number.isSafeInteger(page) && page > 0 ? page - 1 : 0,
@@ -122,8 +128,8 @@ function remember(f: Filters) {
   if (f.keyword) q.set('q', f.keyword)
   if (f.trait && f.heroes) q.set('trait', f.trait)
   if (f.page) q.set('page', String(f.page + 1))
-  for (const k of ['tier', 'kind', 'mode', 'style'] as const)
-    if (f[k] !== defaults[k]) q.set(k, String(f[k]))
+  q.set('mode', String(f.mode))
+  for (const k of ['tier', 'kind', 'style'] as const) if (f[k] !== defaults[k]) q.set(k, String(f[k]))
   rememberQuery(12, url)
 }
 function TargetNotes() {
@@ -169,11 +175,11 @@ function RankingHelp() {
         场拟合自动，榜单只读预先算好的结果。
       </p>
       <p>
-        <b>输出分</b>　末波最后一敌锁血，按前 300 AV
+        <b>输出分</b>　末波最后一敌锁血，按前 300 行动值
         均伤换算分数。综合分取四个玩法分数的等权平均，按未取整值排名。
       </p>
       <p>
-        <b>速通</b>　相同面板，所有敌人都可击杀。按 300 AV
+        <b>速通</b>　相同面板，所有敌人都可击杀。按 300 行动值
         内最快通关记录排名，未通过时参考输出分。实际关卡请看「本期攻略」。
       </p>
       <p>
@@ -268,7 +274,7 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
           {base && <small>{Math.abs(delta) < 0.05 ? '≈ 0' : stat(delta)}</small>}
         </strong>
         <span>
-          <span className="rk-mobile">300 AV </span>
+          <span className="rk-mobile">300 行动值 </span>
           {fmt(damage)}
         </span>
         {t.pending && <small className="pending-kit">待更新 · {n} 场</small>}
@@ -284,7 +290,7 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
       <strong>
         {done ? (
           <>
-            {stat(time)} <small>AV</small>
+            {stat(time)} <small>行动值</small>
           </>
         ) : (
           stat(team.score) + ' 分'
@@ -484,7 +490,12 @@ type Apply = (
 ) => void
 export function Leaderboard({ apply }: { apply: Apply }) {
   const { scores, error, retry } = useScores(true)
-  const [filter, set] = useState(readFilters)
+  const [selection, set] = useState(readFilters)
+  const latest = activeSeasons()[0].index
+  const filter = useMemo(
+    () => (selection.followLatest ? { ...selection, mode: latest } : selection),
+    [selection, latest],
+  )
   const [detail, inspect] = useState<{
     team: BoardTeam
     hero?: string
@@ -550,7 +561,8 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(filter.page, pages - 1)
   const start = page * pageSize
-  const change = (patch: Partial<Filters>) => set((old) => ({ ...old, page: 0, ...patch }))
+  const change = (patch: Partial<Filters>) =>
+    set((old) => ({ ...old, page: 0, ...patch, followLatest: patch.mode == null && old.followLatest }))
   useLayoutEffect(() => {
     remember(filter)
   }, [filter])
@@ -583,15 +595,15 @@ export function Leaderboard({ apply }: { apply: Apply }) {
   const secondary =
     kind === 'output'
       ? mode < 0
-        ? '四靶均伤 · 300 AV'
+        ? '四靶均伤 · 300 行动值'
         : optimistic
-          ? '单场 · 300 AV'
-          : '均伤 · 300 AV'
+          ? '单场 · 300 行动值'
+          : '均伤 · 300 行动值'
       : optimistic
         ? '速通靶 · 单场'
         : '所在节点 · 通关场次'
   return (
-    <div className="rk" ref={root}>
+    <div className="rk" ref={root} onChangeCapture={keepFilterPosition}>
       <div className="rk-title">
         <div>
           <h1>
@@ -629,6 +641,20 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       </div>
       <LiveBoard />
       <div className="rk-filters">
+        <SeasonTabs
+          label="排行环境"
+          mode={neutralStages[mode]?.mode}
+          choose={(_, mode) => change({ mode })}
+        >
+          <button
+            type="button"
+            data-mode="all"
+            aria-pressed={mode === -1}
+            onClick={() => change({ mode: -1 })}
+          >
+            {kind === 'sprint' ? '最快单靶' : '四靶综合'}
+          </button>
+        </SeasonTabs>
         <GradePicker four tier={tier} change={(tier) => change({ tier })} />
         <div className="race-tabs" role="group" aria-label="排行依据">
           {(Object.keys(sorts) as RankKind[]).map((k) => (
@@ -637,18 +663,6 @@ export function Leaderboard({ apply }: { apply: Apply }) {
             </button>
           ))}
         </div>
-        <select
-          aria-label="排行环境"
-          value={mode}
-          onChange={(e) => change({ mode: Number(e.target.value) })}
-        >
-          <option value={-1}>{kind === 'sprint' ? '最快单靶' : '四靶综合'}</option>
-          {benchNames.map((name, i) => (
-            <option key={name} value={i}>
-              {name}
-            </option>
-          ))}
-        </select>
         <select
           aria-label="队伍类型"
           value={style}
@@ -669,17 +683,17 @@ export function Leaderboard({ apply }: { apply: Apply }) {
           onChange={(keyword, members) => change({ keyword, members })}
         />
       </div>
-      <div className="tb-strip">
-        <label className="rk-opt-switch">
-          <input
-            type="checkbox"
-            checked={optimistic}
-            onChange={(e) => change({ optimistic: e.target.checked, review: false })}
-          />
-          乐观预估
-        </label>
-        {optimistic && (
-          <>
+      <div className="tb-strip rk-opt-strip">
+        <div className="rk-opt-controls">
+          <label className="rk-opt-switch">
+            <input
+              type="checkbox"
+              checked={optimistic}
+              onChange={(e) => change({ optimistic: e.target.checked, review: false })}
+            />
+            乐观预估
+          </label>
+          {optimistic && (
             <label className="rk-opt-switch">
               <input
                 type="checkbox"
@@ -688,12 +702,12 @@ export function Leaderboard({ apply }: { apply: Apply }) {
               />
               仅看待复查
             </label>
-            {ranked && scores && (
-              <small className="rk-opt-coverage" role="status">
-                本档已试算 {ranked.rows.length}/{scores.rows.length} 队 · 正式配装 · 每靶 1 场
-              </small>
-            )}
-          </>
+          )}
+        </div>
+        {optimistic && ranked && scores && (
+          <small className="rk-opt-coverage" role="status">
+            本档已试算 {ranked.rows.length}/{scores.rows.length} 队 · 正式配装 · 每靶 1 场
+          </small>
         )}
         <BudgetNote tier={tier} />
         {mode < 0 && kind === 'output' && <small>四靶分别选装，下方显示载入时的混沌靶方案。</small>}
@@ -763,7 +777,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
               </div>
             ) : (
               <small>
-                {kind === 'sprint' ? '速通靶 · 300 AV 内清场' : '评分靶 · 前 300 AV'}
+                {kind === 'sprint' ? '速通靶 · 300 行动值内清场' : '评分靶 · 前 300 行动值'}
                 {' · '}
                 {optimistic ? '乐观试算' : '每项最多 ' + scores?.samples + ' 场'}
               </small>

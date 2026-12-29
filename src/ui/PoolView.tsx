@@ -13,6 +13,7 @@ import {
   type OpeningMode,
 } from '../engine/poolTeams'
 import type { TeamGoal } from '../engine/teamStudy'
+import { memberCode } from './investment'
 import { Avatar, Hint } from './Symbols'
 import { coneName } from './ConeFit'
 import { activeStage, StageInfo, StageModal, stageTitle } from './Stages'
@@ -256,7 +257,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
                     <span>
                       <b>{name}</b>
                       <small>
-                        E{m.eidolon ?? 0}
+                        {memberCode(m)}
                         {m.exRank ? ' · 奇缘' : ''} ·{' '}
                         {m.mode === 'panel'
                           ? '手填面板'
@@ -275,7 +276,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
                   </span>
                   <small>
                     {m.mode === 'gear' && m.cone
-                      ? coneName(m.cone) + ' S' + m.rank + (singleCopy(m.cone) ? ' · 限一' : '')
+                      ? coneName(m.cone) + ' · 叠影 ' + m.rank + (singleCopy(m.cone) ? ' · 限一' : '')
                       : m.mode === 'panel'
                         ? '不叠加装备效果'
                         : '未装备光锥'}
@@ -355,7 +356,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
           <div className="pool-scene">
             <strong>{visibleName}</strong>
             <small>
-              等级 {env.enemyLevel} · {battleLimit(env)} AV{env.encounter?.moc ? ' 起始预算' : ''}
+              等级 {env.enemyLevel} · {battleLimit(env)} 行动值{env.encounter?.moc ? ' 起始预算' : ''}
             </small>
             {benefit && (
               <p>

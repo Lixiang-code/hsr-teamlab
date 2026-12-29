@@ -47,7 +47,7 @@ async function checkWeb() {
     await p.getByRole('button', { name: '下一条时点记录' }).click()
     await p
       .locator('.phase-caption')
-      .getByText(/同一 AV/)
+      .getByText(/相同行动值/)
       .waitFor()
     await p.locator('select[aria-label="查看回合与边界"]').selectOption(String(ult))
     await p

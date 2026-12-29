@@ -5,6 +5,7 @@ import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
 import { teamOutfits, type Outfit } from '../engine/benchKits'
 import { picks, fitStages, kitIndex } from '../engine/benchWinners'
+import { memberCode } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
 import { isPaidCone } from '../engine/teamBudget'
 import { getRevision } from '../engine/liveBoard'
@@ -77,10 +78,10 @@ export function benchPages(
     const time = i >= 8 ? (trial.turnAV ?? trial.bestAV) : trial.bestAV
     const metric =
       i < 4
-        ? '前 300 AV 均伤 ' + fmt(data.modes[i].front)
+        ? '前 300 行动值均伤 ' + fmt(data.modes[i].front)
         : time == null
           ? '未通关'
-          : (i >= 8 && trial.bestTurn != null ? trial.bestTurn + 'T · ' : '') + stat(time) + ' AV'
+          : (i >= 8 && trial.bestTurn != null ? trial.bestTurn + 'T · ' : '') + stat(time) + ' 行动值'
     const count = (i < 4 ? data.modes[i].samples : trial.samples) ?? benchSamples
     return {
       id,
@@ -225,8 +226,8 @@ export function RankGear({
               <span>
                 <b>{character(m.id).name}</b>
                 <small>
-                  E{m.eidolon ?? 0}
-                  {m.exRank ? ' · 奇缘' : ''} · S{m.rank}
+                  {memberCode(m)}
+                  {m.exRank ? ' · 奇缘' : ''}
                   {isPaidCone(m.cone) ? ' · 付费' : ''}
                   {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
                 </small>

@@ -41,7 +41,7 @@ function planName(data: JointReport, item: Placement) {
   )
 }
 function value(s: JointStats, goal: TeamGoal, config: Config) {
-  if (goal === 'damage300') return '300 AV ' + fmt(s.damage300)
+  if (goal === 'damage300') return '300 行动值 ' + fmt(s.damage300)
   if (goal === 'survival') return '全员存活 ' + rate(s.alive)
   if (goal === 'zero') return '0T ' + rate(s.zero)
   if (s.score === null) return '通关 ' + rate(s.win)
@@ -58,10 +58,10 @@ function gain(data: JointReport, x: Placement, y: Placement, goal: TeamGoal) {
   if (!delta) return '持平'
   if (key === 'damage300')
     return (
-      '300 AV 总伤 ' +
+      '300 行动值总伤 ' +
       (base.damage300 > 0 ? signed((delta / base.damage300) * 100) + '%' : signed(delta))
     )
-  if (key === 'clearAV') return (delta > 0 ? '通关提前 ' : '通关延后 ') + stat(Math.abs(delta)) + ' AV'
+  if (key === 'clearAV') return (delta > 0 ? '通关提前 ' : '通关延后 ') + stat(Math.abs(delta)) + ' 行动值'
   if (key === 'score') {
     const stage = activeStage(data.request.input)
     if (stage?.mode !== 'king' || !stage.hard) return scoreUnit(stage) + ' ' + signed(delta)
@@ -124,7 +124,7 @@ export function JointProgress({
           <b>{purchases(lead.ids, lead.spend)}</b>
           <p>
             {value(lead.stats, goal, env)}
-            {goal !== 'damage300' && ' · 300 AV ' + fmt(lead.stats.damage300)}
+            {goal !== 'damage300' && ' · 300 行动值 ' + fmt(lead.stats.damage300)}
           </p>
         </div>
       )}
@@ -220,13 +220,13 @@ function JointDetail({
                 <thead>
                   <tr>
                     <th>方案</th>
-                    <th>300 AV</th>
+                    <th>300 行动值</th>
                     {current.stats.score != null && <th>{scoreUnit(stage)}</th>}
                     {cfg.encounter && !stage?.ratingTarget && (
                       <>
                         <th>0T</th>
                         <th>通关</th>
-                        <th>通关 AV</th>
+                        <th>通关行动值</th>
                       </>
                     )}
                     {cfg.encounter && <th>全员存活</th>}
@@ -565,7 +565,7 @@ export function JointResults({
                 <small>
                   {goal === 'damage300'
                     ? '全员存活 ' + rate(s.stats.alive)
-                    : '300 AV ' + fmt(s.stats.damage300)}
+                    : '300 行动值 ' + fmt(s.stats.damage300)}
                 </small>
               </span>
               <ChevronRight size={15} />

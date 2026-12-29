@@ -48,8 +48,8 @@ export function KingReport({ id, data }: { id?: string; data: Analysis }) {
     ['首领剩余生命（含未进入阶段）', '− ' + number(b.remaining)],
     ['独立手部承伤', '+ ' + number(b.hands)],
     [single ? '全程有效伤害' : '全程总伤', number(total)],
-    ['其中前 300 AV', number(front)],
-    ['其中 300 AV 起', number(Math.max(0, total - front))],
+    ['其中前 300 行动值', number(front)],
+    ['其中 300 行动值起', number(Math.max(0, total - front))],
   ]
   return (
     <section className="card king-summary" aria-label="王棋生命结算">
@@ -64,7 +64,7 @@ export function KingReport({ id, data }: { id?: string; data: Analysis }) {
               饕噬额外压血和跨阶段负债流失不计伤害。负债阻止的回血已经体现在实际回血里。独立紧握手额外承伤，普通手与首领共用血条。战报包含轮盘和魔术秀等关卡伤害。
             </p>
             <p>
-              前 300 AV 只算首轮，包含开场，不包含恰好在 300 AV
+              前 300 行动值只算首轮，包含开场，不包含恰好在 300 行动值
               触发的事件。整场统计截至通关、团灭或时限，均值包含未通关的场次。
             </p>
           </Hint>
@@ -76,7 +76,7 @@ export function KingReport({ id, data }: { id?: string; data: Analysis }) {
           <b>{number(hp.nominal)}</b>
         </div>
         <div>
-          <small>{single ? '前 300 AV' : '前 300 AV 均伤'}</small>
+          <small>{single ? '前 300 行动值' : '前 300 行动值均伤'}</small>
           <b>{number(r.damage300.mean)}</b>
         </div>
         <div>
@@ -110,8 +110,8 @@ export function KingReport({ id, data }: { id?: string; data: Analysis }) {
         </p>
         {single && first && (
           <p>
-            {r.first?.combat?.phases?.map((p) => '第 ' + p.phase + ' 阶段 ' + stat(p.av) + ' AV · ')}
-            {clear == null ? '首场未通关' : '首场 ' + stat(clear) + ' AV 通关'}
+            {r.first?.combat?.phases?.map((p) => '第 ' + p.phase + ' 阶段 ' + stat(p.av) + ' 行动值 · ')}
+            {clear == null ? '首场未通关' : '首场 ' + stat(clear) + ' 行动值通关'}
           </p>
         )}
         <p>首回按实际恢复量列示。独立手部另计，压血不计伤害。单项显示取整后相加可能有尾差。</p>

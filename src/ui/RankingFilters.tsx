@@ -5,6 +5,15 @@ import type { Outfit } from '../engine/benchKits'
 import type { FocusMember } from './RankMemberSearch'
 import type { Lineup } from '../engine/lineups'
 
+// 结果从多页缩至一行时，浏览器会把滚动条强制拉回页底。
+// 筛选前保留当前视口所需的最小高度，避免开关跟着列表跳动。
+export function keepFilterPosition(event: React.FormEvent<HTMLDivElement>) {
+  const { target, currentTarget } = event
+  if (!(target instanceof HTMLInputElement) || !target.closest('.rk-opt-controls,.so-bar')) return
+  const top = currentTarget.getBoundingClientRect().top
+  currentTarget.style.minHeight = window.scrollY ? Math.ceil(window.innerHeight - top) + 'px' : ''
+}
+
 export const normalizeSearch = (text: string) =>
   text
     .normalize('NFKC')

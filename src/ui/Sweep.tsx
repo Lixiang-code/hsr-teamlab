@@ -132,7 +132,7 @@ function Preview({
           show[y].name +
           (early < 0 ? ' 早 ' : ' 晚 ') +
           fmt(Math.abs(early), 2) +
-          ' AV 行动'
+          ' 行动值出手'
       : extra === 0
         ? (Math.abs(speed - original) > 1e-7
             ? delta(speed - original) + ' 速，仍是 '
@@ -156,7 +156,7 @@ function Preview({
             </p>
           </Hint>
         </h2>
-        <span className="pace-estimate">入场估算 · {fmt(end)} AV</span>
+        <span className="pace-estimate">入场估算 · {fmt(end)} 行动值</span>
         <button
           type="button"
           className="pace-toggle"
@@ -179,7 +179,7 @@ function Preview({
               ? '，首次行动' +
                 (firstChanged > 0 ? '提前 ' : '推迟 ') +
                 fmt(Math.abs(firstChanged), 2) +
-                ' AV'
+                ' 行动值'
               : '，首次行动时间不变'}
           </p>
         </div>
@@ -203,7 +203,7 @@ function Preview({
                 <Avatar id={unit.id} size={32} />
                 <div>
                   <b>{unit.name}</b>
-                  <small>{unit.schedule.length ? fmt(unit.first, 2) + ' AV' : '窗口外'}</small>
+                  <small>{unit.schedule.length ? fmt(unit.first, 2) + ' 行动值' : '窗口外'}</small>
                 </div>
               </div>
               <div className="pace-rail" aria-label={unit.name + '的自然行动'}>
@@ -217,14 +217,14 @@ function Preview({
                       key={'old' + j}
                       className="pace-ghost"
                       style={{ left: (av * 100) / end + '%' }}
-                      title={'原配速 · ' + fmt(av, 3) + ' AV'}
+                      title={'原配速 · ' + fmt(av, 3) + ' 行动值'}
                     />
                   ))}
                 {unit.schedule.map((av, j) => (
                   <span
                     key={j}
                     className="pace-hit"
-                    title={'第 ' + (j + 1) + ' 次 · ' + fmt(av, 3) + ' AV'}
+                    title={'第 ' + (j + 1) + ' 次 · ' + fmt(av, 3) + ' 行动值'}
                     style={{ left: (av * 100) / end + '%' }}
                   />
                 ))}
@@ -429,7 +429,7 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
   const peer = dual ? pairSpeeds(cfg, pair, 'y') : []
   const aimText =
     goal === 'damage300'
-      ? '前 ' + fmt(Math.min(300, end)) + ' AV 全队伤害'
+      ? '前 ' + fmt(Math.min(300, end)) + ' 行动值全队伤害'
       : goal === 'turns'
         ? name + '的场均行动次数'
         : goal === 'order'
@@ -471,7 +471,7 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
         <div>
           <button className="pace-context-btn" onClick={challenge}>
             <Crosshair size={15} />
-            {stageTitle(cfg)} · {fmt(end)} AV <ChevronDown size={14} />
+            {stageTitle(cfg)} · {fmt(end)} 行动值 <ChevronDown size={14} />
           </button>
           <button className="pace-context-btn" onClick={() => config(true)}>
             <Settings2 size={15} />
@@ -624,11 +624,11 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
               {orderPicker}
               <p>
                 {goal === 'turns'
-                  ? '比较' + name + '在 ' + fmt(end) + ' AV 内实际能行动几次。'
+                  ? '比较' + name + '在 ' + fmt(end) + ' 行动值内实际能行动几次。'
                   : goal === 'order'
                     ? '比较' + name + '和' + other + '首次普攻或战技的先后顺序。'
                     : goal === 'damage300'
-                      ? '按前 ' + fmt(Math.min(300, end)) + ' AV 内的全队总伤排序。'
+                      ? '按前 ' + fmt(Math.min(300, end)) + ' 行动值内的全队总伤排序。'
                       : '优先比较' + scoreUnit(stage) + '，再比较通关和生存。'}
               </p>
             </div>
@@ -844,7 +844,7 @@ export function SpeedDesk({ cfg, startPair, apply, back, edit, challenge, setStr
             ))}
           </div>
           <p className="pace-modal-text">
-            {stageTitle(cfg)} · {end} AV · 种子 {cfg.seed}
+            {stageTitle(cfg)} · {end} 行动值 · 种子 {cfg.seed}
           </p>
           <button
             type="button"

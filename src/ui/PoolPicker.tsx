@@ -7,6 +7,7 @@ import { gearName, itemName } from '../engine/gearChoices'
 import { grades, statNames, type Grade } from '../engine/relicTypes'
 import { planFor, rolePlans } from '../engine/relicPlans'
 import { newMember } from '../engine/relics'
+import { gearCode, memberCode } from './investment'
 import { Avatar, ConeIcon, ElementIcon, elements, PathIcon, paths } from './Symbols'
 import { Modal, stat } from './common'
 import './pool-picker.css'
@@ -246,7 +247,7 @@ export function PoolPicker({ current, excluded, saved, grade, pick, close }: Pro
                 >
                   {matches.map(({ name, member }, j) => (
                     <option key={j} value={j}>
-                      {name} · E{member.eidolon ?? 0} ·{' '}
+                      {name} · {memberCode(member)} ·{' '}
                       {member.mode === 'panel' ? '手填面板' : itemName(member.cone)}
                     </option>
                   ))}
@@ -257,12 +258,12 @@ export function PoolPicker({ current, excluded, saved, grade, pick, close }: Pro
               {reused?.mode !== 'panel' && light.cone && <ConeIcon id={light.cone} size={38} />}
               <div>
                 <b>
-                  E{plan ? gradeStars(id, tier) : (reused?.eidolon ?? 0)}
+                  {reused ? memberCode(reused) : gearCode(gradeStars(id, tier), light.cone, light.rank)}
                   {reused?.exRank && ' · 奇缘'}
                   {reused?.relicFit && ' · ' + gradeLabel(buildGrade(reused) ?? reused.relicFit.grade)}
                   {reused?.mode === 'panel'
                     ? ' · 手填面板'
-                    : ' · ' + itemName(light.cone) + (light.cone ? ' S' + light.rank : '')}
+                    : ' · ' + itemName(light.cone) + (light.cone ? ' · 叠影 ' + light.rank : '')}
                 </b>
                 {reused?.mode === 'panel' && (
                   <small>

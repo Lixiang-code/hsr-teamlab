@@ -54,8 +54,8 @@ function total(nodes: SeasonTarget[], s: Observed) {
     { best: b } = s
   if (mode === 'pf' || mode === 'as') return fmt(b.score) + ' 分'
   if (!b.won) return '未通关'
-  if (mode === 'moc') return b.turns + 'T · ' + stat(b.av) + ' AV'
-  return (nodes[0].maxScore === 1 ? '' : b.score + ' 星 · ') + stat(b.av) + ' AV'
+  if (mode === 'moc') return b.turns + 'T · ' + stat(b.av) + ' 行动值'
+  return (nodes[0].maxScore === 1 ? '' : b.score + ' 星 · ') + stat(b.av) + ' 行动值'
 }
 function part(p: PlanEntry, trial?: SeasonTrial) {
   const { row: r, target: t } = p
@@ -63,7 +63,7 @@ function part(p: PlanEntry, trial?: SeasonTrial) {
   if (t.mode === 'pf' || t.mode === 'as') return fmt(points ?? 0) + ' 分'
   if (av === null) return '未通关'
   return (
-    (t.mode === 'moc' ? turn + 'T · ' : t.maxScore === 3 ? points + ' 星 · ' : '') + stat(av) + ' AV'
+    (t.mode === 'moc' ? turn + 'T · ' : t.maxScore === 3 ? points + ' 星 · ' : '') + stat(av) + ' 行动值'
   )
 }
 function Totals({ nodes, s }: { nodes: SeasonTarget[]; s: SeasonPlan['summary'] }) {
@@ -260,7 +260,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
               </p>
               <p>
                 冲分优先争取通关，再看混沌总耗轮、虚构与末日合计分数、仲裁总星数和通关
-                AV。虚构只需合计达线，无需各队清场。
+                行动值。虚构只需合计达线，无需各队清场。
               </p>
               <p>
                 稳定通关看各队通关次数，样本少时保守估计。虚构按平均分和最低分各占一半选择。统计行显示这套阵容的最佳组与达标次数。

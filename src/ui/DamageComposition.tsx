@@ -76,8 +76,8 @@ export function DamageComposition({ report }: { report: BrowserReport }) {
           伤害构成
           <Hint title="如何读伤害类型">
             <p>
-              每项用实际结算的伤害除以当前时窗的全队总伤。批量按全部样本累计后算占比。前 300 AV
-              不包含恰好 300 AV 发生的伤害。
+              每项用实际结算的伤害除以当前时窗的全队总伤。批量按全部样本累计后算占比。前 300 行动值
+              不包含恰好 300 行动值发生的伤害。
             </p>
             <p>
               同一段可有多个标签。例如姬子·启行的助战也属于战技。超击破包含在击破里，击破引发的持续伤害同时计入击破与持续伤害。
@@ -95,7 +95,7 @@ export function DamageComposition({ report }: { report: BrowserReport }) {
             全程
           </button>
           <button type="button" aria-pressed={front} onClick={() => cut(true)}>
-            前 300 AV
+            前 300 行动值
           </button>
         </div>
         <div className="dt-total">

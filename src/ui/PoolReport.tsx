@@ -7,6 +7,7 @@ import { availableGoals } from '../engine/poolTeams'
 import type { PoolResult } from '../engine/poolSearch'
 import { roleFor } from '../engine/relicPlans'
 import { softTargets } from '../engine/budget'
+import { memberCode } from './investment'
 import { activeStage, Points, scoreUnit, stageTitle } from './Stages'
 import { budgetLabel } from './Budget'
 import { coneName } from './ConeFit'
@@ -18,13 +19,13 @@ type Row = PoolResult['teams'][number]
 type Ranking = PoolResult['rankings'][number]
 type Change = Ranking['versusBase'][number]
 const goals: Record<TeamGoal, string> = {
-  damage300: '前 300 AV 总伤',
+  damage300: '前 300 行动值总伤',
   progress: '关卡成绩与通关',
   zero: '0T 通关率',
   survival: '全员存活率',
 }
 const percent = (v: number) => stat(v * 100) + '%'
-const av = (v: number | null) => (v == null ? '—' : stat(v) + ' AV')
+const av = (v: number | null) => (v == null ? '—' : stat(v) + ' 行动值')
 const names = (team: Member[]) => team.map((x) => character(x.id).name).join(' / ')
 const tactics = (c: Config) =>
   c.encounter?.techniques?.map((id) => character(id).name).join('、') || '无'
@@ -77,7 +78,7 @@ function changeText(change: Change, base: Row) {
   if (!n) return '持平'
   if (change.metric === 'damage300')
     return (
-      '300 AV ' +
+      '300 行动值 ' +
       (base.stats.damage300 > 0 ? signed((100 * n) / base.stats.damage300) + '%' : signed(n))
     )
   if (change.metric === 'clearAV') return (n > 0 ? '通关提前 ' : '通关延后 ') + av(Math.abs(n))
@@ -113,7 +114,7 @@ export function Cards({ row }: { row: Pick<Row, 'config'> }) {
           <Avatar id={m.id} size={54} />
           <b>{character(m.id).name}</b>
           <small>
-            {i + 1} 位 · E{m.eidolon ?? 0}
+            {i + 1} 位 · {memberCode(m)}
             {m.exRank ? ' · 奇缘' : ''}
           </small>
         </div>
@@ -137,7 +138,7 @@ export function Summary({ row }: { row: Pick<Row, 'config' | 'stats'> }) {
         </div>
       )}
       <div>
-        <dt>前 300 AV 总伤</dt>
+        <dt>前 300 行动值总伤</dt>
         <dd>{fmt(s.damage300)}</dd>
       </div>
       <div>
@@ -218,7 +219,7 @@ function TeamDetails({
                   <Avatar id={m.id} size={42} />
                   <div>
                     <b>
-                      {character(m.id).name} · E{m.eidolon ?? 0}
+                      {character(m.id).name} · {memberCode(m)}
                       {m.exRank ? ' · 奇缘' : ''} · 战前 {stat(resolve(m).spd)} 速
                     </b>
                     <small>
@@ -227,7 +228,7 @@ function TeamDetails({
                         : roleFor(m.id, m.relicRole).title +
                           ' · ' +
                           coneName(m.cone) +
-                          (m.cone ? ' S' + m.rank : '')}
+                          (m.cone ? ' · 叠影 ' + m.rank : '')}
                     </small>
                   </div>
                   <div>
@@ -286,7 +287,7 @@ function TeamDetails({
                     </tr>
                   )}
                   <tr>
-                    <th>前 300 AV 总伤</th>
+                    <th>前 300 行动值总伤</th>
                     {both.map((x) => (
                       <td key={x.index}>{fmt(x.stats.damage300)}</td>
                     ))}
@@ -376,7 +377,7 @@ function TeamDetails({
               通关用时只计通关样本，首次击破只计发生击破的样本。
               {row.config.encounter?.moc
                 ? '混沌回忆全程消耗 0 轮才计 0T，换波前后分别计轮。'
-                : '整场累计 300 AV 前通关计 0T。'}
+                : '整场累计 300 行动值前通关计 0T。'}
             </small>
           </>
         )}
@@ -468,7 +469,7 @@ export function PoolReport({
             <h2>{title}</h2>
           </div>
           <p className="pool-help">
-            {stageName(config)} · {battleLimit(config)} AV ·{' '}
+            {stageName(config)} · {battleLimit(config)} 行动值 ·{' '}
             {config.strategy === 'auto' ? '官方自动拟合' : '智能寻优'}
           </p>
           <Cards row={winner} />
@@ -523,8 +524,8 @@ export function PoolReport({
             每个组合按相同编号试跑。角色装备不变，按候选顺序排站位。参照队是第一支满足必选和身份约束的队伍。
           </p>
           <p>
-            按关卡成绩时先比积分或星级，再比通关率、0T 率、通关用时、全员存活率和前 300 AV
-            总伤。按伤害时先比 300 AV 总伤。各项目标下同分时按后续指标解开并列。
+            按关卡成绩时先比积分或星级，再比通关率、0T 率、通关用时、全员存活率和前 300 行动值
+            总伤。按伤害时先比 300 行动值总伤。各项目标下同分时按后续指标解开并列。
           </p>
           <p>
             首两队配对差的参考区间包含零、同号样本偏少或用时比较的通关编号不一致时，建议复核。选队和排序用了同一批数据。

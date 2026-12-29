@@ -1,11 +1,5 @@
-import {
-  recommendFor,
-  styleNames,
-  referenceFor,
-  trialStage,
-  type StyleFilter,
-  type SortKind,
-} from '../engine/rush'
+import { referenceFor, trialStage, type SortKind } from '../engine/rush'
+import { Recommendations } from './HeroRecommendations'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
 import { currentScores, requestScores, useBoardRevision } from './LiveBoard'
 import { benchOutfit, lockedKit, type LockedBench } from './RankGear'
@@ -34,20 +28,10 @@ import {
   Star,
   X,
 } from 'lucide-react'
-import { type Config, character, chars, version, identity } from '../engine/model'
+import { type Config, character, chars, identity } from '../engine/model'
 import { lineups, type Lineup } from '../engine/lineups'
-import {
-  type BenchData,
-  type BenchRow,
-  benchNames,
-  benchGrades,
-  benchModes,
-  benchSamples,
-  boardTiers,
-  groupTeams,
-} from '../engine/teamBench'
-import { Avatar, ElementIcon, PathIcon, Hint, Traits, paths, elements, elementTone } from './Symbols'
-import { Modal } from './common'
+import { type BenchData, type BenchRow, benchNames, benchGrades, boardTiers } from '../engine/teamBench'
+import { Avatar, ElementIcon, PathIcon, Hint, paths, elements, elementTone } from './Symbols'
 import { matchesMember, normalizeSearch } from './RankingFilters'
 import './hero.css'
 
@@ -103,9 +87,7 @@ export function ScoreHelp() {
       <p>
         无专职生存队分为三拐一和多核。角色自疗、自保或推迟敌人行动都保留。预设分数始终表示输出，速通和实关有独立排序。
       </p>
-      <p>
-        速通按六场中最快的成功记录排序，混沌实关先看最低耗轮、再看该轮数内最快的通关。通关率仅供参考。选择最佳半场或最快单靶时，展示并载入成绩最好的那个节点。
-      </p>
+      <p>速通看最快成功记录，混沌先看最低耗轮、再看同轮最快通关。通关率仅供参考。</p>
       <p>
         通用靶按当期关卡校准。卡芙卡保留触电、扩散和群攻，言灵改为单攻，移除专属冻结抵抗。速通靶可以清场，评分靶的存活率不能代表实关风险。
       </p>
@@ -113,7 +95,7 @@ export function ScoreHelp() {
         每个分数都由该档位的队伍独立推演。低配（基础）、中配、高配、顶配分别使用低、中、高、极高档遗器。光锥和普通星魂随档位变化，奇缘单独标示。按拟合自动行动，先手和领域按站位各取第一位，其他可用秘技各一次。
       </p>
       <p>
-        混沌、虚构、末日和普通王棋各用一组评分靶，每档最多跑 6 场。只计开战至 300 AV
+        混沌、虚构、末日和普通王棋各用一组评分靶，每档最多跑 6 场。只计开战至 300 行动值
         之前的全队平均伤害。保留正常击杀、换波和补位，最后一波后备清空后，最后一个敌人锁在最低 1
         点生命并继续全额记伤。
       </p>
@@ -122,10 +104,7 @@ export function ScoreHelp() {
         百分位为基准，按对数曲线压缩极端差距。该玩法达到这个水平时为 85
         分。四项等权取平均，最后四舍五入。
       </p>
-      <p>
-        专精要求一档至少 75 分，且高出其余三项均分至少 8 分，另一档也要领先至少 4
-        分。输出优先时每类保留该类最高分七成以上的队伍。
-      </p>
+      <p>专精要求一档至少 75 分，且高出其余三项均分至少 8 分，另一档也要领先至少 4 分。</p>
       <p>
         这是预先计算的相对分，不能当成通关概率。手动换人、改装及正式关卡的机制都会改变表现。小分差建议在目标关卡复核。
       </p>
@@ -294,206 +273,6 @@ export function RecommendationRow({
     </article>
   )
 }
-function Recommendations({
-  id,
-  apply,
-  close,
-}: {
-  id: string
-  apply: (
-    line: Lineup,
-    tier: number,
-    stage: string,
-    hero: string,
-    compare?: boolean,
-    cfg?: Config,
-  ) => void
-  close: () => void
-}) {
-  const { scores, error, retry } = useScores(true)
-  const [expanded, expand] = useState<string[]>([])
-  const [tier, setTier] = useState(1)
-  const [showAll, reveal] = useState(false)
-  const [mode, sort] = useState(-1)
-  const hero = character(id)
-  const byId = new Map(scores?.rows.map((s) => [s.id, s]))
-  const [kind, priority] = useState<SortKind>('output')
-  const [filter, style] = useState<StyleFilter>(() => {
-    const key = new URLSearchParams(location.search).get('style')
-    return (key === 'rush' || key === 'duo') &&
-      lineups.some((l) => l.style === key && (l.focus ?? l.team).includes(id))
-      ? key
-      : 'all'
-  })
-  const { all, shortlist, available } = recommendFor(id, byId, tier, mode, kind, filter)
-  const options = showAll ? all : shortlist
-  const families = groupTeams(id, options)
-  return (
-    <Modal title={hero.name + ' · 推荐队伍'} wide close={close}>
-      <div className="recommend-intro">
-        <Avatar id={id} size={44} />
-        <div>
-          <Traits id={id} />
-          <small>
-            {options.length} 套阵容 · {families.length} 组
-          </small>
-        </div>
-        <span className="grow" />
-        <select
-          aria-label="推荐队伍排序"
-          value={mode}
-          onChange={(e) => {
-            sort(+e.target.value)
-            expand([])
-          }}
-        >
-          <option value="-1">
-            {kind === 'pressure' ? '最佳半场' : kind === 'sprint' ? '最快单靶' : '综合强度'}
-          </option>
-          {kind === 'pressure' ? (
-            <>
-              <option value="0">上半优先</option>
-              <option value="1">下半优先</option>
-            </>
-          ) : (
-            benchNames.map((t, i) => (
-              <option key={t} value={i}>
-                {t}优先
-              </option>
-            ))
-          )}
-        </select>
-        <ScoreHelp />
-      </div>
-      <div className="row between tier-control">
-        <GradePicker
-          tier={tier}
-          change={(i) => {
-            setTier(i)
-            expand([])
-          }}
-        />
-        <select
-          aria-label="队伍类型"
-          value={filter}
-          onChange={(e) => {
-            style(e.target.value as StyleFilter)
-            expand([])
-            reveal(false)
-          }}
-        >
-          {available.map((f) => (
-            <option key={f} value={f}>
-              {f === 'all' ? '全部队伍' : styleNames[f]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="race-tabs rec-sort" role="group" aria-label="排序依据">
-        {(['output', 'sprint', 'pressure'] as const).map((v, j) => (
-          <button
-            type="button"
-            key={v}
-            aria-pressed={kind === v}
-            onClick={() => {
-              if (v !== kind) {
-                priority(v)
-                sort(-1)
-                expand([])
-                reveal(false)
-              }
-            }}
-          >
-            {['输出优先', '速通优先', '混沌实关'][j]}
-          </button>
-        ))}
-      </div>
-      <BudgetNote tier={tier} />
-      {error && (
-        <div role="alert" className="warning">
-          预设评分未载入。{' '}
-          <button className="link" onClick={retry}>
-            重试
-          </button>
-        </div>
-      )}
-      <div className="recommend-list" key={[mode, tier, kind, filter].join('/')}>
-        {!scores && !error && <p role="status">读取预设评分…</p>}
-        {(scores || error) &&
-          families.map(({ fixed, options: variants }, idx) => {
-            const best = variants[0],
-              show = expanded.includes(best.id),
-              label = fixed.length === 3 ? '3 + X' : '2 + X + Y'
-            const render = (v: Lineup) => (
-              <RecommendationRow
-                key={v.id}
-                line={v}
-                score={byId.get(v.id)}
-                selected={id}
-                tier={tier}
-                mode={mode}
-                kind={kind}
-                rival={v.vs ? byId.get(v.vs) : undefined}
-                apply={(stage, compare, cfg) =>
-                  apply(
-                    v,
-                    tier,
-                    stage ?? trialStage(kind, mode, byId.get(v.id)?.tiers[tier]),
-                    id,
-                    compare,
-                    cfg,
-                  )
-                }
-              />
-            )
-            return (
-              <section key={best.id} className="recommend-family">
-                {variants.length > 1 && (
-                  <div className="common-core">
-                    <span className="team-notation">{label}</span>
-                    <span>{fixed.map((c) => character(c).name).join(' · ')}</span>
-                    <small>{variants.length} 套</small>
-                  </div>
-                )}
-                {idx === 0 && !!scores && (
-                  <div className="best-tag">
-                    <Star size={12} fill="currentColor" />{' '}
-                    {kind === 'pressure'
-                      ? '混沌 0T'
-                      : kind === 'sprint'
-                        ? '速通'
-                        : (mode < 0 ? '综合' : benchNames[mode]) + '输出'}
-                    优先
-                  </div>
-                )}
-                {render(best)}
-                {variants.length > 1 && (
-                  <>
-                    <button
-                      className="expand-variants"
-                      aria-expanded={show}
-                      onClick={() =>
-                        expand(show ? expanded.filter((x) => x !== best.id) : [...expanded, best.id])
-                      }
-                    >
-                      {show ? '收起变体' : '其他 ' + (variants.length - 1) + ' 套搭配'}{' '}
-                      <ChevronDown size={15} />
-                    </button>
-                    {show && variants.slice(1).map(render)}
-                  </>
-                )}
-              </section>
-            )
-          })}
-        {all.length > shortlist.length && (
-          <button type="button" className="link more-candidates" onClick={() => reveal(!showAll)}>
-            {showAll ? '仅看优先推荐' : '查看其余 ' + (all.length - shortlist.length) + ' 套备选'}
-          </button>
-        )}
-      </div>
-    </Modal>
-  )
-}
 const sorted = [...chars].reverse().sort((a, b) => Number(b.release) - Number(a.release))
 const favorites = 'hsr:favorites:1'
 function initialFav(): string[] {
@@ -540,6 +319,7 @@ export function HeroIndex({
     const id = new URLSearchParams(location.search).get('hero')
     return id && character(id) && !replace ? id : ''
   })
+  const board = useScores(!!target && !!apply)
   const [fav, star] = useState(initialFav),
     [only, limit] = useState(() => memory?.current?.only ?? false)
   const [keyword, search] = useState(() => memory?.current?.keyword ?? ''),
@@ -834,7 +614,15 @@ export function HeroIndex({
           </div>
         )
       )}
-      {target && apply && <Recommendations id={target} apply={apply} close={() => select('')} />}
+      {target && apply && (
+        <Recommendations
+          key={target}
+          board={board}
+          id={target}
+          apply={apply}
+          close={() => select('')}
+        />
+      )}
     </div>
   )
 }

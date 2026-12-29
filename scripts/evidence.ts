@@ -418,7 +418,7 @@ function studies() {
       out.rows.push({ ...same, ...measure(same, ['3200 攻', '2700 攻']) })
     }
   }
-  // 原 250 AV 实验保留，另用相同面板走满第三轮，单独统计其中前 300 AV。
+  // 原 250 行动值实验保留，另用相同面板走满第三轮，单独统计其中前 300 行动值。
   const shortCases = out.rows.filter((r) => r.config.cycles === 2)
   for (const r of shortCases) {
     const full = {
@@ -426,9 +426,9 @@ function studies() {
       key: r.key + '-300',
       config: { ...r.config, cycles: 3 },
       baseline: { ...r.baseline, cycles: 3 },
-      title: r.title + ' · 300 AV',
+      title: r.title + ' · 300 行动值',
     }
-    r.title += ' · 250 AV'
+    r.title += ' · 250 行动值'
     out.rows.splice(out.rows.indexOf(r), 0, { ...full, ...measure(full, [r.a.label, r.b.label]) })
   }
   const coneName = (id: string) => cones.find((x) => x.id === id)!.name

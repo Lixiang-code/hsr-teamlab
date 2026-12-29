@@ -22,10 +22,10 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
     if (!timed) fields.push(['initial', '初始充能 %', 0, 0, 100])
     else
       fields.push(
-        ['first', '首次等待 AV', phantom ? 0 : 100, 0, 10000],
-        ['interval', '后续间隔 AV', king || phantom ? 100 : 0, king || phantom ? 1 : 0, 10000],
+        ['first', '首次等待行动值', phantom ? 0 : 100, 0, 10000],
+        ['interval', '后续间隔行动值', king || phantom ? 100 : 0, king || phantom ? 1 : 0, 10000],
       )
-    if (phantom) fields.push(['ttl', '幻身归还 AV', 100, 1, 10000])
+    if (phantom) fields.push(['ttl', '幻身归还行动值', 100, 1, 10000])
     if (king) fields.push(['basic', '普攻每目标伤害', 0, 0, 1e8])
     fields.push([
       'damage',
@@ -96,7 +96,7 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
               ? '优先攻击敌方胚芽，暂估每次扣胚芽上限的 50%。没有胚芽时按填写值攻击本体。'
               : moon && !timed
                 ? '第三阶段默认每次施放增加 8% 充能。'
-                : '间隔为 0 时仅触发一次，重复间隔至少 1 AV。'}
+                : '间隔为 0 时仅触发一次，重复间隔至少 1 行动值。'}
           支援伤害默认未计入，填写每个目标实受数值。
         </p>
       </section>
@@ -109,8 +109,8 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
     const values: Record<string, number | undefined> | undefined = historical ? undefined : enemy[field]
     const params: [string, string, number, number, number][] = iron
       ? [
-          ['first', '首次等待 AV', 100, 0, 10000],
-          ['interval', '声援间隔 AV', 100, 1, 10000],
+          ['first', '首次等待行动值', 100, 0, 10000],
+          ['interval', '声援间隔行动值', 100, 1, 10000],
           ['single', '前两阶段单体冰伤', 0, 0, 1e8],
           ['all', '末阶段单体真实伤害', 0, 0, 1e8],
         ]
@@ -154,7 +154,7 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
         )}
         <p>
           {iron
-            ? '声援初始等待与后续间隔暂取 100 AV。冰伤填减伤前数值，真实伤害按每个目标填写。两项伤害默认不计。'
+            ? '声援初始等待与后续间隔暂取 100 行动值。冰伤填减伤前数值，真实伤害按每个目标填写。两项伤害默认不计。'
             : '充能与回复量缺少同等级记录，默认按零处理。百分数按 10 表示 10%。'}
         </p>
       </section>
@@ -191,11 +191,11 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
         {current && (
           <div className="grid2">
             <label>
-              {wolf ? '首召等待 AV' : '首次插队等待 AV'}
+              {wolf ? '首召等待行动值' : '首次插队等待行动值'}
               <Num value={current.first} min={0} onChange={(v) => write({ ...current, first: v })} />
             </label>
             <label>
-              {wolf ? '召唤间隔 AV' : '两次插队间隔 AV'}
+              {wolf ? '召唤间隔行动值' : '两次插队间隔行动值'}
               <Num
                 value={current.interval}
                 min={1}
@@ -204,7 +204,7 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
             </label>
             {wolf && enemy.wolfTiming && (
               <label>
-                月狂推迟召唤 AV
+                月狂推迟召唤行动值
                 <Num
                   value={enemy.wolfTiming.delay}
                   min={0}
@@ -223,7 +223,7 @@ export function EnemyOptions({ enemy, edit, historical }: Props) {
                   : '首次从束身天除算起，第二次从首次插队算起。') +
                 '只影响当前敌人。预填值供对照，尚未实测。'
               : wolf
-                ? '每阶段首次等待和后续间隔均按 100 AV，月狂额外推迟 15 AV。'
+                ? '每阶段首次等待和后续间隔均按 100 行动值，月狂额外推迟 15 行动值。'
                 : '按出手时的速度将下一回合前的时间分成三等份，期间插入两次额外行动。'}
         </p>
       </section>

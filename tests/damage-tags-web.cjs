@@ -22,7 +22,7 @@ const share = (value, total) => {
   return pct > 0 && pct < 0.05 ? '＜0.1%' : stat(pct) + '%'
 }
 
-// 姬子恰好在 300 AV 再动一次，娜塔莎贡献极小但非零的普攻。第二组让首次伤害晚于 300 AV。
+// 姬子恰好在 300 行动值再动一次，娜塔莎贡献极小但非零的普攻。第二组让首次伤害晚于 300 行动值。
 function boundary(late) {
   const speed = late ? [30, 1, 1, 1] : [100, 125, 1, 1]
   return {
@@ -60,7 +60,7 @@ async function check(browser, width) {
     .getByRole('button', { name: '战场结算', exact: true })
   const panel = page.locator('.player-report .damage-types')
   const full = panel.getByRole('button', { name: '全程', exact: true })
-  const front = panel.getByRole('button', { name: '前 300 AV', exact: true })
+  const front = panel.getByRole('button', { name: '前 300 行动值', exact: true })
   const zeros = panel.getByRole('checkbox', { name: '显示零值', exact: true })
   const combo = panel.locator('details.dt-pairs')
   const origin = page.locator('.player-report details.dt-origin')
@@ -198,7 +198,7 @@ async function check(browser, width) {
     )
     assert.equal((await quiet('查看原始结算构成')).count, 1)
     assert.deepEqual(errors, [])
-    console.log(width, name, report.n + ' 场', '全程与前 300 AV 伤害、占比及组合去重通过')
+    console.log(width, name, report.n + ' 场', '全程与前 300 行动值伤害、占比及组合去重通过')
   }
   try {
     await scenario('wolf-aha', ['elation', 'elationSkill'], true)

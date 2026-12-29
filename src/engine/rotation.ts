@@ -53,6 +53,7 @@ import { Specialists, type Choice } from './specialists'
 import type { Action as ActionKind } from './encounter'
 import { TurnLog, TurnDurations, TurnCounter, ActionOrder } from './turns'
 import { battleLimit } from './stages'
+import { displayTerms } from './displayTerms'
 import { direct, EPS, remaining, roll, shift, windowAV, inDamageWindow } from './math'
 import { totalHealth, EncounterState, type Frame, type Follow, type Tick } from './encounter'
 import { resolveHits, type HitRecord, type ObserveCrit } from './hits'
@@ -466,7 +467,7 @@ function simulate(
         random: () => roll(cfg.seed, sample, 74321, enemyRoll++, 515),
         av: () => av,
         surge: (points, factor) => {
-          note?.('战意汹涌', '战意达到 100，持续 100 AV')
+          note?.('战意汹涌', '战意达到 100，持续 100 行动值')
           district?.pfSurge(points, factor)
         },
         punch: (n) => district?.punch(n),
@@ -5598,7 +5599,7 @@ function simulate(
       if (peak.exhaustion && !specialResource(team[i].id))
         states[i].energy = Math.max(0, states[i].energy - (team[i].cap * peak.exhaustion) / 100)
     }
-    if (trace) log(4, '异相仲裁', fight.stage!.note, '全场')
+    if (trace) log(4, '异相仲裁', displayTerms(fight.stage!.note), '全场')
   }
   if (fight?.king && life) {
     const entry = fight.king.start(team.map((_, i) => speed(i)))
@@ -5667,7 +5668,7 @@ function simulate(
           (memory ? '重排行动条，已用 ' + spentCycles + ' 整轮' : '保留我方剩余路程') +
           ' · 总计 ' +
           Number(av.toFixed(3)) +
-          ' AV',
+          ' 行动值',
       )
       lastDefeated = 0
       lastSkillUser = undefined

@@ -3,6 +3,7 @@ import { Star } from 'lucide-react'
 import { character, type Member } from '../engine/model'
 import type { GoldItem } from '../engine/goldTypes'
 import { poolGoldMenu, defaultPoolInvestment, type PoolInvestment } from '../engine/poolInvestment'
+import { memberCode } from './investment'
 import { Avatar, ConeIcon } from './Symbols'
 import { coneName } from './ConeFit'
 import { Modal } from './common'
@@ -91,11 +92,11 @@ export function PoolInvest({ members, value, save, close }: Props) {
                   <div>
                     <b>{name}</b>
                     <small>
-                      E{m.eidolon ?? 0} ·{' '}
+                      {memberCode(m)} ·{' '}
                       {m.mode === 'panel'
                         ? '手填面板'
                         : m.cone
-                          ? coneName(m.cone) + ' S' + m.rank
+                          ? coneName(m.cone) + ' · 叠影 ' + m.rank
                           : '未装备光锥'}
                     </small>
                   </div>

@@ -139,7 +139,7 @@ async function check(browser, width) {
       assert.equal(b.relic, expected.team[j].relicFit.grade)
       assert.equal(b.arrow, b.relic !== benchGrades[tier])
       assert.ok(b.visible, '队员星魂应直接可见')
-      assert.equal(b.text, 'E' + b.data[1] + (b.data[2] ? 'S' + b.data[2] : ''))
+      assert.equal(b.text, b.data[1] + '+' + b.data[2])
     }
     const cap = budgetCap(benchGrades[tier]),
       chip = row.locator('.tb-tag').first()
@@ -173,7 +173,12 @@ async function check(browser, width) {
     const gear = p.locator('dialog.rank-gear-view')
     await gear.waitFor()
     for (const [i, m] of team.entries()) {
-      await gear.locator('.party-tabs button').nth(i).click()
+      const tab = gear.locator('.party-tabs button').nth(i)
+      assert.equal(
+        (await tab.locator('small').textContent()).split(' · ')[0],
+        (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0),
+      )
+      await tab.click()
       const panel = gear.locator('.gp-preview')
       assert.equal(await panel.getAttribute('data-grade'), '中')
       assert.equal(await panel.getAttribute('data-relic-grade'), m.relicFit.grade)
@@ -184,6 +189,12 @@ async function check(browser, width) {
     await btn('使用这套配装').click()
     await p.locator('.four-cards').waitFor()
     assert.deepEqual((await read()).team.map(config), team.map(config))
+    assert.deepEqual(
+      await p.locator('.squad-member .tier-label').evaluateAll((ns) =>
+        ns.map((e) => e.textContent.split(' · ')[0]),
+      ),
+      team.map((m) => (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0)),
+    )
     const line = lineupById.get(id)
     assert.deepEqual(
       await p.locator('.squad-member').evaluateAll((ns) => ns.map((e) => e.dataset.relicGrade)),

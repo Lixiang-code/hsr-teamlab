@@ -63,11 +63,11 @@ function reasoning(
       x +
       '先于' +
       y +
-      '出手的比例。比例相同时，选择前 300 AV 全队平均伤害更高的组合。'
+      '出手的比例。比例相同时，选择前 300 行动值全队平均伤害更高的组合。'
     )
   if (goal === 'turns')
-    return '先比较' + x + '在整个推演窗口内的平均行动次数，次数相同再看前 300 AV 全队平均伤害。'
-  if (goal === 'damage300') return '按全队前 300 AV 的平均伤害排序。'
+    return '先比较' + x + '在整个推演窗口内的平均行动次数，次数相同再看前 300 行动值全队平均伤害。'
+  if (goal === 'damage300') return '按全队前 300 行动值的平均伤害排序。'
   if (scored) return '先看关卡成绩，再按通关率、全员存活率、整场伤害和通关速度排序。'
   if (canKill) return '依次比较通关率、全员存活率、整场伤害和通关速度。'
   return real ? '优先全员存活，再比较整场伤害。' : '以整场直伤排序。'
@@ -120,8 +120,8 @@ export function PairResults({ cfg, pair, result, apply, busy, goal }: Props) {
     winRate: '通关率',
     aliveRate: '全员存活率',
     score: real ? '整场队伍伤害' : '整场队伍直伤',
-    damage300: '前 300 AV 队伍伤害',
-    clearAV: '平均通关 AV',
+    damage300: '前 300 行动值队伍伤害',
+    clearAV: '平均通关行动值',
     orderRate: x.name + '先动率',
     turnsX: x.name + '行动次数',
     turnsY: y.name + '行动次数',
@@ -230,7 +230,7 @@ export function PairResults({ cfg, pair, result, apply, busy, goal }: Props) {
     order: '优先让' + x.name + '先于' + y.name + '行动',
     turns: '优先增加' + x.name + '的行动次数',
     stage: '按关卡表现选择',
-    damage300: '优先提高前 300 AV 总伤',
+    damage300: '优先提高前 300 行动值总伤',
   }[goal]
   const change = candidate.damage300 - base.damage300
   const gainLabel = !change
@@ -258,13 +258,13 @@ export function PairResults({ cfg, pair, result, apply, busy, goal }: Props) {
                 同分优先改动更小的组合。
               </p>
               <p>
-                先动率只统计两人都打出普攻或战技的场次。同一 AV
+                先动率只统计两人都打出普攻或战技的场次。相同行动值
                 按实际出手先后区分。横线表示没有可比较的记录。
               </p>
               <p>
                 每组使用相同的 {fmt(samples)}{' '}
                 场样本，只改变面板速度。未折算换装时其他属性的损失，差距小时建议带回复核。
-                {canKill ? '平均通关 AV 只统计通关场次。' : ''}
+                {canKill ? '平均通关行动值只统计通关场次。' : ''}
               </p>
             </Hint>
           </div>
@@ -314,7 +314,7 @@ export function PairResults({ cfg, pair, result, apply, busy, goal }: Props) {
             <p className="pair-message">先动次数为零，已按伤害选出备选组合。可扩大速度差重试。</p>
           )}
           {battleLimit(cfg) < 300 && (
-            <p className="pair-message">当前仅统计至 {fmt(battleLimit(cfg))} AV。</p>
+            <p className="pair-message">当前仅统计至 {fmt(battleLimit(cfg))} 行动值。</p>
           )}
           <div className="pair-action">
             <button

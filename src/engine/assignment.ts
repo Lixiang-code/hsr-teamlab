@@ -126,7 +126,7 @@ function simulate(config: Config, start: number, samples: number) {
     const result = run(config, team, policy, start + j)
     const score = result.combat?.stageScore
     if (score == null || !Number.isFinite(score) || !Number.isFinite(result.damage300))
-      throw Error('阶段推演未生成可用的积分与前 300 AV 伤害')
+      throw Error('阶段推演未生成可用的积分与前 300 行动值内的伤害')
     scores.push(score)
     damage += result.damage300
   }
@@ -287,7 +287,7 @@ export function solveAssignment(request: AssignmentRequest): AssignmentResult {
 function scoresOf(rows: StudySample[]): SampleSet {
   const scores = rows.map((s) => {
     if (s.score == null || !Number.isFinite(s.score) || !Number.isFinite(s.damage300))
-      throw Error('阶段推演未生成可用的积分与前 300 AV 伤害')
+      throw Error('阶段推演未生成可用的积分与前 300 行动值内的伤害')
     return s.score
   })
   const scoreSum = scores.reduce((v, x) => v + x, 0)

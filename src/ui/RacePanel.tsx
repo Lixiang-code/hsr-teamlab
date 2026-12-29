@@ -41,7 +41,7 @@ export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number
         ) : (
           <b>
             {live && trial.bestTurn + 'T · '}
-            {stat(fastest)} AV
+            {stat(fastest)} 行动值
           </b>
         )}
       </span>
@@ -55,7 +55,7 @@ export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number
           0T {trial.zero}/{trial.samples ?? benchSamples}
         </span>
       )}
-      {live && !trial.clear && <span>最高 300 AV 伤害 {fmt(trial.bestDamage ?? 0)}</span>}
+      {live && !trial.clear && <span>最高 300 行动值伤害 {fmt(trial.bestDamage ?? 0)}</span>}
     </div>
   )
 }
@@ -175,7 +175,7 @@ export function RacePanel({
             <b>漆黑残响</b>
             <b>最佳轮次</b>
             <b>通关</b>
-            <b>最快 AV</b>
+            <b>最快行动值</b>
             <b>团灭</b>
           </div>
           {pressureNames.map((m, i) =>
@@ -225,24 +225,24 @@ export function RacePanel({
                   {ours}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 AV' : '最快 AV'}</b>
+                <b>{selected === 'output' ? '前 300 行动值' : '最快行动值'}</b>
                 <b>
                   {theirs}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 AV' : '最快 AV'}</b>
+                <b>{selected === 'output' ? '前 300 行动值' : '最快行动值'}</b>
               </>
             ) : selected === 'output' ? (
               <>
                 <b>输出分</b>
-                <b>前 300 AV</b>
+                <b>前 300 行动值</b>
                 <b>场均击杀</b>
                 <b>全员存活</b>
               </>
             ) : (
               <>
                 <b>通关</b>
-                <b>最快 AV</b>
+                <b>最快行动值</b>
                 <b>无减员通关</b>
                 <b>团灭</b>
               </>
@@ -285,9 +285,9 @@ export function RacePanel({
       )}
       <small>
         {selected === 'output'
-          ? '当期校准评分靶，末波最后一敌锁血。只按前 300 AV 均伤计分。'
+          ? '当期校准评分靶，末波最后一敌锁血。只按前 300 行动值均伤计分。'
           : selected === 'sprint'
-            ? '当期校准速通靶，300 AV 内正常清场。显示最快通关单场。'
+            ? '当期校准速通靶，300 行动值内正常清场。显示最快通关单场。'
             : '混沌「漆黑残响」12 层。先看最低耗轮，再看该轮数里的最快通关。'}{' '}
         各项最多 {benchSamples} 场。
       </small>

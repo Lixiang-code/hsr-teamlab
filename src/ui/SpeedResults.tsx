@@ -211,7 +211,7 @@ export function SingleResults({
     points.some((p) => p.spd !== n && stat(p.spd) === stat(n))
       ? fmt(n, 4)
       : stat(n)
-  const frontName = '前 ' + fmt(Math.min(end, 300)) + ' AV 全队伤害'
+  const frontName = '前 ' + fmt(Math.min(end, 300)) + ' 行动值全队伤害'
   const noOrder = goal === 'order' && points.every((p) => p.firstRate[y] == null)
   const label = {
     damage300: frontName,
@@ -377,13 +377,13 @@ export function SingleResults({
                 {[
                   '面板速度',
                   '自然行动',
-                  '自然末动 AV',
+                  '自然末动行动值',
                   '推演平均行动',
                   frontName,
                   ...(end > 300 ? ['全程队伍伤害'] : []),
                   '先于' + peer.name,
                   ...(score ? [score] : []),
-                  ...(counts ? ['通关率', '通关 AV'] : []),
+                  ...(counts ? ['通关率', '通关行动值'] : []),
                   '',
                 ].map((k) => (
                   <th key={k}>{k}</th>

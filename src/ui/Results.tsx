@@ -72,7 +72,7 @@ function Count({ data, cfg, play }: Context & { play?: (index: number) => void }
     <BattleOutcome result={outcome} stage={activeStage(cfg)} score={r.stageScore} play={play}>
       <div className="damage300-summary bo-damage">
         <div>
-          <span>{single ? '前 300 AV 总伤' : '前 300 AV 平均总伤'}</span> <b>{fmt(r.damage300.mean)}</b>
+          <span>{single ? '前 300 行动值总伤' : '前 300 行动值平均总伤'}</span> <b>{fmt(r.damage300.mean)}</b>
         </div>
         <div>
           <span>{single ? '单次有效伤害' : '平均有效伤害'}</span> <b>{fmt(r.mean)}</b>
@@ -127,8 +127,8 @@ function DamageCount({ data, cfg }: Context) {
           <Crosshair size={16} />
           {stage?.ratingTarget
             ? single
-              ? '前 300 AV 总伤'
-              : '前 300 AV 平均总伤'
+              ? '前 300 行动值总伤'
+              : '前 300 行动值平均总伤'
             : cfg.encounter
               ? single
                 ? '单次有效伤害'
@@ -158,10 +158,10 @@ function DamageCount({ data, cfg }: Context) {
       {r.damage300 && !stage?.ratingTarget && (
         <div className="damage300-summary">
           <div className="damage300-value">
-            <span>{single ? '前 300 AV 总伤' : '前 300 AV 平均总伤'}</span>
+            <span>{single ? '前 300 行动值总伤' : '前 300 行动值平均总伤'}</span>
             <b>{fmt(r.damage300.mean)}</b>
           </div>
-          <small>统计 0 ≤ AV &lt; 300。短窗口或提前结束只计已推演部分。</small>
+          <small>统计 0 ≤ 行动值 &lt; 300。短窗口或提前结束只计已推演部分。</small>
         </div>
       )}
       <div className="sumFooter">
@@ -286,7 +286,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
   const finishAV = clear ?? trace.timeline.at(-1)?.av
   const damageWindow = typeof trace.damage300 === 'number' && (
     <div className="damage300-trace">
-      前 300 AV 总伤 <b>{fmt(trace.damage300)}</b>
+      前 300 行动值总伤 <b>{fmt(trace.damage300)}</b>
       {stage && trace.combat?.stageScore != null && (
         <span>
           {' '}
@@ -303,7 +303,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         finishAV < 300 && (
           <span>
             {' '}
-            · {clear != null ? '提前通关' : '轨迹结束'}于 {fmt(finishAV, 2)} AV
+            · {clear != null ? '提前通关' : '轨迹结束'}于 {fmt(finishAV, 2)} 行动值
           </span>
         )
       )}
@@ -346,7 +346,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         <span>{cfg.samples > 1 ? '所选记录' : '单次记录'}</span>
         <small>
           样本 {index + 1} · 总计 {fmt(trace.total)}
-          {trace.combat?.clearAV != null ? ' · ' + fmt(trace.combat.clearAV, 2) + ' AV 击杀' : ''}
+          {trace.combat?.clearAV != null ? ' · ' + fmt(trace.combat.clearAV, 2) + ' 行动值击杀' : ''}
         </small>
       </div>
       {damageWindow}
@@ -361,7 +361,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
                 aria-pressed={e.frame?.wave === w.wave}
                 onClick={() => move(ix)}
               >
-                第 {w.wave} 波 · {fmt(w.start, 2)} AV
+                第 {w.wave} 波 · {fmt(w.start, 2)} 行动值
               </button>
             )
           })}
@@ -423,7 +423,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
                       : v.slot === 4 &&
                         ((!waves && !cfg.encounter?.enemies) || v.frame?.targetNumber === i - 3)) && (
                       <button
-                        title={v.name + ' · ' + v.action + ' · ' + fmt(v.av, 3) + ' AV'}
+                        title={v.name + ' · ' + v.action + ' · ' + fmt(v.av, 3) + ' 行动值'}
                         aria-label={v.name + v.action + ' ' + fmt(v.av, 2)}
                         key={j}
                         onClick={() => move(j)}
@@ -471,7 +471,7 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
           <span>{e.action}</span>
           <ChevronRight size={14} />
           <span>{e.target}</span>
-          <strong>{e.damage ? fmt(e.damage) + ' 伤害' : fmt(e.av, 2) + ' AV'}</strong>
+          <strong>{e.damage ? fmt(e.damage) + ' 伤害' : fmt(e.av, 2) + ' 行动值'}</strong>
         </div>
         {e.exRank && (
           <p className="extra-caption">
@@ -552,15 +552,15 @@ function Trajectory({ cfg, trace, index }: Pick<Context, 'cfg'> & Replay) {
         </select>
       </div>
       <div className="footline">
-        样本 {index + 1}　·　{fmt(e.av, 3)} AV　·　累计{cfg.encounter ? '伤害' : '直伤'} {fmt(e.total)}
+        样本 {index + 1}　·　{fmt(e.av, 3)} 行动值　·　累计{cfg.encounter ? '伤害' : '直伤'} {fmt(e.total)}
         　·　
         {waves
           ? '第 ' +
             (e.frame?.wave ?? 1) +
             ' 波 · 波内 ' +
             fmt(e.av - (waves[(e.frame?.wave ?? 1) - 1]?.start ?? 0), 3) +
-            ' AV'
-          : cfg.cycles + ' 轮共 ' + end + ' AV'}
+            ' 行动值'
+          : cfg.cycles + ' 轮共 ' + end + ' 行动值'}
       </div>
       <HitTable event={e} />
       <Phases timeline={trace.timeline} selected={pos} events={events} jump={move} />
@@ -640,7 +640,7 @@ function ComparePanel({ data, cfg }: Context) {
       )}
       {delta300 && reference.damage300 && report.damage300 && (
         <div className="damage300-comparison">
-          <h3>前 300 AV 平均总伤</h3>
+          <h3>前 300 行动值平均总伤</h3>
           <div className="damage300-values">
             <div>
               <small>基准</small>
@@ -699,7 +699,7 @@ function ComparePanel({ data, cfg }: Context) {
                 ? '平均耗时相同'
                 : (paired.saved.mean > 0 ? '平均提前 ' : '平均推迟 ') +
                   fmt(Math.abs(paired.saved.mean), 3) +
-                  ' AV'}
+                  ' 行动值'}
               。
             </p>
           )}
@@ -774,7 +774,7 @@ function Details({ data, cfg, trace, index }: Context & { trace?: Trace; index: 
             <thead>
               <tr>
                 {[
-                  'AV',
+                  '行动值',
                   '角色',
                   '动作',
                   '目标',

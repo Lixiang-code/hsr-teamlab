@@ -99,7 +99,7 @@ export function EncounterEditor({
         {target
           ? '图鉴敌人按技能表与拟合顺序出手。实验靶仍使用单次攻击。'
           : '固定目标不攻击，韧性状态全程不变。敌人速度用于计算负面状态到期时间。'}
-        首轮 150 AV，后续每轮 100 AV。
+        首轮 150 行动值，后续每轮 100 行动值。
       </p>
       {target && (
         <>
@@ -524,12 +524,12 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
             : '有减员'
         : pct(report.aliveRate),
     ],
-    [one ? '首次击破 AV' : '平均首次击破 AV', av(report.breakAV)],
-    [one ? '击杀 AV' : '平均击杀 AV', av(report.clearAV)],
+    [one ? '首次击破行动值' : '平均首次击破行动值', av(report.breakAV)],
+    [one ? '击杀行动值' : '平均击杀行动值', av(report.clearAV)],
   ]
   if (rating) {
     metrics[0] = [one ? '击杀数' : '场均击杀', stat(report.kills)]
-    metrics[3] = ['评分窗口', '300 AV']
+    metrics[3] = ['评分窗口', '300 行动值']
   }
   const avg = one ? '' : '场均'
   return (
@@ -561,13 +561,13 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
           ? '评分靶只在最后一波后备全部入场后锁住最后一名敌人的生命。'
           : one
             ? '横线表示本次未触发。'
-            : `击破率 ${pct(report.breakRate)}，团灭率 ${pct(report.wipeRate)}。两项 AV 分别只统计发生过击破、击杀的样本。`}
+            : `击破率 ${pct(report.breakRate)}，团灭率 ${pct(report.wipeRate)}。两项行动值分别只统计发生过击破、击杀的样本。`}
       </p>
       {many && (
         <p className="tip">
           {cfg.encounter.enemies ? '同时在场' : '同模板连续补位'}　
           {cfg.encounter.enemies?.length ?? cfg.encounter.targets} 名 · 每场击杀 {fmt(report.kills, 2)}{' '}
-          名。击杀 AV 以最后一个目标倒下为准。
+          名。击杀行动值以最后一个目标倒下为准。
         </p>
       )}
       {report.waves && !rating && (
@@ -579,7 +579,7 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
                   <th>波次</th>
                   <th>到达率</th>
                   <th>清场率</th>
-                  <th>平均耗时 AV</th>
+                  <th>平均耗时行动值</th>
                   <th>场均伤害</th>
                   <th>敌方进攻</th>
                 </tr>
@@ -599,10 +599,10 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
             </table>
           </div>
           <p className="hint">
-            清场率按全部样本计算，耗时只计清完该波的样本。累计 AV 跨波连续。
+            清场率按全部样本计算，耗时只计清完该波的样本。累计行动值跨波连续。
             {cfg.encounter.waveRule === 'continuous'
               ? '保留剩余行动路程。'
-              : '换波重排行动条，每波首轮 150 AV。'}
+              : '换波重排行动条，每波首轮 150 行动值。'}
           </p>
         </>
       )}
@@ -614,9 +614,9 @@ export function EncounterReport({ cfg, data }: { cfg: Config; data: Analysis }) 
                 <th>位置</th>
                 <th>{avg}伤害</th>
                 <th>击破率</th>
-                <th>首破 AV</th>
+                <th>首破行动值</th>
                 <th>击杀率</th>
-                <th>击杀 AV</th>
+                <th>击杀行动值</th>
                 <th>{avg}出手</th>
               </tr>
             </thead>
@@ -745,7 +745,7 @@ export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
             </b>
             <span>阿哈 {stat(frame.elation.speed)} 速</span>
             <span>
-              {frame.elation.wait == null ? '等待笑点' : '剩余 ' + fmt(frame.elation.wait, 2) + ' AV'}
+              {frame.elation.wait == null ? '等待笑点' : '剩余 ' + fmt(frame.elation.wait, 2) + ' 行动值'}
             </span>
           </div>
           {frame.elation.source && (
@@ -924,7 +924,7 @@ export function EncounterFrame({ cfg, event }: { cfg: Config; event: Event }) {
                     <Gauge label="充能" current={spirit.charge} cap={100} kind="energy" />
                   )}
                   <div className="memo-values">
-                    {spirit.wait != null && <span>剩余 {fmt(spirit.wait, 2)} AV</span>}
+                    {spirit.wait != null && <span>剩余 {fmt(spirit.wait, 2)} 行动值</span>}
                     {spirit.shield > 0 && <span>护盾 {stat(spirit.shield)}</span>}
                     {spirit.id === '1402' && <span>叠速 {spirit.charge} 层</span>}
                     {spirit.id === '1409' && <span>治疗增伤 {spirit.charge} 层</span>}

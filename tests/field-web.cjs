@@ -1,4 +1,4 @@
-// 只从页面操作公开实战对照，逐次比对手动启动请求、事件序号、行动人和实际 AV。
+// 只从页面操作公开实战对照，逐次比对手动启动请求、事件序号、行动人和实际行动值。
 const { chromium } = require('playwright-core')
 const { manualRuns } = require('./web.cjs')
 const assert = require('node:assert/strict')
@@ -96,7 +96,7 @@ async function verify(browser, width) {
         .first()
         .click()
       const { name, action, target, av } = events[n]
-      const display = av.toLocaleString('zh-CN', { maximumFractionDigits: 3 }) + ' AV'
+      const display = av.toLocaleString('zh-CN', { maximumFractionDigits: 3 }) + ' 行动值'
       await page.waitForFunction(
         ({ raw, name, action, target, display }) => {
           const header = document.querySelector('.eventMain')

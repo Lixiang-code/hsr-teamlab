@@ -33,7 +33,7 @@ const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
           await page.locator('button.env').click()
           await page.getByLabel((iron ? '铁墓支援' : '虹彩援护') + '校准').selectOption('record')
           await page.getByLabel(iron ? '前两阶段单体冰伤' : '初始虹彩 %').fill(iron ? '25000' : '150')
-          if (iron) await page.getByLabel('首次等待 AV').fill('5')
+          if (iron) await page.getByLabel('首次等待行动值').fill('5')
           await quiet('设置支援数值')
           assert.ok(
             await page

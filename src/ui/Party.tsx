@@ -1,3 +1,4 @@
+import { memberCode } from './investment'
 import { BudgetSelect, useBudget } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import type { BattleProgress } from './manual'
@@ -87,8 +88,7 @@ function stageName(cfg: Config) {
 function Tier({ m }: { m: Member }) {
   return (
     <small className="tier-label">
-      E{m.eidolon ?? 0}
-      {isPaidCone(m.cone) ? ' · S' + m.rank : ''}
+      {memberCode(m)}
       {m.exRank ? ' · 奇缘' : ''}
       {' · '}
       {m.mode === 'panel'
@@ -593,7 +593,7 @@ export function Challenge({ a, control }: { a: PartyActions; control: RunActions
                 onChange={(e) => replaceConfig({ ...cfg, cycles: +e.target.value })}
               >
                 {env ? (
-                  <option value={cfg.cycles}>{env.limit} AV</option>
+                  <option value={cfg.cycles}>{env.limit} 行动值</option>
                 ) : (
                   Array.from({ length: Math.max(cfg.cycles, 10) }, (_, i) => (
                     <option key={i} value={i + 1}>

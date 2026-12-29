@@ -1,3 +1,4 @@
+import { memberCode } from './investment'
 import { BudgetSelect, useBudget, budgetLabel } from './Budget'
 import { useMemo, useState } from 'react'
 import { useStudyWorker } from './useStudyWorker'
@@ -21,7 +22,7 @@ import { coneName } from './ConeFit'
 
 const query = new URLSearchParams(location.search)
 const goals: Record<Goal, string> = {
-  damage300: '前 300 AV 总伤',
+  damage300: '前 300 行动值总伤',
   progress: '关卡得分与通关',
   total: '全程有效伤害',
   survival: '全员存活率',
@@ -61,7 +62,7 @@ function metrics(x: Candidate) {
     d.worse +
     ' 负' +
     (d.margin != null && Math.abs(d.mean) <= d.margin ? ' · 方向未定' : '') +
-    (d.both ? ' · 同通关 ' + d.both + ' 对，平均节省 ' + display(d.saved) + ' AV' : '')
+    (d.both ? ' · 同通关 ' + d.both + ' 对，平均节省 ' + display(d.saved) + ' 行动值' : '')
   )
 }
 function ResultView({ result, load }: { result: SearchResult; load: Props['load'] }) {
@@ -132,7 +133,7 @@ function ResultView({ result, load }: { result: SearchResult; load: Props['load'
             </div>
             {preferShort.index !== preferLong.index && (
               <p className="lab-split">
-                两个窗口的排序不同。前 300 AV 领先的是{preferShort.label}，全程均伤领先的是
+                两个窗口的排序不同。前 300 行动值领先的是{preferShort.label}，全程均伤领先的是
                 {preferLong.label}。
               </p>
             )}
@@ -152,7 +153,7 @@ function ResultView({ result, load }: { result: SearchResult; load: Props['load'
                     </div>
                   )}
                   <div>
-                    <dt>前 300 AV</dt>
+                    <dt>前 300 行动值</dt>
                     <dd>{fmt(r.damage300)}</dd>
                   </div>
                   <div>
@@ -164,7 +165,7 @@ function ResultView({ result, load }: { result: SearchResult; load: Props['load'
                     <dd>{r.config.encounter ? perc(r.win) : '—'}</dd>
                   </div>
                   <div>
-                    <dt>通关 AV</dt>
+                    <dt>通关行动值</dt>
                     <dd>{display(r.clearAV)}</dd>
                   </div>
                   <div>
@@ -172,7 +173,7 @@ function ResultView({ result, load }: { result: SearchResult; load: Props['load'
                     <dd>{perc(r.alive)}</dd>
                   </div>
                   <div>
-                    <dt>首次击破 AV</dt>
+                    <dt>首次击破行动值</dt>
                     <dd>{display(r.breakAV)}</dd>
                   </div>
                   <div>
@@ -220,7 +221,7 @@ function ResultView({ result, load }: { result: SearchResult; load: Props['load'
             )}
             <p className="hint">
               {group.pilotSamples && <>独立初筛每套 {group.pilotSamples} 场。 </>}共 {group.simulations}{' '}
-              场，另计智能策略训练。每场同时读两段伤害，短窗口与提前结束均不补算。通关和首次击破 AV
+              场，另计智能策略训练。每场同时读两段伤害，短窗口与提前结束均不补算。通关和首次击破行动值
               仅对达成样本求均值。
             </p>
           </div>
@@ -422,7 +423,7 @@ export function Laboratory({ input, load }: Props) {
                     <p>{o.detail}</p>
                     {o.team.map((x, j) => (
                       <p key={j}>
-                        {character(x.id).name} · E{x.eidolon ?? 0}
+                        {character(x.id).name} · {memberCode(x)}
                         {x.exRank ? ' · 奇缘' : ''} · {stat(resolve(x).spd)} 速 · {coneName(x.cone)} 叠
                         {x.rank} · {x.relicFit?.grade ?? '手填'}
                       </p>

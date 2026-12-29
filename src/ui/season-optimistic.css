@@ -1,4 +1,6 @@
 .so-bar,
+.so-trigger,
+.so-details,
 .so-bar label,
 .so-label {
   display: flex;
@@ -7,10 +9,22 @@
   gap: 6px;
 }
 .so-bar {
+  align-items: flex-start;
   color: var(--muted);
   font-size: 12px;
 }
-/* 未展开的试算开关与投入档位共用一行，勾选后让出空间给试算详情。 */
+/* 顶栏和节点保留原有占位，正式锁队只在正式视图生效。 */
+.season-board[data-optimistic] .life-open,
+.season-board[data-optimistic] .sb-nodes button svg {
+  visibility: hidden;
+}
+.so-trigger {
+  flex-wrap: nowrap;
+}
+.so-details {
+  min-width: 0;
+}
+/* 开关始终与档位共用一行。勾选后只向下展开，节点、档位和搜索框保持原位。 */
 @media (min-width: 941px), (min-width: 374px) and (max-width: 760px) {
   .sb-condensed {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -27,6 +41,12 @@
     grid-row: 1;
   }
   .sb-condensed > .so-bar {
+    display: contents;
+  }
+  .sb-condensed .so-details {
+    grid-column: 1/-1;
+  }
+  .sb-condensed .so-trigger {
     grid-column: 2;
     grid-row: 1;
   }
@@ -45,7 +65,7 @@
   .sb-condensed .rs-tier button {
     padding-inline: 6px;
   }
-  .sb-condensed > .so-bar {
+  .sb-condensed .so-trigger {
     grid-column: 3;
     grid-row: 2;
     justify-self: end;
@@ -113,7 +133,7 @@
   .so-bar {
     gap: 4px;
   }
-  .so-bar > span:last-child {
+  .so-details > span:last-child {
     width: 100%;
     margin-top: 4px;
     line-height: 1.55;

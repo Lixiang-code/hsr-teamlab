@@ -1,3 +1,23 @@
+/* 仅看待复查可能缩短页面。为非浮动滚动条留出相同宽度，避免切换后整页横移。 */
+@media (min-width: 360px) {
+  html:has(.rk) {
+    scrollbar-gutter: stable;
+  }
+}
+.rk .rk-opt-strip {
+  align-items: flex-start;
+}
+.rk-opt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.rk-opt-strip > .tb-note,
+.rk-opt-strip > small {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
 .rk .rk-opt-switch {
   display: inline-flex;
   align-items: center;

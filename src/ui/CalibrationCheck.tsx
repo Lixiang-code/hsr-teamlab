@@ -15,9 +15,9 @@ export function CalibrationCheck({ stage }: { stage: Stage }) {
   const metrics = [
     ['完成比例', 'progress', '%'],
     ['清场率', 'win', '%'],
-    ['每百 AV 敌方行动', 'attacks', ''],
-    ['每百 AV 承伤', 'taken', ''],
-    ['首次击破', 'first', ' AV'],
+    ['每百行动值敌方行动', 'attacks', ''],
+    ['每百行动值承伤', 'taken', ''],
+    ['首次击破', 'first', ' 行动值'],
     ['击破覆盖', 'broken', '%'],
     ['平均在场目标', 'targets', ''],
   ] as const
@@ -56,7 +56,7 @@ export function CalibrationCheck({ stage }: { stage: Stage }) {
           </small>
           <small>
             完成比例按扣血进度计算，虚构实关按积分折算。首次击破缺失时按结束时刻计，最多补到 300
-            AV。各项为多队汇总，单队可能有较大差异。
+            行动值。各项为多队汇总，单队可能有较大差异。
           </small>
         </>
       )}

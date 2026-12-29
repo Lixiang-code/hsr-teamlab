@@ -1,3 +1,4 @@
+import guide from './seasonGuide.json'
 import { useState } from 'react'
 import { BookOpen, ExternalLink } from 'lucide-react'
 import { modeNames } from '../engine/stages'
@@ -28,24 +29,17 @@ export function SeasonGuide({
   disabled?: boolean
 }) {
   const [open, show] = useState(false)
-  const [rows, put] = useState<Season[]>()
-  const [failure, fail] = useState(false)
   const [selected, pick] = useState(season(stage))
   const mode = stage.mode as Mode
-  async function load() {
+  const rows: Season[] = guide[mode]
+  function load() {
     pick(season(stage))
     show(true)
-    fail(false)
-    try {
-      put((await import('./seasonGuide.json')).default[mode])
-    } catch {
-      fail(true)
-    }
   }
-  const current = rows?.find((r) => r.id === selected) ?? rows?.[0]
+  const current = rows.find((r) => r.id === selected) ?? rows[0]
   const usable = current ? options.filter((x) => x.mode === mode && season(x) === current.id) : []
   const mechanism = { as: '末法余烬', pf: '怪诞逸闻', moc: '记忆紊流' }[mode]
-  const index = current && rows ? rows.indexOf(current) : 0
+  const index = rows.indexOf(current)
   return (
     <>
       <button type="button" disabled={disabled} className="link season-link" onClick={load}>
@@ -54,16 +48,7 @@ export function SeasonGuide({
       </button>
       {open && (
         <Modal title={modeNames[mode] + ' · 历期资料'} close={() => show(false)}>
-          {failure ? (
-            <div role="alert">
-              暂时未能读取资料。
-              <button type="button" className="link" onClick={load}>
-                重新读取
-              </button>
-            </div>
-          ) : !rows || !current ? (
-            <p role="status">正在读取赛期资料…</p>
-          ) : (
+          {current && (
             <div className="season-guide">
               <label>
                 选择赛期 · 共 {rows.length} 期

@@ -9,6 +9,7 @@ import type { PlanEntry } from '../engine/seasonPlans'
 import type { SeasonRow } from '../engine/seasonRanking'
 import { sameOutfit } from '../engine/benchKits'
 import type { SeasonTarget } from '../engine/seasonTargets'
+import { SeasonTabs } from './SeasonTabs'
 import { getStage, modeNames, modes } from '../engine/stages'
 import { limitedCones } from '../engine/stock'
 import { benchGrades, benchSamples, boardTiers } from '../engine/teamBench'
@@ -90,25 +91,24 @@ export function OptimisticSwitch({
 }) {
   return (
     <div className="so-bar" data-active={active || undefined}>
-      <label>
-        <input type="checkbox" checked={!!active} onChange={(e) => change(e.target.checked, false)} />
-        乐观预估
-      </label>
-      <Hint title="乐观试算">
-        <p>
-          每队沿用正式最佳场的配装、增益和随机样本编号，另试算一场。依赖暴击的配装获得 5
-          个百分点暴击率，部分随机判定按有利结果处理。不会额外补血，也不替换遗器主属性。
-        </p>
-        <p>
-          只展示已完成的试算。单场结果不能估算通关率，正式挑战也无法复现这些有利判定。若试算低于正式成绩，会标为「待复查」。
-        </p>
-        <p>选队、跨关分配和整套推荐使用正式成绩。切换视图不会启动推演。</p>
-      </Hint>
+      <div className="so-trigger">
+        <label>
+          <input type="checkbox" checked={!!active} onChange={(e) => change(e.target.checked, false)} />
+          乐观预估
+        </label>
+        <Hint title="乐观试算">
+          <p>
+            每队沿用正式最佳场的配装、增益和随机样本编号，另试算一场。依赖暴击的配装获得 5
+            个百分点暴击率，部分随机判定按有利结果处理。不会额外补血，也不替换遗器主属性。
+          </p>
+          <p>
+            只展示已完成的试算。单场结果不能估算通关率，正式挑战也无法复现这些有利判定。若试算低于正式成绩，会标为「待复查」。
+          </p>
+          <p>选队、跨关分配和整套推荐使用正式成绩。切换视图不会启动推演。</p>
+        </Hint>
+      </div>
       {active && (
-        <>
-          <span className="so-count" role="status" data-ready={ready} data-total={total}>
-            已试算 {ready}/{total}
-          </span>
+        <div className="so-details">
           <label>
             <input
               type="checkbox"
@@ -118,8 +118,11 @@ export function OptimisticSwitch({
             />
             仅看待复查 {below}
           </label>
-          <span>同配装、同增益、同号试算 1 场 · 载入后按正式规则挑战</span>
-        </>
+          <span className="so-count" role="status" data-ready={ready} data-total={total}>
+            已试算 {ready}/{total}
+          </span>
+          <span>同配装、同增益、同号试算 1 场 · 选队和挑战以正式成绩为准</span>
+        </div>
       )}
     </div>
   )
@@ -177,13 +180,13 @@ export function result(t: SeasonTarget, r: SeasonRow) {
         : r.bestAV < 300
           ? '0T'
           : ''
-  return (tag ? tag + ' · ' : '') + stat(r.bestAV) + ' AV'
+  return (tag ? tag + ' · ' : '') + stat(r.bestAV) + ' 行动值'
 }
 
 export function pairedResult(t: SeasonTarget, r: SeasonRow) {
   const score = result(t, r)
   if (t.mode === 'pf' || t.mode === 'as')
-    return r.bestAV == null ? score : score + ' · ' + stat(r.bestAV) + ' AV'
+    return r.bestAV == null ? score : score + ' · ' + stat(r.bestAV) + ' 行动值'
   return r.bestAV == null ? score + ' · ' + fmt(r.damage300) : score
 }
 
@@ -201,7 +204,9 @@ function difference(t: SeasonTarget, a: SeasonRow, b: SeasonRow) {
     return (turns < 0 ? '少用 ' : '多用 ') + Math.abs(turns) + ' 轮'
   }
   const gain = b.bestAV - a.bestAV
-  return Math.abs(gain) < 0.05 ? '用时相近' : (gain > 0 ? '快 ' : '慢 ') + stat(Math.abs(gain)) + ' AV'
+  return Math.abs(gain) < 0.05
+    ? '用时相近'
+    : (gain > 0 ? '快 ' : '慢 ') + stat(Math.abs(gain)) + ' 行动值'
 }
 
 function record(t: SeasonTarget, r: SeasonRow, samples: number) {
@@ -328,7 +333,9 @@ function Card({
       <div className="sd-stat">
         <span>{choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}</span>
         <span>
-          {points && row.bestAV != null ? stat(row.bestAV) + ' AV' : '300 AV · ' + fmt(row.damage300)}
+          {points && row.bestAV != null
+            ? stat(row.bestAV) + ' 行动值'
+            : '300 行动值 · ' + fmt(row.damage300)}
         </span>
         <span>{entry.formal ? '试算 1 场' : record(target, row, samples)}</span>
       </div>
@@ -399,7 +406,11 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
     <div className="sd-board">
       <div className="sb-bar">
         <div className="sb-pick">
-          <div className="sb-tabs" role="group" aria-label="发现玩法">
+          <SeasonTabs
+            label="发现玩法"
+            mode={mode}
+            choose={(t) => update({ mode: t.mode, node: undefined })}
+          >
             <button
               type="button"
               aria-pressed={!mode}
@@ -407,17 +418,7 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
             >
               全部
             </button>
-            {modes.map((m) => (
-              <button
-                type="button"
-                aria-pressed={mode === m}
-                key={m}
-                onClick={() => update({ mode: m, node: undefined })}
-              >
-                {label(m)}
-              </button>
-            ))}
-          </div>
+          </SeasonTabs>
           <div className="sb-tabs" role="group" aria-label="发现档位">
             <button
               type="button"

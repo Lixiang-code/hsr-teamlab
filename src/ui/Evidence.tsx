@@ -1,3 +1,4 @@
+import { displayTerms } from '../engine/displayTerms'
 import { useEffect, useState } from 'react'
 import { Download, ArrowRight, ExternalLink } from 'lucide-react'
 import { querySchema, version, character, resolve } from '../engine/model'
@@ -23,7 +24,13 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
       .then(async (res) => {
         const data: Evidence = await res.json()
         if (data.version !== version || !data.rows.length) throw Error()
-        show(data.rows)
+        show(
+          data.rows.map((row) => ({
+            ...row,
+            title: displayTerms(row.title),
+            note: displayTerms(row.note),
+          })),
+        )
       })
       .catch(() => {
         if (!controller.signal.aborted) fail('未能读取当前版本的配装对照，请刷新页面。')
@@ -65,7 +72,8 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
   const fixed = row.fixed
   const stable = Math.abs(delta) > margin
   const limit = config.samples
-  const earlyLabel = config.cycles < 3 ? '前 ' + (config.cycles * 100 + 50) + ' AV' : '前 300 AV'
+  const earlyLabel =
+    config.cycles < 3 ? '前 ' + (config.cycles * 100 + 50) + ' 行动值' : '前 300 行动值'
   const earlyInconclusive = Math.abs(row.delta300) <= row.margin300
   const actualStage =
     config.encounter?.challenge ||
@@ -154,7 +162,7 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
               {fmt(a.damage300)} 对 {fmt(b.damage300)}
               <br />约 95% 配对区间 {signed(row.delta300 - row.margin300)}% 至{' '}
               {signed(row.delta300 + row.margin300)}%。{earlyInconclusive ? '方向未定。' : null}
-              {config.cycles < 3 ? '原窗口不足 300 AV。' : null}
+              {config.cycles < 3 ? '原窗口不足 300 行动值。' : null}
             </p>
             {row.scoreDiff != null && row.scoreMargin != null && (
               <div className="ev-follow">
@@ -215,7 +223,7 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
               </p>
               <div>
                 <span>切换环境</span>
-                <span>前 300 AV</span>
+                <span>前 300 行动值</span>
                 <span>成绩差</span>
               </div>
               {siblings.map((r) => {
@@ -329,7 +337,7 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
             </div>
           )}
           {f('全员存活率', (v) => stat(v.alive * 100) + '%')}
-          {f('首次击破 AV', (v) => number(v.firstBreak))}
+          {f('首次击破行动值', (v) => number(v.firstBreak))}
           {f('击杀数', (v) => stat(v.kills))}
           {aMember.mode === 'gear' &&
             compare(
@@ -354,21 +362,21 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
           {f('本人伤害', (v) => fmt(v.personal))}
           {f('本人回合', (v) => stat(v.turns))}
           {f('终结技次数', (v) => stat(v.ults))}
-          {f('首次大招 AV', (v) => number(v.first) + ' (' + v.firstCount + '/' + limit + ')')}
-          {f('第二次大招 AV', (v) => number(v.second) + ' (' + v.secondCount + '/' + limit + ')')}
+          {f('首次大招行动值', (v) => number(v.first) + ' (' + v.firstCount + '/' + limit + ')')}
+          {f('第二次大招行动值', (v) => number(v.second) + ' (' + v.secondCount + '/' + limit + ')')}
           {f('攻击事件 / 段数', (v) => stat(v.attacks) + ' / ' + stat(v.segments))}
           {id === '1302' && f('90 / 180 能量档', (v) => stat(v.shortUlt) + ' / ' + stat(v.longUlt))}
           {id === '1504' && f('追击次数', (v) => stat(v.follows))}
           {id === '1213' && f('三阶普攻', (v) => stat(v.full))}
           {id === '1004' && f('失重覆盖', (v) => (v.weight === null ? '—' : stat(v.weight) + '%'))}
           {f('队友终结技', (v) => stat(v.teamUlts))}
-          {actualStage && f('通关时 AV', (v) => number(v.clearAV))}
+          {actualStage && f('通关行动值', (v) => number(v.clearAV))}
         </div>
       </div>
       <details>
         <summary>如何解读这 {limit} 对样本</summary>
         <p>
-          前 300 AV 统计开战起、累计行动值严格小于 300
+          前 300 行动值统计开战起至累计行动值小于 300
           的伤害，换波和转阶段不清零。提前结束就停在实际结果。其余次数指标按全程计算。首次击破时间仅统计发生过击破的场次。两侧使用相同战场和样本种子。换人时整套替换该位置的配装，其余队员不变。装备用确定性的预算期望，固定面板案例直接输入指定属性。大招时点只平均实际施放的样本，括号里是施放场数。攻击事件按本人有命中记录的动作计，段数按回放命中段数相加。失重覆盖只统计队友攻击前主目标已失重的比例。
         </p>
         <p>

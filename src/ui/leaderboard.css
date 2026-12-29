@@ -17,6 +17,7 @@
   gap: 8px;
 }
 .rk {
+  overflow-anchor: none;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   scroll-margin-top: 16px;
@@ -64,7 +65,14 @@
   padding: 14px;
   gap: 12px;
   display: grid;
-  grid-template-columns: auto auto minmax(122px, 1fr) minmax(120px, 1fr) minmax(160px, 1.4fr);
+  grid-template-columns: auto minmax(130px, 0.75fr) minmax(190px, 1fr) auto;
+}
+.rk-filters .season-tabs {
+  grid-column: 1 / 4;
+  justify-self: start;
+}
+.rk-filters .rk-search {
+  grid-column: 3 / -1;
 }
 .rk-filters .rs-tier {
   background: var(--bg);
@@ -365,12 +373,22 @@
   .rk-filters {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .rk-filters > .rs-tier,
-  .rk-filters > .race-tabs {
+  .rk-filters .season-tabs,
+  .rk-filters .rk-search {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+  .rk-filters .season-tabs button {
+    flex: 1;
+    padding-inline: 3px;
+  }
+  .rk-filters > .rs-tier {
     grid-column: span 3;
   }
-  .rk-filters > select,
-  .rk-search {
+  .rk-filters > .race-tabs {
+    grid-column: span 1;
+  }
+  .rk-filters > select {
     grid-column: span 2;
   }
   .rk-line {
@@ -536,9 +554,12 @@
     grid-template-columns: 1fr 1fr;
   }
   .rk-filters > .rs-tier,
-  .rk-filters > .race-tabs,
-  .rk-search {
-    grid-column: span 2;
+  .rk-filters .rk-search {
+    grid-column: 1 / -1;
+  }
+  .rk-filters .season-tabs button {
+    padding-inline: 1px;
+    font-size: clamp(11px, 3.12vw, 12px);
   }
   .rk-filters > select {
     grid-column: span 1;

@@ -175,6 +175,12 @@ async function check(browser, width, runOnce) {
     await p.waitForLoadState('networkidle')
     seasonTargets = (await monthly).stamps['as-3022-4-1'] ? outgoingTargets : current
     const [first, second, third] = seasonTargets
+    const modesBar = p.getByRole('group', { name: '本期玩法' })
+    const opening = seasonTargets === outgoingTargets ? 'king' : 'as'
+    assert.equal(await modesBar.locator('button').first().getAttribute('aria-pressed'), 'true')
+    assert.equal(await modesBar.locator('.season-new').count(), 1)
+    await waitStage(seasonTargets.find((t) => t.mode === opening).id, 1)
+    await modesBar.locator('[data-mode=moc]').click()
     await waitStage(first.id, 1)
     assert.equal(url().has('pick'), false)
     assert.equal(await filter.inputValue(), 'all')

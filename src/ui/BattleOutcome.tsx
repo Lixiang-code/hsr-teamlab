@@ -24,7 +24,7 @@ const keys = Object.keys(reasons) as Reason[]
 const percent = (p: number) =>
   p > 0 && p < 0.0005 ? '＜0.1%' : p < 1 && p > 0.9995 ? '＞99.9%' : stat(100 * p) + '%'
 const count = (n: number) => n.toLocaleString('zh-CN')
-const av = (value: number) => stat(value) + ' AV'
+const av = (value: number) => stat(value) + ' 行动值'
 function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="bo-stat">
@@ -84,7 +84,7 @@ function Health({
           <Hint title="剩余生命">
             <p>
               {firstTurn
-                ? '只统计未达成 0T 的场次，取 300 AV 的行动开始前或更早战败时的血量。'
+                ? '只统计未达成 0T 的场次，取 300 行动值的行动开始前或更早战败时的血量。'
                 : '只统计此处选中的未通关场次。'}
             </p>
             <p>
@@ -213,7 +213,7 @@ export function BattleOutcome({ result: r, stage, score, name, play, children }:
   const rule =
     zero?.rule === 'moc'
       ? '混沌按实际耗轮计 0T，换波重新起算首轮。'
-      : '首轮需在 300 AV 前通关，恰好 300 AV 计入下一轮。'
+      : '首轮需在 300 行动值前通关，恰好 300 行动值计入下一轮。'
   const tabs: [View, string][] = [['clear', '通关']]
   if (zero) tabs.push(['zero', '0T'])
   if (other) tabs.push(['failure', '未通关'])

@@ -67,7 +67,7 @@ const data = require('../public/evidence.json')
       assert.match(await p.locator('.damage300-forecast').first().innerText(), /万/)
       await quiet('预估数值切换')
       assert.deepEqual(errors, [])
-      console.log(width, '详情、万亿、K/M/G、刷新、前300 AV、批量配对和快速预估通过')
+      console.log(width, '详情、万亿、K/M/G、刷新、前300 行动值、批量配对和快速预估通过')
       await p.close()
     }
   } finally {

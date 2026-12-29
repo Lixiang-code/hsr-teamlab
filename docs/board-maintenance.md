@@ -11,6 +11,10 @@ npm run boards -- status
 npm run boards:publish
 ```
 
+## 玩法入口顺序
+
+以当前发布的关卡为准。[入口排序](../src/ui/seasonOrder.ts)从[赛期资料](../src/ui/seasonGuide.json)按期号读混沌、虚构和末日的开放日。新一期异相仲裁随版本更新时，按期号补上国服开放日，可参考[仲裁一览](https://wiki.biligame.com/sr/仲裁一览)。同步更新 `tests/season-tabs.test.ts` 的跨期预期。不要调整成绩记录中的模式编号和关卡内部的分路顺序。
+
 ## 低中配追加分金
 
 新建榜单直接用常规全量命令，已包含[整队分金](team-budget.md)。以下步骤仅用于从分金功能上线前的完整 0.30.0 原始日志增量迁移。随包汇总 JSON 无法恢复逐场日志。

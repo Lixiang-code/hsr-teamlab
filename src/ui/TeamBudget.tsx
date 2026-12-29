@@ -1,5 +1,6 @@
 import { budgetCap, outfitCost, outfitStars, outfitRelicGrade, isPaidCone } from '../engine/teamBudget'
 import { teamCones } from '../engine/stock'
+import { gearCode } from './investment'
 import { coneName } from './ConeFit'
 import { gradeLabel, gradeStars, starGroup } from '../engine/gradeStars'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
@@ -90,18 +91,20 @@ export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number })
       data-promoted={promoted || undefined}
       title={
         character(id).name +
-        ' E' +
-        stars +
+        ' ' +
+        gearCode(stars, cone, rank) +
         ' · ' +
+        stars +
+        '魂 · ' +
         coneName(cone) +
-        ' S' +
+        ' · 叠影 ' +
         rank +
-        (paid ? ' · 付费光锥' : '') +
+        (paid ? ' · 付费光锥' : ' · 不计金') +
         (promoted ? ' · 遗器升至' + gradeLabel(relicGrade) : '')
       }
     >
-      E{stars}
-      {paid && <span aria-label={'付费光锥 S' + rank}>S{rank}</span>}
+      {stars}
+      {paid ? <span aria-label={'付费五星光锥叠影 ' + rank}>+{rank}</span> : '+0'}
       {promoted && <i className="tb-up" aria-label={'遗器升至' + gradeLabel(relicGrade)} />}
     </span>
   )
@@ -115,13 +118,17 @@ export function BudgetRules() {
         金。每个节点可以单独分配，不必用完。高配和顶配沿用固定星魂与光锥。
       </p>
       <p>
-        限定五星本体和每层星魂各算 1 金。星源相邀、聚灵铸星的角色每人减 1 金，即 E0 免费，E1 算 1
+        2+1 表示 2 魂、付费五星光锥叠影 1。2+0 表示 2
+        魂、未装备付费五星光锥。商店或四星光锥的实际叠影可以在配装里查看。
+      </p>
+      <p>
+        限定五星本体和每层星魂各算 1 金。星源相邀、聚灵铸星的角色每人减 1 金，即 0 魂免费，1 魂算 1
         金。常驻五星、四星和开拓者保留原档星魂，不计金。
       </p>
       <p>
-        付费五星光锥 S1 算 1
-        金，包含适合该角色的其他专属光锥。中配可兑换的聚灵铸星光锥不计金。限定角色最多
-        E2，单人最多一件付费 S1。
+        付费五星光锥叠影 1 算 1
+        金，包含适合该角色的其他专属光锥。中配可兑换的聚灵铸星光锥不计金。限定角色最多 2
+        魂，单人最多一件叠影 1 的付费光锥。
       </p>
       <p>
         低配和中配方案中，星魂高于该角色本档默认值，或分配到付费光锥，个人遗器升一档。低配升中配，中配升高配。两项同时满足也只升一次，队伍档位与用金不变。
@@ -140,8 +147,8 @@ export function BudgetNote({ tier }: { tier?: number }) {
           ? '每队上限 ' + cap + ' 金 · 可留余量'
           : ''}
       <span>
-        E 星魂 · <strong>S</strong> 付费五星光锥叠影
-        {(tier == null || cap != null) && ' · ↑ 遗器升一档'}
+        星魂<strong>+付费叠影</strong>
+        {(tier == null || cap != null) && ' · ↑ 遗器升档'}
       </span>
       <Hint title="阵容用金规则">
         <BudgetRules />
@@ -158,7 +165,7 @@ export function memberBudget(id: string, tier: number, roles: Outfit = {}) {
   const discount = starGroup(id) === '相邀或兑换限定'
   const relicGrade = outfitRelicGrade(id, grade, roles)
   const promoted = relicGrade !== grade
-  return { stars, paid, old, discount, relicGrade, promoted, label: 'E' + stars + (paid ? 'S1' : '') }
+  return { stars, paid, old, discount, relicGrade, promoted }
 }
 
 export function BudgetTag({
@@ -172,7 +179,10 @@ export function BudgetTag({
     cap = budgetCap(grade)
   if (cap == null) return null
   const spent = outfitCost(line.team, grade, roles)
-  const members = line.team.map((id) => ({ id, ...memberBudget(id, tier, roles) }))
+  const members = teamCones(line, tier, roles).map(({ id, cone, rank }) => {
+    const info = memberBudget(id, tier, roles)
+    return { id, ...info, label: gearCode(info.stars, cone, rank) }
+  })
   const names = members.map(({ id, label }) => character(id).name + ' ' + label).join(' / ')
   const discounted = members.filter((m) => m.discount).map((m) => character(m.id).name)
   const promoted = members.filter((m) => m.promoted)
@@ -212,12 +222,7 @@ export function budgetChange({ line, tier, roles = {} }: Props) {
     .flatMap((id) => {
       const { stars, old, paid } = memberBudget(id, tier, roles)
       if (old === stars && !paid) return []
-      return [
-        character(id).name +
-          ' ' +
-          (old === stars ? '' : 'E' + old + '→E' + stars) +
-          (paid ? (old === stars ? '付费 S1' : ' + 付费 S1') : ''),
-      ]
+      return [character(id).name + ' ' + old + '+0→' + stars + (paid ? '+1' : '+0')]
     })
     .join('、')
 }

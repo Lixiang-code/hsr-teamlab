@@ -1,3 +1,4 @@
+import { memberCode } from './investment'
 import { BudgetSelect, useBudget, budgetLabel } from './Budget'
 import { OperationStatus } from './OperationStatus'
 import { withSustain } from '../engine/rush'
@@ -1119,11 +1120,11 @@ function App() {
                           }
                         >
                           {stage ? (
-                            <option value={cfg.cycles}>{stage.limit} AV</option>
+                            <option value={cfg.cycles}>{stage.limit} 行动值</option>
                           ) : (
                             Array.from({ length: Math.max(10, cfg.cycles) }, (_, i) => (
                               <option value={i + 1} key={i}>
-                                {i + 1} 轮 · {i * 100 + 150} AV
+                                {i + 1} 轮 · {i * 100 + 150} 行动值
                               </option>
                             ))
                           )}
@@ -1183,7 +1184,7 @@ function App() {
                       {team.map((u, i) => (
                         <article key={i}>
                           <strong>
-                            {u.c.name} · E{u.eidolon ?? 0}
+                            {u.c.name} · {memberCode(cfg.team[i])}
                             {u.exRank ? ' · 奇缘' : ''}
                           </strong>
                           <span>{u.mode === 'gear' ? '装备计算' : '最终面板'}</span>
@@ -1447,7 +1448,7 @@ function App() {
             return (
               <div className="relic-preview" key={m.id} data-relic-grade={relicGrade}>
                 <b>
-                  <Avatar id={m.id} size={25} /> {next.c.name}　E{m.eidolon ?? 0} → E{next.eidolon ?? 0}
+                  <Avatar id={m.id} size={25} /> {next.c.name}　{memberCode(m)} → {memberCode(equipTeam[i])}
                   {m.eidolonPinned ? ' · 已固定' : ''}
                 </b>
                 {relicGrade && (

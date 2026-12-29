@@ -1041,7 +1041,7 @@ html[data-theme='dark'] .hero-filter .hsr-el {
   .choose-line > span.pick-arrow {
     align-self: center;
   }
-  .choose-line > span > span:nth-child(2) {
+  .choose-line:not(.hr-pick) > span > span:nth-child(2) {
     height: 30px;
     display: flex;
     align-items: center;

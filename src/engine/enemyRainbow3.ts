@@ -65,7 +65,7 @@ export class RainbowField {
   }
   get label() {
     if (this.peakAV < Infinity)
-      return '虹彩 · 剩余 ' + Number(this.peakAV.toFixed(1)) + ' AV · 已施放 ' + this.casts + ' 次'
+      return '虹彩 · 剩余 ' + Number(this.peakAV.toFixed(1)) + ' 行动值 · 已施放 ' + this.casts + ' 次'
     return '虹彩 ' + Number(this.charge.toFixed(3)) + ' / 200'
   }
   get hasChargeInfo() {

@@ -128,7 +128,7 @@ export function WavePlan({ config, patch, wave, switchTo }: WaveEditor) {
           <p className="hint">
             {t.waveRule === 'continuous'
               ? '换波不重排行动条，共用一段计时窗口。'
-              : '每波首轮 150 AV。上一波未走完的轮不扣预算。'}{' '}
+              : '每波首轮 150 行动值。上一波未走完的轮不扣预算。'}{' '}
             队员生命、战技点和能量保留，秘技只在战斗开始时使用。
           </p>
         </>

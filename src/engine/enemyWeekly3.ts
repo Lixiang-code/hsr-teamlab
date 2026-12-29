@@ -458,9 +458,9 @@ export class WeeklyField {
             '昔涟的声援',
             '首次等待 ' +
               this.applause +
-              ' AV，间隔 ' +
+              ' 行动值，间隔 ' +
               (config.interval ?? 100) +
-              ' AV' +
+              ' 行动值' +
               (config.interval == null || config.first == null ? ' · 缺值使用拟合' : ''),
           )
         }

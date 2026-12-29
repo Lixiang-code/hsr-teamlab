@@ -122,7 +122,7 @@ async function test(b, width) {
       width,
       '银狼原速',
       v.scanCurrent.spd,
-      '前 300 AV',
+      '前 300 行动值',
       v.scanCurrent.damage300,
       '单/双人比较和带回两次复核通过',
     )

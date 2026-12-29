@@ -13,9 +13,9 @@ const moc = 'hall-1037-upper'
 const king = 'king-48-plight'
 const start = '.battle-start .primary'
 const decimal = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const av = (value) => decimal.format(value) + ' AV'
+const av = (value) => decimal.format(value) + ' 行动值'
 
-// 沿用 king-timeline 中走完 500 AV 的固定银狼配置。团灭边界使用低生命手填面板，
+// 沿用 king-timeline 中走完 500 行动值的固定银狼配置。团灭边界使用低生命手填面板，
 // 两者均走浏览器存档读取、真实关卡与战斗线程，不替换推演结果。
 const slow = preselected().find((item) => item.key === 'silver-clock').options[0]
 const timeout = asConfig(stageSetup(demoBase(), king, 'chortle'), slow)
@@ -228,7 +228,7 @@ async function check(browser, width) {
     assert.equal(await card.count(), 0)
     assert.equal(target.combat.outcome, undefined)
     assert.ok(target.damage300.mean > 0)
-    assert.match(await overview.innerText(), /前\s*300\s*AV/)
+    assert.match(await overview.innerText(), /前\s*300\s*行动值/)
     await layout('locked')
     assert.deepEqual(errors, [])
   } finally {

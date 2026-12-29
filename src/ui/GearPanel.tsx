@@ -1,3 +1,4 @@
+import { memberCode } from './investment'
 import { recordMember } from './manualChanges'
 import type { GearSwitch } from './ProtectSwitch'
 import { useEffect, useRef, useState } from 'react'
@@ -837,7 +838,7 @@ export function GearPreview({ member: m }: { member: Member }) {
         <div className="gp-labeled">
           <GradeLabel />
           <b>
-            {grade ? gradeLabel(grade) : '手填'} · E{rank}
+            {grade ? gradeLabel(grade) : '手填'} · {memberCode(m)}
             {m.exRank && ' · 奇缘'}
             {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
           </b>

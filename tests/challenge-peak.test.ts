@@ -3,7 +3,8 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { peakStages, peakScore } from '../src/engine/challengePeak'
 import { kingStages } from '../src/engine/challengeKing'
-import { healthBars, getStage, neutralSources } from '../src/engine/stages'
+import { healthBars, getStage, neutralSources, stageTag } from '../src/engine/stages'
+import { displayTerms } from '../src/engine/displayTerms'
 import { stageSetup } from '../src/engine/stageSetup'
 import { assignmentGroups } from '../src/engine/assignmentGroups'
 import { peakSpeed } from '../src/engine/peakRules'
@@ -106,6 +107,13 @@ test('骑士计星与 300 AV 连续时钟，死亡、超时和绝境边界独立
   close(f.peak!.damage(f, 100, 'direct', 400), 150)
   close(f.peak!.damage(f, 100, 'direct', 600), 250)
 })
+test('旧快照的行动值单位在展示时转换，内部字段和无关缩写不变', () => {
+  const old = '首轮 300 AV，之后每轮 100AV。500 AV 前。'
+  const shown = '首轮 300 行动值，之后每轮 100 行动值。500 行动值前。'
+  assert.equal(displayTerms(old), shown)
+  assert.equal(displayTerms(shown), shown)
+  assert.equal(displayTerms('clearAV · bestAV · AVATAR'), 'clearAV · bestAV · AVATAR')
+})
 test('第 005 期骑士首波只摆四名，余下十二名按原位置补位，换怪不继承旧词条计数', () => {
   const f = field('peak-5-1')
   assert.equal(f.foes.length, 4)
@@ -119,6 +127,9 @@ test('第 005 期骑士首波只摆四名，余下十二名按原位置补位，
   const c = stageSetup(base, 'peak-5-1')
   const team = c.team.map(resolve),
     result = run(c, team, optimize(c, team), 0, true)
+  assert.equal(stageTag(c), '900 行动值')
+  const entry = result.events.find((e) => e.action === '异相仲裁')
+  assert.match(entry?.reason ?? '', /首轮 300 行动值，之后每轮 100 行动值/)
   assert.equal(result.combat!.stageScore, 3)
   assert.ok(result.combat!.kills >= 16)
 })

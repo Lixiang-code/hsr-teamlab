@@ -81,7 +81,7 @@ export function DecisionReview({
                 {e.name} · {e.action}
               </b>
               <span>{e.target}</span>
-              <small>{fmt(e.av, 2)} AV</small>
+              <small>{fmt(e.av, 2)} 行动值</small>
             </summary>
             <div>
               战技点 {e.decision!.beforeSP} → {e.sp}　·　能量 {stat(e.decision!.beforeEnergy)} →{' '}

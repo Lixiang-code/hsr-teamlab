@@ -2,6 +2,8 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const scores = require('../public/team-scores.json')
+require('tsx/cjs/api').register()
+const { isPaidCone } = require('../src/engine/teamBudget.ts')
 const root = (process.env.TEST_URL || 'http://127.0.0.1:8938').replace(/\/$/, '')
 async function check(browser, width) {
   const p = await browser.newPage({
@@ -20,12 +22,37 @@ async function check(browser, width) {
     if (r.status() >= 400) errors.push(r.status() + ' ' + r.url())
   })
   const btn = (name) => p.getByRole('button', { name, exact: true })
+  const soul = (n) =>
+    p.getByRole('group', { name: '登记星魂' }).getByRole('button', { name: n + '魂', exact: true })
+  const line = p.locator('.recommend-row').first()
+  const roster = async () => {
+    const slots = line.locator('.choose-line .tb-member')
+    await slots.nth(3).waitFor()
+    const members = await slots.evaluateAll((items) =>
+      items.map((m) => [m.dataset.id, m.textContent.replaceAll(/\s/g, ''), m.dataset.relicGrade]),
+    )
+    assert.equal(members.length, 4)
+    return members
+  }
+  const actual = (team) =>
+    team.map((m) => [
+      m.id,
+      (m.eidolon ?? 0) + '+' + (isPaidCone(m.cone) ? m.rank : 0),
+      m.relicFit.grade,
+    ])
+  const output = async (n) => {
+    await btn('输出优先').click()
+    await soul(n).click()
+    assert.equal(await soul(n).getAttribute('aria-pressed'), 'true')
+    await p.getByLabel('推荐队伍排序').selectOption('1')
+    await line.locator('.show-mark').waitFor()
+  }
   const shot = async (name) => {
     await p.waitForTimeout(180)
     const bad = await p.evaluate(() =>
       [
         ...document.querySelectorAll(
-          'html,dialog[open],.recommend-row,.rs-triplet,.bench-details,.client-inner,.squad-member,.gp-root,.mode-tiles,.hero-index',
+          'html,dialog[open],.recommend-row,.tb-member,.choose-line,.bench-details,.client-inner,.squad-member,.gp-root,.mode-tiles,.hero-index',
         ),
       ]
         .filter((e) => e.scrollWidth > e.clientWidth + 2)
@@ -37,6 +64,7 @@ async function check(browser, width) {
   }
   const store = () => p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')))
   try {
+    await p.route('**/api/boards', (r) => r.fulfill({ json: { active: false } }))
     await p.goto(root + '/')
     await p.locator('.hero-pick').first().waitFor()
     await shot('heroes')
@@ -54,33 +82,36 @@ async function check(browser, width) {
     await btn('仅看收藏').click()
     assert.equal(await p.locator('.hero-pick').count(), 1)
     await btn('黄泉').click()
-    await p.locator('.show-mark').first().waitFor()
-    const line = p.locator('.recommend-row').first()
-    assert.equal(await line.locator('.rs-triplet b').count(), 3)
+    assert.equal(await soul(2).getAttribute('aria-pressed'), 'true')
+    assert.equal(await p.getByRole('button', { name: /本期末日/ }).getAttribute('aria-pressed'), 'true')
+    const live = await roster()
+    assert.ok(live.some(([id, code]) => id === '1308' && code.startsWith('2+')))
     await shot('recommend')
+    await line.getByRole('button', { name: '查看配装', exact: true }).click()
+    const preview = p.locator('dialog.rank-gear-view')
+    await preview.waitFor()
+    assert.equal(await preview.locator('.party-tabs button').count(), 4)
+    await p.keyboard.press('Escape')
+    await preview.waitFor({ state: 'detached' })
+    await output(0)
+    await p.getByLabel('队伍类型').selectOption('safe')
     await line.locator('.show-mark').click()
     await line.locator('.bench-details').waitFor()
     await shot('score')
-    await p.getByLabel('队伍类型').selectOption('safe')
-    await p.locator('.expand-variants').first().click()
-    assert.ok((await p.locator('.recommend-family').first().locator('.choose-line').count()) > 1)
-    await p.getByLabel('推荐队伍排序').selectOption('1')
-    await btn('基础').click()
-    const displayed = await p
-      .locator('.choose-line')
+    const family = p
+      .locator('.recommend-family')
+      .filter({ has: p.locator('.expand-variants') })
       .first()
-      .locator('.tb-member')
-      .evaluateAll((nodes) => nodes.map((n) => [n.dataset.id, Number(n.dataset.stars), n.dataset.relicGrade]))
-    await p.locator('.choose-line').first().click()
+    await family.locator('.expand-variants').click()
+    assert.ok((await family.locator('.choose-line').count()) > 1)
+    const displayed = await roster()
+    assert.ok(displayed.some(([id, code]) => id === '1308' && code.startsWith('0+')))
+    await line.locator('.choose-line').click()
     await p.locator('.four-cards').waitFor()
     const base = await store()
     assert.equal(base.team[0].id, '1308')
     assert.ok(base.team[0].exRank)
-    assert.deepEqual(
-      base.team.map((m) => [m.id, m.eidolon ?? 0, m.relicFit.grade]),
-      displayed,
-    )
-    assert.ok(base.team.every((m) => (m.buildGrade ?? m.relicFit.grade) === '低'))
+    assert.deepEqual(actual(base.team), displayed)
     assert.equal(base.encounter.challenge, 'rating-pf')
     await shot('party')
     await btn('全队配装').click()
@@ -132,16 +163,17 @@ async function check(browser, width) {
     await btn('仅看收藏').click()
     await p.getByLabel('搜索角色').fill('大黑塔')
     await btn('大黑塔').click()
-    await p.locator('.show-mark').first().waitFor()
-    await p.getByLabel('推荐队伍排序').selectOption('1')
-    await btn('顶配').click()
-    if (await p.locator('.expand-variants').count()) await p.locator('.expand-variants').first().click()
+    await output(6)
+    const selected = await roster()
+    assert.ok(selected.some(([id, code]) => id === '1401' && code.startsWith('6+')))
     await shot('spec')
-    await p.locator('.choose-line').first().click()
+    await line.locator('.choose-line').click()
     await btn('直接替换').click()
+    await p.locator('.four-cards').waitFor()
     const top = await store()
-    assert.ok(top.team.every((m) => m.eidolon === 6 && m.rank === 5))
-    const { count } = await quiet('返回推荐并切换档位')
+    assert.deepEqual(actual(top.team), selected)
+    assert.equal(top.encounter.challenge, 'rating-pf')
+    const { count } = await quiet('返回推荐并切换登记星魂')
     assert.equal(count, 1)
     assert.deepEqual(errors, [])
     console.log(width, '首页、评分、星魂、配装、全部自选、五类环境与分栏战报通过，本机推演次数', count)

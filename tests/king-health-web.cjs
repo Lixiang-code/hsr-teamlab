@@ -73,7 +73,7 @@ const path = require('node:path')
       assert.equal(Math.round(trace.damage300), 564654134)
       assert.equal(trace.combat.phases.length, 2)
       assert.deepEqual(errors, [])
-      console.log(width, '王棋名义血量、3 阶段实际生命和前 300 AV、0T 次数均已复核')
+      console.log(width, '王棋名义血量、3 阶段实际生命和前 300 行动值、0T 次数均已复核')
       await p.close()
     }
   } finally {

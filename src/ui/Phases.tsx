@@ -37,7 +37,7 @@ function titleOf(turn: TurnRecord) {
   return turn.owner ? turn.owner + '回合' : kinds[turn.kind]
 }
 
-// 回合以事件区间划分，不能把同一个 AV 上相继发生的两个回合合并。
+// 回合以事件区间划分，不能把同一个行动值上相继发生的两个回合合并。
 function findCurrent(timeline: TurnRecord[], selected: number) {
   if (selected < 0) return -1
   const bound = timeline.findIndex((t) => t.stages.some((s) => s.event === selected))
@@ -108,7 +108,7 @@ export function Phases({ timeline, events, selected, jump }: Props) {
             >
               {timeline.map((t, i) => (
                 <option key={t.id} value={i}>
-                  {t.id} · {titleOf(t)} · {fmt(t.av, 3)} AV{i === current ? '（当前）' : ''}
+                  {t.id} · {titleOf(t)} · {fmt(t.av, 3)} 行动值{i === current ? '（当前）' : ''}
                 </option>
               ))}
             </select>
@@ -143,7 +143,7 @@ export function Phases({ timeline, events, selected, jump }: Props) {
             </div>
           </div>
           <div className="phase-caption">
-            <span className="phase-av">{fmt(turn.av, 3)} AV</span>
+            <span className="phase-av">{fmt(turn.av, 3)} 行动值</span>
             <span>
               {n > 0
                 ? '事件 ' + (turn.start + 1) + (n === 1 ? '' : ' – ' + turn.end)
@@ -151,7 +151,7 @@ export function Phases({ timeline, events, selected, jump }: Props) {
             </span>
             {simultaneous && (
               <span>
-                同一 AV · 第 {sameTime.indexOf(turn) + 1} / {sameTime.length} 个回合
+                相同行动值 · 第 {sameTime.indexOf(turn) + 1} / {sameTime.length} 个回合
               </span>
             )}
             {n > 0 && <span>点击事件可跳转</span>}

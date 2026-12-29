@@ -41,9 +41,11 @@ async function check(b, width) {
       await p.screenshot({ path: path.join(process.env.SCREENSHOTS, k + width + '.png') })
   }
   try {
+    await p.route('**/api/boards', (r) => r.fulfill({ json: { active: false } }))
     await open(base + '/?hero=1213&style=rush', '.recommend-row >> nth=0')
     assert.equal(await p.getByLabel('队伍类型').inputValue(), 'rush')
     await btn('速通优先').click()
+    await p.getByLabel('推荐队伍排序').selectOption('1')
     assert.ok(await p.locator('.recommend-family').count())
     const leaders = await p.locator('.race-tag').allTextContents()
     assert.ok(leaders.every((v) => v === '三拐一'))
@@ -53,17 +55,11 @@ async function check(b, width) {
     await row.locator('.race-compare').click()
     await row.locator('.race-table').scrollIntoViewIfNeeded()
     await snap('duel')
-    await row.getByRole('button', { name: '混沌实关' }).click()
+    assert.equal(await row.getByRole('button', { name: '混沌实关' }).count(), 0)
     await row.locator('.race-launch').scrollIntoViewIfNeeded()
-    assert.equal(await row.locator('.race-live > div').count(), 5)
-    assert.equal(
-      await row
-        .locator('.race-live .race-head')
-        .innerText()
-        .then((s) => s.includes('最佳轮次') && s.includes('通关')),
-      true,
-    )
-    await snap('real')
+    assert.equal(await row.locator('.race-table .race-dual').count(), 4)
+    assert.match(await row.locator('.race-head').innerText(), /最快行动值/)
+    await snap('sprint-compare')
     assert.equal(
       await p
         .locator('dialog[open]')
@@ -79,8 +75,8 @@ async function check(b, width) {
     await snap('fight')
     const response = await launch('.battle-start .primary')
     const q = response.request().postDataJSON()
-    assert.equal(q.config.encounter.moc.season, '1037')
-    assert.equal(q.config.encounter.moc.side, 'lower')
+    assert.equal(q.config.encounter.challenge, 'sprint-pf')
+    assert.equal(q.baseline.encounter.challenge, 'sprint-pf')
     assert.deepEqual(response.budget, { seconds: 2 })
     assert.notEqual(q.config.team[3].id, q.baseline.team[3].id)
     assert.deepEqual(q.config.team.slice(0, 3), q.baseline.team.slice(0, 3))
@@ -92,8 +88,8 @@ async function check(b, width) {
     assert.equal(report.reference.first, undefined)
     await p.locator('.player-report').waitFor()
     await open(base + '/?hero=1308', '.recommend-row >> nth=0')
-    await p.getByLabel('队伍类型').selectOption('duo')
     await btn('速通优先').click()
+    await p.getByLabel('队伍类型').selectOption('duo')
     await p.getByLabel('推荐队伍排序').selectOption('1')
     await p.locator('.choose-line').first().click()
     await btn('挑战').click()
@@ -150,7 +146,10 @@ async function check(b, width) {
   }
 }
 ;(async () => {
-  assert.equal(scores.rows.length, 303)
+  assert.deepEqual(
+    scores.rows.map((x) => x.id).sort(),
+    [...require('../src/engine/seasonPicks.json').ids].sort(),
+  )
   const b = await chromium.launch({
     executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],

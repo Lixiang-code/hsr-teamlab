@@ -98,7 +98,7 @@ function EstimateSide({ value: v, name }: { value: Side; name: string }) {
         {v.damage300 && (
           <div className="damage300-forecast">
             <div className="damage300-value">
-              <span>前 300 AV 平均总伤</span>
+              <span>前 300 行动值平均总伤</span>
               <b>{fmt(v.damage300.mean)}</b>
             </div>
             {!direct && v.damage300.relative != null && (
@@ -107,7 +107,7 @@ function EstimateSide({ value: v, name }: { value: Side; name: string }) {
                 {fmt(v.damage300.mean + v.damage300.halfWidth)}
               </p>
             )}
-            <p>统计 0 ≤ AV &lt; 300。短窗口或提前结束只计已推演部分。</p>
+            <p>统计 0 ≤ 行动值 &lt; 300。短窗口或提前结束只计已推演部分。</p>
           </div>
         )}
         <div className="forecast-foot">
@@ -228,7 +228,7 @@ export function EstimateResult({
           </span>
           {data.delta300 != null && (
             <span>
-              前 300 AV 均值差 <b>{(data.delta300 > 0 ? '+' : '') + fmt(data.delta300)}</b>
+              前 300 行动值均值差 <b>{(data.delta300 > 0 ? '+' : '') + fmt(data.delta300)}</b>
             </span>
           )}
           <span>小幅差距请用同种子完整配对复核。</span>
@@ -259,7 +259,7 @@ export function EstimateResult({
         <p>
           {data.sides.every((v) => v.mode === 'analytic')
             ? '解析结果采用当前模型和策略。单场伤害仍会波动，达标率和分位回放请用完整推演。'
-            : '前 300 AV 复用整场样本，单独报告误差。短预算下可能只有少量样本，低概率事件和极端结果请增加预算复核。'}
+            : '前 300 行动值复用整场样本，单独报告误差。短预算下可能只有少量样本，低概率事件和极端结果请增加预算复核。'}
         </p>
         <button className="primary" onClick={full}>
           开始完整推演 · {budgetLabel(budget, data.hall ? '组' : '场')}

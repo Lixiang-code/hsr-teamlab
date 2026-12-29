@@ -48,6 +48,29 @@ async function check(browser, width) {
   const options = toggle('乐观预估')
   const review = toggle('仅看待复查')
   const absolute = toggle('绝对排名')
+  // 固定筛选项、开关和实际点击区域的视口坐标都要保持不变。
+  async function toggleStable(control, checked) {
+    const positions = async () => {
+      await p.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
+      const fixed = await p
+        .locator(
+          '.rk-filters .season-tabs, .rk-filters .rs-tier, .rk-filters .rms, .rk-opt-controls label:first-child',
+        )
+        .evaluateAll((elements) =>
+          elements.map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect()
+            return [x, y, width, height]
+          }),
+        )
+      return { fixed, primary: await options.boundingBox(), clicked: await control.boundingBox() }
+    }
+    await control.scrollIntoViewIfNeeded()
+    const before = await positions()
+    await control.setChecked(checked)
+    assert.deepEqual(await positions(), before, '切换乐观或复查后控件移位 @ ' + width)
+  }
   async function layout() {
     const bad = await p.evaluate(() =>
       [...document.querySelectorAll('html,.rk-summary,.rk-line,.rk-opt-fit,.rk-opt-table,.tb-strip')]
@@ -57,11 +80,13 @@ async function check(browser, width) {
     assert.deepEqual(bad, [])
   }
   try {
-    await p.goto(url + '/?view=rank')
+    await p.goto(url + '/?view=rank&mode=-1')
     await rows.first().waitFor()
     assert.equal(await options.isChecked(), false)
     assert.equal((await visible())[0], ids[4])
-    await options.check()
+    await toggleStable(options, true)
+    await toggleStable(options, false)
+    await toggleStable(options, true)
     assert.match(await p.locator('.rk-opt-coverage').innerText(), /3\/5/)
     assert.deepEqual(await visible(), ids.slice(0, 2))
     // 试算均伤恰好等于四个正式标尺，应为 85 分。
@@ -73,14 +98,14 @@ async function check(browser, width) {
     assert.equal(await variant.locator('.rk-position').innerText(), '3')
     assert.match(await variant.locator('.rk-opt-note').innerText(), /待复查/)
     await layout()
-    await review.check()
+    await toggleStable(review, true)
     assert.deepEqual(await visible(), [ids[2]])
     assert.equal(await rows.first().locator('.rk-position').innerText(), '3')
     await absolute.uncheck()
     assert.equal(await rows.first().locator('.rk-position').innerText(), '1')
-    await mode.selectOption('0')
+    await mode.locator('[data-mode=moc]').click()
     assert.deepEqual(await visible(), [])
-    await mode.selectOption('1')
+    await mode.locator('[data-mode=pf]').click()
     await p.waitForURL(
       (u) => u.searchParams.get('optimistic') === '1' && u.searchParams.get('review') === '1',
     )
@@ -88,7 +113,7 @@ async function check(browser, width) {
     await rows.first().waitFor()
     assert.deepEqual(await visible(), [ids[2]])
     assert.equal(await review.isChecked(), true)
-    await mode.selectOption('-1')
+    await mode.locator('[data-mode=all]').click()
     await button('速通').click()
     assert.deepEqual(await visible(), [ids[1]])
     await rows.first().locator('.rk-identity').click()
@@ -107,12 +132,12 @@ async function check(browser, width) {
     assert.equal(await gear.getByLabel('查看配装环境').inputValue(), 'sprint-as')
     assert.match(await gear.locator('.rg-context').innerText(), /正式/)
     await button('返回成绩', gear).click()
-    await button('前 300 AV 输出', detail).click()
+    await button('前 300 行动值输出', detail).click()
     assert.equal(await detail.locator('[data-stage]').count(), 4)
     await p.keyboard.press('Escape')
     await button('角色榜').click()
     assert.equal(await rows.count(), 4)
-    await review.uncheck()
+    await toggleStable(review, false)
     const input = p.getByLabel('搜索榜单角色')
     await input.fill('白厄')
     await input.press('Enter')

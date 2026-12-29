@@ -270,14 +270,14 @@ export function AssignView({
                 {getStage(r.nodeId)?.name} · {points(r.meanScore)}
               </b>
               <p>
-                {summary(r.config)}　·　前 300 AV {fmt(r.damage300)}
+                {summary(r.config)}　·　前 300 行动值 {fmt(r.damage300)}
               </p>
               {r.config.team.map((m, i) => {
                 const previous = active[r.teamIndex].config.team[i]
                 if (m.cone === previous.cone) return null
                 return (
                   <p key={m.id}>
-                    {character(m.id).name} · {coneName(previous.cone)} → {coneName(m.cone)} S{m.rank}
+                    {character(m.id).name} · {coneName(previous.cone)} → {coneName(m.cone)} · 叠影 {m.rank}
                   </p>
                 )
               })}
@@ -297,7 +297,7 @@ export function AssignView({
                       </b>
                       {' · '}
                       {trial.changes
-                        .map((m) => character(m.id).name + '换「' + coneName(m.cone) + '」S' + m.rank)
+                        .map((m) => character(m.id).name + '换「' + coneName(m.cone) + '」叠影 ' + m.rank)
                         .join('、') || '沿用输入'}
                     </p>
                   ))}

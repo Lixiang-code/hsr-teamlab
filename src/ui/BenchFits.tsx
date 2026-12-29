@@ -10,6 +10,7 @@ import {
   benchPages,
   PreviewButton,
 } from './RankGear'
+import { gearCode } from './investment'
 import { useBoardRevision } from './LiveBoard'
 import { teamOutfits } from '../engine/benchKits'
 import { kitIndex, picks, readComparison } from '../engine/benchWinners'
@@ -70,7 +71,7 @@ export function OptimisticFit({
   const metric = (t: TierMark, i: number) => {
     const m = t.modes[i]
     if (output) return fmt(m.front)
-    return m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' AV'
+    return m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' 行动值'
   }
   return (
     <section className="rk-opt-fit">
@@ -89,7 +90,7 @@ export function OptimisticFit({
               choose(initial(k))
             }}
           >
-            {k === 'output' ? '前 300 AV 输出' : '速通靶'}
+            {k === 'output' ? '前 300 行动值输出' : '速通靶'}
           </button>
         ))}
       </div>
@@ -233,15 +234,17 @@ export function BenchFits({
         const next = trial[i]
         const before = memberBudget(id, tier, line.roles).stars
         const { stars: after, promoted, relicGrade } = memberBudget(id, tier, roles)
+        const from = gearCode(before, old.cone, old.rank)
+        const to = gearCode(after, next.cone, next.rank)
         return (
           character(id).name +
           ' · ' +
           [
-            before !== after ? 'E' + before + '→E' + after : '',
+            from !== to ? from + '→' + to : '',
             promoted ? '遗器升至' + gradeLabel(relicGrade) : '',
             (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ? roleFor(id, roles[id]).title : '',
             old.cone !== next.cone || old.rank !== next.rank
-              ? coneName(next.cone) + ' S' + next.rank
+              ? coneName(next.cone) + ' · 叠影 ' + next.rank
               : '',
           ]
             .filter(Boolean)
@@ -283,7 +286,7 @@ export function BenchFits({
           kind === 'output'
             ? fmt(value)
             : passed
-              ? (turn !== null ? turn + 'T · ' : '') + stat(value) + ' AV'
+              ? (turn !== null ? turn + 'T · ' : '') + stat(value) + ' 行动值'
               : kind === 'pressure'
                 ? '未过 · ' + fmt(value)
                 : '未通关'
@@ -327,10 +330,10 @@ export function BenchFits({
           </div>
           <small>
             {kind === 'output'
-              ? '前 300 AV 均伤'
+              ? '前 300 行动值均伤'
               : kind === 'sprint'
                 ? '最快通关'
-                : '最低耗轮和该轮数的最快用时，未通过时列最高 300 AV 伤害'}{' '}
+                : '最低耗轮和该轮数的最快用时，未通过时列最高 300 行动值伤害'}{' '}
             · 同队每个环境单独选装
           </small>
           {!rows ? (
@@ -380,7 +383,7 @@ export function BenchFits({
                             title,
                             (k === win ? '上榜' : '备选') +
                               ' · ' +
-                              (kind === 'output' ? '前 300 AV 均伤 ' : '') +
+                              (kind === 'output' ? '前 300 行动值均伤 ' : '') +
                               metric,
                           ),
                           start,

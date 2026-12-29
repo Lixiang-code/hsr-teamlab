@@ -416,7 +416,7 @@ export function MemberEditor({
             回能 {stat(u.err)}%
             <div>
               队内入场速度 <span title={String(entry.initial)}>{stat(entry.initial)}</span> · 首动基线{' '}
-              {fmt(entry.first, 4)} AV
+              {fmt(entry.first, 4)} 行动值
               {u.planar === '308' && (entry.advance ? ' · 翁瓦克提前 40%' : ' · 翁瓦克未触发')}
             </div>
           </div>

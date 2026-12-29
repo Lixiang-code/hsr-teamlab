@@ -81,7 +81,7 @@ function generation(n) {
         flawless: 1,
         zero: 1,
         score: null,
-        // 最后一版两支队伍用时相同，通关率与前 300 AV 伤害不同也应并列。
+        // 最后一版两支队伍用时相同，通关率与前 300 行动值伤害不同也应并列。
         bestAV,
         // 每个测试批次重新生成明细，不继承静态快照里同名队伍的旧样本。
         trials: Array.from({ length: count }, (_, j) =>
@@ -305,6 +305,7 @@ async function check(browser, width) {
     await btn('输出分').click()
     assert.ok((await p.locator('.rk-value').last().innerText()).includes(label(damage(4))))
     await p.getByRole('button', { name: '攻略', exact: true }).click()
+    await p.getByRole('group', { name: '本期玩法' }).locator('[data-mode=moc]').click()
     await season(4)
     await btn('中配').click()
     await p.locator('.sb-waiting').waitFor()

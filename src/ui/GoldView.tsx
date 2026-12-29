@@ -22,6 +22,7 @@ import { eidolonData } from '../engine/eidolonData'
 import { starNotes } from '../engine/starNotes'
 import { battleLimit } from '../engine/stages'
 import { softTargets } from '../engine/budget'
+import { memberCode } from './investment'
 import { useStudyWorker } from './useStudyWorker'
 import { activeStage, Points, stageTitle, scoreUnit } from './Stages'
 import { BudgetSelect, budgetLabel, useBudget } from './Budget'
@@ -41,7 +42,7 @@ type Props = {
 type Row = GoldResult['ranked'][number]
 type Pair = Row['versusCurrent']
 const goals: Record<GoldGoal, string> = {
-  damage300: '前 300 AV 总伤',
+  damage300: '前 300 行动值总伤',
   zero: '0T 通关率',
   progress: '关卡成绩与通关',
   survival: '全员存活率',
@@ -68,10 +69,10 @@ function diffLabel(report: GoldResult, pair: Pair, base: number) {
   if (delta === 0) return '持平'
   if (metric === 'damage300') {
     const ref = report.states[base].stats.damage300
-    return '300 AV ' + (ref > 0 ? signed((delta / ref) * 100) + '%' : signed(delta))
+    return '300 行动值 ' + (ref > 0 ? signed((delta / ref) * 100) + '%' : signed(delta))
   }
   if (metric === 'clearAV')
-    return '通关' + (delta > 0 ? '提前 ' : '延后 ') + stat(Math.abs(delta)) + ' AV'
+    return '通关' + (delta > 0 ? '提前 ' : '延后 ') + stat(Math.abs(delta)) + ' 行动值'
   if (metric === 'score') {
     const stage = activeStage(report.request.input)
     if (!stage?.hard) return scoreUnit(stage) + ' ' + signed(delta)
@@ -106,9 +107,8 @@ function approach(id: string, options: string[]) {
 }
 function upgradeLabel(m: Member) {
   return (
-    'E' +
-    (m.eidolon ?? 0) +
-    (m.mode === 'gear' ? ' · ' + coneName(m.cone) + (m.cone ? ' S' + m.rank : '') : ' · 手填面板')
+    memberCode(m) +
+    (m.mode === 'gear' ? ' · ' + coneName(m.cone) + (m.cone ? ' · 叠影 ' + m.rank : '') : ' · 手填面板')
   )
 }
 const watched = [
@@ -195,14 +195,14 @@ function Measures({ report, items }: { report: GoldResult; items: [string, numbe
         <thead>
           <tr>
             <th>配置</th>
-            <th>300 AV 总伤</th>
+            <th>300 行动值总伤</th>
             <th>较当前</th>
             {report.states[0].stats.score !== null && <th>{scoreUnit(stage)}</th>}
             {report.request.input.encounter && (
               <>
                 <th>0T</th>
                 <th>通关</th>
-                <th>通关 AV</th>
+                <th>通关行动值</th>
                 <th>全员存活</th>
               </>
             )}
@@ -389,8 +389,8 @@ function FullReport({
               <small>平均通关时间按各自通关场次计算，配对胜负只计双方均通关的编号。</small>
             )}
             <p className="gold-note">
-              每组 {fmt(report.samples)} 场。通关 AV
-              只计通关样本。下方每组的零金与加金只改变所选星魂和光锥，数字为前 300 AV
+              每组 {fmt(report.samples)} 场。通关行动值
+              只计通关样本。下方每组的零金与加金只改变所选星魂和光锥，数字为前 300 行动值
               队伍均伤。点击可查看配装。
             </p>
             {row.pairs.map((p, k) => {
@@ -603,7 +603,7 @@ function Ranking({
               <span className="gold-rank-result">
                 <b>{diffLabel(report, row.versusCurrent, 0)}</b>
                 <small>
-                  300 AV {fmt(s.damage300)}
+                  300 行动值 {fmt(s.damage300)}
                   {input.encounter && ' · 0T ' + rate(s.zero)}
                 </small>
               </span>
@@ -802,7 +802,7 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
               </div>
               <div>{stage ? stageTitle(stage) : input.encounter ? '自定义实战' : '固定单靶'}</div>
               <small>
-                {input.strategy === 'auto' ? '官方自动拟合' : '智能寻优'} · {fmt(battleLimit(input))} AV
+                {input.strategy === 'auto' ? '官方自动拟合' : '智能寻优'} · {fmt(battleLimit(input))} 行动值
                 · 种子 {input.seed}
               </small>
             </div>
@@ -831,10 +831,10 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
                 : goal === 'zero'
                   ? input.encounter?.moc
                     ? '混沌按实际耗轮判定 0T，所有波次都要在首轮内完成。'
-                    : '优先在 300 AV 之前通关。换波沿用整场时钟。'
+                    : '优先在 300 行动值之前通关。换波沿用整场时钟。'
                   : goal === 'survival'
                     ? '优先全员存活，再看通关和得分。'
-                    : '比较前 300 AV 的队伍伤害。提前清场会停止记伤。'}
+                    : '比较前 300 行动值的队伍伤害。提前清场会停止记伤。'}
             </small>
             <BudgetSelect kind="study" onChange={clear} />
           </div>

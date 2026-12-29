@@ -94,7 +94,7 @@ const registry = new Map([...allStages, ...ratingStages, ...sprintStages].map((s
 export const getStage = (id?: string) => (id ? registry.get(id) : undefined)
 export const battleLimit = (c: Config) => getStage(c.encounter?.challenge)?.limit ?? windowAV(c.cycles)
 export const stageTag = (c: Config) =>
-  c.encounter?.challenge ? battleLimit(c) + ' AV' : c.cycles + ' 轮'
+  c.encounter?.challenge ? battleLimit(c) + ' 行动值' : c.cycles + ' 轮'
 // 校验按数据结构而非属性顺序比较，防止自选敌方配置误挂正式关卡规则。
 function same(a: unknown, b: unknown): boolean {
   if (a === b) return true
