@@ -183,15 +183,10 @@
 .rank-board .rk-hero .rk-usage small {
   white-space: nowrap;
 }
-.rank-board .rk-role-team > .rk-proof {
-  display: none;
-}
 .rank-board .rk-hero .rk-role-team .rk-identity {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   width: 100%;
-  grid-row: 1/3;
-  grid-column: 1;
   align-items: center;
 }
 .rank-board .rk-role-team .rk-names b {
@@ -244,24 +239,21 @@
     width: 166px;
     justify-content: flex-start;
   }
-  .rank-board[data-list='support'] .rk-role-team .rk-names,
-  .rank-board[data-list='sustain'] .rk-role-team .rk-names {
-    align-self: start;
-    margin-top: 5px;
+  /* 队名和标签占据自然行高，下一行始终留给角色作用说明。 */
+  .rank-board .rk-role-team .rk-names {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
   }
-  .rank-board .rk-role-team > .rk-proof {
-    grid-row: 2;
-    grid-column: 1;
+  .rank-board .rk-role-team .rk-names > .rk-proof {
     display: block;
-    margin-left: 178px;
-    align-self: end;
-    padding-bottom: 3px;
-    pointer-events: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
-  .rank-board .rk-role-team:has(> .rk-proof) .rk-names .tb-tag,
+  .rank-board .rk-role-team .rk-names .board-order {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rank-board .rk-role-team .rk-names:has(> .rk-proof) .tb-tag,
   .rank-board .rk-role-team .rk-names .race-tag {
     display: none;
   }

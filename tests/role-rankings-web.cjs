@@ -50,6 +50,34 @@ async function check(browser, width) {
       if (role === 'sustain') assert.match(await rows.first().locator('.rk-proof').innerText(), /保护/)
       const name = await rows.first().locator('.rk-person b').innerText()
       await layout()
+      if (width > 1100) {
+        // 不依赖某一队恰好同时有配速和分金变体。保留真实头像、说明与表格宽度。
+        const bounds = await rows
+          .first()
+          .locator('.rk-role-team')
+          .evaluate((cell) => {
+            const heading = cell.querySelector('.rk-names > span')
+            const sample = heading.cloneNode(false)
+            sample.style.maxWidth = '204px'
+            sample.innerHTML = `<b>格调 · 升格晴歌</b>
+            <span class="board-order">砂金·戏浪 +3.6 速</span>
+            <span class="rk-allocation" data-kind="gold">金数分配变体</span>`
+            heading.replaceWith(sample)
+            try {
+              const proof = cell.querySelector('.rk-proof').getBoundingClientRect()
+              const tags = Array.from(sample.children, (el) => el.getBoundingClientRect())
+              return {
+                visible: proof.height > 0 && tags.every((box) => box.height > 0),
+                wrapped: tags.at(-1).top >= tags[0].bottom,
+                gap: proof.top - Math.max(...tags.map((box) => box.bottom)),
+              }
+            } finally {
+              sample.replaceWith(heading)
+            }
+          })
+        assert.ok(bounds.visible && bounds.wrapped, title + ' 应能展示换行标签和角色作用')
+        assert.ok(bounds.gap >= 0, title + ' 标签与角色作用重叠 ' + -bounds.gap + 'px')
+      }
       await rows.first().locator('.rk-person').click()
       await rows.first().locator('.rk-combos').waitFor()
       await layout()

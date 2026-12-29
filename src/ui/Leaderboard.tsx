@@ -366,11 +366,13 @@ function Identity({
   team,
   hero,
   base,
+  proof,
   actions,
 }: {
   team: BoardTeam
   hero?: string
   base?: BoardTeam
+  proof?: string
   actions: Actions
 }) {
   const { line } = team
@@ -388,6 +390,7 @@ function Identity({
     <button
       type="button"
       className="rk-identity"
+      aria-description={proof}
       onClick={() => actions.open(team, hero)}
       aria-label={['查看分项', line.name, variantLabel(team)].filter(Boolean).join(' ')}
     >
@@ -410,7 +413,11 @@ function Identity({
           )}
           {line.ex?.length ? <em>奇缘</em> : null}
         </span>
-        <small title={names(line.team)}>{changes ?? names(line.team)}</small>
+        {proof ? (
+          <small className="rk-proof">{proof}</small>
+        ) : (
+          <small title={names(line.team)}>{changes ?? names(line.team)}</small>
+        )}
       </span>
     </button>
   )
@@ -586,8 +593,7 @@ function HeroRow({
           </span>
         )}
         <div className="rk-role-team">
-          <Identity team={best} hero={id} actions={actions} />
-          {usage && <small className="rk-proof">{metric}</small>}
+          <Identity team={best} hero={id} actions={actions} proof={usage ? metric : undefined} />
         </div>
         {sprintDamage ? (
           <div className="rk-value rk-individual" data-amount={proof.amount}>
