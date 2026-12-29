@@ -1,3 +1,4 @@
+import { sprintMetric } from './sprintDisplay'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Shirt, LockKeyhole } from 'lucide-react'
@@ -77,12 +78,15 @@ export function benchPages(
           : '混沌实关 · ' + pressureNames[i - 8]
     const trial = i >= 8 ? data.pressure[i - 8] : data.modes[mode].sprint
     const time = i >= 8 ? (trial.turnAV ?? trial.bestAV) : trial.bestAV
+    const sprint = i >= 4 && i < 8 ? sprintMetric(trial, mode) : undefined
     const metric =
       i < 4
         ? '前 300 行动值均伤 ' + fmt(data.modes[i].front)
-        : time == null
-          ? '未通关'
-          : (i >= 8 && trial.bestTurn != null ? trial.bestTurn + 'T · ' : '') + stat(time) + ' 行动值'
+        : sprint
+          ? [sprint.label, sprint.note].filter(Boolean).join(' · ')
+          : time == null
+            ? '未通关'
+            : (i >= 8 && trial.bestTurn != null ? trial.bestTurn + 'T · ' : '') + stat(time) + ' 行动值'
     const count = (i < 4 ? data.modes[i].samples : trial.samples) ?? benchSamples
     return {
       id,

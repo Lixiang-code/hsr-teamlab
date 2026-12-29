@@ -64,7 +64,7 @@ test('常规榜输出与速通的四类靶子逐波、逐名敌人和后备完�
     const rating = ratingStages.find((s) => s.mode === base.mode)!
     const sprint = sprintStages.find((s) => s.mode === base.mode)!
     for (const target of [rating, sprint]) {
-      assert.equal(target.limit, 300)
+      assert.equal(target.limit, target === rating ? 300 : base.limit)
       assert.equal(target.level, base.level)
       assert.deepEqual(target.waves, base.waves)
       assert.deepEqual(target.reserves, base.reserves)

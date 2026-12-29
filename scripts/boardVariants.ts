@@ -9,7 +9,7 @@ import { benchGrades, benchSamples, outputMark, type TierMark } from '../src/eng
 import type { SeasonRow } from '../src/engine/seasonRanking'
 import type { SeasonTarget } from '../src/engine/seasonTargets'
 import { halfResult, nodeResult } from './boardAggregate'
-import { loadLog, rollSchema, type Log, type Spec } from './boardRound'
+import { loadLog, battleSchema, rollSchema, type Log, type Spec } from './boardRound'
 import type { Registry } from './boardRoster'
 
 // 两类各自选十个目标的赢家，始终使用原始候选下标。局部编号不能用于穿戴。
@@ -73,7 +73,8 @@ export function originalSource(dir: string, job: string | undefined, source?: st
   assert.ok(
     job &&
       status.jobId === job &&
-      status.schema === rollSchema &&
+      (status.schema === rollSchema ||
+        (process.env.BOARD_SPRINT_CACHE && status.schema === battleSchema)) &&
       status.state === 'done' &&
       !status.errorCount &&
       !status.budget,

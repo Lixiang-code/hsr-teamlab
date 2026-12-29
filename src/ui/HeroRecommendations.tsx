@@ -1,3 +1,4 @@
+import { sprintMetric } from './sprintDisplay'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ArrowRight, Shirt } from 'lucide-react'
 import { heroPicks, type HeroPick, type HeroQuery } from '../engine/heroRecommendations'
@@ -133,11 +134,19 @@ function metric(p: HeroPick, kind: HeroQuery['kind']) {
   const data = score!.tiers[tier]
   if (mode < 0) return { main: data.score + ' 分', sub: '四靶综合' }
   const m = data.modes[mode]
-  if (kind === 'sprint')
+  if (kind === 'sprint') {
+    const result = sprintMetric(m.sprint, mode)
     return {
-      main: m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' 行动值',
-      sub: benchNames[mode] + ' · 通关 ' + m.sprint.clear + '/' + samples,
+      main: result.label,
+      sub: [
+        benchNames[mode],
+        result.note,
+        result.state === 'clear' ? m.sprint.clear + '/' + samples : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
     }
+  }
   return { main: fmt(m.front), sub: benchNames[mode] + ' · 300 行动值均伤' }
 }
 
@@ -476,7 +485,7 @@ export function Recommendations({ id, apply, close }: Props) {
           </p>
           <p>
             输出比较前 300
-            行动值均伤，综合模式以混沌靶星魂匹配并载入。速通按最快通关记录，未通关时参考输出。点击头像区载入阵容，展开派生可看相近搭配。
+            行动值均伤，综合模式以混沌靶星魂匹配并载入。速通按各靶完整时限内最快通关记录排名，未通关时比较单场最高推进度。点击头像区载入阵容，展开派生可看相近搭配。
           </p>
           <BudgetRules />
         </Hint>

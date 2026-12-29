@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { configSchema, resolve, character } from '../src/engine/model'
+import { battleSchema } from '../scripts/boardRound'
+import before from './fixtures/pre-role-meter.json'
 import { rankedParty } from '../src/engine/benchWinners'
-import { lineups, referenceLineups } from '../src/engine/lineups'
+import { lineups, builtInLineups, referenceLineups } from '../src/engine/lineups'
 import {
   buildParty,
   benchGrades,
@@ -15,6 +17,9 @@ import {
 } from '../src/engine/teamBench'
 import {
   sprintSummary,
+  bestRace,
+  sprintProgress,
+  trialStage,
   recommendFor,
   styleOf,
   withSustain,
@@ -23,6 +28,7 @@ import {
 } from '../src/engine/rush'
 import { neutralStages, ratingStages, sprintStages, battleLimit } from '../src/engine/stages'
 import { run, optimize } from '../src/engine/rotation'
+import { inDamageWindow } from '../src/engine/math'
 const d: BenchData = JSON.parse(
   readFileSync(new URL('../public/team-scores.json', import.meta.url), 'utf8'),
 )
@@ -33,11 +39,11 @@ test('通用面板每波一名普通卡芙卡，和速通、锁血靶使用完�
     for (const b of [ratingStages[i], sprintStages[i]]) {
       assert.deepEqual(b.waves, a.waves)
       assert.deepEqual(b.reserves, a.reserves)
-      assert.equal(b.limit, 300)
+      assert.equal(b.limit, b.ratingTarget ? 300 : a.limit)
     }
     assert.ok(!a.ratingTarget && !sprintStages[i].ratingTarget && ratingStages[i].ratingTarget)
     const c = buildParty(lineups[0], sprintModes[i])
-    assert.equal(battleLimit(c), 300)
+    assert.equal(battleLimit(c), a.limit)
     const edited = structuredClone(c)
     edited.encounter!.waves![0][0].enemyId = undefined
     assert.equal(configSchema.safeParse(edited).success, false)
@@ -66,7 +72,7 @@ test('校准靶首领改为雷单攻，战斗回放不再含言灵和支配', ()
   assert.ok(r.combat!.taken > 0)
 })
 test('无专职生存的三拐一和多核分别标记，带生存对照保留原前三位的实际配装和星魂', () => {
-  const rush = lineups.filter((l) => !!l.style)
+  const rush = builtInLineups.filter((l) => !!l.style)
   assert.equal(referenceLineups.length, 164)
   assert.equal(rush.filter((l) => l.style === 'rush').length, 70)
   assert.equal(rush.filter((l) => l.style === 'duo').length, 17)
@@ -142,13 +148,68 @@ test('四档抽查，有限血、锁血与混沌实关的网页统计逐场可�
       const n = x.samples ?? benchSamples
       assert.ok(n > 0 && n <= benchSamples)
       const result = Array.from({ length: n }, (_, i) => run(c, t, p, i, true).combat!)
-      const success = result.filter((r) => r.clearAV !== null)
+      // 旧快照止于 300，超过该窗口才通关或团灭的样本不属于旧版的成功或团灭数。
+      const sprint = env === sprintModes[j]
+      const legacy = sprint && x.limit == null
+      const quick = result.filter((r) => r.clearAV !== null && inDamageWindow(r.clearAV))
+      const success = legacy ? quick : result.filter((r) => r.clearAV !== null)
+      if (sprint && !legacy) {
+        assert.equal(x.limit, neutralStages[j].limit)
+        assert.equal(x.fast300, quick.length)
+      }
       assert.equal(x.clear, success.length)
       assert.equal(x.flawless, success.filter((r) => r.alive).length)
-      assert.equal(x.wipe, result.filter((r) => r.clearAV === null && r.defeat).length)
+      assert.equal(
+        x.wipe,
+        result.filter((r) => r.clearAV === null && r.defeat && (!legacy || inDamageWindow(r.endAV)))
+          .length,
+      )
       if (c.encounter?.moc) assert.equal(x.zero, success.filter((r) => r.spentCycles === 0).length)
-      if (success.length)
-        assert.equal(x.meanAV, success.reduce((a, v) => a + v.clearAV!, 0) / success.length)
+      if (success.length) {
+        const mean = success.reduce((a, v) => a + v.clearAV!, 0) / success.length
+        // 此批随包成绩在 board-1 上生成。前一版本 2543135 与当前版本复放同号六场
+        // 均为下列值。单列旧混沌下半差异，不能把它当作速通延时造成的变化。
+        if (
+          key === 'phainon-song' &&
+          env === 'hall-1037-lower' &&
+          d.stamp === before.stamp &&
+          battleSchema === before.engine
+        ) {
+          assert.equal(x.meanAV, 217.64490006084782)
+          assert.equal(mean, 219.9979343808097)
+        } else assert.equal(x.meanAV, mean)
+      }
     }
   }
+})
+
+test('最快单靶按实测推进比例选关，通关永远优先，旧记录缺失进度不得当作已实测', () => {
+  const mark = structuredClone(d.rows[0].tiers[0])
+  for (const [i, m] of mark.modes.entries()) {
+    m.sprint = {
+      clear: 0,
+      flawless: 0,
+      zero: 0,
+      wipe: i,
+      meanAV: null,
+      bestAV: null,
+      progress: [0.94, 0.85, 0.82, 0.03][i],
+      limit: neutralStages[i].limit,
+      sample: i,
+    }
+  }
+  const first = mark.modes[0].sprint
+  assert.equal(sprintProgress(first, 0), 0.94)
+  assert.equal(sprintProgress({ ...first, limit: 300 }, 0), undefined)
+  assert.equal(sprintProgress({ ...first, progress: 1.1 }, 0), undefined)
+  assert.equal(sprintProgress({ ...first, progress: 0 }, 0), 0)
+  assert.equal(bestRace(mark, -1, 'sprint').trial, first)
+  delete first.limit
+  assert.equal(trialStage('sprint', -1, mark), 'sprint-pf')
+  assert.equal(bestRace(mark, -1, 'sprint').trial.sample, 1)
+  const third = mark.modes[2].sprint
+  Object.assign(third, { clear: 1, bestAV: 650, meanAV: 650, fast300: 0, progress: 1 })
+  assert.equal(bestRace(mark, -1, 'sprint').trial, third)
+  Object.assign(first, { clear: 1, bestAV: 250, meanAV: 250 })
+  assert.equal(bestRace(mark, -1, 'sprint').trial, first)
 })

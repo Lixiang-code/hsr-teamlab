@@ -233,7 +233,8 @@ export function StageSelect({
 function objective(stage: Stage) {
   if (stage.ratingTarget)
     return '只比前 300 行动值伤害。末波无后备时，最后一敌最低保留 1 点生命，继续全额记伤。'
-  if (stage.sprintTarget) return '在 300 行动值前清场，所有敌人均可击杀，完成后立即结束。'
+  if (stage.sprintTarget)
+    return '在 ' + stage.limit + ' 行动值内清场。前 300 行动值通关另作标记，未通关时比较最高推进度。'
   if (stage.neutral) return '在时限内清场。可比较前 300 行动值伤害和通关用时，不计赛期积分。'
   if (stage.mode === 'moc')
     return '在轮次预算内清完当前分队的全部波次。每波首轮 150 行动值，后续每轮 100 行动值。'
@@ -497,7 +498,9 @@ export function StageInfo({
               .join('，')}
           </p>
         )}
-        {(stage.calibrated || (stage.mode === 'pf' && !stage.neutral)) && <p>{displayTerms(stage.note)}</p>}
+        {(stage.calibrated || (stage.mode === 'pf' && !stage.neutral)) && (
+          <p>{displayTerms(stage.note)}</p>
+        )}
         {stage.caveat && <p className="stage-limit">{displayTerms(stage.caveat)}</p>}
         {stage.calibrated && <CalibrationCheck stage={stage} />}
         {stage.waves.map((wave, j) => {

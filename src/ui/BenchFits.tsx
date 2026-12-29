@@ -1,3 +1,5 @@
+import { sprintMetric, sprintTime } from './sprintDisplay'
+import type { Trial } from '../engine/teamBench'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
 import { originalId } from '../engine/boardVariants'
@@ -160,7 +162,7 @@ export function OptimisticFit({
   const metric = (t: TierMark, i: number) => {
     const m = t.modes[i]
     if (output) return fmt(m.front)
-    return m.sprint.bestAV == null ? '未通关' : stat(m.sprint.bestAV) + ' 行动值'
+    return sprintMetric(m.sprint, i).label
   }
   return (
     <section className="rk-opt-fit rd-layout">
@@ -200,6 +202,12 @@ export function OptimisticFit({
           {benchNames.map((name, i) => {
             const m = official.modes[i]
             const samples = (output ? m.samples : m.sprint.samples) ?? benchSamples
+            const result = sprintMetric(m.sprint, i)
+            const forecast = sprintMetric(estimate.modes[i].sprint, i)
+            const note =
+              result.state === 'clear'
+                ? (result.fast ? '300 内 · ' : '') + '通关 ' + m.sprint.clear + '/' + samples
+                : result.note
             return (
               <button
                 type="button"
@@ -214,9 +222,12 @@ export function OptimisticFit({
                 </span>
                 <span>
                   {metric(official, i)}
-                  <small>{output ? samples + ' 场' : '通关 ' + m.sprint.clear + '/' + samples}</small>
+                  <small>{output ? samples + ' 场' : note}</small>
                 </span>
-                <span>{metric(estimate, i)}</span>
+                <span>
+                  {metric(estimate, i)}
+                  {!output && forecast.note && <small>{forecast.note}</small>}
+                </span>
               </button>
             )
           })}
@@ -269,6 +280,7 @@ function read(stamp: string, revision: string) {
 
 export function BenchFits({
   rankDetails,
+  sprint,
   line,
   tier,
   kind,
@@ -280,6 +292,7 @@ export function BenchFits({
   registeredStars,
 }: {
   rankDetails?: boolean
+  sprint?: Trial
   hero?: string
   registeredStars?: number
   line: Lineup
@@ -366,16 +379,23 @@ export function BenchFits({
       .map((_, k) => {
         const vals = scores[k]
         if (!vals) return { k, metric: '待测或初筛暂缓', priority: [-1] }
+        // 配装对照的历史数组只有通关用时。仅上榜配装可从同批明细取到准确进度。
+        if (kind === 'sprint' && k === win && sprint) {
+          const result = sprintMetric(sprint, index)
+          return { k, metric: [result.label, result.note].filter(Boolean).join(' · '), priority: [1] }
+        }
         const { value, turn, passed } = readComparison(vals, stage)
         const priority = [Number(passed), -(turn ?? 0), kind === 'output' || !passed ? value : -value]
         const metric =
           kind === 'output'
             ? fmt(value)
             : passed
-              ? (turn !== null ? turn + 'T · ' : '') + stat(value) + ' 行动值'
+              ? kind === 'sprint'
+                ? sprintTime(value) + ' 行动值' + (value < 300 ? ' · 300 内' : '')
+                : (turn !== null ? turn + 'T · ' : '') + stat(value) + ' 行动值'
               : kind === 'pressure'
                 ? '未过 · ' + fmt(value)
-                : '未通关'
+                : '无全程记录'
         return { k, metric, priority }
       })
       .sort(
@@ -426,7 +446,7 @@ export function BenchFits({
             {kind === 'output'
               ? '前 300 行动值均伤'
               : kind === 'sprint'
-                ? '最快通关'
+                ? '最快通关行动值，缺少明细的备选仅展示已有通关记录'
                 : '最低耗轮和该轮数的最快用时，未通过时列最高 300 行动值伤害'}{' '}
             · 同队每个环境单独选装
           </small>

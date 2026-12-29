@@ -11,6 +11,7 @@ import { appendFindings } from '../src/engine/discoveries'
 import { installDiscoveries, lineupById, type Lineup } from '../src/engine/lineups'
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { version } from '../src/engine/model'
+import { getStage } from '../src/engine/stages'
 import { validRoleSample, type RoleSample } from '../src/engine/roleMeter'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { outgoingTargets, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
@@ -42,12 +43,14 @@ type Packed = [
   wipe: 0 | 1,
   kills: number,
   role?: RoleSample,
+  limit?: number,
+  progress?: number,
 ]
 type Cache = { schema: string; records: Record<string, Packed> }
 const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'))
 
 // 不能用冠军配装的数组下标代替内容。相同队伍换了增益、星魂、专光或最佳编号后必须失效。
-export function outlookKey({ line, g, stage, roles, choice, sample }: Task) {
+export function outlookKey({ line, g, stage, roles, choice, sample }: Task, legacy = false) {
   const grade = benchGrades[g]
   const gear = teamCones(line, g, roles).map(({ id, cone, rank }) => {
     const relic = outfitRelicGrade(id, grade, roles)
@@ -70,6 +73,7 @@ export function outlookKey({ line, g, stage, roles, choice, sample }: Task) {
     line.id,
     g,
     stage,
+    ...(!legacy && getStage(stage)?.sprintTarget ? [getStage(stage)!.limit] : []),
     choice ?? null,
     sample,
     gear,
@@ -90,8 +94,8 @@ function load(dir: string): Cache {
   return { schema, records: {} }
 }
 function unpack(p: Packed | undefined, sample: number): Shot | undefined {
-  if (!Array.isArray(p) || (p.length !== 7 && p.length !== 8)) return
-  const [score, bestTurn, bestAV, damage300, intact, wipe, kills, role] = p
+  if (!Array.isArray(p) || ![7, 8, 10].includes(p.length)) return
+  const [score, bestTurn, bestAV, damage300, intact, wipe, kills, role, limit, progress] = p
   if (
     ![score, bestTurn, bestAV].every((n) => n === null || (Number.isFinite(n) && n >= 0)) ||
     !Number.isFinite(damage300) ||
@@ -102,7 +106,18 @@ function unpack(p: Packed | undefined, sample: number): Shot | undefined {
     kills < 0
   )
     return
+  if (
+    p.length === 10 &&
+    (limit == null ||
+      !Number.isFinite(limit) ||
+      limit <= 300 ||
+      progress == null ||
+      !(progress >= 0 && progress <= 1) ||
+      (bestAV !== null && (bestAV >= limit || progress !== 1)))
+  )
+    return
   const result: Shot = {
+    ...(p.length === 10 ? { limit, progress } : {}),
     score,
     bestTurn,
     bestAV,
@@ -131,6 +146,10 @@ function project(task: Task, simulate: typeof shot): Packed {
     r.kills,
   ]
   if (r.role && stages.some((id) => id === stage)) packed[7] = r.role
+  if (r.limit != null) {
+    packed[8] = r.limit
+    packed[9] = r.progress
+  }
   if (
     r.sample !== sample ||
     r.survivalDebt !== undefined ||
@@ -152,7 +171,10 @@ export function readOutlook(dir: string) {
   }
   function find(t: Task) {
     if (!records) return
-    return unpack(records[outlookKey(t)], t.sample)
+    const current = unpack(records[outlookKey(t)], t.sample)
+    if (current || !getStage(t.stage)?.sprintTarget) return current
+    // 旧乐观短窗只保留已知状态，不能占用完整时限任务的键。
+    return unpack(records[outlookKey(t, true)], t.sample)
   }
   return {
     bench(line: Lineup, g: number, stage: string, roles: Outfit): Shot[] | undefined {

@@ -14,6 +14,7 @@ import { type Grade } from './relicTypes'
 import { type Config, character } from './model'
 import { allocateCones } from './coneAllocation'
 import { pointLimit } from './capacity'
+import { neutralStages } from './stages'
 
 export type StyleFilter = 'all' | 'rush' | 'duo' | 'safe'
 export const styleNames = { all: '全部', rush: '三拐一', duo: '无生存多核', safe: '带生存' }
@@ -38,9 +39,30 @@ export function summarize(trials: Trial[]) {
 export function sprintSummary(tier: TierMark, mode: number) {
   return summarize((mode < 0 ? tier.modes : [tier.modes[mode]]).map((m) => m.sprint))
 }
+// 缺少完整时限的旧快照只能证明短窗口内没有清场。完整实测的零进度也应排在它之前。
+export function sprintProgress(t: Trial, mode?: number) {
+  const { progress, limit } = t
+  if (
+    limit == null ||
+    progress == null ||
+    !(progress >= 0 && progress <= 1) ||
+    !Number.isFinite(progress)
+  )
+    return
+  if (
+    mode == null ? !neutralStages.some((s) => s.limit === limit) : neutralStages[mode]?.limit !== limit
+  )
+    return
+  return progress
+}
+
 // 只比较各场的实际最佳记录。零轮是游戏的轮次判定，不从显示 AV 反推。
-export function racePriority(t: Trial, live: boolean) {
+export function racePriority(t: Trial, live: boolean, mode?: number) {
   const cleared = t.clear > 0
+  if (!live && !cleared) {
+    const progress = sprintProgress(t, mode)
+    return [0, Number(progress !== undefined), 0, progress ?? 0]
+  }
   const turns = live ? (t.bestTurn ?? (t.zero ? 0 : 1)) : 0
   const time = live ? (t.turnAV ?? t.bestAV) : t.bestAV
   return [
@@ -58,18 +80,21 @@ export function comparePriority(a: readonly number[], b: readonly number[]) {
 export function bestRace(tier: TierMark, mode: number, kind: SortKind) {
   const live = kind === 'pressure'
   const trials = live ? tier.pressure : tier.modes.map((m) => m.sprint)
-  const key = (i: number) => racePriority(trials[i], live)
+  const key = (i: number) => racePriority(trials[i], live, i)
   const index =
     mode >= 0
       ? mode
       : trials.reduce((best, _, i) => (comparePriority(key(i), key(best)) < 0 ? i : best), 0)
   return { index, trial: trials[index], priority: key(index) }
 }
-export function ranking(tier: TierMark, mode: number, kind: SortKind) {
-  const mark = mode < 0 || kind === 'pressure' ? tier.score : tier.marks[mode]
+export function ranking(tier: TierMark, mode: number, kind: SortKind, exactMark?: number) {
+  const mark = exactMark ?? (mode < 0 || kind === 'pressure' ? tier.score : tier.marks[mode])
   if (kind === 'output') return [mark]
-  const best = bestRace(tier, mode, kind)
-  return kind === 'sprint' && !best.trial.clear ? [...best.priority, mark] : best.priority
+  const { priority, trial, index } = bestRace(tier, mode, kind)
+  // 新记录同进度或同通关时间就并列。只有旧版短窗口未过时沿用输出分排序。
+  if (kind === 'sprint' && !trial.clear && sprintProgress(trial, index) === undefined)
+    return [...priority, mark]
+  return priority
 }
 export function recommendFor(
   id: string,

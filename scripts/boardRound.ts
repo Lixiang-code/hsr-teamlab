@@ -22,12 +22,15 @@ import { optimisticConfig } from '../src/engine/optimistic'
 import { version, resolve } from '../src/engine/model'
 import { kingRounds } from '../src/engine/challengeKing'
 import { stageSetup } from '../src/engine/stageSetup'
+import { getStage, sprintHealth } from '../src/engine/stages'
 import { optimize, run } from '../src/engine/rotation'
 import { RoleMeter, type RoleSample } from '../src/engine/roleMeter'
 import { benchRecords, finishScreen, type ScreenLog } from './boardScreen'
 
 export type Shot = StageRecord & {
   role?: RoleSample
+  limit?: number
+  progress?: number
   intact: boolean
   wipe: boolean
   kills: number
@@ -44,6 +47,15 @@ export type Log = {
   screen?: Record<string, ScreenLog>
 }
 const roleStages = new Set<string>([...benchModes, ...sprintModes])
+export function sprintMetrics(stage: string, total: number, clearAV: number | null) {
+  const target = getStage(stage)
+  if (!target?.sprintTarget || !Number.isFinite(total) || total < 0)
+    throw Error('无效速通记录 ' + stage)
+  return {
+    limit: target.limit,
+    progress: clearAV === null ? Math.min(1, total / sprintHealth(stage)) : 1,
+  }
+}
 export const baseStages: readonly string[] = [...benchModes, ...sprintModes, ...pressureStages]
 export const real = seasonTargets.filter((t) => !pressureStages.some((id) => t.id === id))
 export const pilotCount = 2
@@ -123,6 +135,7 @@ export function shot(
     intact: f.alive,
     wipe: f.defeat,
     kills: f.kills,
+    ...(getStage(stage)?.sprintTarget ? sprintMetrics(stage, r.total, time) : {}),
     ...(meter ? { role: meter.sample(r) } : {}),
     ...(boost && f.bossProgress && f.bossProgress.total > 0
       ? { bossLeft: f.bossProgress.remaining / f.bossProgress.total }
@@ -224,5 +237,7 @@ export function runRound(
   return work
 }
 export const roster = lineups.map((l) => l.id)
-// 旧样本把死龙连喷拆成多次攻击，真伤还会重复经过守备。新计算目录禁止续用这些成绩。
-export const rollSchema = 'board-2-' + version
+// 旧速通只统计了前 300 行动值，不能在同一目录混入完整时限的成绩。
+// 独立实关和输出靶的战斗版本未变。新版常规榜另含完整时限的速通列。
+export const battleSchema = 'board-2-' + version
+export const rollSchema = 'board-3-' + version

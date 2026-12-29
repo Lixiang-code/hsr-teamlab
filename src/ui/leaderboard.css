@@ -841,3 +841,44 @@
 .rk-targets[open] summary {
   margin-bottom: 8px;
 }
+
+.rk-time .rk-fast {
+  display: inline-block;
+  padding: 1px 4px;
+  margin-right: 4px;
+  color: var(--brand);
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 640;
+  border-radius: 5px;
+  background: var(--light);
+}
+.rank-board .rk-time[data-result='progress'] strong {
+  color: var(--ink);
+}
+.rank-board .rk-time[data-result='pending'] strong {
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--muted);
+}
+.rk-summary .rk-sprint-summary {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .rk-summary .rk-sprint-summary {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .rk-line .rk-time > span {
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 480px) {
+  .bf-rows strong {
+    max-width: 39%;
+    text-wrap: balance;
+  }
+}

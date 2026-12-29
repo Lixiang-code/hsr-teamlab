@@ -34,9 +34,10 @@ import {
   type BenchData,
   type TierMark,
 } from '../engine/teamBench'
-import { bestRace, styleNames, trialStage, type StyleFilter } from '../engine/rush'
+import { bestRace, sprintProgress, styleNames, trialStage, type StyleFilter } from '../engine/rush'
 import { GradePicker, RecommendationRow, TeamFaces, useScores } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
+import { sprintMetric } from './sprintDisplay'
 import { Avatar, Hint, Traits, paths, elements } from './Symbols'
 import { fmt, stat, Modal } from './common'
 import {
@@ -183,8 +184,13 @@ function RankingHelp() {
         均伤换算分数。综合分取四个玩法分数的等权平均，按未取整值排名。
       </p>
       <p>
-        <b>速通</b>　相同面板，所有敌人都可击杀。按 300 行动值
-        内最快通关记录排名，未通过时参考输出分。实际关卡请看「本期攻略」。
+        <b>速通</b>　使用同一套面板，所有敌人均可击杀。按各玩法完整时限内的最快通关记录排名，早于 300
+        行动值清场的队伍另作标记。未通关时比较单场最高推进度，按已扣除的敌方生命占全部波次总生命的比例计算，含后备。仅测前
+        300 行动值且未清场的旧记录标为待补测。
+      </p>
+      <p>
+        各靶时限为 {neutralStages.map((s, i) => benchNames[i] + ' ' + s.limit).join('、')}{' '}
+        行动值。最快单靶取各队最快的通关场次，没有通关记录则看推进度最高的靶。实关成绩见「攻略」。
       </p>
       <p>
         <b>乐观预估</b>　沿用各靶的正式上榜配装和评分基准，固定用首场样本号，每靶只试算 1 场。
@@ -207,7 +213,8 @@ function RankingHelp() {
       </p>
       <p>
         <b>输出榜</b>
-        　取每位角色个人均伤最高的搭配。四靶综合比四靶个人均伤，速通只看各队最快通关场的个人伤害。个人伤害占四人可归属伤害至少
+        　取每位角色个人均伤最高的搭配。四靶综合比四靶个人均伤，速通只看各队最快通关场的前 300
+        行动值个人伤害。个人伤害占四人可归属伤害至少
         25%，不低于最高一人的一半，且达到同靶前百队最高伤害成员中位数的 10%。实际队伍分数仅作参考。
       </p>
       <p>
@@ -308,28 +315,29 @@ function Measure({ team, filter, base }: { team: BoardTeam; filter: Filters; bas
     )
   }
   const { index, trial } = bestRace(t, mode, kind)
-  const time = trial.bestAV
-  const done = time != null
+  const result = sprintMetric(trial, index)
+  const count = trial.clear + '/' + (trial.samples ?? benchSamples)
+  const status =
+    result.state === 'clear'
+      ? filter.optimistic
+        ? '单场通关'
+        : '通关 ' + count
+      : result.state === 'pending' || result.note === '未通关'
+        ? result.note
+        : '未过 · ' + result.note
   return (
-    <div className="rk-value rk-time">
+    <div className="rk-value rk-time" data-result={result.state}>
       <strong>
-        {done ? (
-          <>
-            {stat(time)} <small>行动值</small>
-          </>
-        ) : (
-          stat(team.score) + ' 分'
-        )}
+        {result.state === 'progress' && <small>推进 </small>}
+        {result.value}
+        {result.state === 'clear' && <small> 行动值</small>}
       </strong>
       <span>
-        {mode < 0 && benchNames[index] + ' · '}
-        {done
-          ? filter.optimistic
-            ? '单场通关'
-            : '通关 ' + trial.clear + '/' + (trial.samples ?? benchSamples)
-          : '未过 · 输出分'}
+        {mode < 0 && <span>{benchNames[index]} · </span>}
+        {result.fast && <b className="rk-fast">300 内</b>}
+        {result.fast && mode < 0 ? (filter.optimistic ? '通关' : count) : status}
       </span>
-      {t.pending && <small className="pending-kit">待更新</small>}
+      {t.pending && result.state !== 'pending' && <small className="pending-kit">待更新</small>}
       {note}
     </div>
   )
@@ -713,6 +721,18 @@ export function Leaderboard({ apply }: { apply: Apply }) {
         official: optimistic ? scores?.rows.find((r) => r.id === team.line.id)?.tiers[tier] : undefined,
       }),
   }
+  const sprintStats = useMemo(() => {
+    if (kind !== 'sprint' || !board || heroes) return
+    const entries = hits ?? board.ordered
+    let cleared = 0,
+      pending = 0
+    for (const team of entries) {
+      const { trial, index } = bestRace(team.row.tiers[tier], mode, kind)
+      if (trial.bestAV != null) cleared++
+      else if (sprintProgress(trial, index) == null) pending++
+    }
+    return { cleared, pending }
+  }, [kind, board, heroes, hits, tier, mode])
   const secondary =
     kind === 'output'
       ? mode < 0
@@ -720,9 +740,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
         : optimistic
           ? '单场 · 300 行动值'
           : '均伤 · 300 行动值'
-      : optimistic
-        ? '速通靶 · 单场'
-        : '所在节点 · 通关场次'
+      : '未过看最高推进'
   return (
     <div
       className="rk rank-board"
@@ -844,7 +862,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   {usage
                     ? '前百选用率'
                     : kind === 'sprint'
-                      ? '最快场个人伤害'
+                      ? '最快场前 300 个人伤害'
                       : mode < 0
                         ? '四靶个人均伤'
                         : '个人最高均伤'}
@@ -866,6 +884,14 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                 </>
               )}
             </div>
+            {sprintStats && (
+              <small className="rk-sprint-summary">
+                {mode < 0 ? '各靶完整时限' : '时限 ' + neutralStages[mode].limit + ' 行动值'}
+                {' · '}
+                {sprintStats.cleared} 套通关
+                {sprintStats.pending > 0 && ' · ' + sprintStats.pending + ' 套待补测'}
+              </small>
+            )}
             {optimistic && ranked && scores && (
               <small className="rk-opt-coverage" role="status">
                 已试算 {ranked.rows.length}/{scores.rows.length} 队 · 每靶 1 场
@@ -905,7 +931,7 @@ export function Leaderboard({ apply }: { apply: Apply }) {
             </div>
           ) : heroes && !usage && kind === 'sprint' && roles?.expected === 0 ? (
             <div className="rk-empty">
-              当前条件下没有在 300 行动值内通关的队伍。
+              当前条件下暂无通关记录。
               <button className="link" onClick={() => change({ kind: 'output' })}>
                 改看个人均伤
               </button>
@@ -937,7 +963,11 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   <>
                     <span>角色</span>
                     <span className="rk-metric-title">
-                      {usage ? '模拟选用率' : kind === 'sprint' ? '最快场个人伤害' : '个人最高均伤'}
+                      {usage
+                        ? '模拟选用率'
+                        : kind === 'sprint'
+                          ? '最快场前 300 个人伤害'
+                          : '个人最高均伤'}
                     </span>
                   </>
                 )}

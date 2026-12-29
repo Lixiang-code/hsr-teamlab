@@ -71,6 +71,11 @@ async function tick() {
       status.completed,
       'runs' in status ? status.runs : '',
       roleMtime(),
+      process.env.BOARD_SPRINT_CACHE
+        ? statSync(join(process.env.BOARD_SPRINT_CACHE, 'sprint-status.json'), {
+            throwIfNoEntry: false,
+          })?.mtimeMs
+        : '',
       process.env.BOARD_NODE_REPLAYS
         ? statSync(join(process.env.BOARD_NODE_REPLAYS, siegeNode + '.json'), { throwIfNoEntry: false })
             ?.mtimeMs

@@ -233,7 +233,7 @@ async function check(browser, width) {
     await p.getByLabel('队伍类型').selectOption('rush')
     assert.equal(await group.locator('.race-tag').innerText(), '三拐一')
     await button('速通').click()
-    assert.match(await group.locator('.rk-time').innerText(), /行动值|输出分/)
+    assert.match(await group.locator('.rk-time').innerText(), /行动值|推进|待补测/)
     assert.equal(await env.locator('[aria-pressed=true]').getAttribute('data-mode'), 'king')
     await env.locator('[data-mode=pf]').click()
     await layout('sprint')

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import before from './fixtures/pre-high-budget.json'
-import { rollSchema } from '../scripts/boardRound'
+import { battleSchema } from '../scripts/boardRound'
 import { version, resolve, identity } from '../src/engine/model'
 import { lineups } from '../src/engine/lineups'
 import { rolePlans } from '../src/engine/relicPlans'
@@ -254,9 +254,9 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     // 旧榜是 board-1 规则。仅在该固定快照与 board-2 的组合下，分别验证旧成绩和
     // 分金变更之前 0541efe 的逐关回放，不修改榜单或把新引擎结果冒充原始记录。
     if (d.replay) {
-      assert.equal(d.replay.engine, rollSchema)
+      assert.equal(d.replay.engine, battleSchema)
       assert.deepEqual(replay, recorded, target.id)
-    } else if (scores.stamp === before.stamp && rollSchema === before.engine) {
+    } else if (scores.stamp === before.stamp && battleSchema === before.engine) {
       const previous = before.nodes.find((x) => x.stage === target.id)
       assert.ok(previous, target.id)
       assert.deepEqual(

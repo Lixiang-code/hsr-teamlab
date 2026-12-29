@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { replaceNode } from '../scripts/nodeReplacement'
 import { rebuildNode } from '../scripts/board-node'
-import { real, rollSchema, type Spec, type shot } from '../scripts/boardRound'
+import { real, battleSchema, type Spec, type shot } from '../scripts/boardRound'
 import { lineupById } from '../src/engine/lineups'
 import { highBudgetRule } from '../src/engine/liveBoard'
 import { seasonChoices } from '../src/engine/seasonTargets'
@@ -85,7 +85,7 @@ test('只重算目标。原配与每个分金组分别选增益、补齐六场�
   assert.equal(online.total, measured.length)
   assert.equal(online.done, online.total)
   assert.equal(online.runs, online.total)
-  assert.equal(online.engine, rollSchema)
+  assert.equal(online.engine, battleSchema)
   assert.equal(online.seed, benchSeed)
   assert.equal(online.budgetRule, highBudgetRule)
   const normal = base.rows[1][0],

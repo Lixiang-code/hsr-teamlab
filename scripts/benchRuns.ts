@@ -19,6 +19,8 @@ import assert from 'node:assert/strict'
 
 import type { KitResult as OutfitResult } from '../src/engine/benchWinners'
 import type { SeasonTrial } from '../src/engine/seasonRanking'
+import { sprintMetrics, type Shot } from './boardRound'
+import { sprintTrial } from './boardAggregate'
 export function tasks(l: Lineup) {
   return benchGrades.flatMap((grade, g) =>
     teamOutfits(l, grade).map((roles, k) => ({ l, g, roles, k })),
@@ -37,6 +39,26 @@ export function inputs({ l, g, roles }: Task) {
 export function race(c: Config, official = false): Trial & { trials?: SeasonTrial[] } {
   const t = c.team.map(resolve),
     p = optimize(c, t)
+  if (!official) {
+    const stage = c.encounter?.challenge
+    assert.ok(stage)
+    const records = Array.from({ length: benchSamples }, (_, sample): Shot => {
+      const r = run(c, t, p, sample, false)
+      const fight = r.combat!
+      return {
+        sample,
+        bestAV: fight.clearAV,
+        bestTurn: null,
+        score: null,
+        intact: fight.alive,
+        wipe: fight.defeat,
+        kills: fight.kills,
+        damage300: r.damage300,
+        ...sprintMetrics(stage, r.total, fight.clearAV),
+      }
+    })
+    return sprintTrial(records)
+  }
   const times: number[] = []
   const trials: SeasonTrial[] = []
   let bestTurn = Infinity,
@@ -53,20 +75,18 @@ export function race(c: Config, official = false): Trial & { trials?: SeasonTria
     const r = run(c, t, p, j, false),
       fight = r.combat!
     // 只有混沌上下半需要把逐场记录交给后续独立运行的赛期制表。
-    if (official)
-      trials.push([
-        fight.stageScore ?? null,
-        fight.clearAV === null ? null : fight.spentCycles,
-        fight.clearAV,
-        fight.alive ? 1 : 0,
-      ])
+    trials.push([
+      fight.stageScore ?? null,
+      fight.clearAV === null ? null : fight.spentCycles,
+      fight.clearAV,
+      fight.alive ? 1 : 0,
+    ])
     damage300 += r.damage300
     if (r.damage300 > bestDamage) {
       bestDamage = r.damage300
       damageSample = j
     }
     if (
-      official &&
       fight.clearAV !== null &&
       (fight.spentCycles < bestTurn || (fight.spentCycles === bestTurn && fight.clearAV < turnAV))
     ) {
@@ -76,24 +96,19 @@ export function race(c: Config, official = false): Trial & { trials?: SeasonTria
     }
     if (fight.clearAV !== null) {
       cycles += fight.spentCycles ?? 0
-      if (!official) assert.ok(fight.clearAV < 300)
       times.push(fight.clearAV)
-      if (official && fight.spentCycles === 0) zero++
+      if (fight.spentCycles === 0) zero++
       if (fight.alive) flawless++
     } else if (fight.defeat) wipe++
   }
   return {
-    ...(official
-      ? {
-          bestTurn: times.length ? bestTurn : null,
-          turnAV: times.length ? turnAV : null,
-          sample: times.length ? turnSample : damageSample,
-          bestDamage,
-          damage300: damage300 / benchSamples,
-          meanCycles: times.length ? cycles / times.length : null,
-          trials,
-        }
-      : {}),
+    bestTurn: times.length ? bestTurn : null,
+    turnAV: times.length ? turnAV : null,
+    sample: times.length ? turnSample : damageSample,
+    bestDamage,
+    damage300: damage300 / benchSamples,
+    meanCycles: times.length ? cycles / times.length : null,
+    trials,
     clear: times.length,
     flawless,
     wipe,
@@ -141,7 +156,7 @@ export function evaluate(task: Task) {
   if (!cache) return runAll(configs, roles)
   const path = cache + '/' + l.id + '-' + g + '-' + k + '.json'
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify(['outfit-1', version, benchSamples, benchSeed, configs, roles]))
+    .update(JSON.stringify(['outfit-2', version, benchSamples, benchSeed, configs, roles]))
     .digest('hex')
   if (existsSync(path)) {
     const data = JSON.parse(readFileSync(path, 'utf8'))

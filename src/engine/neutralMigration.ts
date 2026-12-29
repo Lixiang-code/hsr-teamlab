@@ -22,6 +22,8 @@ export function matchesOldTarget(
     return true
 
   const { id, mode } = stage
+  // 0.30 同面板的旧速通存档只设了 300 行动值。仅自动迁移完整匹配的预设。
+  if (stage.sprintTarget && matchesStage({ ...stage, limit: 300 }, level, cycles, waves)) return true
   const previous = oldPanels[mode]
   if (!previous || level !== previous.level) return false
   const average = id === 'avg-' + mode

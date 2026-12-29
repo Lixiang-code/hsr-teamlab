@@ -139,10 +139,7 @@ export function boardTeam(
     mode < 0 || kind === 'pressure'
       ? exact.reduce((sum, value) => sum + value, 0) / exact.length
       : exact[mode]
-  // 只在输出榜和未清场的速通队之间比较输出。成功通关时同成绩并列。
-  const priority = ranking(mark, mode, kind)
-  if (kind === 'output' || (kind === 'sprint' && !priority[0])) priority[priority.length - 1] = score
-  return { line, row, score, priority }
+  return { line, row, score, priority: ranking(mark, mode, kind, score) }
 }
 
 export function buildLeaderboard(

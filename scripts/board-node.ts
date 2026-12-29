@@ -21,7 +21,7 @@ import {
   chooseNode,
   pilotCount,
   real,
-  rollSchema,
+  battleSchema,
   shot,
   type Log,
   type Shot,
@@ -187,7 +187,7 @@ function snapshot(target: SeasonTarget, plans: Plan[], cells: Cell[], baseOnly: 
   }
   const stamp = digest([version, target.id, rows]).slice(0, 12)
   return {
-    engine: rollSchema,
+    engine: battleSchema,
     budgetRule: highBudgetRule,
     seed: benchSeed,
     version,
@@ -227,7 +227,7 @@ export async function rebuildNode(
     const plans = list.map((s) => plan(target, s))
     const key = digest([
       'node-1',
-      rollSchema,
+      battleSchema,
       highBudgetRule,
       benchSeed,
       benchSamples,

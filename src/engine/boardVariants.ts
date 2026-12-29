@@ -1,6 +1,6 @@
 import { boardTeam, compareTeams } from './leaderboard'
 import { lineupById, type Lineup } from './lineups'
-import type { SortKind } from './rush'
+import { bestRace, sprintProgress, type SortKind } from './rush'
 import { outfitStars, outfitPaidCone } from './teamBudget'
 import { benchGrades } from './teamBench'
 import type { SeasonTarget } from './seasonTargets'
@@ -39,7 +39,13 @@ export function rankedEntries(data: BenchData, tier: number, kind: SortKind, mod
     }
     const base = entry('base')
     const gold = entry('gold')
-    if ((kind !== 'output' && !gold.priority[0]) || compareTeams(gold, base) >= 0) return [base.row]
+    if (compareTeams(gold, base) >= 0) return [base.row]
+    if (kind !== 'output' && !gold.priority[0]) {
+      // 未过的变体必须和原配都完成全程实测，且进度严格胜出。不能用原配缺测占位。
+      if (kind !== 'sprint') return [base.row]
+      const original = bestRace(variants.base.mark, mode, kind)
+      if (sprintProgress(original.trial, original.index) === undefined) return [base.row]
+    }
     return [gold.row, base.row]
   })
 }

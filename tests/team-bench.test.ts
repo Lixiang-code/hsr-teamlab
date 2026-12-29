@@ -1,5 +1,5 @@
 import before from './fixtures/pre-role-meter.json'
-import { rollSchema } from '../scripts/boardRound'
+import { battleSchema } from '../scripts/boardRound'
 import { RoleMeter } from '../src/engine/roleMeter'
 import { EncounterState } from '../src/engine/encounter'
 import { ratingStages, neutralStages, battleLimit } from '../src/engine/stages'
@@ -199,7 +199,7 @@ test('四档从推荐载入同号样本，核对随包成绩和对应引擎的�
     // 两端分别严格对照历史成绩和接入个人统计前的同号回放。
     const { front, kills, low, high } = a
     let expected = { front, kills, low, high }
-    if (data.stamp === before.stamp && rollSchema === before.engine && j === before.tier) {
+    if (data.stamp === before.stamp && battleSchema === before.engine && j === before.tier) {
       assert.deepEqual([key, benchModes[j], n], [before.key, before.stage, before.samples])
       assert.deepEqual(expected, before.record)
       expected = before.replay

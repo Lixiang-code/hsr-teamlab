@@ -18,6 +18,11 @@ export const pressureStages = ['hall-1037-upper', 'hall-1037-lower'] as const
 export const pressureNames = ['漆黑残响 · 上半', '漆黑残响 · 下半']
 export type Trial = {
   samples?: number
+  // 旧版 300 行动值速通没有下列字段，不推算完整时限的成绩。
+  limit?: number
+  progress?: number
+  fast300?: number
+  bestWipe?: boolean
   bestTurn?: number | null
   turnAV?: number | null
   sample?: number

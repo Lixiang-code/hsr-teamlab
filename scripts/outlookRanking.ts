@@ -47,7 +47,15 @@ export function outlookRanking(cache: Reader) {
       const i = j % benchModes.length
       const a = sprint ? normal.modes[i].sprint.bestAV : normal.modes[i].front
       const b = sprint ? modes[i].sprint.bestAV : modes[i].front
-      const lower = sprint ? (b ?? Infinity) > (a ?? Infinity) : b! < a!
+      const nt = normal.modes[i].sprint,
+        ot = modes[i].sprint
+      const lower = !sprint
+        ? b! < a!
+        : a != null
+          ? b == null
+            ? !!ot.limit || a < 300
+            : b > a
+          : b == null && !!nt.limit && nt.limit === ot.limit && (ot.progress ?? 0) < (nt.progress ?? 0)
       if (lower) {
         optimisticBelow.push(stage)
         review.push({

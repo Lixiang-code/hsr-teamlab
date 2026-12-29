@@ -9,6 +9,7 @@ import { lineupById, lineups } from '../src/engine/lineups'
 import { version } from '../src/engine/model'
 import type { SeasonRow, SeasonSnapshot } from '../src/engine/seasonRanking'
 import { seasonTargets } from '../src/engine/seasonTargets'
+import { neutralStages } from '../src/engine/stages'
 import { benchGrades, type BenchData, type TierMark } from '../src/engine/teamBench'
 import { outfitStars } from '../src/engine/teamBudget'
 
@@ -233,4 +234,23 @@ test('输出按实装分档，综合采用混沌实装与四靶未舍入分，�
   assert.equal(heroPicks(wolf, 2, 'all', query, 1)[0].tier, 1)
   data.stamp = 'expired'
   assert.deepEqual(heroPicks(wolf, 2, 'all', query, 1), [])
+})
+
+test('角色速通推荐先按星魂选实装，完整记录按推进度排序，通关优先且 300 之后仍有效', (t) => {
+  const { data, grades, restore } = example()
+  t.after(restore)
+  const query = { kind: 'sprint' as const, data, mode: -1 }
+  const first = () => heroPicks(wolf, 1, 'all', query, middle)[0]
+  grades[middle] = mark([100, 10, 99, 100], [120, null, null, 135])
+  const pf = grades[middle].modes[1].sprint
+  const as = grades[middle].modes[2].sprint
+  Object.assign(pf, { limit: neutralStages[1].limit, progress: 0.61 })
+  assert.equal(first().stage, 'sprint-pf')
+  Object.assign(as, { limit: neutralStages[2].limit, progress: 0.59 })
+  assert.equal(first().stage, 'sprint-pf')
+  as.progress = 0.74
+  assert.equal(first().stage, 'sprint-as')
+  Object.assign(pf, { clear: 1, bestAV: 400, fast300: 0, progress: 1 })
+  assert.equal(first().stage, 'sprint-pf')
+  assert.equal(heroPicks(wolf, 2, 'all', query, middle)[0].stage, 'sprint-moc')
 })

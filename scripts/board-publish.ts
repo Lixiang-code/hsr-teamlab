@@ -35,11 +35,13 @@ import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { splitKits, originalSource, pairSeason, variantMarks, type KitGroups } from './boardVariants'
 import { budgetPair, finishMirror } from './boardBudgetMirror'
+import { sprintOverlay } from './board-sprint'
 import { readNodeReplacement, replaceNode, siegeNode } from './nodeReplacement'
 import { verifyBudgetLog } from './board-budget'
 import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
 import {
   rollSchema,
+  battleSchema,
   specs,
   loadLog,
   storeLog,
@@ -90,7 +92,12 @@ const status = optional<{
   total?: number
 }>(join(dir, 'status.json'))
 if (pair && status) Object.assign(status, pair.status)
-if (status?.schema && status.schema !== rollSchema) throw Error('不能发布与当前模型版本不一致的缓存')
+if (
+  status?.schema &&
+  status.schema !== rollSchema &&
+  !(process.env.BOARD_SPRINT_CACHE && status.schema === battleSchema)
+)
+  throw Error('不能发布与当前模型版本不一致的缓存')
 if (status?.budget && status.budgetRule !== highBudgetRule)
   throw Error('分金遗器规则已变更，请用原始基线重新试装')
 const original = status?.budget
@@ -194,6 +201,9 @@ function collect(s: Spec) {
   }
   if (status?.budget && g === 1 && log.budgetPrefix) verifyBudgetLog(s, log)
   const preserved = status?.jobId && status.jobId === log.boardJob ? log.preservedPressure : undefined
+  const sprint = process.env.BOARD_SPRINT_CACHE
+    ? sprintOverlay(process.env.BOARD_SPRINT_CACHE, s, log)
+    : undefined
   const options: KitResult[] = [],
     indices: number[] = []
   const values: Values = Array.from({ length: n }, () => null)
@@ -201,6 +211,7 @@ function collect(s: Spec) {
   for (let k = 0; k < n; k++) {
     const result = coreResult(s, log, k)
     if (!result) continue
+    sprint?.apply(k, result.modes)
     if (preserved) result.pressure = preserved.trials[k]
     runs += (result.modes[0].samples ?? benchSamples) * baseStages.length
     indices.push(k)
@@ -231,7 +242,7 @@ function collect(s: Spec) {
   const pairRow = pairSeason(s, log, groups, original)
   if (part) {
     if (groups) part.groups = groups
-    if (part.tested) part.roles = collectRoles(log, part.picks, groups)
+    if (part.tested) part.roles = collectRoles(log, part.picks, groups, sprint?.read)
     if (!parts.has(l.id)) parts.set(l.id, [])
     parts.get(l.id)![g] = part
   }
@@ -326,7 +337,9 @@ const input = lineups.flatMap((l) => {
   return [{ id: l.id, results: arr.map((x) => x.modes), pressure: arr.map((x) => x.pressure) }]
 })
 if (!input.length) throw Error('首批榜单尚无四档齐备的阵容，保持上一版')
-const stamp = digest([version, scores, picks])
+const stamp = process.env.BOARD_SPRINT_CACHE
+  ? digest([version, scores, picks, input.map((x) => x.results.map((ms) => ms.map((m) => m.sprint)))])
+  : digest([version, scores, picks])
 const board: BenchData = {
   version,
   stamp,

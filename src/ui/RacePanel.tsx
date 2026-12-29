@@ -16,6 +16,8 @@ import { BenchFits, RankLineup } from './BenchFits'
 import type { Lineup } from '../engine/lineups'
 import { character, type Config } from '../engine/model'
 import { fmt, stat } from './common'
+import { sprintMetric } from './sprintDisplay'
+import { neutralStages } from '../engine/stages'
 import './race.css'
 
 export function TeamStyle({ line }: { line: Lineup }) {
@@ -29,19 +31,44 @@ export function TeamStyle({ line }: { line: Lineup }) {
 export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number; kind: SortKind }) {
   const live = kind === 'pressure'
   const { index, trial } = bestRace(data, mode, kind)
-  const env = live ? (index ? '混沌下半' : '混沌上半') : benchNames[index] + '速通'
-  const fastest = live ? trial.turnAV : trial.bestAV
+  if (!live) {
+    const result = sprintMetric(trial, index)
+    const count = trial.samples ?? benchSamples
+    return (
+      <div className="race-strip">
+        <span>
+          <Timer size={13} />
+          {kind === 'output' ? '单独选装 · ' : ''}
+          {benchNames[index]}速通 <b>{result.label}</b>
+          {result.note}
+        </span>
+        {result.state !== 'pending' && (
+          <span>
+            通关 {trial.clear}/{count}
+          </span>
+        )}
+        {trial.fast300 != null && (
+          <span>
+            300 内通关 {trial.fast300}/{count}
+          </span>
+        )}
+        {trial.sample != null && <span>最佳第 {trial.sample + 1} 场</span>}
+        {trial.damage300 != null && <span>前 300 行动值均伤 {fmt(trial.damage300)}</span>}
+      </div>
+    )
+  }
+  const env = index ? '混沌下半' : '混沌上半'
+  const fastest = trial.turnAV
   return (
     <div className="race-strip">
       <span>
         <Timer size={13} />
-        {kind === 'output' ? '单独选装 · ' : ''}
         {env}{' '}
         {fastest == null ? (
           '未通过'
         ) : (
           <b>
-            {live && trial.bestTurn + 'T · '}
+            {trial.bestTurn + 'T · '}
             {stat(fastest)} 行动值
           </b>
         )}
@@ -51,12 +78,12 @@ export function RaceSummary({ data, mode, kind }: { data: TierMark; mode: number
           通关 {trial.clear}/{trial.samples ?? benchSamples}
         </span>
       )}
-      {live && trial.zero > 0 && (
+      {trial.zero > 0 && (
         <span>
           0T {trial.zero}/{trial.samples ?? benchSamples}
         </span>
       )}
-      {live && !trial.clear && <span>最高 300 行动值伤害 {fmt(trial.bestDamage ?? 0)}</span>}
+      {!trial.clear && <span>最高 300 行动值伤害 {fmt(trial.bestDamage ?? 0)}</span>}
     </div>
   )
 }
@@ -128,10 +155,14 @@ export function RacePanel({
           <span>{fmt(t.modes[i].front)}</span>
         </>
       )
+    const result = sprintMetric(tt, i)
     return (
       <>
-        <span>{rate(tt.clear, tt.samples)}</span>
-        <span>{time(tt.bestAV)}</span>
+        <span>{result.state === 'pending' ? '—' : rate(tt.clear, tt.samples)}</span>
+        <span className="race-record" data-result={result.state}>
+          {result.value}
+          {result.note && <small>{result.note}</small>}
+        </span>
       </>
     )
   }
@@ -142,7 +173,7 @@ export function RacePanel({
       {selected === 'output'
         ? '当期校准评分靶，末波最后一敌锁血。只按前 300 行动值均伤计分。'
         : selected === 'sprint'
-          ? '当期校准速通靶，300 行动值内正常清场。显示最快通关单场。'
+          ? '按各靶完整时限取最快通关行动值，前 300 行动值通关另作标记。未通关显示单场最高推进度和该场结束原因。'
           : '混沌「漆黑残响」12 层。先看最低耗轮、再看该轮数里的最快通关。'}{' '}
       各项最多 {benchSamples} 场。
     </small>
@@ -240,7 +271,7 @@ export function RacePanel({
           )}
         </section>
       ) : (
-        <section className="race-table">
+        <section className={'race-table' + (selected === 'sprint' ? ' race-sprint' : '')}>
           <div className="race-head">
             <b>玩法</b>
             {other ? (
@@ -249,12 +280,28 @@ export function RacePanel({
                   {ours}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 行动值' : '最快行动值'}</b>
+                <b>
+                  {selected === 'output' ? (
+                    '前 300 行动值'
+                  ) : (
+                    <>
+                      最快行动值<small>或推进度</small>
+                    </>
+                  )}
+                </b>
                 <b>
                   {theirs}
                   <small>{selected === 'output' ? '评分' : '通关'}</small>
                 </b>
-                <b>{selected === 'output' ? '前 300 行动值' : '最快行动值'}</b>
+                <b>
+                  {selected === 'output' ? (
+                    '前 300 行动值'
+                  ) : (
+                    <>
+                      最快行动值<small>或推进度</small>
+                    </>
+                  )}
+                </b>
               </>
             ) : selected === 'output' ? (
               <>
@@ -266,14 +313,26 @@ export function RacePanel({
             ) : (
               <>
                 <b>通关</b>
-                <b>最快行动值</b>
-                <b>无减员通关</b>
+                <b>
+                  最快行动值<small>或推进度</small>
+                </b>
+                <b>无减员</b>
                 <b>团灭</b>
               </>
             )}
           </div>
           {modes.map((m, i) => {
             const t = trial(data, i)
+            const pending = selected === 'sprint' && sprintMetric(t, i).state === 'pending'
+            const label =
+              selected === 'sprint' ? (
+                <>
+                  {m}
+                  <small className="race-limit">时限 {neutralStages[i].limit}</small>
+                </>
+              ) : (
+                m
+              )
             return (
               <div
                 key={m}
@@ -288,7 +347,7 @@ export function RacePanel({
                     aria-label={'选择' + m + (selected === 'output' ? '评分靶' : '速通靶')}
                     onClick={() => choose(i)}
                   >
-                    {m}
+                    {label}
                   </button>
                 ) : action ? (
                   <button
@@ -297,10 +356,10 @@ export function RacePanel({
                     aria-label={'载入' + m}
                     onClick={() => action(stageIds[i])}
                   >
-                    {m} <ArrowUpRight size={12} />
+                    {label} {selected === 'output' && <ArrowUpRight size={12} />}
                   </button>
                 ) : (
-                  <span>{m}</span>
+                  <span>{label}</span>
                 )}
                 {metric(data, i)}
                 {other ? (
@@ -312,8 +371,8 @@ export function RacePanel({
                   </>
                 ) : (
                   <>
-                    <span>{rate(t.flawless, t.samples)}</span>
-                    <span>{rate(t.wipe, t.samples)}</span>
+                    <span>{pending ? '—' : rate(t.flawless, t.samples)}</span>
+                    <span>{pending ? '—' : rate(t.wipe, t.samples)}</span>
                   </>
                 )}
               </div>
@@ -328,6 +387,7 @@ export function RacePanel({
           key={selected + line.id + tier}
           line={line}
           tier={tier}
+          sprint={selected === 'sprint' ? data.modes[rowIndex].sprint : undefined}
           kind={selected}
           index={rowIndex}
           choose={choose}

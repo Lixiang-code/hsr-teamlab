@@ -14,10 +14,11 @@ import {
   type BoardTeam,
 } from '../src/engine/leaderboard'
 import { rankedEntries } from '../src/engine/boardVariants'
+import { neutralStages } from '../src/engine/stages'
 import { benchIndices, fitStages, kitIndex, winningLine, rankedParty } from '../src/engine/benchWinners'
 import { teamOutfits, invested } from '../src/engine/benchKits'
 import { lineupById, lineups, type Lineup } from '../src/engine/lineups'
-import { ranking, styleOf } from '../src/engine/rush'
+import { bestRace, ranking, sprintProgress, styleOf } from '../src/engine/rush'
 import {
   benchGrades,
   buildParty,
@@ -42,7 +43,11 @@ function checkBoard(options: BoardOptions) {
   function priority({ row, score, line }: BoardTeam) {
     assert.equal(row.id, line.id)
     const values = ranking(row.tiers[tier], mode, kind)
-    if (kind === 'pressure' || (kind === 'sprint' && values[0])) return values
+    if (kind === 'pressure') return values
+    if (kind === 'sprint') {
+      const { index, trial } = bestRace(row.tiers[tier], mode, kind)
+      if (trial.clear || sprintProgress(trial, index) !== undefined) return values
+    }
     assert.equal(Math.round(score), values.at(-1))
     return [...values.slice(0, -1), score]
   }
@@ -243,6 +248,18 @@ test('分金只在严格胜出时进入对应单靶或综合榜，每行按其�
       )
     }
   }
+  // 同一靶都未过时，变体只靠完整实测的更高进度入围；均伤或缺测不能影响结论。
+  const base = variants.base.mark.modes[2].sprint
+  const gold = variants.gold.mark.modes[2].sprint
+  const entries = () => rankedEntries(scores, tier, 'sprint', 2).map((r) => r.variant)
+  Object.assign(gold, { limit: neutralStages[2].limit, progress: 0.57 })
+  assert.deepEqual(entries(), ['base'])
+  Object.assign(base, { limit: neutralStages[2].limit, progress: 0.57 })
+  assert.deepEqual(entries(), ['base'])
+  gold.progress = 0.56
+  assert.deepEqual(entries(), ['base'])
+  gold.progress = 0.58
+  assert.deepEqual(entries(), ['gold', 'base'])
   for (const row of rankedEntries(scores, tier, 'output', 0)) {
     const chosen = lineupById.get(row.id)!
     const { picks } = variants[row.variant!]
@@ -427,4 +444,38 @@ test('筛选后没有同类队伍仍有全体名次，传入缺失评分的候�
   assert.deepEqual(board.teams, [])
   assert.deepEqual(board.heroes, [])
   assert.throws(() => buildLeaderboard(data, options, candidates), /缺少队伍评分 missing/)
+})
+
+test('速通已过按实际最快时间，未过同进度并列，旧版无进度按原输出分排末尾', () => {
+  const candidates = [
+    make('pending1', '1234'),
+    make('pending2', '5678'),
+    make('zero', '9abc'),
+    make('ahead', 'defg'),
+    make('same', 'hijk'),
+    make('slow', 'lmno'),
+    make('fast', 'pqrs'),
+  ]
+  const scores = fixture(candidates, [0, 1, 2, 3, 4, 5, 6])
+  const mode = 2
+  for (const [i, row] of scores.rows.entries()) {
+    const time = i === 5 ? 680 : i === 6 ? 420 : null
+    row.tiers[1].modes[mode].sprint = {
+      clear: time == null ? 0 : 1,
+      bestAV: time,
+      meanAV: time,
+      zero: 0,
+      wipe: 0,
+      flawless: 0,
+      ...(i >= 2
+        ? { limit: neutralStages[mode].limit, progress: time != null ? 1 : i === 2 ? 0 : 0.85 }
+        : {}),
+    }
+  }
+  const board = buildLeaderboard(scores, { ...options, mode, kind: 'sprint' }, candidates)
+  assert.deepEqual(
+    board.ordered.map((t) => t.line.id),
+    ['fast', 'slow', 'ahead', 'same', 'zero', 'pending1', 'pending2'],
+  )
+  assert.deepEqual(board.ranks, [1, 2, 3, 3, 5, 6, 7])
 })

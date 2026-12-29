@@ -28,7 +28,8 @@ function objective(stage: string, column: number) {
   const sprint = sprintModes.findIndex((id) => id === stage)
   const rating = benchModes.some((id) => id === stage)
   if (!target && sprint < 0 && !rating) throw Error('未知初筛目标 ' + stage)
-  const damage = (row: Shot[]) => row[sprint < 0 ? column : sprint].damage300
+  const damage = (row: Shot[]) =>
+    sprint < 0 ? row[column].damage300 : (row[column].progress ?? row[sprint].damage300)
   function compare(a: Shot[], b: Shot[]) {
     if (target) return seasonOrder(target, a[column], b[column])
     if (!rating) {

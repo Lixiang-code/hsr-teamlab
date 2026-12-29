@@ -2,12 +2,12 @@
 import { createHash } from 'node:crypto'
 import { writeFileSync, renameSync } from 'node:fs'
 import { readNodeReplacement, replaceNode, siegeNode } from './nodeReplacement'
-import { real, rollSchema, specs } from './boardRound'
+import { real, battleSchema, specs } from './boardRound'
 import { cacheDirectory } from './boardLock'
 const target = real.find((t) => t.id === siegeNode)!
 const dir = cacheDirectory()
 const snapshot = readNodeReplacement(dir, target)
-if (snapshot.engine !== rollSchema) throw Error('请在相同战斗版本下打包复算快照')
+if (snapshot.engine !== battleSchema) throw Error('请在相同战斗版本下打包复算快照')
 const replay = replaceNode(target, snapshot, specs())
 const { version, id, samples, runs, rows } = snapshot
 const stamp = createHash('sha256')

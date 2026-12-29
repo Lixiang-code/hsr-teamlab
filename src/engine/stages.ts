@@ -80,16 +80,30 @@ export const ratingStages: Stage[] = neutralStages.map((source) => ({
   caveat:
     '此前正常击杀与补位。锁血的敌人仍承受全额伤害，可击破，百分比效果按有限面板计算。只比前 300 AV 输出。',
 }))
-// 同一组假想敌，独立跑有限生命版本。保留后备与换波，及时清场就不再承受敌方攻击。
+// 速通沿用该玩法完整时限。前 300 行动值用作快速通关标记，清场后不再承受攻击。
 export const sprintStages: Stage[] = neutralStages.map((source) => ({
   ...source,
   id: 'sprint-' + source.mode,
   sprintTarget: true,
-  limit: 300,
   name: '速通靶 · ' + modeNames[source.mode],
   note: source.note + ' 末敌可击杀，清场立即结束。',
-  caveat: '独立统计 300 AV 内通关与全员存活通关。无正式赛期增益和星级奖励。',
+  caveat: `按 ${source.limit} 行动值时限比较最快通关，另计前 300 行动值内的通关场次。未通关时比较全场推进。无正式赛期增益和星级奖励。`,
 }))
+// 计入后续波次、未出场的后备及各阶段血条，不能用当前在场敌人的血量作分母。
+const sprintTotals = new Map(
+  sprintStages.map((s) => [
+    s.id,
+    [...s.waves, ...(s.reserves ?? [])]
+      .flat()
+      .flatMap(healthBars)
+      .reduce((a, b) => a + b, 0),
+  ]),
+)
+export function sprintHealth(id: string): number {
+  const total = sprintTotals.get(id)
+  if (!total) throw Error('未知速通靶 ' + id)
+  return total
+}
 const registry = new Map([...allStages, ...ratingStages, ...sprintStages].map((s) => [s.id, s]))
 export const getStage = (id?: string) => (id ? registry.get(id) : undefined)
 export const battleLimit = (c: Config) => getStage(c.encounter?.challenge)?.limit ?? windowAV(c.cycles)

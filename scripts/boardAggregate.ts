@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import type { KitResult } from '../src/engine/benchWinners'
 import type { SeasonRow, SeasonTrial, StageRecord } from '../src/engine/seasonRanking'
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
+import { inDamageWindow } from '../src/engine/math'
 import { benchModes, benchSamples, pressureStages, type Trial } from '../src/engine/teamBench'
 import { baseStages, chooseNode, shot, type Log, type Shot, type Spec } from './boardRound'
 
@@ -63,6 +64,45 @@ function race(records: Shot[], official: boolean): Trial {
   }
 }
 
+// 榜单及离线制表共用同一口径。最快通关与最佳失败场均保留原样本号，不能拿
+// 前 300 行动值最高伤害那一场的编号去回放另一场的最终进度。
+export function sprintTrial(records: Shot[]): Trial {
+  assert.ok(records.length > 0, '速通缺少实测样本')
+  const summary = race(records, false)
+  if (records.every((r) => r.limit === undefined && r.progress === undefined)) return summary
+  const limit = records[0].limit
+  assert.ok(limit !== undefined && Number.isFinite(limit) && limit > 300, '速通时限异常')
+  let best: Shot | undefined
+  let fast300 = 0,
+    damage = 0,
+    bestDamage = 0
+  for (const r of records) {
+    assert.ok(
+      r.limit === limit && r.progress !== undefined && r.progress >= 0 && r.progress <= 1,
+      '不可混合时限或缺少进度的速通样本',
+    )
+    damage += r.damage300
+    bestDamage = Math.max(bestDamage, r.damage300)
+    if (r.bestAV !== null) {
+      assert.ok(r.bestAV >= 0 && r.bestAV < limit && r.progress === 1, '速通通关记录异常')
+      if (inDamageWindow(r.bestAV)) fast300++
+      if (!best || best.bestAV === null || r.bestAV < best.bestAV) best = r
+    } else if (!best || (best.bestAV === null && r.progress > best.progress!)) {
+      best = r
+    }
+  }
+  return {
+    ...summary,
+    limit,
+    progress: best!.progress,
+    sample: best!.sample,
+    ...(best!.bestAV === null ? { bestWipe: best!.wipe } : {}),
+    fast300,
+    damage300: damage / records.length,
+    bestDamage,
+  }
+}
+
 export function coreResult(spec: Spec, log: Log, k: number): KitResult | undefined {
   if (log.ready[k]) return log.ready[k]
   const rounds = log.core[k]
@@ -84,7 +124,7 @@ export function aggregateModes(stages: Shot[][]) {
       high: Math.max(...damages),
       kills: records.reduce((sum, r) => sum + r.kills, 0) / n,
       alive: records.filter((r) => r.intact).length,
-      sprint: race(stages[benchModes.length + i], false),
+      sprint: sprintTrial(stages[benchModes.length + i]),
       ...sampleCount(n),
     }
   })

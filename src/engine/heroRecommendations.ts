@@ -3,7 +3,7 @@ import { rankedEntries, seasonEntries, originalId } from './boardVariants'
 import { benchIndices, picks, seasonLife, seasonStamp } from './benchWinners'
 import { starGroup } from './gradeStars'
 import { lineupById, type Lineup } from './lineups'
-import { comparePriority, styleOf, type StyleFilter } from './rush'
+import { comparePriority, ranking, styleOf, type StyleFilter } from './rush'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from './seasonRanking'
 import type { SeasonTarget } from './seasonTargets'
 import { modes } from './stages'
@@ -116,14 +116,17 @@ export function heroPicks(
     if (data.stamp && data.stamp !== picks.stamp) return []
     const sprint = kind === 'sprint'
     const pool = data.rows.filter((row) => eligible(row.id))
-    for (const score of rankedEntries({ ...data, rows: pool }, tier, kind, mode)) {
-      const line = eligible(score.id)
-      if (!line) continue
-      const mark = score.tiers[tier]
-      if (!mark || mark.tested === 0) continue
-      // 输出综合沿用四靶的原始分，实际载入混沌靶。速通必须逐靶筛星魂后才可取最快。
-      for (const [i, stage] of (sprint ? sprintModes : benchModes).entries()) {
-        if (mode !== i && !(mode === -1 && (sprint || i === 0))) continue
+    // 速通逐靶比较分金变体、再筛本靶星魂。某队最快靶的高星方案不能遮掉另一靶的可用搭配。
+    // 输出综合仍按四靶均分推荐，实际载入混沌靶。
+    const targets = sprint && mode === -1 ? sprintModes.keys() : [mode]
+    for (const target of targets) {
+      const i = Math.max(0, target)
+      const stage = (sprint ? sprintModes : benchModes)[i]
+      for (const score of rankedEntries({ ...data, rows: pool }, tier, kind, target)) {
+        const line = eligible(score.id)
+        if (!line) continue
+        const mark = score.tiers[tier]
+        if (!mark || mark.tested === 0) continue
         const m = mark.modes[i]
         if (!m) continue
         const roles = benchRoles(line, tier, i + (sprint ? benchModes.length : 0))
@@ -131,10 +134,7 @@ export function heroPicks(
         const samples = (sprint ? m.sprint.samples : m.samples) ?? data.samples
         let priority = [m.front]
         if (sprint) {
-          // 通关永远优先。都未通关时按本靶标尺对照输出，不能把其他靶的分数挪过来。
-          const time = m.sprint.bestAV
-          priority =
-            m.sprint.clear && time != null ? [1, -time] : [0, outputMark(m.front, data.anchors[i])]
+          priority = ranking(mark, i, kind, outputMark(m.front, data.anchors[i]))
         } else if (mode === -1) {
           if (mark.modes.length !== benchModes.length) continue
           priority = [

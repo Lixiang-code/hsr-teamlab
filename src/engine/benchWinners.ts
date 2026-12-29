@@ -29,7 +29,7 @@ export function optimalKits(options: KitResult[]) {
     options.reduce((k, o, j) => (comparePriority(key(o), key(options[k])) < 0 ? j : k), 0)
   const output = benchModes.map((_, i) => best((o) => [o.modes[i].front]))
   const sprint = sprintModes.map((_, i) =>
-    best((o) => [...racePriority(o.modes[i].sprint, false), o.modes[i].front]),
+    best((o) => [...racePriority(o.modes[i].sprint, false, i), o.modes[i].front]),
   )
   const live = pressureStages.map((_, i) => best((o) => racePriority(o.pressure[i], true)))
   const modes = output.map((k, i) => ({

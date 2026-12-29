@@ -22,7 +22,7 @@ export type { RoleSample }
 const stages = [...benchModes, ...sprintModes]
 
 export function roleKey(line: Lineup, g: number, stage: string, roles: Outfit, optimistic: boolean) {
-  return (optimistic ? 'o:' : 'n:') + outlookKey({ line, g, stage, roles, sample: 0 })
+  return (optimistic ? 'o:' : 'n:') + outlookKey({ line, g, stage, roles, sample: 0 }, true)
 }
 
 // 只取各靶冠军和两种投入方案的贡献元组。不能持有整份队伍日志，实关和预筛也不在此发布。
@@ -32,6 +32,7 @@ export function collectRoles(
   log: Log,
   picks: number[],
   variants?: Record<'base' | 'gold', { picks: number[] }>,
+  extended?: (k: number, column: number, sample: number) => import('./boardRound').Shot | undefined,
 ) {
   const result: WinningRoles = new Map()
   function collect(keys: number[]) {
@@ -43,7 +44,7 @@ export function collectRoles(
       if (result.has(id)) continue
       let samples: RoleSample[] | undefined
       for (const row of rows) {
-        const r = row?.[j]
+        const r = extended?.(k, j, row?.[j]?.sample) ?? row?.[j]
         if (
           !r ||
           !validRoleSample(r.role) ||
