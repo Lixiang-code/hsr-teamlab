@@ -35,6 +35,8 @@ export type ElationFrame = {
 }
 export type FourthMove = Move3 & {
   joy?: number
+  convertedBasic?: boolean
+  staticBoxes?: number[]
   show?: boolean
   stageElation?: boolean
   element?: Unit['c']['element']
@@ -1998,6 +2000,7 @@ export class Planarcadia {
           r.lossSplit = [...Array(100).fill(0), 1]
           if (!this.f) {
             const box = pct(u, 'ult', 2)
+            r.staticBoxes = []
             const pieces = silverSequence.map((n) => (n === 'box' ? box : per)).concat(front)
             r.mult = pieces.reduce((a, b) => a + b, 0)
             r.hits = pieces.map((x) => x / r.mult!)
@@ -2008,7 +2011,11 @@ export class Planarcadia {
           r.cost = 0
           r.boosted = true
           r.factor = q
-          if (this.awardCount(i) > 0) r.joy = this.awardCount(i)
+          const award = this.awardCount(i)
+          if (award > 0) {
+            r.joy = award
+            r.convertedBasic = true
+          }
           if (this.f) {
             const d = r.mult!
             r.pattern!.silver = {
@@ -2548,9 +2555,10 @@ export class Planarcadia {
       if (this.f && this.resume <= silverLast && (this.f.pendingWave || this.f.pendingPhase)) {
         this.more(i, '无敌玩家 · 接续弹射')
       } else {
-        if (!this.f)
-          for (let n = 0; n < 3; n++)
-            this.box(i, '盲盒' + Math.floor(this.rand(999) * 3), (damage * pct(u, 'ult', 2)) / r.mult!)
+        // 静态靶也按每次开盒的实扣计算大剑真伤，不能按整招的倍率占比分摊。
+        if (r.staticBoxes)
+          for (const amount of r.staticBoxes)
+            this.box(i, '盲盒' + Math.floor(this.rand(999) * 3), amount)
         this.resume = 0
         if (--this.games <= 0) {
           this.silver = false

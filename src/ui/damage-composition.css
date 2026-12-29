@@ -88,6 +88,18 @@
   accent-color: var(--tag-accent);
   cursor: pointer;
 }
+.damage-types .dt-conversion {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--tag-accent);
+  background: var(--subtle);
+  color: var(--tag-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.dt-conversion b {
+  color: var(--tag-accent);
+}
 .dt-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -14,6 +14,7 @@ const labels: Record<DamageKey, string> = {
   memo: '忆灵伤害',
   memoSkill: '忆灵技伤害',
   elation: '欢愉伤害',
+  basicElation: '强普转欢愉',
   elationSkill: '欢愉技伤害',
   trueDamage: '真实伤害',
   additional: '附加伤害',
@@ -53,7 +54,7 @@ export function DamageComposition({ report }: { report: BrowserReport }) {
     .filter((k) => all || values[k] > 0)
     .sort((a, b) => values[b] - values[a])
   const entry = (k: DamageKey) => {
-    const value = values[k]
+    const value = values[k] ?? 0
     return (
       <div key={k} data-tag={k} className="dt-row" data-empty={!value || undefined}>
         <span className="dt-label">{labels[k]}</span>
@@ -83,6 +84,9 @@ export function DamageComposition({ report }: { report: BrowserReport }) {
               同一段可有多个标签。例如姬子·启行的助战也属于战技。超击破包含在击破里，击破引发的持续伤害同时计入击破与持续伤害。
             </p>
             <p>
+              银狼LV.999持有「好活当赏」时，强化普攻的弹射与末击计入「强普转欢愉」和「欢愉伤害」。仍能触发施放普攻的效果，但不计入普攻增伤或普攻与战技增伤的覆盖范围。盲盒独立结算。
+            </p>
+            <p>
               忆灵包括独立行动和连携中的忆灵部分，忆灵技只列对应技能。召唤物另计神君、账账等。欢愉伤害包含欢愉技和欢愉附伤。真伤按独立结算统计，不继承触发招式的类型。
             </p>
             <p>
@@ -109,6 +113,13 @@ export function DamageComposition({ report }: { report: BrowserReport }) {
           显示零值
         </label>
       </div>
+      {values.basicElation > 0 && (
+        <p className="dt-conversion">
+          全队普攻来源 <b>{share(values.basic + values.basicElation, base)}</b> · 普攻伤害{' '}
+          {share(values.basic, base)}，强普转欢愉 {share(values.basicElation, base)}
+          。转化部分已计入欢愉伤害，不受普攻增伤影响。
+        </p>
+      )}
       <div className="dt-grid" aria-live="polite">
         {current.map(entry)}
       </div>

@@ -23,6 +23,14 @@
 - [伤害算例](https://news.17173.com/content/04012026/095051478.shtml)支持 80 级时以 7535.1066 为基数。倍率、欢愉度与增笑均先由百分数转为小数。欢愉伤害基础值等于 7535.1066 × 技能倍率 × (1 + 欢愉度) × (1 + 5 × 计入点数 ÷ (240 + 计入点数)) × (1 + 增笑)。再结算暴击、抗性、易伤、防御、韧性及敌人机制。普通增伤不直接进入公式，攻击、速度、防御和暴伤可由指定行迹转入欢愉度。实测样例参数对应约 3633.83 点，已写入单元测试。
 - 角色编辑器中「欢愉度」填战斗外百分数，例如 20 表示 20%。装备模式仅填未由常驻装备和小行迹自动计算的部分。不要提前把入战后的速度转化再填一次。额外回合、助战和队友提供的专属效果以完整推演为准。
 
+### 银狼 LV.999 的强化普攻
+
+按 4.2 [技能与天赋](https://hsrarchive.cc/characters/1506/)和公开战斗数据，施放普攻的触发条件与每段实际伤害类型分开判断。持有「好活当赏」时，[百段弹射](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Avatar/Avatar_SilverWolf999_00_Ability.json#L15282-L15376)和[最后一击](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Avatar/Avatar_SilverWolf999_00_Ability.json#L4598-L4758)转为同倍率欢愉伤害。可以触发施放普攻的效果，但不享受普攻增伤、普攻专属易伤或普攻专属穿透。失去状态后，这两部分恢复普攻计算。
+
+[头号补给盲盒](https://github.com/DimbreathBot/TurnBasedGameData/blob/dde48a7383175f4f12782d145f57c3054d3a5c93/Config/ConfigAbility/Avatar/Avatar_SilverWolf999_00_Ability.json#L2207-L2258)独立造成欢愉伤害。无「好活当赏」时，强普内开盒按计入 0 点计算，仍保留欢愉度与增笑。这一边界依据脚本推定，尚缺实机逐段对照。大剑附带的真实伤害另行结算。
+
+战报的「普攻来源」合计普攻伤害和强普转欢愉。转化段也计入欢愉伤害，不计入普攻或战技的组合增益覆盖。盲盒、额外真伤和独立附伤均不计入该来源。[回归测试](../tests/damage-tags.test.ts)用末日 3023 第三队的同号样本分别验证有、无好活时的增伤。旧战报需要重新推演。更新排行榜时，含银狼 LV.999 的队伍及艾莲与欢愉普攻同队的旧记录需要复核。
+
 ## 角色与对照输入
 
 | 版本与方案 | 当前处理 | 仍需校准 |

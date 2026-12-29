@@ -266,6 +266,7 @@ export function resolveGroup(
     splash = false,
     part = 0,
     phase?: { boost: number; step: string; cut?: ReturnType<typeof acheronCut>; front?: number[] },
+    supply = false,
   ) {
     if (!f.foes[j] || f.foes[j].hp <= 0 || f.boss.immune(j)) return
     h.focus(j)
@@ -371,7 +372,11 @@ export function resolveGroup(
       input.raw = f.life.max[a.slot] * skillParams(id, e, '08')[2]
     if (id === '8001' && j !== primary && a.action === 'ult')
       input.raw = a.atk * skillParams(id, e, 'ult')[2]
-    const r = resolveHits(input, f)
+    // 先按原招式取各目标快照。盲盒结算期间才切换敌方机制，结束后还原下一段弹射。
+    const wasJoy = f.boss.elation4
+    if (supply) f.boss.elation4 = true
+    const r = resolveHits(input, f, supply)
+    if (supply) f.boss.elation4 = wasJoy
     if (r.count) lastHitTarget = j
     if (j === primary && !x.count) firstCrit = r.firstCrit
     if (!splash) x.directHits += r.count
@@ -500,6 +505,7 @@ export function resolveGroup(
                 false,
                 110 + step * 5 + part,
                 phase,
+                true,
               )
           }
           if (kind === 0) {

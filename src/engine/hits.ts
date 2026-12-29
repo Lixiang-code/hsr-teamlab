@@ -1,4 +1,5 @@
 import { tag } from './damageTags'
+import { silverSequence } from './elation'
 // 一次动作可以包含多段。分段只更新损伤与韧性，不创建新的行动时点。
 import { asDamageTaken } from './challengeAS'
 import { damageHitStar, star } from './damageStars'
@@ -40,6 +41,8 @@ export type ObserveCrit = (
 ) => void
 export type HitInput = {
   damageMask?: number
+  silverBox?: { rawPerPct: number; ignore: number; vulnerability: number }
+  staticBoxes?: number[]
   weaken?: number
   exoRatio?: number
   breakAmp?: number
@@ -158,7 +161,7 @@ export type HitInput = {
 }
 
 // 每次攻击只解析一次段数与削韧表。判定所用的生命、韧性、减速和装备状态仍随命中更新。
-export function resolveHits(a: HitInput, fight: EncounterState | null) {
+export function resolveHits(a: HitInput, fight: EncounterState | null, supply = false) {
   const n = a.enhanced?.length ?? a.summonHits ?? a.weights?.length ?? 1
   const { id, action, slot } = a
   const rank = star(fight?.team[slot])
@@ -175,6 +178,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
   const critFeedback = (id === '1002' && action === 'skill') || !!a.equipment?.critFeedback?.(slot)
   const gearAction = a.gearAction ?? action
   const damageType = action === 'follow' || a.countAsFollow ? 'follow' : 'direct'
+  const mask = supply ? tag.elation : (a.damageMask ?? tag[action])
   const uniform = 1 / n
   const unknown = n === 1 && !a.weights && !a.enhanced
   const rows: HitRecord[] | undefined = a.trace ? [] : undefined
@@ -210,28 +214,38 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
     extraCrit = gear?.crit ?? 0
     const before = rows ? (fight?.gauge.value ?? null) : null
     const weight = a.weights?.[k] ?? uniform
-    const bonus =
-      a.bonus +
-      (phase?.bonus ?? 0) +
-      (a.id === '1302' && fight && fight.hp <= fight.target.hp * 0.5 ? 15 : 0) +
-      (rider?.bonus ?? 0) +
-      (h?.bonus ?? 0) +
-      (gear?.bonus ?? 0)
+    const staticBox = a.staticBoxes && silverSequence[k] === 'box'
+    const box = supply || staticBox ? a.silverBox : undefined
+    const weaken = box ? 0 : a.weaken
+    const bonus = box
+      ? 0
+      : a.bonus +
+        (phase?.bonus ?? 0) +
+        (a.id === '1302' && fight && fight.hp <= fight.target.hp * 0.5 ? 15 : 0) +
+        (rider?.bonus ?? 0) +
+        (h?.bonus ?? 0) +
+        (gear?.bonus ?? 0)
     const baseCD = a.cd + (change?.cd ?? 0) + (h?.cd ?? 0) + (newSlow ? 60 : 0) + (gear?.cd ?? 0)
     const cd = fight?.peak ? Math.max(0, baseCD - fight.peak.cdLoss(fight.foe)) : baseCD
     // 阮·梅二魂按本段伤害前的目标状态重新判定。已破韧开打时基础快照已含加攻。
     const meiAttack = !!a.meiBonus && !!fight?.gauge.broken
     const attackDelta = meiAttack && !a.brokenAtSnapshot ? 40 : 0
-    const raw =
-      (h ? (a.atk * h.mult) / 100 : a.raw * weight) +
-      (((gear?.atkPct ?? 0) + attackDelta) * (a.baseAtk ?? 0) * (h?.mult ?? a.mult * weight)) / 10000
+    const raw = box
+      ? box.rawPerPct * a.mult * weight
+      : (h ? (a.atk * h.mult) / 100 : a.raw * weight) +
+        (((gear?.atkPct ?? 0) + attackDelta) * (a.baseAtk ?? 0) * (h?.mult ?? a.mult * weight)) / 10000
     if (!count) firstCrit = crit
     count++
     if (crit) crits++
     const shred =
-      a.shred + (change?.shred ?? 0) + (phase?.shred ?? 0) + (rider?.ignore ?? 0) + (gear?.shred ?? 0)
+      a.shred +
+      (box?.ignore ?? 0) +
+      (change?.shred ?? 0) +
+      (phase?.shred ?? 0) +
+      (rider?.ignore ?? 0) +
+      (gear?.shred ?? 0)
     const vulnerability =
-      a.vulnerability +
+      (box?.vulnerability ?? a.vulnerability) +
       (phase?.vulnerability ?? 0) +
       (rider?.vulnerability ?? 0) +
       (gear?.vulnerability ?? 0)
@@ -263,7 +277,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
                 : 1) *
               (fight?.passives?.damageScale(a.element) ?? 1),
             bonus,
-            weaken: a.weaken,
+            weaken,
             critExtra: a.expectation ? cd * rate : crit ? cd : 0,
             level: a.teamLevel,
             enemy: a.enemyLevel,
@@ -277,9 +291,8 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
             broken: fight ? fight.gauge.broken : a.fixedBroken,
           })
     if (fight?.king) fight.kingBasic = fight.king.countsBasicAsElation && kingKind === 'basic'
-    const dealt = fight
-      ? fight.deal(damageType, calc * output, a.av, false, a.damageMask ?? tag[action])
-      : calc
+    const dealt = fight ? fight.deal(damageType, calc * output, a.av, false, mask) : calc
+    if (staticBox) a.staticBoxes!.push(dealt)
     if (fight?.king) fight.kingBasic = false
     damage += dealt
     const exoBefore = rows ? (fight?.gauge.exo ?? 0) : 0
@@ -409,12 +422,12 @@ export function resolveHits(a: HitInput, fight: EncounterState | null) {
     a.observeCrit?.(slot, dealt, rate, cd, crit, critFeedback, a.av)
     rows?.push({
       ...(a.step ? { step: a.step } : {}),
-      ...(phase?.labels.length || change?.labels.length || a.weaken
+      ...(phase?.labels.length || change?.labels.length || weaken
         ? {
             modifiers: [
               ...(change?.labels ?? []),
               ...(phase?.labels ?? []),
-              ...(a.weaken ? ['虚弱 ' + a.weaken + '%'] : []),
+              ...(weaken ? ['虚弱 ' + weaken + '%'] : []),
             ],
           }
         : {}),

@@ -19,6 +19,7 @@ export const singleDamageKeys = [
   'technique',
   'memoSkill',
   'elationSkill',
+  'basicElation',
 ] as const
 export const damagePairKeys = ['basicOrSkill', 'skillOrUlt', 'ultOrFollow'] as const
 export const damageTagKeys = [...singleDamageKeys, ...damagePairKeys] as const
@@ -49,6 +50,7 @@ type Move = {
   memo?: unknown
   show?: boolean
   joy?: number
+  convertedBasic?: boolean
 }
 // 插队动作可借用战技或普攻的执行入口。普通增伤只标主伤类型，不沿来源把附伤、引爆、击破和真伤染上指令标签。
 export function hitTags(
@@ -61,7 +63,11 @@ export function hitTags(
 ) {
   let mask = follows ? tag.follow : 0
   if (summon || move?.tag === '龙灵' || move?.tag === '鲨牙布') mask |= tag.summon
-  if (move?.joy !== undefined) return mask | tag.elation | (move.show ? tag.elationSkill : 0)
+  if (move?.joy !== undefined) {
+    // 保留普攻来源，但不把转化后的伤害算进普攻增伤或普战增伤的覆盖范围。
+    if (move.convertedBasic) mask |= tag.basicElation
+    return mask | tag.elation | (move.show ? tag.elationSkill : 0)
+  }
   if (move?.memo) {
     mask |= tag.memo
     if (move.kind === 'skill') mask |= tag.memoSkill

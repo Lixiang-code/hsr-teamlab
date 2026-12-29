@@ -1339,12 +1339,16 @@ function simulate(
       (life?.starResistance ?? 0)
     )
   }
-  function vuln(type = '', a: ActionKind | 'dot' | undefined = actionContext) {
+  function vuln(
+    type = '',
+    a: ActionKind | 'dot' | undefined = actionContext,
+    elation = fight?.boss.elation4,
+  ) {
     return (
       cfg.vulnerability +
       (fight?.peak?.vulnerability(fight.foe) ?? 0) +
-      (fight?.fiction?.vulnerability(av, fight?.boss.elation4) ?? 0) +
-      (fight?.boss.elation4 ? (axiom?.elationVuln ?? 0) : 0) +
+      (fight?.fiction?.vulnerability(av, elation) ?? 0) +
+      (elation ? (axiom?.elationVuln ?? 0) : 0) +
       (district?.vuln ?? 0) +
       (era?.vulnerability ?? 0) +
       (fight?.boss.vulnerability() ?? 0) +
@@ -2819,6 +2823,20 @@ function simulate(
     if (raw > 0) {
       s.attacks++
       const perHit = third && era?.perHit(i, attack, third, true)
+      // 银狼没有好活当赏时，弹射和末击按普攻算，穿插的盲盒仍用零点欢愉公式。
+      // 有好活时共用整招的欢愉快照，只需在分段时区分统计来源。
+      const box =
+        !joy && id === '1506' && third?.boosted && district
+          ? {
+              rawPerPct: district.joy(i, 1, 0, 0, true) * (third.factor ?? 1),
+              ...district.joyStats(i),
+            }
+          : undefined
+      const boxSnapshot = () =>
+        box && {
+          ...box,
+          vulnerability: vuln(hitElement, actionContext, true) + box.vulnerability,
+        }
       const input: Parameters<typeof resolveHits>[0] = {
         id,
         action: attack,
@@ -2852,11 +2870,13 @@ function simulate(
         resistance: effectiveRes(i, hitElement) - pen - current.pen,
         vulnerability:
           vuln(hitElement) +
-          (district?.basicVuln(gearAction) ?? 0) +
+          (joy ? 0 : (district?.basicVuln(gearAction) ?? 0)) +
           (joyEffects?.vulnerability ?? 0) +
           (isFua ? (climate?.loss(4) ?? 0) : 0) +
           (isFua && fight?.activeDebt ? pct(team[fight.slots['1112']], 'skill', 1) : 0),
         prepare3: perHit?.prepare3,
+        silverBox: boxSnapshot(),
+        staticBoxes: third?.staticBoxes,
         afterHit3: perHit?.afterHit3,
         cash3: perHit?.cash3,
         superRatio: undefined,
@@ -3029,10 +3049,11 @@ function simulate(
               resistance: effectiveRes(i, hitElement) - pen - stats.pen,
               vulnerability:
                 vuln(hitElement) +
-                (district?.basicVuln(gearAction) ?? 0) +
+                (joy ? 0 : (district?.basicVuln(gearAction) ?? 0)) +
                 (joyEffects?.vulnerability ?? 0) +
                 (isFua ? (climate?.loss(4) ?? 0) : 0) +
                 (isFua && fight.activeDebt ? pct(team[fight.slots['1112']], 'skill', 1) : 0),
+              silverBox: boxSnapshot(),
               canApplyStatus: landsFor(i, fight.breakChance(hitElement), 585, attack),
             }
           },

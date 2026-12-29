@@ -94,6 +94,14 @@ async function check(browser, width) {
     assert.equal(await front.getAttribute('aria-pressed'), String(short))
     assert.equal(await zeros.isChecked(), showZero)
     assert.equal(await panel.locator('.dt-total b').innerText(), numberText(total, mode))
+    const conversion = panel.locator('.dt-conversion')
+    assert.equal(await conversion.count(), Number(tags.basicElation > 0))
+    if (tags.basicElation > 0) {
+      assert.equal(
+        await conversion.locator('b').innerText(),
+        share(tags.basic + tags.basicElation, total),
+      )
+    }
     const rows = await panel
       .locator('[data-tag]:visible')
       .evaluateAll((nodes) =>
@@ -201,7 +209,7 @@ async function check(browser, width) {
     console.log(width, name, report.n + ' 场', '全程与前 300 行动值伤害、占比及组合去重通过')
   }
   try {
-    await scenario('wolf-aha', ['elation', 'elationSkill'], true)
+    await scenario('wolf-aha', ['elation', 'elationSkill', 'basicElation'], true)
     await scenario('cast-poem', ['memo', 'memoSkill'])
     await scenario('voyage-song', ['skill', 'assist'])
     await scenario('tide-forge', ['ult', 'follow'])

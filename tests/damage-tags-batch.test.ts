@@ -61,6 +61,8 @@ function bounds(tags: DamageTags, total: number) {
   assert.ok(tags.superBreak <= tags.break + 1e-5)
   assert.ok(tags.memoSkill <= tags.memo + 1e-5)
   assert.ok(tags.elationSkill <= tags.elation + 1e-5)
+  assert.ok(tags.basicElation + tags.elationSkill <= tags.elation + 1e-5)
+  assert.ok(tags.basicElation + tags.basicOrSkill <= total + 1e-5)
 }
 function single(cfg: Config) {
   const team = cfg.team.map(resolve)

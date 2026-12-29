@@ -1,10 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { configSchema, resolve, defaultConfig, defaultEncounter } from '../src/engine/model'
+import { configSchema, resolve, defaultConfig, defaultEncounter, template } from '../src/engine/model'
 import { scenarios } from '../src/engine/presets'
-import { run } from '../src/engine/rotation'
+import { run, optimize } from '../src/engine/rotation'
 import { candidates } from '../src/engine/strategy'
 import { EncounterState } from '../src/engine/encounter'
+import { lineupById } from '../src/engine/lineups'
+import { prepareParty } from '../src/engine/teamBench'
+import { sampleBlock, unpack } from '../src/engine/samples'
 import { creditTags, emptyDamageTags, hitTags, tag } from '../src/engine/damageTags'
 
 function play(key: string) {
@@ -43,10 +46,96 @@ test('按真实类型区分助战、召唤物、忆灵连携和纯欢愉，忽�
   assert.equal(flags('skill', { memo: {}, kind: 'joint', basic: false }), tag.memo | tag.skill)
   assert.equal(flags('skill', { memo: {}, kind: 'talent' }), tag.memo)
   assert.equal(flags('basic', { joy: 0 }), tag.elation)
+  assert.equal(flags('basic', { joy: 12, convertedBasic: true }), tag.elation | tag.basicElation)
   assert.equal(flags('skill', { joy: 20, show: true }), tag.elation | tag.elationSkill)
   const amounts = emptyDamageTags()
   creditTags(amounts, flags('skill', { joy: 0, show: true }), 100)
   assert.equal(amounts.skillOrUlt, 0)
+})
+
+// 末日 3023 星启第三队。以同号样本隔离普攻增伤，保留真实分段、敌人、击破和战场效果。
+function silverStream() {
+  const line = lineupById.get('rush-wolf-stream')!
+  const roles = { '#1506': '0', '!1506': '23057', '#1501': '2', '#1502': '0' }
+  const cfg = prepareParty({ ...line, roles }, '中')('as-3023-4-3', '3111089')
+  const team = cfg.team.map(resolve)
+  const policy = optimize(cfg, team)
+  const play = (index: number, bonus = 0) => {
+    const wolf = { ...team[0], basicBonus: team[0].basicBonus + bonus }
+    return run(cfg, [wolf, ...team.slice(1)], policy, index, true)
+  }
+  return { cfg, policy, play }
+}
+
+test('银狼有好活时只把弹射和末击记作强普转欢愉，盲盒、附伤及真伤独立', () => {
+  const { cfg, policy, play } = silverStream()
+  const r = play(0)
+  const boosted = play(0, 50)
+  const attacks = r.events.filter((e) => e.action.includes('百段弹射'))
+  assert.ok(attacks.some((e) => e.av >= 300))
+  assert.deepEqual(
+    boosted.events.filter((e) => e.action.includes('百段弹射')),
+    attacks,
+  )
+  const packed = unpack(cfg, sampleBlock(cfg, policy, 0, 1), 0).combat!
+  for (const key of ['damageTags', 'damageTags300'] as const) {
+    const hits = attacks.filter((e) => key === 'damageTags' || e.av < 300).flatMap((e) => e.segments!)
+    const sum = hits
+      .filter((s) => s.step?.startsWith('隐藏分') || s.step?.includes('最后一击'))
+      .reduce((v, s) => v + s.damage, 0)
+    const tags = r.combat![key]
+    assert.ok(sum > 0 && hits.some((s) => s.step?.startsWith('补给')))
+    near(tags.basicElation, sum)
+    assert.ok(tags.elation >= sum + tags.elationSkill)
+    near(tags.basicOrSkill, tags.basic + tags.skill)
+    assert.ok(tags.basicOrSkill < sum)
+    assert.deepEqual(tags, packed[key])
+  }
+})
+
+test('银狼失去好活时，普攻增伤只作用于弹射和末击，盲盒持续按欢愉结算', () => {
+  const { play } = silverStream()
+  const select = (bonus: number) =>
+    play(15, bonus).events.find((e) => e.action.includes('百段弹射') && Math.abs(e.av - 93.31) < 0.01)!
+      .segments!
+  const before = select(0)
+  const after = select(50)
+  assert.equal(before.filter((s) => s.step?.startsWith('补给')).length, 9)
+  assert.ok(before.some((s) => s.step?.includes('最后一击')))
+  for (const [i, s] of before.entries()) {
+    const box = s.step?.startsWith('补给')
+    assert.ok(s.damage > 0)
+    near(after[i].bonus, box ? 0 : 50)
+    near(after[i].damage, s.damage * (box ? 1 : 1.5))
+  }
+})
+
+test('艾莲咬痕只提高普攻类型的伤害，银狼转欢愉的弹射不受影响', () => {
+  const first = (id: string) => {
+    const cfg = configSchema.parse(scenarios.find((s) => s.key === 'silver999')!.config)
+    cfg.team[2] = { ...template(id, 1), start: 0, cone: '' }
+    cfg.enemySpd = 1
+    cfg.encounter = { ...defaultEncounter(), hp: 1e8, toughness: 1000, weaknesses: [], rawDamage: 0 }
+    const team = cfg.team.map(resolve)
+    const r = run(cfg, team, optimize(cfg, team), 0, true)
+    return (action: string) => r.events.find((e) => e.action.includes(action))!.segments![0].damage
+  }
+  const marked = first('1514')
+  const plain = first('1105')
+  near(marked('百段弹射'), plain('百段弹射'))
+  assert.ok(marked('直播连线') > plain('直播连线'))
+})
+
+test('静态靶的大剑真伤按当次开盒实伤的 20% 结算', () => {
+  const { cfg } = silverStream()
+  const target = { ...cfg, encounter: undefined, cycles: 4 }
+  const team = target.team.map(resolve)
+  const r = run(target, team, optimize(target, team), 0, true)
+  const first = r.events.find((e) => e.action.includes('百段弹射'))!
+  const swords = r.events.filter((e) => e.av === first.av && e.reason.includes('大剑 · 真实伤害'))
+  assert.ok(swords.length > 0)
+  const boxes = [33, 67, 102].map((k) => first.segments![k].damage)
+  for (const e of swords) assert.ok(boxes.some((n) => Math.abs(n * 0.2 - e.damage) < 1e-5))
 })
 
 test('姬子·启行主动及额外助战全段均计助战技和战技，独立附伤与击破不计入', () => {
