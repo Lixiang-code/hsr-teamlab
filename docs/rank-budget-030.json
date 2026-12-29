@@ -1,0 +1,269 @@
+{
+  "version": "0.30.0",
+  "budgetRule": "high-16-2",
+  "stage": "rating-as",
+  "strategy": "auto",
+  "seed": 2026,
+  "samplesPerBuild": 6,
+  "metric": "前 300 行动值队伍伤害",
+  "cases": [
+    {
+      "id": "ellen-concert",
+      "name": "零号连线 · 晴歌",
+      "grade": "低",
+      "cap": 4,
+      "original": {
+        "spend": 4,
+        "team": [
+          {
+            "name": "艾莲",
+            "stars": 0,
+            "cone": "在蓝天下",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "首轮强普 · 翁瓦克"
+          },
+          {
+            "name": "耀嘉音",
+            "stars": 0,
+            "cone": "舞！舞！舞！",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "普攻团队辅助"
+          },
+          {
+            "name": "知更鸟·晴歌",
+            "stars": 0,
+            "cone": "故事的下一页",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "忆灵提速辅助"
+          },
+          {
+            "name": "藿藿",
+            "stars": 1,
+            "cone": "一场术后对话",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "高频全队供能与净化"
+          }
+        ],
+        "mean": 14169593.815441454,
+        "min": 5698517.769454303,
+        "max": 22807688.748055167
+      },
+      "variant": {
+        "spend": 4,
+        "team": [
+          {
+            "name": "艾莲",
+            "stars": 0,
+            "cone": "雨天请勿排班",
+            "rank": 1,
+            "relicGrade": "中",
+            "plan": "强化普攻输出"
+          },
+          {
+            "name": "耀嘉音",
+            "stars": 0,
+            "cone": "舞！舞！舞！",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "普攻团队辅助"
+          },
+          {
+            "name": "知更鸟·晴歌",
+            "stars": 0,
+            "cone": "故事的下一页",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "忆灵提速辅助"
+          },
+          {
+            "name": "藿藿",
+            "stars": 0,
+            "cone": "一场术后对话",
+            "rank": 5,
+            "relicGrade": "低",
+            "plan": "高频全队供能与净化"
+          }
+        ],
+        "mean": 23234978.89191996,
+        "min": 14502971.717765875,
+        "max": 30355989.333809633
+      }
+    },
+    {
+      "id": "wolf-aha",
+      "name": "银狼 · 四欢愉",
+      "grade": "中",
+      "cap": 8,
+      "original": {
+        "spend": 8,
+        "team": [
+          {
+            "name": "银狼LV.999",
+            "stars": 1,
+            "cone": "今日好手气",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "高速欢愉主输出"
+          },
+          {
+            "name": "爻光",
+            "stars": 1,
+            "cone": "未来，有我们一起",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "欢愉结界辅助"
+          },
+          {
+            "name": "星神★阿哈",
+            "stars": 1,
+            "cone": "菇菇嘎嘎历险记",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "高速令使辅助"
+          },
+          {
+            "name": "真珠",
+            "stars": 1,
+            "cone": "欢愉满溢祝福",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "治疗解控 · 翔鹰"
+          }
+        ],
+        "mean": 51017094.26869651,
+        "min": 45165194.75392808,
+        "max": 55623944.23070635
+      },
+      "variant": {
+        "spend": 8,
+        "team": [
+          {
+            "name": "银狼LV.999",
+            "stars": 2,
+            "cone": "欢迎来到银河城",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "高速欢愉主输出"
+          },
+          {
+            "name": "爻光",
+            "stars": 0,
+            "cone": "当她决定看见",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "欢愉结界辅助"
+          },
+          {
+            "name": "星神★阿哈",
+            "stars": 0,
+            "cone": "未来，有我们一起",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "高速令使辅助"
+          },
+          {
+            "name": "真珠",
+            "stars": 0,
+            "cone": "欢愉满溢祝福",
+            "rank": 5,
+            "relicGrade": "中",
+            "plan": "欢愉治疗与解控"
+          }
+        ],
+        "mean": 61588976.38073059,
+        "min": 58201199.21774857,
+        "max": 67544268.90320916
+      }
+    },
+    {
+      "id": "rush-voyage-mem",
+      "name": "拓星 · 晴歌声援",
+      "grade": "高",
+      "cap": 16,
+      "original": {
+        "spend": 10,
+        "team": [
+          {
+            "name": "姬子·启行",
+            "stars": 2,
+            "cone": "当一颗星照亮夜空",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "拓星助战输出"
+          },
+          {
+            "name": "瓦尔特",
+            "stars": 6,
+            "cone": "谎言在风中飘扬",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "高速失重辅助"
+          },
+          {
+            "name": "知更鸟·晴歌",
+            "stars": 2,
+            "cone": "你将起身歌唱",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "忆灵提速辅助"
+          },
+          {
+            "name": "开拓者·记忆",
+            "stars": 6,
+            "cone": "爱如此刻永恒",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "迷迷声援与全队加速"
+          }
+        ],
+        "mean": 102017184.09877534,
+        "min": 97943297.38694878,
+        "max": 105083726.53426036
+      },
+      "variant": {
+        "spend": 14,
+        "team": [
+          {
+            "name": "姬子·启行",
+            "stars": 6,
+            "cone": "当一颗星照亮夜空",
+            "rank": 1,
+            "relicGrade": "极高",
+            "plan": "拓星助战输出"
+          },
+          {
+            "name": "瓦尔特",
+            "stars": 6,
+            "cone": "谎言在风中飘扬",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "高速失重辅助"
+          },
+          {
+            "name": "知更鸟·晴歌",
+            "stars": 2,
+            "cone": "你将起身歌唱",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "忆灵提速辅助"
+          },
+          {
+            "name": "开拓者·记忆",
+            "stars": 6,
+            "cone": "爱如此刻永恒",
+            "rank": 1,
+            "relicGrade": "高",
+            "plan": "迷迷声援与全队加速"
+          }
+        ],
+        "mean": 187361953.81783226,
+        "min": 146014313.31991863,
+        "max": 239618322.19701385
+      }
+    }
+  ]
+}
