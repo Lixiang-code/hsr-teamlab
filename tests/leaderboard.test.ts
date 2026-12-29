@@ -125,7 +125,7 @@ function fixture(candidates: Lineup[], gaps: number[]): BenchData {
   return { ...data, rows }
 }
 
-test('同一阵容的原分配与更优分金都可见，名次各算一次，搭配数和强队数不重复', () => {
+test('原配随分金变体折叠，不占代表名次，仍参与绝对排名与搜索', () => {
   const candidates = [
     make('a~gold', '1234'),
     make('b~gold', '1256'),
@@ -133,15 +133,16 @@ test('同一阵容的原分配与更优分金都可见，名次各算一次，�
     make('b~base', '1256'),
     make('a~base', '1234'),
     make('d', 'bcde'),
+    make('e', 'fghi'),
   ]
-  const scores = fixture(candidates, [0, 1, 2, 3, 4, 4])
+  const scores = fixture(candidates, [0, 1, 2, 3, 4, 4, 5])
   const board = buildLeaderboard(scores, options, candidates)
   const visible = visiblePeers(board.teams, compareTeams)
   const { groups, ranks } = visible
   assert.equal(visible.peerCount, 1)
   assert.deepEqual(
     groups.map(({ lead }) => lead.line.id),
-    ['a~gold', 'c', 'd'],
+    ['a~gold', 'c', 'd', 'e'],
   )
   assert.equal(groups[0].peer?.line.id, 'a~base')
   assert.deepEqual(
@@ -153,12 +154,13 @@ test('同一阵容的原分配与更优分金都可见，名次各算一次，�
     [
       ['a~gold', 1],
       ['c', 2],
-      ['a~base', 3],
       ['d', 3],
+      ['e', 4],
     ],
   )
   assert.equal(board.absoluteRanks.get('a~base'), 5)
   assert.equal(board.absoluteRanks.get('d'), 5)
+  assert.equal(board.absoluteRanks.get('e'), 7)
   assert.equal(board.teams[0].variants.length, 3)
   const hero = board.heroes.find(({ id }) => id === '1')!
   assert.equal(hero.groups.length, 1)

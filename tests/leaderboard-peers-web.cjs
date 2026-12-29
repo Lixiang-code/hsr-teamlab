@@ -88,8 +88,41 @@ async function run(b, width) {
         .waitFor()
       assert.equal(await p.locator('.rk-results [data-lineup]').count(), side ? 1 : 2)
     }
-    await open()
     const absolute = p.getByRole('checkbox', { name: '绝对排名' })
+    // 同队原配的相对名次不能挤占后续代表队。展开原配也不应该打开整组派生队伍。
+    await p.goto(root + '/?view=rank&tier=' + tier + '&mode=' + mode)
+    const leadRows = p.locator('.rk-list > .rk-group > .rk-line:first-child')
+    const toggle = p.locator('.rk-original').first()
+    await toggle.waitFor()
+    const group = p
+      .locator('.rk-list > .rk-group')
+      .filter({ has: p.locator('.rk-original') })
+      .first()
+    const peer = group.locator('.rk-peer')
+    const positions = () => leadRows.locator('.rk-position').allTextContents()
+    const ranks = await positions()
+    assert.ok(ranks.every((rank, i) => +rank === i + 1 || (i && ranks[i - 1] === rank)))
+    assert.equal(await p.locator('.rk-peer').count(), 0)
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+    await toggle.click()
+    assert.equal(await toggle.innerText(), '收起原配')
+    assert.equal(await peer.getAttribute('data-variant'), 'base')
+    assert.equal(await peer.locator('.rk-position').innerText(), '')
+    assert.equal(await group.locator('.rk-derived').count(), 0)
+    assert.deepEqual(await positions(), ranks)
+    const overflow = await p
+      .locator('.rk-line,.rk-options,.rk-original')
+      .evaluateAll((nodes) =>
+        nodes.filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className),
+      )
+    assert.deepEqual(overflow, [])
+    await absolute.check()
+    assert.ok(Number(await peer.locator('.rk-position').innerText()) > 0)
+    await toggle.click()
+    assert.equal(await peer.count(), 0)
+    await absolute.uncheck()
+    assert.deepEqual(await positions(), ranks)
+    await open()
     for (const side of ['gold', 'base']) {
       assert.equal(
         await row(side).locator('.rk-allocation').innerText(),
@@ -127,7 +160,13 @@ async function run(b, width) {
       assert.deepEqual(loaded.team.map(config), picked[side].team.map(config))
     }
     assert.deepEqual(errors, [])
-    console.log(width, line.name, benchGrades[tier], stage, '双排、绝对名次、星魂筛选、预览与载入通过')
+    console.log(
+      width,
+      line.name,
+      benchGrades[tier],
+      stage,
+      '原配折叠、相对与绝对名次、星魂筛选、预览与载入通过',
+    )
   } finally {
     await p.close()
   }

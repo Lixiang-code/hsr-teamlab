@@ -1,4 +1,4 @@
-/* 同一四人队的两套分配直接相邻。其他换人方案仍留在派生列表中。 */
+/* 原分配展开后紧邻代表队，独立于换人派生列表。 */
 .sb-group > .sb-row + .sb-row:not(.is-picked) {
   border-top: 1px dashed var(--line);
   background-color: color-mix(in srgb, var(--subtle) 48%, transparent);
@@ -16,4 +16,29 @@
 .sb-name .sb-budget-kind[data-kind='gold'] {
   color: var(--brand);
   background: var(--light);
+}
+
+.sb-actions .sb-original {
+  white-space: nowrap;
+  background: var(--subtle);
+}
+.sb-actions:has(.sb-original):has(.sb-expand) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.sb-actions:has(.sb-original) button {
+  min-width: 0;
+  padding-inline: 4px;
+}
+.sb-actions:has(.sb-original) .sb-expand {
+  margin-right: 0;
+}
+@media (min-width: 440px) and (max-width: 760px) {
+  .sb-actions:has(.sb-original):has(.sb-expand) {
+    display: flex;
+  }
+  .sb-actions:has(.sb-original) .sb-expand {
+    margin-right: auto;
+  }
 }

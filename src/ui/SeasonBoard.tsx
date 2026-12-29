@@ -302,6 +302,7 @@ function SeasonLine({
   newVariants,
   expanded,
   toggle,
+  original,
 }: {
   entry: Entry
   ctx: Context
@@ -311,6 +312,7 @@ function SeasonLine({
   newVariants?: number
   expanded?: boolean
   toggle?: () => void
+  original?: { open: boolean; toggle: () => void }
 }) {
   const { line, row } = entry
   const { target, active, occupied, tier } = ctx
@@ -410,6 +412,18 @@ function SeasonLine({
       </button>
       <Result entry={entry} target={target} samples={samples} />
       <div className="sb-actions">
+        {original && (
+          <button
+            type="button"
+            className="sb-original"
+            aria-expanded={original.open}
+            aria-label={(original.open ? '收起原配 ' : '查看原配 ') + line.name}
+            onClick={original.toggle}
+          >
+            {original.open ? '收起原配' : '查看原配'}
+            <ChevronDown size={13} />
+          </button>
+        )}
         {!!variants && (
           <button
             type="button"
@@ -465,7 +479,6 @@ function Group({
   variants,
   peer,
   rank,
-  peerRank,
   ctx,
   expanded,
   toggle,
@@ -474,11 +487,12 @@ function Group({
   variants: Entry[]
   peer?: Entry
   rank?: number
-  peerRank?: number
   ctx: Context
   expanded: boolean
   toggle: () => void
 }) {
+  // 列表按节点、档位与视图重新挂载，原分配的开关与派生列表各自独立。
+  const [open, showOriginal] = useState(false)
   return (
     <section className="sb-group">
       <SeasonLine
@@ -493,8 +507,9 @@ function Group({
         }
         expanded={expanded}
         toggle={toggle}
+        original={peer ? { open, toggle: () => showOriginal((v) => !v) } : undefined}
       />
-      {peer && <SeasonLine entry={peer} rank={peerRank} ctx={ctx} />}
+      {peer && open && <SeasonLine entry={peer} ctx={ctx} />}
       {expanded && variants.length > 0 && (
         <div
           className="sb-derived"
@@ -727,10 +742,10 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
         默认按筛选结果排名。与更高名次代表队有至少两名相同角色的阵容收进派生。搜索队名或队员时，所有匹配队伍按成绩单独列出，多个关键词用空格分隔。
       </p>
       <p>
-        低、中、高配均保留原分配。重新分金后成绩更好时，另列一套「金数分配变体」。同一代表队的两套配装相邻显示，名次按各自成绩计算。筛选星魂时分别匹配两套实装。
+        低、中、高配均保留原分配。重新分金后成绩更好时，代表队显示「金数分配变体」。点「查看原配」可对照或载入原分配。默认只给代表队排名。搜索时按两套实装分别匹配、排序。
       </p>
       <p>
-        勾选「绝对排名」后，名次按本关、本档已有成绩的全部队伍计算，包括派生队。筛选和其他节点占用的角色只影响显示范围，同成绩并列。
+        勾选「绝对排名」后，名次按本关、本档已有成绩的全部队伍计算，包括收起的原分配和派生队。筛选和其他节点占用的角色只影响显示范围，同成绩并列。
       </p>
       <p>
         点「选定」可在其他节点排除这些角色，包括开拓者等同一身份的不同形态。各玩法独立分队，仲裁只对三骑士检查冲突。整套推荐还会分配单份光锥，点开可查看实际装备。
@@ -1403,7 +1418,6 @@ export function SeasonBoard({ apply }: Props) {
                         key={g.lead.line.id}
                         {...g}
                         rank={ranks.get(g.lead.line.id)}
-                        peerRank={g.peer && ranks.get(g.peer.line.id)}
                         ctx={ctx}
                         expanded={opened}
                         toggle={toggle}

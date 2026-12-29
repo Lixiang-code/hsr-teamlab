@@ -12,6 +12,31 @@
   background: var(--light);
   color: var(--brand);
 }
+.rk-options {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+}
+.rk-original {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 580;
+  color: var(--brand);
+  background: var(--subtle);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.rk-original:hover,
+.rk-original[aria-expanded='true'] {
+  background: var(--light);
+}
+.rk-original[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
 .rk .rk-peer {
   background: color-mix(in srgb, var(--subtle) 60%, var(--card));
   border-top: 1px dashed var(--line);

@@ -197,7 +197,7 @@ function RankingHelp() {
       <TargetNotes />
       <p>
         <b>分金方案</b>
-        　原分配继续参赛。金数分配变体在当前环境和排行依据下严格优于原分配时，两套都参与排名。同一代表队的两套成绩放在一起，名次按各自成绩计算。按星魂筛选可分别找到两套配装。角色榜按同一组搭配计数。
+        　分金变体严格胜出时，代表队显示最优变体，点「查看原配」可对照或载入原分配。默认只给代表队排名。搜索时两套实装分别匹配、排序。绝对排名计入收起的原配和派生队。角色榜按同一组搭配计数。
       </p>
       <p>
         <b>队伍榜</b>
@@ -387,18 +387,18 @@ function LoadButton({ team, hero, actions }: { team: BoardTeam; hero?: string; a
 function TeamRow({
   group,
   rank,
-  peerRank,
   hero,
   actions,
 }: {
   group: BoardGroup & { peer?: BoardTeam }
   rank?: number
-  peerRank?: number
   hero?: string
   actions: Actions
 }) {
   const { lead, peer, variants } = group
   const [expanded, show] = useState(false)
+  const [originalOpen, showOriginal] = useState(false)
+  const peerRank = peer && actions.absoluteRanks?.get(peer.line.id)
   const title = lead.line.name
   return (
     <div className="rk-group">
@@ -408,23 +408,39 @@ function TeamRow({
         </span>
         <Identity team={lead} hero={hero} actions={actions} />
         <Measure team={lead} filter={actions.filter} />
-        {actions.searching ? null : variants.length > 0 ? (
-          <button
-            type="button"
-            className="rk-expand"
-            aria-expanded={expanded}
-            aria-label={title + ' 派生 ' + variants.length}
-            onClick={() => show(!expanded)}
-          >
-            派生 {variants.length}
-            <ChevronDown size={14} />
-          </button>
-        ) : (
-          <span className="rk-none">—</span>
+        {!actions.searching && (
+          <div className="rk-options">
+            {peer && (
+              <button
+                type="button"
+                className="rk-original"
+                aria-expanded={originalOpen}
+                aria-label={(originalOpen ? '收起原配 ' : '查看原配 ') + title}
+                onClick={() => showOriginal((v) => !v)}
+              >
+                {originalOpen ? '收起原配' : '查看原配'}
+                <ChevronDown size={13} />
+              </button>
+            )}
+            {variants.length > 0 ? (
+              <button
+                type="button"
+                className="rk-expand"
+                aria-expanded={expanded}
+                aria-label={title + ' 派生 ' + variants.length}
+                onClick={() => show(!expanded)}
+              >
+                派生 {variants.length}
+                <ChevronDown size={14} />
+              </button>
+            ) : (
+              !peer && <span className="rk-none">—</span>
+            )}
+          </div>
         )}
         <LoadButton team={lead} hero={hero} actions={actions} />
       </div>
-      {peer && (
+      {peer && originalOpen && (
         <div className="rk-line rk-peer" data-lineup={peer.line.id} data-variant={peer.row.variant}>
           <span className="rk-position" data-pos={peerRank}>
             {peerRank ?? <CornerDownRight size={15} />}
@@ -863,7 +879,9 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                   </b>
                   <span>{secondary}</span>
                 </div>
-                {!searching && <span>{heroes ? '强队 / 搭配' : '派生队伍'}</span>}
+                {!searching && (
+                  <span>{heroes ? '强队 / 搭配' : peerCount ? '原配与派生' : '派生队伍'}</span>
+                )}
                 <span>{heroes ? '详情' : '使用'}</span>
               </div>
               {heroes
@@ -879,9 +897,6 @@ export function Leaderboard({ apply }: { apply: Apply }) {
                         key={group.lead.line.id}
                         group={group}
                         rank={(actions.absoluteRanks ?? ranks).get(group.lead.line.id)}
-                        peerRank={
-                          group.peer && (actions.absoluteRanks ?? ranks).get(group.peer.line.id)
-                        }
                         actions={actions}
                       />
                     ))}

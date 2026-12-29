@@ -90,23 +90,21 @@ export function groupRanked<T extends { line: Lineup }>(ordered: T[]) {
   return groups
 }
 
-// 同一个四人阵容至多有原分配和胜出的分金变体两行。二者各自参与名次，
-// 展示时并排在同一组。保留原始分组计算角色搭配数与强队线。
+// 相对排名只计算主行，展开原配和派生队都不会改变名次。搜索时每条命中记录独占一组。
+// 全榜名次仍在折叠之前按所有参赛方案计算。
 export function visiblePeers<T extends { line: Lineup }>(
   source: readonly { lead: T; variants: T[] }[],
   compare: (a: T, b: T) => number,
 ) {
-  const visible: T[] = []
+  let peerCount = 0
   const groups = source.map(({ lead, variants }) => {
-    visible.push(lead)
     const peer = variants.find((team) => lead.line.team.every((id, i) => id === team.line.team[i]))
-    if (peer) visible.push(peer)
+    if (peer) peerCount++
     return { lead, peer, variants: peer ? variants.filter((team) => team !== peer) : variants }
   })
-  visible.sort(compare)
-  const positions = competitionRanks(visible, compare)
-  const ranks = new Map(visible.map((team, i) => [team.line.id, positions[i]] as const))
-  return { groups, ranks, peerCount: visible.length - groups.length }
+  const positions = competitionRanks(groups, (a, b) => compare(a.lead, b.lead))
+  const ranks = new Map(groups.map(({ lead }, i) => [lead.line.id, positions[i]] as const))
+  return { groups, ranks, peerCount }
 }
 
 export function compareHeroes(a: HeroEntry, b: HeroEntry, breadth: boolean) {
