@@ -17,6 +17,7 @@ import {
   type GearKind,
 } from '../engine/gearChoices'
 import { buildGrade, gradeLabel, gradeStars } from '../engine/gradeStars'
+import { singleCopy } from '../engine/coneTypes'
 import { conesFor } from '../engine/conePlans'
 import { rolePlans, planFor } from '../engine/relicPlans'
 import { changeRole, changeEquipment, equipRecommended } from '../engine/relics'
@@ -184,6 +185,7 @@ function Option({
             ) : order === undefined ? null : (
               pcs + ' · '
             )}
+            {singleCopy(x.id) && '限一 · '}
             {x.reason}
           </small>
         </span>
@@ -623,7 +625,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
                   <p>{tab === 'cone' ? conesFor(m.id, m.relicRole).note : plan.note}</p>
                   <p>
                     {tab === 'cone'
-                      ? '按当前定位的高、中、低配依次列出，其他定位的候选列在后面。点光锥名称按推荐叠影装备，点数字直接装备该光锥并指定叠影。固定后切换档位或定位会保留当前光锥与叠影。'
+                      ? '按当前定位的高、中、低配依次列出，其他定位的候选列在后面。「限一」表示整套分队共用 1 件，叠影材料不计本体。点光锥名称按推荐叠影装备，点数字直接装备该光锥并指定叠影。固定后切换档位或定位会保留当前光锥与叠影。'
                       : '首选使用当前定位的配置。备选按触发条件和使用场景排列。更换套装保留主属性与当前预算。'}
                   </p>
                   <a

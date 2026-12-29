@@ -2,6 +2,7 @@ import type { EncounterState, Action } from './encounter'
 import type { LegacyHooks } from './legacyTurbulence'
 import { TurnCounter } from './turns'
 import { roll } from './math'
+import { outlook } from './optimistic'
 import { mocDamageHP, mocDefaults } from './moc'
 
 type Rules = NonNullable<NonNullable<EncounterState['cfg']['encounter']>['moc']>
@@ -93,7 +94,12 @@ export class MocWeather4 {
       for (let k = 0; k < n; k++) {
         const pool = f.selectable()
         if (!pool.length || f.done) break
-        h.focus(pool[Math.floor(roll(f.cfg.seed, f.sample, -24001, cycle, k) * pool.length)])
+        const focus = k === 0 && outlook(f.cfg)?.stage.includes('focusFirstRain')
+        h.focus(
+          focus
+            ? pool.reduce((a, b) => (f.foes[a].hp >= f.foes[b].hp ? a : b))
+            : pool[Math.floor(roll(f.cfg.seed, f.sample, -24001, cycle, k) * pool.length)],
+        )
         h.strike((mocDamageHP(f) * pct) / 100, k + 1, n)
       }
     }

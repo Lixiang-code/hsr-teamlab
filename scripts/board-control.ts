@@ -1,17 +1,7 @@
 // 本机 Unix 管理命令。发布器只读原始记录和 status.json，本进程不写站点目录。
 import { fork, type ChildProcess } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { rollSchema, specs, type Spec } from './boardRound'
@@ -34,6 +24,7 @@ type Status = Control & {
   waveSize: number
   workers: number
   runs: number
+  probes: number
   error?: string
 }
 
@@ -43,35 +34,7 @@ function save(path: string, data: unknown) {
   renameSync(temporary, path)
 }
 
-function cacheDirectory() {
-  if (!process.env.BOARD_CACHE) throw Error('请在 BOARD_CACHE 指定仓库外部的计算目录')
-  const dir = resolve(process.env.BOARD_CACHE)
-  const repo = realpathSync(fileURLToPath(new URL('..', import.meta.url)))
-  let parent = dir
-  while (!existsSync(parent)) parent = dirname(parent)
-  const base = realpathSync(parent)
-  if ((parent === dir && base === '/') || base === repo || base.startsWith(repo + '/'))
-    throw Error('BOARD_CACHE 不能指向项目目录或根目录')
-  return dir
-}
-
-function claim(dir: string) {
-  const path = join(dir, 'control.lock')
-  if (existsSync(path)) {
-    const pid = Number(readFileSync(path, 'utf8'))
-    if (!Number.isSafeInteger(pid) || pid < 1) throw Error('计算锁异常，请检查 control.lock')
-    try {
-      process.kill(pid, 0)
-      throw Error('该目录已有调度进程 ' + pid)
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e
-      unlinkSync(path)
-    }
-  }
-  writeFileSync(path, String(process.pid), { flag: 'wx' })
-  return () => unlinkSync(path)
-}
-
+import { claim, cacheDirectory } from './boardLock'
 function spawnWorker(dir: string) {
   const proc: ChildProcess = fork(new URL('./board-worker.ts', import.meta.url), [], {
     execArgv: ['--import', 'tsx'],
@@ -130,6 +93,7 @@ async function execute(dir: string, control: Control, selected: Spec[], count: n
     waveSize: 0,
     workers: Math.min(count, selected.length),
     runs: 0,
+    probes: 0,
     skipped: 0,
     errorCount: 0,
     errors: [],
@@ -178,6 +142,7 @@ async function execute(dir: string, control: Control, selected: Spec[], count: n
                 report()
               } else {
                 status.runs += reply.runs
+                status.probes += reply.probes ?? 0
                 if (reply.rebuiltBench) status.rebuiltBench++
               }
             }
@@ -215,6 +180,7 @@ async function main() {
       heroes: { type: 'string' },
       tiers: { type: 'string' },
       nodes: { type: 'string' },
+      screen: { type: 'boolean' },
     },
   })
   const [command] = positionals
@@ -226,6 +192,8 @@ async function main() {
         'incremental  指定 --teams、--heroes、--tiers、--nodes 中至少一项',
         'resume       恢复该目录最近任务，也可直接恢复旧版的逐队原始记录',
         'status       打印 status.json，不启动模拟',
+        '--screen     全量或指定完整节点增量时启用乐观初筛，resume 沿用原任务设置。',
+        '不加 --screen 执行 incremental 可对选定范围取消暂缓并重新实测。',
         '同一参数可列多个逗号分隔的编号。各参数取交集，角色按队内至少包含一位命中。',
         '档位为 0 低配、3 中配、1 高配、2 顶配。节点为具体关卡编号或 bench（全部基础关卡）。',
         '单选基础关卡复用其他关卡原始记录。若只有旧聚合值，对该配装重新计算全部基础关卡。',
@@ -237,13 +205,15 @@ async function main() {
   if (positionals.length !== 1 || !['full', 'incremental', 'resume', 'status'].includes(command))
     throw Error('命令为 full、incremental、resume 或 status')
   const dir = cacheDirectory()
+  if (existsSync(join(dir, 'offline.json'))) throw Error('不能在离线复核目录启动正式榜单')
   if (command === 'status') {
     console.log(readFileSync(join(dir, 'status.json'), 'utf8').trim())
     return
   }
   const count = Number(values.workers ?? process.env.BOARD_WORKERS ?? 3)
   if (!Number.isSafeInteger(count) || count < 1 || count > 32) throw Error('请指定 1 至 32 个计算进程')
-  if (command !== 'incremental' && Object.keys(values).some((k) => k !== 'workers'))
+  if (command === 'resume' && values.screen) throw Error('resume 自动沿用原任务的初筛设置')
+  if (command !== 'incremental' && Object.keys(values).some((k) => k !== 'workers' && k !== 'screen'))
     throw Error('仅 incremental 接受范围参数')
   if (command === 'full') mkdirSync(dir, { recursive: true })
   const release = claim(dir)
@@ -256,9 +226,11 @@ async function main() {
       selector: parseSelector(values),
       startedAt: Date.now(),
       jobId: randomUUID(),
+      ...(values.screen ? { screen: true } : {}),
     }
     if (command === 'full') {
-      if (readdirSync(dir).some((f) => f !== 'control.lock')) throw Error('全量计算请使用空目录')
+      if (readdirSync(dir).some((f) => f !== 'control.lock' && f !== 'roster.json'))
+        throw Error('全量计算请使用空目录')
     } else {
       if (command === 'resume' && existsSync(file)) {
         control = JSON.parse(readFileSync(file, 'utf8'))

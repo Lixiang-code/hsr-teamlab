@@ -14,6 +14,8 @@ export type BoardManifest = {
   round: number
   kit: number
   errors: number
+  probes?: number
+  jobId?: string
   jobDone?: number
   jobTarget?: number
 }

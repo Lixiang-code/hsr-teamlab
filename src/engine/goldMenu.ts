@@ -1,5 +1,6 @@
 import type { GoldResult } from './gold'
 import { character, cones, type Config } from './model'
+import { singleCopy } from './coneTypes'
 import { standardIds } from './gradeStars'
 import { conesFor } from './conePlans'
 import { goldSignatures } from './goldSignatures'
@@ -32,7 +33,7 @@ export function goldMenu(config: Pick<Config, 'team'>): GoldItem[] {
     for (const cone of new Set([signature, high, m.cone])) {
       const owner = owners.get(cone)
       const item = weapons.get(cone)
-      if (!owner || !item || item.rarity !== 5 || item.path !== hero.path) continue
+      if (!owner || !item || singleCopy(cone) || item.rarity !== 5 || item.path !== hero.path) continue
       const original = m.cone === cone ? m.rank : 0
       if (original >= 5) continue
       items.push({

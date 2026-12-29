@@ -14,7 +14,8 @@ import {
   pressureNames,
 } from '../engine/teamBench'
 import { comparePriority, type SortKind } from '../engine/rush'
-import { recommendedCone } from '../engine/conePlans'
+import { teamCones } from '../engine/stock'
+import { survivalLabel } from '../engine/survivalGear'
 import { coneName } from './ConeFit'
 import { roleFor } from '../engine/relicPlans'
 import { character, type Config } from '../engine/model'
@@ -72,11 +73,18 @@ export function BenchFits({
     if (k === 0) return '原配'
     const roles = kits[k]
     if (!roles) return '未收录'
+    if (roles.$survival) return character(line.team[0]).name + ' · ' + survivalLabel(roles.$survival)
+    const base = teamCones(line, tier, line.roles ?? {})
+    const trial = teamCones(line, tier, roles)
     return line.team
-      .filter((id) => (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main'))
+      .filter(
+        (id, i) =>
+          base[i].cone !== trial[i].cone || (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main'),
+      )
       .map((id) => {
-        const old = recommendedCone(id, benchGrades[tier], line.roles?.[id])
-        const next = recommendedCone(id, benchGrades[tier], roles[id])
+        const i = line.team.indexOf(id)
+        const old = base[i]
+        const next = trial[i]
         return (
           character(id).name +
           ' · ' +
@@ -109,7 +117,7 @@ export function BenchFits({
   const scores = info?.stamp === stamp ? info.scores[line.id]?.[tier] : undefined
   const rows = scores
     ?.map((vals, k) => {
-      if (!vals) return { k, metric: '待更新', priority: [-1] }
+      if (!vals) return { k, metric: '待测或初筛暂缓', priority: [-1] }
       const { value, turn, passed } = readComparison(vals, stage)
       const priority = [Number(passed), -(turn ?? 0), kind === 'output' || !passed ? value : -value]
       const metric =

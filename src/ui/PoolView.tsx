@@ -18,6 +18,7 @@ import { coneName } from './ConeFit'
 import { activeStage, StageInfo, StageModal, stageTitle } from './Stages'
 import { stageSetup } from '../engine/stageSetup'
 import { MemberEditor } from './Editors'
+import { coneConflicts, fixedCone, singleCopy } from '../engine/coneAllocation'
 import { BudgetSelect, useBudget } from './Budget'
 import { useStudyWorker } from './useStudyWorker'
 import { useGearSwitch } from './ProtectSwitch'
@@ -93,6 +94,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
   const { busy, clear, error, progress, pool, joint, latest, submit, stop } = useStudyWorker()
   const budget = useBudget()
   const groups = poolGroups(members, required)
+  const conflicts = coneConflicts(members.filter(fixedCone))
   const current = activeStage(env)
   const benefit =
     current?.choices?.find((x) => x.key === env.encounter?.challengeChoice) ?? current?.choices?.[0]
@@ -169,6 +171,9 @@ export function PoolView({ input, saved, load, cache }: Props) {
               </p>
               <p>
                 每队按候选编号从小到大站位。要让主输出吃到首位增益，可将其移到最前并设为必选。这里不额外枚举站位。
+              </p>
+              <p>
+                单份光锥优先留给手动或固定的队员。其余成员重合时自动换用同档备选，按实际试跑配置出具结果。
               </p>
               <p>候选编辑只用于当前比较，带回队伍时再确认需要覆盖的手动修改。</p>
             </Hint>
@@ -270,7 +275,7 @@ export function PoolView({ input, saved, load, cache }: Props) {
                   </span>
                   <small>
                     {m.mode === 'gear' && m.cone
-                      ? coneName(m.cone) + ' S' + m.rank
+                      ? coneName(m.cone) + ' S' + m.rank + (singleCopy(m.cone) ? ' · 限一' : '')
                       : m.mode === 'panel'
                         ? '不叠加装备效果'
                         : '未装备光锥'}
@@ -310,6 +315,11 @@ export function PoolView({ input, saved, load, cache }: Props) {
               </button>
             )}
           </div>
+          {conflicts.map((message) => (
+            <p key={message} className="warning">
+              {message}，本轮将避开这类组合。
+            </p>
+          ))}
           {groups.length ? (
             <div className="pool-preview">
               <b>{groups.length > 1 ? '参照队' : '当前组合'}</b>
@@ -321,7 +331,11 @@ export function PoolView({ input, saved, load, cache }: Props) {
               </small>
             </div>
           ) : (
-            <p className="warning">请选择至少四名可以同队的角色。不同命途的同一人不能同时上场。</p>
+            <p className="warning">
+              {conflicts.length
+                ? '请调整固定光锥、手动装备或必选角色。'
+                : '请选择至少四名可以同队的角色。不同命途的同一人不能同时上场。'}
+            </p>
           )}
         </section>
         <section className="pool-box pool-settings">

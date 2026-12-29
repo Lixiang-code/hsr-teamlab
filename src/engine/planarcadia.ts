@@ -18,6 +18,7 @@ import {
 } from './elation'
 import { has, val, pct } from './starNotes'
 import { roll, remaining, shift } from './math'
+import { favorableProc, outlook } from './optimistic'
 import { isTrailCompanion } from './planarcadiaItems'
 import { auto4Recipient, auto4Skill, auto4Target, auto4Ult } from './auto4'
 import { techniques } from './techniques'
@@ -1292,7 +1293,10 @@ export class Planarcadia {
           if (has(u, 6)) this.riff(10, i)
           break
         case '8009':
-          if (t) this.buffAll('开怀', 3, { elation: this.rand(11) < 0.2 ? 30 : 20 })
+          if (t) {
+            const high = favorableProc(this.f?.cfg, 'trailblazerOpening', 0.2, this.rand(11))
+            this.buffAll('开怀', 3, { elation: high ? 30 : 20 })
+          }
           break
       }
     }
@@ -1771,7 +1775,9 @@ export class Planarcadia {
       paid++
       n++
       // 礼物没有完整公开分布。将基础概率和连续未中保护从其他角色随机流中独立出来。
-      const success = red < 3 && this.prizes.draw(val(u, 'skill', 1) / 100, () => this.rand(1501))
+      const chance = val(u, 'skill', 1) / 100
+      const favor = chance > 0 && outlook(this.f?.cfg)?.events.has('sparxiePrize')
+      const success = red < 3 && this.prizes.draw(favor ? 1 : chance, () => this.rand(1501))
       if (success) {
         red++
         this.h.point(2)

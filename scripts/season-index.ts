@@ -2,12 +2,13 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { version } from '../src/engine/model'
-import { lineups } from '../src/engine/lineups'
+import { lineups, builtInLineups } from '../src/engine/lineups'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
-import { teamOutfits } from '../src/engine/benchKits'
+import { teamOutfits, sameOutfit } from '../src/engine/benchKits'
 import { seasonTargets } from '../src/engine/seasonTargets'
 import type { SeasonSnapshot } from '../src/engine/seasonRanking'
 
+import { seasonLife } from '../src/engine/benchWinners'
 const ids = lineups.map((l) => l.id)
 const stamps: Record<string, string> = {}
 const targets: Record<string, [number, string | null][][]> = {}
@@ -24,22 +25,40 @@ for (const target of seasonTargets) {
   runs += data.runs
   assert.equal(data.rows.length, benchGrades.length)
   targets[target.id] = data.rows.map((rows, g) => {
+    const paused = new Set(
+      (seasonLife() ?? [])
+        .filter((e) => e.mode === target.mode && e.tier === g && e.misses >= 3 && !e.review)
+        .map((e) => e.id),
+    )
     assert.deepEqual(
       rows.map((x) => x.id),
-      ids,
+      ids.filter((id) => !paused.has(id)),
     )
-    return rows.map((row, i) => {
+    const lookup = new Map(rows.map((r) => [r.id, r]))
+    return ids.map((id, i) => {
+      const row = lookup.get(id)
+      if (!row) return [0, null]
       const line = lineups[i]
       const k = teamOutfits(line, benchGrades[g]).findIndex((roles) =>
-        line.team.every((id) => (roles[id] ?? 'main') === (row.roles[id] ?? 'main')),
+        sameOutfit(line.team, roles, row.roles),
       )
       assert.ok(k >= 0)
       return [k, row.choice ?? null]
     })
   })
 }
+const discoveries = lineups.slice(builtInLineups.length).map(({ defense, ...line }) => line)
 const path = new URL('../src/engine/seasonPicks.json', import.meta.url)
-if (process.argv.includes('--check'))
-  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), { ids, targets, stamps })
-else writeFileSync(path, JSON.stringify({ ids, targets, stamps }) + '\n')
+const lifecycle = JSON.parse(readFileSync(path, 'utf8')).lifecycle
+const defense = lineups.flatMap((l) => l.defense ?? [])
+const index = {
+  ...(defense.length ? { defense } : {}),
+  ids,
+  targets,
+  stamps,
+  ...(discoveries.length ? { discoveries } : {}),
+  ...(lifecycle ? { lifecycle } : {}),
+}
+if (process.argv.includes('--check')) assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), index)
+else writeFileSync(path, JSON.stringify(index) + '\n')
 console.log('赛期统计', seasonTargets.length, '节点', runs, '场')

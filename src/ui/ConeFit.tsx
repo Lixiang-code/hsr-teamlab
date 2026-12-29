@@ -3,7 +3,7 @@ import './legacy-icons.css'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { cones, resolve, type Member } from '../engine/model'
 import { conesFor, recommendedCone, tierNames, tiers } from '../engine/conePlans'
-import { middleSource } from '../engine/coneTypes'
+import { limitedStock, middleSource, singleCopy } from '../engine/coneTypes'
 import { planFor } from '../engine/relicPlans'
 import { buildGrade } from '../engine/gradeStars'
 import { changeEquipment } from '../engine/relics'
@@ -12,7 +12,7 @@ import './cone.css'
 const catalog = new Map(cones.map((x) => [x.id, x]))
 export const coneName = (key: string) => catalog.get(key)?.name ?? '未装备'
 function route(key: string) {
-  const source = middleSource(key)
+  const source = middleSource(key) ?? limitedStock.get(key)?.source
   return source === '聚灵铸星' ? '聚灵铸星 · 4 光锥碎忆' : source
 }
 function Options({
@@ -45,7 +45,8 @@ function Options({
                 </b>
                 <small>
                   <PathIcon name={info.path} size={14} />
-                  {info.rarity} 星 · {route(cone) ?? (key === 'low' ? '其他四星' : '高配推荐')}
+                  {info.rarity} 星 · {singleCopy(cone) && '限一 · '}
+                  {route(cone) ?? (key === 'low' ? '其他四星' : '高配推荐')}
                 </small>
               </div>
               <div className="cone-ranks">

@@ -1,3 +1,5 @@
+import { limitedCones } from '../src/engine/stock'
+import { seasonOrder } from '../src/engine/seasonRanking'
 import assert from 'node:assert/strict'
 import type { KitResult } from '../src/engine/benchWinners'
 import type { SeasonRow, SeasonTrial, StageRecord } from '../src/engine/seasonRanking'
@@ -127,6 +129,7 @@ export function nodeResult(target: SeasonTarget, spec: Spec, log: Log): SeasonRo
   const choice = seasonChoices(target, spec.line)[option]
   const passed = records.filter((r) => r.bestAV !== null)
   const candidates = spec.options.length
+  const screened = log.screen?.[target.id]?.deferred?.length ?? 0
   return {
     ...recordOf(record),
     id: spec.line.id,
@@ -137,7 +140,8 @@ export function nodeResult(target: SeasonTarget, spec: Spec, log: Log): SeasonRo
     zero: passed.filter((r) => r.bestTurn === 0).length,
     flawless: passed.filter((r) => r.intact).length,
     ...trialSeries(records),
-    ...progress(records.length, active.length, candidates),
+    ...progress(records.length, active.length, candidates - screened),
+    ...(screened ? { screened } : {}),
   }
 }
 
@@ -163,6 +167,7 @@ export function halfResult(
   const counts = spec.options.map((_, i) => (log.ready[i] ? benchSamples : (log.core[i]?.length ?? 0)))
   const tested = counts.filter((n) => n > 0).length
   const candidates = spec.options.length
+  const screened = log.screen?.bench?.deferred ?? []
   return {
     ...recordOf(best),
     id: spec.line.id,
@@ -172,6 +177,48 @@ export function halfResult(
     zero: trial.zero,
     flawless: trial.flawless,
     ...(log.ready[k] ? savedTrials(trial) : trialSeries(log.core[k].map((r) => r[column]))),
-    ...(counts.some((n) => n < benchSamples) ? { samples: trial.samples ?? benchSamples, tested } : {}),
+    ...(screened.length ? { screened: screened.length } : {}),
+    ...(counts.some((n, i) => !screened.includes(i) && n < benchSamples)
+      ? { samples: trial.samples ?? benchSamples, tested }
+      : {}),
   }
+}
+
+// 同一节点保持一条单关冠军。同步发布不同光锥占用下的实测备选，让整套方案可以让出稀缺光锥。
+export function portfolio(target: SeasonTarget, spec: Spec, log: Log, row: SeasonRow) {
+  if (row.pending || !spec.options.some((o) => Object.keys(o).some((k) => k.startsWith('@'))))
+    return row
+  const half = pressureStages.findIndex((t) => target.id === t)
+  const key = (option: SeasonRow) => limitedCones(spec.line, spec.g, option.roles).join('/')
+  const main = key(row)
+  const alternatives = new Map<string, SeasonRow>()
+  for (const [k, roles] of spec.options.entries()) {
+    const id = limitedCones(spec.line, spec.g, roles).join('/')
+    if (id === main) continue
+    let item: SeasonRow | undefined
+    if (half >= 0) {
+      const stats = coreResult(spec, log, k)
+      if (stats && log.core[k]?.length) item = halfResult(target, spec, log, k, stats.pressure[half])
+    } else {
+      const set = log.nodes[target.id]?.sets[k]
+      if (!set?.length) continue
+      const best = set.reduce((a, b) => (seasonOrder(target, a, b) <= 0 ? a : b))
+      const clear = set.filter((r) => r.bestAV !== null)
+      item = {
+        ...recordOf(best),
+        id: spec.line.id,
+        roles,
+        choice: seasonChoices(target, spec.line)[0],
+        candidates: row.candidates,
+        samples: set.length,
+        clear: clear.length,
+        zero: clear.filter((r) => r.bestTurn === 0).length,
+        flawless: clear.filter((r) => r.intact).length,
+        ...trialSeries(set),
+      }
+    }
+    const old = alternatives.get(id)
+    if (item && item.trials && (!old || seasonOrder(target, item, old) < 0)) alternatives.set(id, item)
+  }
+  return alternatives.size ? { ...row, alternatives: [...alternatives.values()] } : row
 }

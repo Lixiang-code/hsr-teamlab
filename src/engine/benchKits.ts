@@ -3,8 +3,22 @@ import type { Grade } from './relicTypes'
 import { rolePlans } from './relicPlans'
 import { gradeStars } from './gradeStars'
 import { character } from './model'
+import { newMember } from './relics'
+import { coneOptions, type ConeOverrides } from './coneAllocation'
 
+// 数字键是遗器方案，@ 加角色编号指定光锥。老快照只含遗器键。
 export type Outfit = Record<string, string>
+export function outfitCones(roles: Outfit = {}): ConeOverrides {
+  const result: ConeOverrides = {}
+  for (const key in roles) if (key.startsWith('@')) result[key.slice(1)] = roles[key]
+  return result
+}
+export function sameOutfit(ids: string[], a: Outfit, b: Outfit) {
+  return (
+    a.$survival === b.$survival &&
+    ids.every((id) => (a[id] ?? 'main') === (b[id] ?? 'main') && a['@' + id] === b['@' + id])
+  )
+}
 
 // 只在有施展条件的队里比较对应定位。原配不经筛选，始终参与。
 export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, number>): Outfit[] {
@@ -87,5 +101,24 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
   pair('1015', 'volley-energy', '1508', 'battery-eagle')
   pair('1401', 'energy', '1405', 'support')
   pair('1317', 'eagle', '1225', 'regen')
+  // 装备试穿的自定义档已有固定光锥。榜单补充原队的资源备选，避免全体分支做笛卡尔积。
+  if (!stars && (grade === '中' || grade === '低')) {
+    const members = ids.map((id) => newMember(id, grade, original[id]))
+    const [, ...choices] = coneOptions(members)
+    for (const choice of choices) {
+      const next = { ...plans[0] }
+      for (const id of ids) next['@' + id] = choice[id]
+      plans.push(next)
+    }
+  }
+  if (!stars)
+    for (const fit of line.defense ?? []) {
+      if (
+        fit.grade === grade &&
+        fit.roles.$survival &&
+        !plans.some((item) => sameOutfit(ids, item, fit.roles))
+      )
+        plans.push(fit.roles)
+    }
   return plans
 }

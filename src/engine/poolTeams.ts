@@ -1,6 +1,8 @@
 import { configSchema, identity, memberSchema, type Config, type Member } from './model'
 import { assumptions, alternateRule, primaryRule } from './assumptions'
 import { pointLimit } from './capacity'
+import { allocateCones, coneConflicts, fixedCone } from './coneAllocation'
+import { duplicateCones } from './coneTypes'
 import { startingSkills } from './teamBench'
 import { getStage } from './stages'
 import type { TeamGoal } from './teamStudy'
@@ -20,7 +22,9 @@ export function poolGroups(members: readonly Member[], required: readonly string
   if (members.length < 4 || members.length > 6 || required.length > 4) return groups
   function choose(start: number, positions: number[]) {
     if (positions.length === 4) {
-      if (required.every((id) => positions.some((i) => members[i].id === id))) groups.push(positions)
+      if (!required.every((id) => positions.some((i) => members[i].id === id))) return
+      const locked = positions.map((i) => members[i]).filter(fixedCone)
+      if (!duplicateCones(locked).length) groups.push(positions)
       return
     }
     const last = members.length - (4 - positions.length)
@@ -86,15 +90,13 @@ export function preparePool(req: PoolRequest) {
   if (new Set(req.required).size !== req.required.length || req.required.some((id) => !ids.has(id)))
     throw Error('必选角色与候选名单不一致。')
   const groups = poolGroups(members, req.required)
-  if (!groups.length) throw Error('无法组成四人队，请检查必选角色与同身份的不同形态。')
+  if (!groups.length) {
+    const reason = coneConflicts(members.filter(fixedCone))
+    if (reason.length) throw Error(reason.join('。') + '。请调整必选或更换光锥。')
+    throw Error('无法组成四人队，请检查必选角色与同身份的不同形态。')
+  }
   const configs = groups.map((slots) =>
-    configSchema.parse(
-      poolConfig(
-        input,
-        slots.map((i) => members[i]),
-        req.opening,
-      ),
-    ),
+    configSchema.parse(poolConfig(input, allocateCones(slots.map((i) => members[i])), req.opening)),
   )
   return { configs, groups }
 }

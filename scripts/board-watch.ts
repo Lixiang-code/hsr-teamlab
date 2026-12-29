@@ -1,6 +1,6 @@
-// 发布与计算为独立进程。定时器只收集已经写出的日志，不负责启动或重试模拟。
+// 发布与计算分离。只有显式指定 --explore 才允许在正式任务结束后探索。
 import { fork } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { statSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 const cache = process.env.BOARD_CACHE
@@ -8,6 +8,22 @@ const output = process.env.HSR_BOARD_DIR
 if (!cache || !output) throw Error('请为计算日志和榜单分别设置 BOARD_CACHE 与 HSR_BOARD_DIR')
 const waitMs = 180_000
 const until = process.argv.includes('--until-done')
+const explore = process.argv.includes('--explore')
+let slot = 0
+let lastIdle = 0
+async function advance() {
+  const action = (['survival', 'idle', 'idle', 'idle'] as const)[slot++ % 4]
+  // 维护命令还会再检查任务锁及当日配额，批次未完成时只保存断点。
+  const result = await new Promise<number>((resolve, reject) => {
+    const p = fork(new URL('./board-maintain.ts', import.meta.url), [action, '--publish'], {
+      execArgv: ['--import', 'tsx'],
+      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+    })
+    p.once('error', reject)
+    p.once('close', (code) => resolve(code ?? 1))
+  })
+  if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
+}
 let last = ''
 let quit = false
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -29,7 +45,8 @@ async function tick() {
       status.state,
       status.completed,
       status.runs,
-      Date.now() - status.updatedAt > 300000,
+      status.state === 'running' && Date.now() - status.updatedAt > 300000,
+      existsSync(join(cache!, 'roster.json')) ? statSync(join(cache!, 'roster.json')).mtimeMs : '',
     ].join('/')
     if (token !== last) {
       const code = await new Promise<number>((resolve, reject) => {
@@ -52,6 +69,16 @@ async function tick() {
       for (const rev of list.slice(6))
         if (rev !== current.revision && existsSync(join(output!, rev, 'benchPicks.json')))
           rmSync(join(output!, rev), { recursive: true })
+    }
+    if (
+      explore &&
+      !quit &&
+      status.state === 'done' &&
+      !status.errorCount &&
+      Date.now() - lastIdle >= waitMs
+    ) {
+      lastIdle = Date.now()
+      await advance()
     }
     if (until && done) return
   } catch (e) {

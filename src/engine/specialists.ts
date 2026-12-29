@@ -3,6 +3,7 @@ import { star, parameter } from './damageStars'
 import type { OpeningPlan } from './techniques'
 import { TurnCounter } from './turns'
 import { direct, roll } from './math'
+import { favorableProc } from './optimistic'
 import type { Unit } from './model'
 import type { EncounterState, Action, Follow } from './encounter'
 
@@ -558,7 +559,8 @@ export class Specialists {
       this.advancedLuka = false
       if (basic && this.charge >= 2) {
         let count = 3
-        for (let k = 0; k < 3; k++) if (this.rng(i, 1650 + k, ordinal) < 0.5) count++
+        for (let k = 0; k < 3; k++)
+          if (favorableProc(this.field.cfg, 'lukaPunch', 0.5, this.rng(i, 1650 + k, ordinal))) count++
         this.charge -= 2
         this.advancedLuka = true
         const punch = pct(u, '08', 0),
@@ -696,7 +698,12 @@ export class Specialists {
         !follow &&
         hits &&
         this.active(i, 'link') &&
-        this.rng(i, 1501, ordinal) < parameter(this.team[i], 'talent', 2)
+        favorableProc(
+          this.field.cfg,
+          'yanqingFollow',
+          parameter(this.team[i], 'talent', 2),
+          this.rng(i, 1501, ordinal),
+        )
       )
         this.field.enqueue('1209', '智剑连心', pct(this.team[i], 'talent', 3), 10)
     }
@@ -705,7 +712,10 @@ export class Specialists {
       if (skill) {
         const charges = this.active(i, 'sushang') ? 3 : 1
         for (let k = 0; k < charges; k++)
-          if (this.field.gauge.broken || this.rng(i, 1720 + k, ordinal) < 0.33) {
+          if (
+            this.field.gauge.broken ||
+            favorableProc(this.field.cfg, 'sushangStance', 0.33, this.rng(i, 1720 + k, ordinal))
+          ) {
             add('剑势', pct(this.team[i], 'skill', 1) * (k === 0 ? 1 : 0.5), this.sword * 2.5)
             if (star(this.team[i]) >= 2) this.field.life.swordStance(i)
             this.sword = Math.min(10, this.sword + 1)

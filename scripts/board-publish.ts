@@ -3,7 +3,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
+import { readRegistry } from './boardRoster'
+import { summarizeLife } from '../src/engine/seasonLife'
 import { lineups } from '../src/engine/lineups'
 import {
   benchGrades,
@@ -24,14 +27,15 @@ import {
 import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
 import { type BoardManifest } from '../src/engine/liveBoard'
-import { coreResult, halfResult, nodeResult } from './boardAggregate'
-import { specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
+import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
+import { rollSchema, specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
 import { halfToken, type Selector, type WorkLog } from './boardPlan'
 
 const dir = process.env.BOARD_CACHE,
   destination = process.env.HSR_BOARD_DIR
 if (!dir || !destination || resolve(dir) === resolve(destination))
   throw Error('设置独立的 BOARD_CACHE 和 HSR_BOARD_DIR 目录')
+if (existsSync(join(dir, 'offline.json'))) throw Error('离线复核不能直接发布')
 const root = resolve(destination)
 const read = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8'))
 const optional = <T>(p: string): T | undefined => (existsSync(p) ? read<T>(p) : undefined)
@@ -47,17 +51,21 @@ const previous =
     ? join(root, old.revision)
     : undefined
 const status = optional<{
+  schema?: string
   state: BoardManifest['state']
   kind: BoardManifest['kind']
   round: number
   kit: number
   updatedAt: number
   selector?: Selector
+  probes?: number
   jobId?: string
   errorCount?: number
   completed?: number
   total?: number
 }>(join(dir, 'status.json'))
+if (status?.schema && status.schema !== rollSchema) throw Error('不能发布与当前模型版本不一致的缓存')
+const registry = readRegistry(dir)
 const ids = lineups.map((l) => l.id)
 const list = specs()
 const oldBoard = previous ? optional<BenchData>(join(previous, 'team-scores.json')) : undefined
@@ -156,7 +164,8 @@ function collect(s: Spec) {
     options.push(result)
     values[k] = compactResults(result)
   }
-  const max = n * benchSamples * baseStages.length
+  const skipped = log.screen?.bench?.deferred?.length ?? 0
+  const max = (n - skipped) * benchSamples * baseStages.length
   const stale = waiting(s, log, 'bench')
   const full = runs === max && !stale
   total += max
@@ -182,6 +191,7 @@ function collect(s: Spec) {
   let present = !!best && !stale
   for (const target of targets) {
     const { t } = target
+    if (s.paused?.includes(t.id)) continue
     const half = pressureStages.findIndex((x) => x === t.id)
     let row: SeasonRow | undefined
     const delayed = waiting(s, log, t.id)
@@ -214,7 +224,9 @@ function collect(s: Spec) {
       }
     } else {
       const node = log.nodes[t.id]
-      const required = pilotCount * (n + seasonChoices(t, l).length - 1) + benchSamples - pilotCount
+      const countSelected = n - (log.screen?.[t.id]?.deferred?.length ?? 0)
+      const required =
+        pilotCount * (countSelected + seasonChoices(t, l).length - 1) + benchSamples - pilotCount
       const count = node?.complete
         ? required
         : node
@@ -233,7 +245,7 @@ function collect(s: Spec) {
       if (prior) row = { ...prior, pending: true }
       else if (row) row = { ...row, pending: true }
     }
-    if (row) target.rows[g].push(row)
+    if (row) target.rows[g].push(portfolio(t, s, log, row))
   }
   if (present) covered++
 }
@@ -259,10 +271,14 @@ const board: BenchData = {
 for (const row of board.rows)
   row.tiers.forEach((t, g) => {
     const q = parts.get(row.id)![g]
+    if (!q.pending && q.candidates > q.tested) t.screened = q.candidates - q.tested
     if (q.pending) Object.assign(t, { tested: q.tested, candidates: q.candidates, pending: true })
   })
 const builds = list.reduce((a, s) => a + s.options.length, 0)
 const index: SeasonIndex = { ids, targets: {}, stamps: {} }
+if (registry.discoveries.length) index.discoveries = registry.discoveries
+if (registry.defense?.length) index.defense = registry.defense
+if (registry.history.length) index.lifecycle = summarizeLife(registry.history)
 const dataCount = baseStages.length * benchSamples * builds
 assert.ok(completed <= total && baseCompleted <= dataCount)
 const state = readErrors
@@ -289,8 +305,10 @@ const manifest: BoardManifest = {
   round: status?.round ?? 0,
   kit: status?.kit ?? 0,
   errors: Math.max(readErrors, status?.errorCount ?? 0),
+  jobId: status?.jobId,
   jobDone: status?.completed,
   jobTarget: status?.total,
+  probes: status?.probes,
 }
 try {
   mkdirSync(join(stage, 'season'), { recursive: true })
@@ -308,9 +326,7 @@ try {
         if (!r) return [0, null]
         const s = list[i * benchGrades.length + g]
         assert.equal(s.line.id, key)
-        const k = s.options.findIndex((o) =>
-          s.line.team.every((x) => (o[x] ?? 'main') === (r.roles[x] ?? 'main')),
-        )
+        const k = s.options.findIndex((o) => sameOutfit(s.line.team, o, r.roles))
         assert.ok(k >= 0, '本期配装无法匹配 ' + key + ' ' + g)
         return [k, r.choice ?? null]
       })

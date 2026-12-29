@@ -2,6 +2,9 @@ import { referenceLineups, type Lineup } from './lineups'
 import { defaultConfig, defaultEncounter, type Config } from './model'
 import { techniques } from './techniques'
 import { newMember } from './relics'
+import { allocateCones } from './coneAllocation'
+import { restoreSurvivalGear } from './survivalGear'
+import { outfitCones } from './benchKits'
 import { stageSetup } from './stageSetup'
 
 import type { Grade } from './relicTypes'
@@ -41,6 +44,7 @@ export type RecordMode = {
   sprint: Trial
 }
 export type TierMark = {
+  screened?: number
   tested?: number
   candidates?: number
   pending?: boolean
@@ -78,10 +82,10 @@ export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade
     ...newMember(id, grade, l.roles?.[id]),
     ...(l.ex?.includes(id) ? { exRank: true } : {}),
   }))
-  return stageSetup(
+  const config = stageSetup(
     {
       ...defaultConfig(),
-      team,
+      team: allocateCones(team, outfitCones(l.roles)),
       seed: benchSeed,
       strategy: 'auto',
       samples: benchSamples,
@@ -89,6 +93,8 @@ export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade
     },
     mode,
   )
+  const token = l.roles?.$survival
+  return token === undefined ? config : restoreSurvivalGear(config, token)
 }
 // 保留未取整的分数，给预设快照和排行榜共用。
 export function outputMark(front: number, anchor: number) {

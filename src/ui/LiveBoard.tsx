@@ -9,13 +9,12 @@ import {
   type BoardManifest,
 } from '../engine/liveBoard'
 import { installIndexes, picks, type BenchIndex, type SeasonIndex } from '../engine/benchWinners'
-import { benchGrades, benchSamples, type BenchData } from '../engine/teamBench'
-import { version } from '../engine/model'
-import { lineups } from '../engine/lineups'
+import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine/teamBench'
+import { character, identity, version } from '../engine/model'
+import { builtInLineups, lineups } from '../engine/lineups'
 import { Hint } from './Symbols'
 import './live-board.css'
 
-const known = new Set(lineups.map((l) => l.id))
 export const useBoardRevision = () => useSyncExternalStore(subscribeBoards, getRevision)
 let loaded: BenchData | undefined
 let fetching: Promise<BenchData> | undefined
@@ -27,7 +26,8 @@ async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
   if (!r.ok) throw Error('未能读取本期成绩')
   return r.json()
 }
-function validate(data: BenchData, stamp: string) {
+function validate(data: BenchData, stamp: string, roster = lineups) {
+  const known = new Set(roster.map((l) => l.id))
   const ids = new Set(data.rows.map((r) => r.id))
   if (
     data.version !== version ||
@@ -94,12 +94,37 @@ function update() {
       json<BenchIndex>(boardUrl('/benchPicks.json', rev), signal),
       json<SeasonIndex>(boardUrl('/seasonPicks.json', rev), signal),
     ])
-    validate(team, info.stamp)
+    const roster = [...builtInLineups, ...(season.discoveries ?? [])]
+    const groups = new Set(roster.map((l) => [...l.team].sort().join('/')))
+    if (
+      groups.size !== roster.length ||
+      season.discoveries?.some(
+        (l) =>
+          l.id !== 'scout-' + l.team.join('-') ||
+          l.team.length !== 4 ||
+          l.team.some((id) => !character(id)) ||
+          new Set(l.team.map(identity)).size !== 4 ||
+          !l.name ||
+          !l.why ||
+          !!l.roles ||
+          l.ex?.some((id) => !l.team.includes(id)),
+      )
+    )
+      throw Error('探索阵容校验失败')
+    for (const fit of season.defense ?? []) {
+      const line = roster.find((l) => l.id === fit.id)
+      const grade = benchGrades.find((g) => g === fit.grade)
+      if (!line || line.style !== 'rush' || !grade || !fit.roles.$survival)
+        throw Error('保命配装与阵容不匹配')
+      // 只恢复已发布的期望快照，校验完再整体替换。
+      buildParty({ ...line, roles: fit.roles }, undefined, grade)
+    }
+    validate(team, info.stamp, roster)
     if (
       bench.version !== version ||
       bench.stamp !== team.stamp ||
-      season.ids.length !== lineups.length ||
-      season.ids.some((v, i) => v !== lineups[i].id) ||
+      season.ids.length !== roster.length ||
+      season.ids.some((v, i) => v !== roster[i].id) ||
       !season.stamps ||
       team.rows.some(
         (row) =>
@@ -193,6 +218,7 @@ export function LiveBoard() {
               本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
             </span>
           ) : null}
+          {!!status.probes && <span>乐观初筛 {number(status.probes)} 场 · 单独统计</span>}
           <span>{fmtTime(status.publishedAt)} 发布</span>
         </>
       )}

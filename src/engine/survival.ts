@@ -1,5 +1,7 @@
 import type { MemoField, MemoHit } from './memosprite'
 import type { Unit } from './model'
+import type { SurvivalDebt, SurvivalProjection } from './optimistic'
+import { mainStats } from './relicTypes'
 import { roll } from './math'
 import { TurnCounter } from './turns'
 import { skillParams, type Skill } from './eidolonData'
@@ -240,6 +242,26 @@ export class Survival {
   private provokeOrdinal = 0
   private wildfireReduction = 0
   private polluxHP?: { amount: number; turns: number }[]
+  readonly survivalDebt?: SurvivalDebt
+  private readonly projected?: number
+  private shortfall = 0
+
+  // 乐观试跑先结算真实免死、复活和机制负载。只有仍会倒下的主输出可以借到 1 HP。
+  private settleDebt(i: number) {
+    const debt = this.survivalDebt
+    if (i !== this.projected || !debt || !this.shortfall) return
+    const need = this.shortfall
+    this.shortfall = 0
+    if (this.alive(i)) return
+    debt.remaining += need
+    debt.peak = Math.max(debt.peak, debt.remaining)
+    if (debt.remaining > debt.limit) debt.exceeded = true
+    if (!debt.exceeded) this.hp[i] = 1
+    this.hooks.note?.(
+      '生存试算',
+      this.team[i].c.name + (debt.exceeded ? ' 超限 ' : ' 欠血 ') + debt.remaining.toFixed(1),
+    )
+  }
 
   enablePolluxOverload() {
     this.polluxHP ??= this.team.map(() => ({ amount: 0, turns: 0 }))
@@ -280,6 +302,11 @@ export class Survival {
       if (!overload.amount) overload.turns = 3
       overload.amount += amount - available
     }
+    if (i === this.projected && !fatal && !overload && amount >= available && amount > 0) {
+      // 同一招多段伤害共同结算一次濒死。归零之后的段仍计入真实缺口。
+      this.shortfall = (this.shortfall || 1) + amount - available
+      return amount
+    }
     return Math.min(available, amount)
   }
 
@@ -287,7 +314,20 @@ export class Survival {
     private readonly team: Unit[],
     private readonly seed: number,
     private readonly sample: number,
+    survival?: SurvivalProjection,
   ) {
+    if (survival) {
+      this.projected = team.findIndex((u) => u.id === survival.carry)
+      if (this.projected < 0 || !Number.isFinite(survival.limit) || survival.limit < 0)
+        throw Error('无效的主输出生存额度')
+      const max = (team[this.projected].baseHp * mainStats.hpPct * 2) / 100
+      this.survivalDebt = {
+        peak: 0,
+        remaining: 0,
+        limit: Math.min(survival.limit, max),
+        exceeded: false,
+      }
+    }
     this.hp = team.map((u) => u.hp)
     this.max = [...this.hp]
     this.shield = team.map(() => 0)
@@ -572,9 +612,7 @@ export class Survival {
   restore(i: number, amount: number, source = i, scaled = true) {
     if (!this.alive(i) || !this.alive(source) || !(amount > 0)) return 0
     if (scaled) return this.heal(source, i, amount, 'talent')
-    const actual = Math.min(this.max[i] - this.hp[i], this.polluxRepay(i, amount))
-    this.hp[i] += actual
-    return actual
+    return this.applyGain(i, amount, this.max[i] - this.hp[i])
   }
 
   private flower() {
@@ -756,11 +794,46 @@ export class Survival {
     return u.c.taunt * Math.max(0, 1 + percent / 100)
   }
 
-  chooseTarget(ordinal: number, excluded?: (slot: number) => boolean) {
+  // 仅三拐一试算缩小随机抽取池。明确指定的目标和嘲讽在此之前处理。
+  favorHealthy(pool: number[], blast = false) {
+    if (!this.survivalDebt || pool.length < 2) return pool
+    const healthy = pool.filter((i) => i >= 4 || this.fraction(i) >= 0.5)
+    if (!healthy.length) {
+      const max = Math.max(...pool.map((i) => this.fraction(i)))
+      return pool.filter((i) => this.fraction(i) === max)
+    }
+    if (!blast) return healthy
+    const living = this.team.flatMap((_, i) => (this.alive(i) && !this.hooks.absent?.(i) ? [i] : []))
+    const lineup = this.hooks.sprites?.lineup(living) ?? living
+    const weak = (j: number) => j >= 0 && j < 4 && this.fraction(j) < 0.5
+    const exposure = healthy.map((i) => {
+      const p = lineup.indexOf(i)
+      return Number(weak(lineup[p - 1])) + Number(weak(lineup[p + 1]))
+    })
+    const least = Math.min(...exposure)
+    return healthy.filter((_, i) => exposure[i] === least)
+  }
+  drawVictim(pool: number[], draw: number, remove = false) {
+    const eligible = this.favorHealthy(pool)
+    const victim = eligible[Math.floor(draw * eligible.length)]
+    if (remove && victim !== undefined) pool.splice(pool.indexOf(victim), 1)
+    return victim
+  }
+
+  chooseTarget(
+    ordinal: number,
+    excluded?: (slot: number) => boolean,
+    kind: 'single' | 'blast' | 'fixed' = 'single',
+  ) {
     const provoke = this.hooks.taunt?.() ?? -1
     if (provoke >= 0 && this.alive(provoke) && !excluded?.(provoke)) return provoke
     if (this.provoked && this.alive(this.trailblazer) && !excluded?.(this.trailblazer))
       return this.trailblazer
+    if (this.survivalDebt && kind !== 'fixed') {
+      const choices = this.team.flatMap((_, i) => (!excluded?.(i) && this.weight(i) > 0 ? [i] : []))
+      const preferred = this.favorHealthy(choices, kind === 'blast')
+      excluded = (i) => !preferred.includes(i)
+    }
     let total = 0
     for (let i = 0; i < this.team.length; i++) if (!excluded?.(i)) total += this.weight(i)
     // 敌方攻击、白露弹射与队友暴击各用独立编号，绝不共用随调用次序移动的游标。
@@ -794,13 +867,22 @@ export class Survival {
     return this.rules.huohuoFirst ?? (this.huohuo >= 0 && this.fu >= 0 && this.huohuo < this.fu)
   }
   private addHP(i: number, amount: number) {
-    const actual = Math.min(
-      Math.max(0, (this.max[i] * (this.hooks.healCap?.(i) ?? 100)) / 100 - this.hp[i]),
-      this.polluxRepay(i, amount),
-    )
-    this.hp[i] += actual
+    const cap = Math.max(0, (this.max[i] * (this.hooks.healCap?.(i) ?? 100)) / 100 - this.hp[i])
+    const actual = this.applyGain(i, amount, cap)
     this.healed += actual
     return actual
+  }
+  private applyGain(i: number, amount: number, cap: number) {
+    const gain = this.polluxRepay(i, amount)
+    const debt = this.survivalDebt
+    let paid = 0
+    if (i === this.projected && debt?.remaining && cap > 0 && this.alive(i) && gain > 0) {
+      paid = Math.min(debt.remaining, gain)
+      debt.remaining -= paid
+    }
+    const recovered = Math.min(cap, gain - paid)
+    this.hp[i] += recovered
+    return recovered + paid
   }
 
   fortify(i: number, j: number, n: number, cap: number) {
@@ -1006,7 +1088,7 @@ export class Survival {
       i,
       unshared ? unshielded : (this.hooks.divert?.(i, unshielded) ?? unshielded),
     )
-    this.hp[i] -= damage
+    this.hp[i] = Math.max(0, this.hp[i] - damage)
     this.taken += damage
     return { damage, absorbed: absorbed + collective }
   }
@@ -1134,7 +1216,15 @@ export class Survival {
     for (let j = 0; j < this.team.length; j++)
       if (this.alive(j) && !this.hooks.absent?.(j)) living.push(j)
     const requested =
-      sequence?.[0] ?? attack.target ?? (kind === 'aoe' ? living[0] : this.chooseTarget(ordinal))
+      sequence?.[0] ??
+      attack.target ??
+      (kind === 'aoe'
+        ? living[0]
+        : this.chooseTarget(
+            ordinal,
+            undefined,
+            attack.fixedTarget ? 'fixed' : kind === 'blast' && side > 0 ? 'blast' : 'single',
+          ))
     const target = this.alive(requested) && !this.hooks.absent?.(requested) ? requested : -1
     const result: BatchStrike = {
       target,
@@ -1161,8 +1251,17 @@ export class Survival {
       !attack.fixedTarget &&
       !this.provoked &&
       (this.hooks.taunt?.() ?? -1) < 0
-    const main =
+    let main =
       canPick && kind !== 'aoe' ? field.draw(living, target, (i) => this.weight(i), ordinal) : target
+    if (
+      this.survivalDebt &&
+      main >= 4 &&
+      kind === 'blast' &&
+      side > 0 &&
+      !this.favorHealthy([main, target], true).includes(main)
+    )
+      main = target
+    const bouncePool = this.survivalDebt && canPick && bouncing ? this.favorHealthy(full) : full
     const selected = kind === 'aoe' ? full : [main]
     const memoTotals = new Map<number, { n: number; en: number }>()
     if (main >= 4) result.target = -1
@@ -1172,7 +1271,8 @@ export class Survival {
       if (k + 1 < full.length) selected.push(full[k + 1])
     }
     const consume = (row: Pick<Strike, 'damage' | 'absorbed' | 'target'>, raw: number) => {
-      if (raw <= 0 || !this.alive(row.target)) return
+      if (raw <= 0 || (!this.alive(row.target) && !(this.shortfall && row.target === this.projected)))
+        return
       const { damage, absorbed } = this.absorb(row.target, raw)
       row.damage += damage
       row.absorbed += absorbed
@@ -1196,7 +1296,9 @@ export class Survival {
           ? k === 0
             ? main
             : canPick
-              ? full[Math.floor(roll(this.seed, this.sample, -391, ordinal, k) * full.length)]
+              ? bouncePool[
+                  Math.floor(roll(this.seed, this.sample, -391, ordinal, k) * bouncePool.length)
+                ]
               : (sequence?.[k] ?? target)
           : selected[j]
         if (i >= 4 && field) {
@@ -1263,6 +1365,7 @@ export class Survival {
         ? [this.huohuo, ...lethal.filter((i) => i !== this.huohuo)]
         : lethal
     for (const i of rescueOrder) this.revive(i, saveParty, result)
+    if (this.shortfall && this.projected !== undefined) this.settleDebt(this.projected)
     if (matrix && !this.alive(this.fu)) this.closeMatrix()
     if (!dot) {
       for (const hit of result.hits) {
@@ -1284,7 +1387,7 @@ export class Survival {
   decay(i: number, n: number, nonlethal: boolean, fixed?: 'fatal' | 'unshared') {
     if (nonlethal) return this.lose(i, n)
     const amount = this.hpDamage(i, fixed ? n : (this.hooks.divert?.(i, n) ?? n), fixed === 'fatal')
-    this.hp[i] -= amount
+    this.hp[i] = Math.max(0, this.hp[i] - amount)
     this.taken += amount
     this.recordLoss(i, amount, 'hit')
     this.resolveUnsharedLethal(i, amount)
@@ -1305,6 +1408,7 @@ export class Survival {
       this.revive(i, this.matrixActive && !this.matrixSaved && this.rank(this.fu) >= 2, result)
       for (const slot of result.fullEnergy) this.hooks.charge?.(slot, this.team[slot].cap, false)
     }
+    if (this.shortfall) this.settleDebt(i)
   }
   private singleResult(batch: BatchStrike): Strike {
     const row = batch.hits[0]

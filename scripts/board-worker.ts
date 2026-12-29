@@ -18,7 +18,7 @@ process.on('message', ({ index, round, kit }: Job) => {
     if (!spec || spec.index !== index || !spec.options[kit]) throw Error('配装编号无效')
     const log = loadLog(cache, spec)
     const result = evaluate(spec, log, round, kit)
-    if (result.runs) storeLog(cache, log)
+    if (result.runs || result.changed) storeLog(cache, log)
     process.send?.(result)
   } catch (e) {
     process.send?.({ runs: 0, error: e instanceof Error ? e.message : String(e) })

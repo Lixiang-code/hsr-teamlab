@@ -210,7 +210,7 @@ export class ThirdField {
       list.splice(list.indexOf(start), 1)
     }
     while (list.length && out.length < size)
-      out.push(list.splice(Math.floor(s.random(60 + out.length) * list.length), 1)[0])
+      out.push(this.f.life.drawVictim(list, s.random(60 + out.length), true))
     return out
   }
   private decay(i: number, value: number, label: string, h: Hooks, soft = false) {
@@ -844,7 +844,7 @@ export class ThirdField {
       case 'volley': {
         const seq = players.reverse().slice(0, m.hits)
         while (seq.length < (m.hits ?? 0) && players.length)
-          seq.push(this.choose(s, players, 10 + seq.length))
+          seq.push(this.f.life.drawVictim(players, s.random(10 + seq.length)))
         this.transform(m, s, seq)
         break
       }

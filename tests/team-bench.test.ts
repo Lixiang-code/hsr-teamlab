@@ -58,7 +58,7 @@ test('96 形态五档普通星魂按获取方式固定，换档不改变独立�
 })
 test('推荐队伍覆盖全部入口，变体只合并共享成员，二级列表无重复或丢失', () => {
   assert.equal(new Set(lineups.map((l) => [...l.team].sort().join('/'))).size, lineups.length)
-  assert.equal(lineups.length, 303)
+  assert.equal(lineups.filter((l) => !l.id.startsWith('scout-')).length, 303)
   for (const c of chars) {
     const choices = lineups.filter((l) => (l.focus ?? l.team).includes(c.id))
     assert.ok(choices.length, c.name)
@@ -113,7 +113,7 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
   assert.equal(recomputed.rows.length, data.rows.length)
   for (const [i, row] of recomputed.rows.entries()) {
     const saved = data.rows[i]
-    const tiers = saved.tiers.map(({ pending, tested, candidates, ...tier }) => {
+    const tiers = saved.tiers.map(({ pending, tested, candidates, screened, ...tier }) => {
       if (pending) {
         assert.ok(
           Number.isInteger(tested) &&

@@ -1,3 +1,4 @@
+import { duplicateCones } from './coneTypes'
 import { memberEdits, settingEdits } from './editKeys'
 import { exRanks } from './exRank'
 import { challengeCycles, getStage, matchesStage } from './stages'
@@ -26,7 +27,7 @@ import raw from './catalog.json'
 import { profiles } from './profiles'
 import { baseSpeedBonus, equipmentEffects, applies, type Effect } from './equipment'
 
-export const version = '0.29.0'
+export const version = '0.30.0'
 export const catalog = raw
 export function identity(id: string) {
   return id.startsWith('80') ? 'trailblazer' : id === '1224' ? '1001' : id
@@ -366,7 +367,8 @@ export const pairSchema = z
   })
   .refine((p) => p.x !== p.y)
 export type Pair = z.infer<typeof pairSchema>
-export const querySchema = z
+// 旧版草稿允许先载入后换装，发起推演时检查单份光锥的实际占用。
+export const draftQuerySchema = z
   .strictObject({
     config: configSchema,
     scan: scanSchema.optional(),
@@ -412,6 +414,17 @@ export const querySchema = z
       new Set([...v.config.team, ...v.hall.lower.team, ...v.hall.third.team].map((t) => identity(t.id)))
         .size === 12,
     '星启三队不能使用相同角色',
+  )
+export const querySchema = draftQuerySchema
+  .refine(
+    (q) =>
+      !duplicateCones([...q.config.team, ...(q.hall?.lower.team ?? []), ...(q.hall?.third?.team ?? [])])
+        .length,
+    '单份光锥重复使用，请在配装页调整。',
+  )
+  .refine(
+    (q) => !q.baseline || !duplicateCones(q.baseline.team).length,
+    '基准方案中重复使用了单份光锥。',
   )
 export type Query = z.infer<typeof querySchema>
 export const elements: Record<string, string> = {

@@ -46,6 +46,7 @@ const controls = new Set<Kind>([
 const dots = new Set<Kind>(['feastWind', 'feastShock', 'burn', 'shock', 'bleed', 'wind'])
 type Active = { kind: Kind; timer: TurnCounter; value: number; source: string; stacks: number }
 type Hooks = {
+  resistFirstControl?: boolean
   guard?: (i: number) => boolean
   note?: (name: string, description: string) => void
   delay: (i: number, pct: number) => void
@@ -54,6 +55,7 @@ type Hooks = {
 
 // 负面按我方各自的自然回合计时。不同施法者的持续伤害并存；解除负面优先处理硬控制。
 export class Afflictions {
+  private controlTried = 0
   private effects = Array.from({ length: 4 }, () => new Map<string, Active>())
   constructor(
     private team: Unit[],
@@ -177,13 +179,25 @@ export class Afflictions {
     const item = this.effects[i].get('detonate')
     return item ? item.value * item.stacks : 0
   }
+  // 每人仅第一次存在抵抗机会的控制可受惠，必中的控制和零概率均按原规则。
+  private favorResist(i: number, probability: number) {
+    if (!this.hooks.resistFirstControl || probability <= 0 || probability >= 1) return false
+    const flag = 1 << i
+    if (this.controlTried & flag) return false
+    this.controlTried |= flag
+    return true
+  }
   acceptDomination(i: number, chance: number, ordinal: number) {
     if (!this.life.alive(i) || this.life.resistDebuff(i, true, ordinal)) return false
     const prob =
       chance *
       Math.max(0, 1 - (this.hooks.res(i) - this.sum(i, 'resDown')) / 100) *
       (1 - this.life.controlRes(i) / 100)
-    return roll(this.seed, this.sample, -47, ordinal, 7400 + i) < prob && !this.hooks.guard?.(i)
+    return (
+      !this.favorResist(i, prob) &&
+      roll(this.seed, this.sample, -47, ordinal, 7400 + i) < prob &&
+      !this.hooks.guard?.(i)
+    )
   }
   hasShock(i: number) {
     return this.has(i, 'shock')
@@ -250,7 +264,10 @@ export class Afflictions {
       Math.max(0, 1 - (this.hooks.res(i) - this.sum(i, 'resDown')) / 100) *
       (1 -
         (controls.has(type) ? this.life.controlRes(i) : dots.has(type) ? this.life.dotRes(i) : 0) / 100)
-    if (roll(this.seed, this.sample, -47, ordinal, 7400 + i) >= p) {
+    if (
+      (controls.has(type) && this.favorResist(i, p)) ||
+      roll(this.seed, this.sample, -47, ordinal, 7400 + i) >= p
+    ) {
       this.hooks.note?.('抵抗负面', tag)
       return
     }

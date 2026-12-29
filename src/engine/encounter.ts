@@ -23,6 +23,7 @@ import { TurnCounter } from './turns'
 import { Toughness } from './break'
 import { Survival } from './survival'
 import { roll, remaining, shift } from './math'
+import { favorableProc, outlook } from './optimistic'
 import type { Config, Unit, EnemySpec } from './model'
 
 export type WaveResult = {
@@ -1008,7 +1009,7 @@ export class EncounterState {
     if (this.peak) for (const x of this.foes) this.peak.prepare(x)
     this.debtIndex = this.multiple ? -1 : 0
     this.slots = Object.fromEntries(team.map((u, i) => [u.id, i]))
-    this.life = new Survival(team, cfg.seed, sample)
+    this.life = new Survival(team, cfg.seed, sample, outlook(cfg)?.survival)
     this.passives = new EnemyPassives(this)
     this.boss = new BossField(this)
     this.weather = new Turbulence(this)
@@ -1427,6 +1428,7 @@ export class EncounterState {
       alive: this.aliveRate,
       defeat,
       taken: this.life.taken,
+      ...(this.life.survivalDebt ? { survivalDebt: { ...this.life.survivalDebt } } : {}),
       healed: this.life.healed,
       enemyTurns: this.enemyTurns,
       remainingHP: this.detailed
@@ -1507,7 +1509,13 @@ export class EncounterState {
   struck(target: number, shielded: boolean, all?: { target: number; shielded: boolean }[]) {
     const clara = this.team[this.slots['1107']]
     const teammateCounter =
-      star(clara) >= 6 && roll(this.cfg.seed, this.sample, 1107, this.enemyTurns, 6100) < 0.5
+      star(clara) >= 6 &&
+      favorableProc(
+        this.cfg,
+        'claraCounter',
+        0.5,
+        roll(this.cfg.seed, this.sample, 1107, this.enemyTurns, 6100),
+      )
     if (
       this.living('1107') &&
       !this.disabled?.(this.slots['1107']) &&
@@ -1670,7 +1678,12 @@ export class EncounterState {
     if (
       id === '1305' &&
       skill &&
-      roll(this.cfg.seed, this.sample, +id, ordinal, 601) < 0.4 + 0.2 * (this.statuses + otherDebuffs)
+      favorableProc(
+        this.cfg,
+        'ratioFollow',
+        0.4 + 0.2 * (this.statuses + otherDebuffs),
+        roll(this.cfg.seed, this.sample, +id, ordinal, 601),
+      )
     )
       this.enqueue('1305', '战技触发追击', pct(u, 'talent'), 5)
     if (id !== '1305' && this.foe.ratioCasts > 0) {

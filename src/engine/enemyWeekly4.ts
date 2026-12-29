@@ -8,6 +8,7 @@ import type { BossMove } from './bossActions'
 import { TurnCounter } from './turns'
 import { shift } from './math'
 import { kingBossTuning, kingRouletteShot } from './challengeKing'
+import { outlook } from './optimistic'
 const hand = new Set(['5032022', '5032032'])
 const fist = new Set(['5032023', '5032033'])
 const side = new Set(['8015040', '8015050'])
@@ -572,8 +573,9 @@ export class FourWeekly {
     this.enemyBackfire = 0
     const pattern: number[] = []
     const shotAttack = this.d.king ? kingBossTuning.enemyShotAttack : 1.5
+    const favor = outlook(this.f.cfg)?.stage.includes('roulette')
     for (let n = 1; n <= 5; n++) {
-      if (s.random(1101 + this.dieRoll * 21 + n) < Math.min(1, 0.33 * (n - 1))) {
+      if ((favor && n === 2) || s.random(1101 + this.dieRoll * 21 + n) < Math.min(1, 0.33 * (n - 1))) {
         this.enemyBackfire = n
         break
       }
@@ -623,12 +625,13 @@ export class FourWeekly {
     if (!markedAlive.length) return
     const j = this.f.foes.indexOf(x)
     const maxShots = this.config(x)?.shots ?? 10
+    const favor = outlook(this.f.cfg)?.stage.includes('roulette')
     for (let n = 1; n <= maxShots && x.hp > 0 && !x.blockCurrent; n++) {
       const { enemyFraction, friendlyFraction, risk } = kingRouletteShot(n, this.d.read(h))
       // 正式服自动战斗在炸膛可使任何标记角色倒下时停枪，预判只比较当前生命。
       if (risk > 0 && markedAlive.some((i) => l.hp[i] <= l.max[i] * friendlyFraction)) break
       this.shots = n
-      if (s.random(1701 + this.dieRoll * 21 + n) < risk) {
+      if ((!favor || risk >= 1) && s.random(1701 + this.dieRoll * 21 + n) < risk) {
         const label = `轮盘炸膛 · 第 ${n} 枪`
         for (const i of markedAlive) {
           h.shieldedLoss?.(i, l.max[i] * friendlyFraction, label)
@@ -663,7 +666,7 @@ export class FourWeekly {
           break
         case '埋梗时刻':
           for (let q = 0; q < 4; q++) {
-            const k = d.choose(s, d.heroes(), 220 + q)
+            const k = d.choose(s, this.f.life.favorHealthy(d.heroes()), 220 + q)
             if (k >= 0) this.bomb[k]++
           }
           break
@@ -671,7 +674,7 @@ export class FourWeekly {
           for (let k = 0; k < 4; k++) while (this.bomb[k]) this.explode(x, k, h)
           break
         case '清除存在的球戏': {
-          const k = d.choose(s, d.heroes(), 128)
+          const k = d.choose(s, this.f.life.favorHealthy(d.heroes()), 128)
           if (k >= 0)
             h.afflictions.apply(
               k,

@@ -2,6 +2,7 @@ import { BudgetSelect, useBudget, budgetLabel } from './Budget'
 import { useState, useMemo } from 'react'
 import { useStudyWorker } from './useStudyWorker'
 import { Play, Square, Download, ArrowRight } from 'lucide-react'
+import { coneName } from './ConeFit'
 import { assignmentGroups } from '../engine/assignmentGroups'
 import type { AssignmentRequest } from '../engine/assignment'
 import { getStage } from '../engine/stages'
@@ -163,7 +164,7 @@ export function AssignView({
         <h2>候选队伍</h2>
         <p>
           选择 {group.nodes.length} 至 5
-          支完整队伍，可使用当前队伍、已保存方案和示例。分队只检查角色身份是否重复，不校验光锥、遗器库存。
+          支完整队伍，可使用当前队伍、已保存方案和示例。角色与单份光锥互斥。遇到冲突会试同档备选，保留固定和手选光锥。
         </p>
         <div className="team-choices">
           {teams.map(({ name, config }, i) => (
@@ -271,7 +272,37 @@ export function AssignView({
               <p>
                 {summary(r.config)}　·　前 300 AV {fmt(r.damage300)}
               </p>
+              {r.config.team.map((m, i) => {
+                const previous = active[r.teamIndex].config.team[i]
+                if (m.cone === previous.cone) return null
+                return (
+                  <p key={m.id}>
+                    {character(m.id).name} · {coneName(previous.cone)} → {coneName(m.cone)} S{m.rank}
+                  </p>
+                )
+              })}
               <p>{r.reason}</p>
+              {r.coneTrials && (
+                <details>
+                  <summary>光锥分配对照 · {r.coneTrials.length} 套</summary>
+                  <p>
+                    只列出与输入不同的光锥。各套在本关分别试跑 {result.pilotSamples}{' '}
+                    场，整套推荐还需满足其他节点的占用。
+                  </p>
+                  {r.coneTrials.map((trial, index) => (
+                    <p key={index}>
+                      <b>
+                        {trial.selected ? '已选 · ' : ''}
+                        {points(trial.meanScore)}
+                      </b>
+                      {' · '}
+                      {trial.changes
+                        .map((m) => character(m.id).name + '换「' + coneName(m.cone) + '」S' + m.rank)
+                        .join('、') || '沿用输入'}
+                    </p>
+                  ))}
+                </details>
+              )}
               <div className="row wrap">
                 <button className="link" onClick={() => load(r.config)}>
                   载入该队复核 <ArrowRight size={14} />
@@ -289,6 +320,7 @@ export function AssignView({
           ))}
           <details>
             <summary>{knights ? '查看各队初筛星数' : '查看初筛分数'}</summary>
+            <p>每格列出该节点独立试装的最佳先导成绩。整套推荐按同一组可用角色与光锥分配。</p>
             <div className="scroll">
               <table>
                 <thead>

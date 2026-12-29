@@ -1,4 +1,5 @@
 import { damageTagKeys, emptyDamageTags, hitTags, tag, type DamageTags } from './damageTags'
+import { favorableProc, outlook } from './optimistic'
 import { bossState, pendingBoss, type BossProgress } from './battleProgress'
 import { ExRankState } from './exRank'
 import { elationBase, pureFictionElation } from './elation'
@@ -210,7 +211,7 @@ function state(u: Unit, extraEnergy: number) {
     ord: 0,
   }
 }
-type CarryOver = { hp: number[]; energy: number[] }
+type CarryOver = { hp: number[]; energy: number[]; survivalDebt?: import('./optimistic').SurvivalDebt }
 export function run(
   cfg: Config,
   team: Unit[],
@@ -368,6 +369,7 @@ function simulate(
   // 固定单靶的解析模型只处理角色自身直伤，不创建队友追击和独立召唤物。
   if (!cfg.encounter && team.some((x) => x.exRank))
     team = team.map((u) => (u.exRank ? { ...u, exRank: false } : u))
+  const trial = outlook(cfg)
   const fate = team.some((u) => u.exRank) ? new ExRankState(team) : undefined
   const assisted = assistanceAs(cfg.encounter?.challenge) || assistancePF(cfg.encounter?.challenge)
   if (assisted)
@@ -436,7 +438,9 @@ function simulate(
   })
   let naturalOrder = 0
   const usesEnhanced = (id: string) => id === '1213' || id === '1201'
-  const enhancement = team.some((x) => usesEnhanced(x.id)) ? new Enhanced(cfg.seed, sample, team) : null
+  const enhancement = team.some((x) => usesEnhanced(x.id))
+    ? new Enhanced(cfg.seed, sample, team, trial?.events.has('qingqueAutarky'))
+    : null
   const qingque = team.findIndex((x) => x.id === '1201')
   const fight = cfg.encounter ? new EncounterState(cfg, team, sample) : null
   const life = fight?.life
@@ -514,6 +518,8 @@ function simulate(
     carried.hp.forEach((hp, i) => {
       life.hp[i] = Math.min(hp, life.max[i])
     })
+  if (carried?.survivalDebt && life?.survivalDebt)
+    Object.assign(life.survivalDebt, carried.survivalDebt)
   const climate = fight?.weather,
     legacy = cfg.encounter?.moc && climate?.enabled ? climate.legacy : undefined
   const barrier = new Set<number>()
@@ -633,6 +639,7 @@ function simulate(
     fight?.detailed && life
       ? new Afflictions(team, life, cfg.seed, sample, {
           note,
+          resistFirstControl: trial?.stage.includes('resistFirstControl'),
           guard: (i) => modern?.protected(i) || cleanse.resistPersonal(i),
           delay: (i, pct) => initiative.advance(i, -pct),
           res: (i) => bonusRes(i) + (dest?.transformed(i) ? 35 : 0) + (special?.yanRes(i) ?? 0),
@@ -1748,7 +1755,8 @@ function simulate(
         (modern?.status(i, 'crit') && team.some((u) => u.id === '1313' && has(u, 6))
           ? Math.max(0, crit - 100) * 2
           : 0),
-      rate: fight && !fight.boss.canCrit3(i) ? 0 : Math.min(1, crit / 100),
+      // 试算只影响暴击判定，不能触发装备门槛、溢出暴击转暴伤或绕过禁止暴击。
+      rate: fight && !fight.boss.canCrit3(i) ? 0 : Math.min(1, (crit + (trial?.crit[i] ?? 0)) / 100),
       bonus,
       tier,
       basic: basic + tier * (5 + u.rank),
@@ -1771,6 +1779,7 @@ function simulate(
       (team[i].baseAtk * ((fight?.attackBonus(team[i]) ?? 0) + (shared?.atkPct ?? 0))) / 100
     panel.pen += shared?.pen ?? 0
     if (!fight?.boss.canCrit3(i) && fight) panel.rate = 0
+    else if (trial) panel.rate = Math.min(1, panel.rate + trial.crit[i] / 100)
     return { ...panel, jointBonus: 0 }
   }
   function regeneration(i: number): number {
@@ -3106,7 +3115,11 @@ function simulate(
           clock?.add('拉条至零', team[supportIndex].c.name + ' 等待当前回合及插入事件结算')
         else clock?.add('特邀嘉宾', '本次战技不使队友行动提前')
         buff(supportIndex, 'redeploy', { turns: has(u, 6) ? 2 : 1, bonus: pct(u, 'skill') })
-        if (has(u, 1) && s.turns >= bronyaReady && roll(cfg.seed, sample, +id, s.ord, 2701) < 0.5) {
+        if (
+          has(u, 1) &&
+          s.turns >= bronyaReady &&
+          favorableProc(cfg, 'bronyaRefund', 0.5, roll(cfg.seed, sample, +id, s.ord, 2701))
+        ) {
           point(1)
           bronyaReady = s.turns + 2
           clock?.add('星魂返还', '布洛妮娅 · 战技点 +1，下一回合冷却')
@@ -3249,7 +3262,11 @@ function simulate(
       fight.enqueue('1101', '布洛妮娅 · 普攻协同', team[bronya].p.basic * 0.8, 5)
     }
     if (basic && hasCone(u, '20015')) initiative.advance(i, 10 + 2 * u.rank)
-    if (raw > 0 && id === '1002' && roll(cfg.seed, sample, +id, s.ord, 700) < 0.5)
+    if (
+      raw > 0 &&
+      id === '1002' &&
+      favorableProc(cfg, 'danSpeed', 0.5, roll(cfg.seed, sample, +id, s.ord, 700))
+    )
       buff(i, 'self', { turns: 2, spd: 0.2 * u.c.spd })
     if (skill && id === '1202') buff(i, 'self', { turns: 1, spd: 0.2 * u.c.spd })
     if (empowered?.speedPct) buff(i, 'self', { turns: 1, spd: (u.c.spd * empowered.speedPct) / 100 })
@@ -4951,7 +4968,7 @@ function simulate(
       drain()
     } else if (fight && !fight.done && alive(i) && fight.boss.release(i)) {
       const allies = team.flatMap((_, j) => (j !== i && alive(j) ? [j] : []))
-      const victim = allies[Math.floor(roll(cfg.seed, sample, 2004010, s.ord, 8273) * allies.length)]
+      const victim = fight.life.drawVictim(allies, roll(cfg.seed, sample, 2004010, s.ord, 8273))
       s.gap = 10000
       if (victim != null) {
         bossHooks().heroHit(victim, offensive(i, 'basic').atk, '言灵 · ' + u.c.name + ' 攻击队友')
@@ -5890,7 +5907,11 @@ function simulate(
     damage300: damage300 ?? total,
     carry:
       cfg.encounter?.moc?.separate && life
-        ? { hp: [...life.hp], energy: states.map((t) => t.energy) }
+        ? {
+            hp: [...life.hp],
+            energy: states.map((t) => t.energy),
+            ...(life.survivalDebt ? { survivalDebt: { ...life.survivalDebt } } : {}),
+          }
         : undefined,
     timeline: clock?.records ?? [],
     combat:

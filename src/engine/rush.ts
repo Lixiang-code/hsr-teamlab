@@ -12,6 +12,7 @@ import {
 } from './teamBench'
 import { type Grade } from './relicTypes'
 import { type Config, character } from './model'
+import { allocateCones } from './coneAllocation'
 import { pointLimit } from './capacity'
 
 export type StyleFilter = 'all' | 'rush' | 'duo' | 'safe'
@@ -123,7 +124,7 @@ export function withSustain(c: Config, l: Lineup, grade: Grade) {
   )
     return
   const last = buildParty(vs, benchModes[0], grade).team[3]
-  const team = [...c.team.slice(0, 3), last]
+  const team = allocateCones([...c.team.slice(0, 3), last])
   const active = c.encounter?.techniques
   const original = startingSkills(l.team)
   const defaults = active?.length === original.length && original.every((id, i) => active[i] === id)

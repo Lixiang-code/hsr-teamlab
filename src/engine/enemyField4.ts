@@ -155,7 +155,7 @@ export class FourthField {
     const available = this.heroes(),
       result: number[] = []
     while (result.length < n && available.length)
-      result.push(available.splice(Math.floor(s.random(31 + result.length) * available.length), 1)[0])
+      result.push(this.f.life.drawVictim(available, s.random(31 + result.length), true))
     return result
   }
   spawn(x: Foe4, id: string, h: Hooks) {
@@ -690,7 +690,7 @@ export class FourthField {
       if (s && d) {
         const ally = this.choose(
           s,
-          this.heroes().filter((x) => x !== i),
+          this.f.life.favorHealthy(this.heroes().filter((x) => x !== i)),
           90 + i,
         )
         const salt = 120 + i * 4 + this.puppet[i],
@@ -993,7 +993,7 @@ export class FourthField {
       if (s.active || this.elated.has(x.instance)) this.heroes().forEach((i) => this.cheer[i].set(2))
       else
         for (let n = 0; n < 2; n++) {
-          const i = this.choose(s, this.heroes(), 21 + n)
+          const i = this.choose(s, this.f.life.favorHealthy(this.heroes()), 21 + n)
           if (i >= 0) {
             h.heroHit(i, x.target.rawDamage, '柔雨❤好想你')
             h.afflictions.apply(

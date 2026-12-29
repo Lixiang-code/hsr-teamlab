@@ -1,3 +1,5 @@
+import { allocateCones, coneConflicts, coneOptions, singleCopy } from './coneAllocation'
+import { duplicateCones } from './coneTypes'
 import { stats } from './analysis'
 import { assignmentGroups, type AssignmentGroup, type AssignmentNode } from './assignmentGroups'
 import { hallSeed } from './hall'
@@ -22,6 +24,10 @@ type AssignedTeam = AssignmentCell & {
   choice?: string
   config: Config
   pilotMeanScore: number
+  coneTrials?: (AssignmentCell & {
+    selected: boolean
+    changes: { id: string; cone: string; rank: number }[]
+  })[]
   reason: string
 }
 type TotalDistribution = Pick<
@@ -53,7 +59,13 @@ const verificationSamples = 8
 const pilotStart = 320000
 
 function conflictMasks(teams: Config[]) {
-  const rosters = teams.map((config) => new Set(config.team.map((member) => identity(member.id))))
+  const rosters = teams.map(
+    ({ team }) =>
+      new Set([
+        ...team.map((member) => identity(member.id)),
+        ...team.filter((m) => singleCopy(m.cone)).map((m) => 'cone:' + m.cone),
+      ]),
+  )
   return rosters.map((roster) =>
     rosters.reduce(
       (mask, other, index) => ([...other].some((id) => roster.has(id)) ? mask | (1 << index) : mask),
@@ -135,8 +147,20 @@ function prepareAssignment({ group: groupId, teams: candidates, choices, seed }:
       throw RangeError('该节点不支持此增益：' + node.name)
     return choice
   })
-  const teams = candidates.map((config) => configSchema.parse(config))
-  const assignmentSeed = seed ?? teams[0].seed
+  const originals = candidates.map((config) => configSchema.parse(config))
+  const disputed = new Set(duplicateCones(originals.flatMap((c) => c.team)))
+  // 单队最多六个分配方案，五队共用至多 30 个位。队伍与其替代配置通过角色身份互斥。
+  const alternatives = originals.flatMap((c, originalIndex) => {
+    if (!c.team.some((m) => disputed.has(m.cone))) return [{ originalIndex, config: c }]
+    const options = coneOptions(c.team)
+    if (!options.length) throw Error(coneConflicts(c.team).join('。') + '。请调整固定的光锥。')
+    return options.map((o) => ({
+      originalIndex,
+      config: { ...c, team: allocateCones(c.team, o) },
+    }))
+  })
+  const teams = alternatives.map((x) => x.config)
+  const assignmentSeed = seed ?? originals[0].seed
   if (!Number.isInteger(assignmentSeed) || assignmentSeed < 0 || assignmentSeed > 0xffffffff)
     throw RangeError('请使用 0 至 4294967295 的整数种子')
 
@@ -147,12 +171,15 @@ function prepareAssignment({ group: groupId, teams: candidates, choices, seed }:
       conflicts,
     )
   )
-    throw Error('候选队伍之间的角色重复，无法组成该关卡所需的互斥队伍')
+    throw Error(
+      '候选队伍之间的角色重复或单份光锥冲突，无法组成该关卡所需的互斥队伍。' +
+        coneConflicts(originals.flatMap((c) => c.team)).join('。'),
+    )
 
   const configs = teams.map((team) =>
     group.nodes.map((node, j) => nodeConfig(node, team, assignmentSeed, appliedChoices[j])),
   )
-  return { group, configs, conflicts, appliedChoices, assignmentSeed }
+  return { group, configs, conflicts, appliedChoices, assignmentSeed, alternatives, originals }
 }
 
 type Prepared = ReturnType<typeof prepareAssignment>
@@ -164,7 +191,7 @@ function choose(sets: SampleSet[][], conflicts: number[]) {
   )!.teams
 }
 function assignmentResult(
-  { group, configs, appliedChoices, assignmentSeed }: Prepared,
+  { group, configs, appliedChoices, assignmentSeed, alternatives, originals }: Prepared,
   pilot: SampleSet[][],
   chosen: number[],
   measured: SampleSet[],
@@ -174,15 +201,24 @@ function assignmentResult(
 ): AssignmentResult {
   const n = verificationSamples || pilotSamples
   const totals = Array<number>(n).fill(0)
-  const assignment = chosen.map((teamIndex, nodeIndex): AssignedTeam => {
-    const config = { ...configs[teamIndex][nodeIndex], samples: n }
+  const assignment = chosen.map((variant, nodeIndex): AssignedTeam => {
+    const teamIndex = alternatives[variant].originalIndex
+    const config = { ...configs[variant][nodeIndex], samples: n }
     const node = group.nodes[nodeIndex]
     const choice = appliedChoices[nodeIndex]
     const { scores, cell } = measured[nodeIndex]
     scores.forEach((score, sample) => (totals[sample] += score))
-    const pilotMeanScore = pilot[teamIndex][nodeIndex].cell.meanScore
+    const pilotMeanScore = pilot[variant][nodeIndex].cell.meanScore
     const standalone = Math.max(...pilot.map((team) => team[nodeIndex].cell.meanScore))
+    const variants = alternatives.flatMap((alt, i) => {
+      if (alt.originalIndex !== teamIndex) return []
+      const changes = alt.config.team.flatMap(({ id, cone, rank }, slot) =>
+        originals[teamIndex].team[slot].cone === cone ? [] : [{ id, cone, rank }],
+      )
+      return [{ ...pilot[i][nodeIndex].cell, selected: i === variant, changes }]
+    })
     return {
+      ...(variants.length > 1 ? { coneTrials: variants } : {}),
       ...cell,
       nodeId: node.id,
       teamIndex,
@@ -193,10 +229,10 @@ function assignmentResult(
         group.mode === 'king'
           ? pilotMeanScore === standalone
             ? '本队在此关的预估星数最高，三队角色不重复。'
-            : '为其他两关保留关键角色，使三关预估总星数最高。'
+            : '为其他两关保留关键角色与光锥，使三关预估总星数最高。'
           : pilotMeanScore === standalone
             ? '该队在这个节点取得最高先导均分，并能加入合法的总分最优分配。'
-            : '为保留其他节点的得分和角色互斥，选择了使全节点先导总分最高的分配。',
+            : '角色和单份光锥互斥时，这组分配的全节点先导总分最高。',
     }
   })
   const { mean, min, max, p05, median, p95 } = stats(totals)
@@ -208,7 +244,13 @@ function assignmentResult(
     seed: assignmentSeed,
     pilotSamples,
     verificationSamples,
-    matrix: pilot.map((row) => row.map(({ cell }) => cell)),
+    // 矩阵保持原队伍坐标，显示各节点独立获得的最好分数。联合选择使用上方的实际配置。
+    matrix: originals.map((_, index) => {
+      const variants = pilot.filter((_, i) => alternatives[i].originalIndex === index)
+      return group.nodes.map(
+        (_, j) => variants.reduce((a, b) => (b[j].scoreSum > a[j].scoreSum ? b : a))[j].cell,
+      )
+    }),
     assignment,
     totals: { samples: totals, mean, min, max, p05, median, p95 },
     stars: group.starThresholds.map((threshold, index) => ({
@@ -238,7 +280,7 @@ export function solveAssignment(request: AssignmentRequest): AssignmentResult {
     measured,
     pilotSamples,
     verificationSamples,
-    '使用每队每节点的 3 条先导样本选最高合法总分，角色跨队互斥。同分按候选队顺序。正式均分和达成率仅由选中分配的 8 条独立样本计算。',
+    '使用每队每节点的 3 条先导样本选最高合法总分，角色与单份光锥跨队互斥。同分按候选队顺序。正式均分和达成率仅由选中分配的 8 条独立样本计算。',
   )
 }
 
@@ -288,7 +330,7 @@ export async function solveAssignmentWithBudget(
   const reason =
     '每队每节点先比较 ' +
     initial +
-    ' 场，按角色互斥选取最高合法总分。同分按候选队顺序。' +
+    ' 场，按角色与单份光锥互斥选取最高合法总分。同分按候选队顺序。' +
     (check
       ? '入选组合按 ' + check + ' 组独立样本计算均分和达成率，首两场试跑计入复核。'
       : '时间不足以另做独立复核，以下均分和达成率仅供初筛。')

@@ -1,5 +1,5 @@
 import { seasonStamp } from './benchWinners'
-import { lineups } from './lineups'
+import { lineupById } from './lineups'
 import { version } from './model'
 import type { Outfit } from './benchKits'
 import { benchGrades } from './teamBench'
@@ -29,6 +29,8 @@ export type SeasonRow = StageRecord & {
   samples?: number
   tested?: number
   pending?: boolean
+  alternatives?: SeasonRow[]
+  screened?: number
 }
 export type SeasonSnapshot = {
   stamp?: string
@@ -54,7 +56,6 @@ export function seasonOrder(target: SeasonTarget, a: StageRecord, b: StageRecord
   return comparePriority(priority(target, a), priority(target, b))
 }
 
-const known = new Set(lineups.map((l) => l.id))
 // 每节点只缓存最新请求。旧请求失败时不能误删刚开始下载的新一批。
 const pending = new Map<string, { stamp: string; revision: string; request: Promise<SeasonSnapshot> }>()
 export function loadSeason(target: SeasonTarget, revision = getRevision()): Promise<SeasonSnapshot> {
@@ -79,9 +80,8 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
         d.rows.some((rows) => {
           if (!Array.isArray(rows)) return true
           const seen = new Set<string>()
-          return rows.some((v) => {
-            if (!known.has(v.id) || seen.has(v.id) || !v.roles) return true
-            seen.add(v.id)
+          function invalid(v: SeasonRow) {
+            if (!v || !v.roles || typeof v.roles !== 'object') return true
             const n = v.samples ?? d.samples
             const tested = v.tested ?? v.candidates
             return (
@@ -112,7 +112,16 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
               v.zero > v.clear ||
               v.flawless < 0 ||
               v.flawless > v.clear ||
-              (v.choice !== undefined && !stage.choices?.some((c) => c.key === v.choice))
+              (v.choice !== undefined && !stage?.choices?.some((c) => c.key === v.choice))
+            )
+          }
+          return rows.some((row) => {
+            if (!row || !lineupById.has(row.id) || seen.has(row.id) || invalid(row)) return true
+            seen.add(row.id)
+            return (
+              row.alternatives !== undefined &&
+              (!Array.isArray(row.alternatives) ||
+                row.alternatives.some((v) => !v || v.id !== row.id || !!v.alternatives || invalid(v)))
             )
           })
         })

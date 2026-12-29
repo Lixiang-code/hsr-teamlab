@@ -1,4 +1,5 @@
 import { character, configSchema, resolve, type Config, type Member } from './model'
+import { allocateCones, coneConflicts } from './coneAllocation'
 import { pointLimit } from './capacity'
 import { goldPackages } from './goldMenu'
 import { goldRules } from './goldRules'
@@ -117,7 +118,10 @@ function outfits(original: Member, raw: Member, keys: Set<string>, warn: (reason
 }
 
 export function prepareGold(req: GoldRequest, joint = false) {
-  const input = configSchema.parse(req.input)
+  const original = configSchema.parse(req.input)
+  const input = { ...original, team: allocateCones(original.team) }
+  const conflicts = coneConflicts(input.team)
+  if (conflicts.length) throw Error(conflicts.join('。') + '。请调整固定的光锥。')
   if (req.coins !== 1 && req.coins !== 2) throw Error('请选择增加一金或两金。')
   const packages = goldPackages({ ...req, input })
   // 联合求解同时比较更低成本的终点。没有投入资格的队伍仍须参加零金比较。
@@ -125,6 +129,7 @@ export function prepareGold(req: GoldRequest, joint = false) {
   const configs: Config[] = []
   const paths: GoldPath[] = []
   const warnings = new Set<string>()
+  if (input.team !== original.team) warnings.add('单份光锥已按站位分配，零金和加金共用同一份起始配置。')
   const seen = new Map<string, number>()
   const keys = new WeakMap<Member, string>()
   const memberKey = (m: Member) => {

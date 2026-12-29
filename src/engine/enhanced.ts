@@ -132,6 +132,7 @@ export class Enhanced {
     private readonly seed: number,
     private readonly sample: number,
     team: readonly Unit[] = [],
+    private readonly favorAutarky = false,
   ) {
     this.maxSP = pointLimit(team)
     this.dragonUnit = team.find((x) => x.id === '1213')
@@ -256,7 +257,7 @@ export class Enhanced {
         const drawn = this.draw() + this.draw(true)
         if (
           star(this.tilesUnit) >= 4 &&
-          roll(this.seed, this.sample, 1201, this.drawSkill++, 1410) < 0.24
+          (roll(this.seed, this.sample, 1201, this.drawSkill++, 1410) < 0.24 || this.favorAutarky)
         )
           this.autarky = true
         this.closed = this.fourEqual()

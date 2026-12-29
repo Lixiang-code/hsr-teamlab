@@ -2,7 +2,8 @@
 import { alignStars, buildGrade, forRelicGrade } from './gradeStars'
 import { roleFor, rolePlans } from './relicPlans'
 import { recommendedCone, tierNames } from './conePlans'
-import { middleSource } from './coneTypes'
+import { midConeChoices } from './coneAllocation'
+import { limitedStock, middleSource } from './coneTypes'
 import { character, cones, sets, type Member } from './model'
 import { changeEquipment, equipGrade } from './relics'
 import type { Grade } from './relicTypes'
@@ -298,11 +299,15 @@ export function gearChoices(m: Member, kind: GearKind): GearChoice[] {
           if (role === plan) existing.reason += ' / ' + label
           continue
         }
-        const origin = middleSource(cone)
+        const origin = middleSource(cone) ?? limitedStock.get(cone)?.source
         options.push({ id: cone, rank, reason: label + (origin ? ' · ' + origin : '') })
       }
     }
-    // 只列这个角色已注册的适配光锥，跨定位的方案排在当前方案之后。
+    for (const id of midConeChoices(m).slice(1)) {
+      const alt = options.find((x) => x.id === id)
+      if (!alt) options.push({ id, rank: 5, reason: '中配备选' })
+      else if (id === '21064') alt.reason += ' / 中配备选'
+    }
     return options.slice(0, 5)
   }
   const options: GearChoice[] = [

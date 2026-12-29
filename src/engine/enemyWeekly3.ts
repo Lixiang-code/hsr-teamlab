@@ -509,7 +509,7 @@ export class WeeklyField {
       const players = this.heroes(),
         seq = players.slice(0, 5)
       while (seq.length < 5 && players.length)
-        seq.push(players[Math.floor(s.random(44 + seq.length) * players.length)])
+        seq.push(this.f.life.drawVictim(players, s.random(44 + seq.length)))
       if (seq.length) m.divided = seq
     }
   }
@@ -532,7 +532,7 @@ export class WeeklyField {
         const list = actors.slice(),
           marked: number[] = []
         while (marked.length < (phase(x) === 1 ? 1 : 2) && list.length)
-          marked.push(...list.splice(Math.floor(s.random(21 + marked.length) * list.length), 1))
+          marked.push(this.f.life.drawVictim(list, s.random(21 + marked.length), true))
         s.marked = marked
         this.f.boss.queue(
           j,
@@ -540,7 +540,7 @@ export class WeeklyField {
         )
       } else if (key === logos && charge) this.f.boss.queue(j, prep2('一场愚者的忤逆'))
       else if (key === logos && phase(x) === 1 && !k) {
-        const target = actors[Math.floor(s.random(28) * actors.length)]
+        const target = this.f.life.drawVictim(actors, s.random(28))
         s.marked = [target]
         this.f.boss.queue(j, prep2('痴愚的求索', { target }))
       } else if (key === myth)

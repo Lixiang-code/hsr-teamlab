@@ -32,7 +32,10 @@ const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   const copy = { ...m }
   if (!m.relicFit || m.relicFit.grade === '自定义' || m.relicFit.grade === buildGrade(m))
     tags.delete('relicGrade')
-  if (tags.size) copy.manualFields = [...tags]
+  const grade = buildGrade(m)
+  // 自动让出单份光锥后，即使其他手改被清空也保留空标签。导入时才能区分旧档的手选光锥。
+  if (tags.size || (grade && recommendedCone(m.id, grade, m.relicRole).cone !== m.cone))
+    copy.manualFields = [...tags]
   else delete copy.manualFields
   return copy
 }

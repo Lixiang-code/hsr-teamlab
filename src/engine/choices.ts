@@ -15,7 +15,8 @@ import {
 import { newMember, changeRole, changeEquipment } from './relics'
 import { baseRoles, rolePlans } from './relicPlans'
 import { conesFor } from './conePlans'
-import { shardCones } from './coneTypes'
+import { coneConflicts, midConeChoices } from './coneAllocation'
+import { duplicateCones, shardCones } from './coneTypes'
 import { pointLimit } from './capacity'
 import type { Grade } from './relicTypes'
 
@@ -383,6 +384,8 @@ export function currentOptions(
 ): Decision {
   const m = c.team[slot],
     opts: Option[] = [{ team: c.team, label: '原方案', detail: '当前输入的全部属性' }]
+  const conflicts = coneConflicts(c.team)
+  if (conflicts.length) throw Error(conflicts.join('。') + '。请先调整队伍。')
   const p = conesFor(m.id, m.relicRole)
   const names = {
     exRank: '奇缘星魂',
@@ -422,9 +425,8 @@ export function currentOptions(
   } else {
     if (m.conePinned) throw Error('光锥已固定。要比较光锥，请先在队员编辑器解除固定。')
     if (kind === 'cone') {
-      for (const k of ['low', 'mid', 'high'] as const) {
-        const cone = p[k],
-          rank = k === 'high' || shardCones.has(cone) ? 1 : 5
+      for (const cone of new Set([p.low, ...midConeChoices(m), p.high])) {
+        const rank = cone === p.high || shardCones.has(cone) ? 1 : 5
         add(changeEquipment(m, { cone, rank }), coneLabel(cone) + ' 叠' + rank, p.note)
       }
     } else {
@@ -440,6 +442,7 @@ export function currentOptions(
   }
   const seen = new Set<string>()
   const options = opts.filter((o) => {
+    if (duplicateCones(o.team).length) return false
     const key = JSON.stringify(
       o.team.map(resolve).map(({ relicFit, conePinned, relicRole, ...x }) => x),
     )
@@ -454,12 +457,14 @@ export function currentOptions(
     source: kind === 'exRank' ? exRanks[m.id].source : p.source,
     slot,
     axis: names[kind],
-    why: '其余面板保持不变。实际库存、重复持有和资源成本由你判断。',
+    why: '保留其他队员的装备，排除与其冲突的单份光锥。',
     options,
   }
 }
 export function asConfig(c: Config, option: Option): Config {
   const team = option.team
+  const conflicts = coneConflicts(team)
+  if (conflicts.length) throw Error(conflicts.join('。') + '。请先调整光锥。')
   const sp = Math.min(c.sp, pointLimit(team))
   const encounter = c.encounter
     ? {

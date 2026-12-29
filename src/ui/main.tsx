@@ -24,6 +24,7 @@ import { StageModal, StageInfo, CurrentRules, activeStage } from './Stages'
 import { getStage, stageTag } from '../engine/stages'
 import { stageSetup } from '../engine/stageSetup'
 import { roleFor } from '../engine/relicPlans'
+import { allocateCones, coneConflicts, fixedCone, suggestedMidCones } from '../engine/coneAllocation'
 import { coneName } from './ConeFit'
 import { equipRecommended, newLineup, newMember, defaultGrade } from '../engine/relics'
 import { grades, budgets, type Grade } from '../engine/relicTypes'
@@ -72,6 +73,7 @@ import {
   configSchema,
   defaultEncounter,
   version,
+  draftQuerySchema,
   querySchema,
   resolve,
   type Config,
@@ -204,6 +206,21 @@ function App() {
     [pickRole, setPickRole] = useState('main'),
     [serial, increment] = useState(0)
   const team = cfg.team.map(resolve)
+  const conflicts = coneConflicts(cfg.team)
+  const previewTeam =
+    modal === 'equip'
+      ? cfg.team.map((m) => equipRecommended(alignStars(m, allGrade), allGrade, keepAllCones))
+      : []
+  // 临时移除旧手改标签，切换确认仍根据原始记录列出会受影响的项目。
+  const autoTeam = previewTeam.map((m) => ({ ...m, manualFields: undefined }))
+  const suggested = keepAllCones ? undefined : suggestedMidCones(autoTeam)
+  const equipTeam = keepAllCones
+    ? previewTeam
+    : allocateCones(autoTeam, suggested).map((m, i) => ({
+        ...m,
+        manualFields: previewTeam[i].manualFields ?? m.manualFields,
+      }))
+  const equipConflicts = coneConflicts(equipTeam)
   const stage = getStage(cfg.encounter?.challenge)
   const [lastTarget, remember] = useState(cfg.encounter ?? defaultEncounter())
   function switchTarget(active: boolean) {
@@ -266,8 +283,9 @@ function App() {
         ),
       )
       setPrecision(0)
-      const reference = compare ? withSustain(active, l, benchGrades[tier]) : null
-      update(active, reference ?? null, reference ? 10 : 8)
+      const allocated = { ...active, team: allocateCones(active.team) }
+      const reference = compare ? withSustain(allocated, l, benchGrades[tier]) : null
+      update(allocated, reference ?? null, reference ? 10 : 8)
     })
   }
   function applySeason(party: Config) {
@@ -275,7 +293,7 @@ function App() {
       ephemeral.current = false
       editor(0)
       setPrecision(0)
-      update(active, null, 10)
+      update({ ...active, team: allocateCones(active.team) }, null, 10)
     })
   }
   function loadPlan(title: string, c: Config, b: Preset | null = null, to = 0) {
@@ -302,7 +320,11 @@ function App() {
       ...(baseline && kind !== 'verify' ? { baseline: baseline.config } : {}),
     })
     if (!q.success) {
-      fail('请检查队伍和战斗参数。')
+      const other = baseline && kind !== 'verify' ? coneConflicts(baseline.config.team) : []
+      fail(
+        conflicts.join('。') ||
+          (other.length ? '基准方案中' + other.join('。') : '请检查队伍和战斗参数。'),
+      )
       return
     }
     if (kind === 'estimate') {
@@ -441,7 +463,7 @@ function App() {
       toast('该角色已在队伍中')
       return
     }
-    loadPlan('从资料库换人', { ...cfg, team }, baseline)
+    loadPlan('从资料库换人', { ...cfg, team: allocateCones(team) }, baseline)
   }
   // 导出沿用旧版输入格式。已完成的批量用实际场数，便于命令行按同一批样本复算。
   function exportConfig(c: Config) {
@@ -470,7 +492,7 @@ function App() {
       if (f.size > 131072) throw Error()
       const raw = JSON.parse(await f.text())
       if (raw.baseline) {
-        const q = querySchema.parse({ config: raw.config, baseline: raw.baseline })
+        const q = draftQuerySchema.parse({ config: raw.config, baseline: raw.baseline })
         loadPlan('导入方案', recoverConfig(q.config), {
           name: '导入基准',
           config: recoverConfig(q.baseline!),
@@ -572,6 +594,19 @@ function App() {
         }
       />
       <main className={'shell ' + (page >= 7 || page === 1 ? 'client-shell' : 'legacy-shell')}>
+        {!!conflicts.length && [0, 1, 3, 8, 9, 10].includes(page) && (
+          <div className="warning row between wrap" role="alert">
+            <span>{conflicts.join('。')}。手选与固定光锥需手动调整。</span>
+            {!coneConflicts(cfg.team.filter(fixedCone)).length && (
+              <button
+                className="link"
+                onClick={() => update({ ...cfg, team: allocateCones(cfg.team) })}
+              >
+                自动分配可调整的光锥
+              </button>
+            )}
+          </div>
+        )}
         {page === 1 ? (
           <SpeedDesk
             key={JSON.stringify(cfg)}
@@ -1358,8 +1393,18 @@ function App() {
             />
             本次更换遗器与星魂，保留全队光锥和叠影
           </label>
+          {suggested && (
+            <p className="hint">
+              本队中配优先给欢愉辅助装备「菇菇嘎嘎历险记」，不同装备者的易伤可叠加。
+            </p>
+          )}
+          {equipConflicts.map((line) => (
+            <p className="warning" key={line}>
+              {line}。请先调整固定的光锥。
+            </p>
+          ))}
           {cfg.team.map((m, i) => {
-            const next = resolve(equipRecommended(alignStars(m, allGrade), allGrade, keepAllCones))
+            const next = resolve(equipTeam[i])
             return (
               <div className="relic-preview" key={m.id}>
                 <b>
@@ -1388,19 +1433,10 @@ function App() {
             </button>
             <button
               className="primary"
+              disabled={!!equipConflicts.length}
               onClick={() =>
-                review(
-                  '应用全队配装',
-                  [cfg],
-                  [
-                    {
-                      ...cfg,
-                      team: cfg.team.map((m) =>
-                        equipRecommended(alignStars(m, allGrade), allGrade, keepAllCones),
-                      ),
-                    },
-                  ],
-                  ([next]) => update(next),
+                review('应用全队配装', [cfg], [{ ...cfg, team: equipTeam }], ([next]) =>
+                  update({ ...next, team: allocateCones(next.team) }),
                 )
               }
             >

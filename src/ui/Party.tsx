@@ -36,6 +36,8 @@ import {
 } from 'lucide-react'
 import { type Config, type Member, defaultEncounter, character, resolve } from '../engine/model'
 import { roleFor } from '../engine/relicPlans'
+import { allocateCones, updateMemberCones } from '../engine/coneAllocation'
+import { singleCopy } from '../engine/coneTypes'
 import { newMember } from '../engine/relics'
 import { lineups } from '../engine/lineups'
 import { benchModes, benchGrades, startingSkills, buildParty } from '../engine/teamBench'
@@ -156,7 +158,7 @@ export function Party({ a }: { a: PartyActions }) {
     }
     if (id !== old)
       review('更换队员', [cfg], [updated], ([c]) => {
-        replaceConfig(c)
+        replaceConfig({ ...c, team: allocateCones(c.team) })
         choose(-1)
         move(-1)
       })
@@ -251,7 +253,12 @@ export function Party({ a }: { a: PartyActions }) {
                 <button className="squad-cone" onClick={gear}>
                   <ConeIcon id={m.cone} size={31} />
                   <span>{m.cone ? coneName(m.cone) : '未装备光锥'}</span>
-                  {m.cone && <small>叠 {m.rank}</small>}
+                  {m.cone && (
+                    <small>
+                      叠 {m.rank}
+                      {singleCopy(m.cone) ? ' · 限一' : ''}
+                    </small>
+                  )}
                 </button>
                 <div className="squad-sets">
                   {[...new Set([m.set1, m.set2, m.planar].filter(Boolean))].map((id) => (
@@ -360,7 +367,7 @@ export function Equipment({ a }: { a: PartyActions }) {
       <GearPanel
         review={review}
         member={cfg.team[i]}
-        change={(v) => a.replaceConfig({ ...cfg, team: cfg.team.map((m, j) => (i === j ? v : m)) })}
+        change={(v) => a.replaceConfig({ ...cfg, team: updateMemberCones(cfg.team, i, v) })}
         openAdvanced={() => open('edit')}
       />
       <div className="squad-nav">

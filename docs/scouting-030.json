@@ -1,0 +1,293 @@
+{
+  "version": "0.30.0",
+  "tier": 1,
+  "strategy": "auto",
+  "battleSeed": 2026,
+  "searchSeed": 0,
+  "roster": "builtInLineups",
+  "pilotSample": 730000,
+  "realSamples": [731000, 731001],
+  "judgeSamples": [732000, 732001, 732002, 732003, 732004, 732005],
+  "holdout": {
+    "sourceVersion": "0.29.0",
+    "sourceCommit": "84fb64ba87780410dcb62baf58e57315ca20f24b",
+    "sourcePath": "public/season/<node>.json",
+    "poolSize": 96,
+    "countPerNode": 4,
+    "budgetPerNode": 500,
+    "nodes": [
+      {
+        "node": "hall-1037-upper",
+        "stamp": "80df970d4a2d",
+        "snapshotSHA256": "0473923b96e4ad0d9d6f5300fcb9bde77d26269f0215a79addf8d98dbd289e27",
+        "stats": {"runs": 500, "optimistic": 436, "real": 64, "teams": 131, "groups": 15, "doubleSwaps": 69, "deferred": 27, "audited": 3, "firstPass": 56, "ms": 34190, "refinements": 0},
+        "judgeRuns": 42,
+        "cases": [
+          {
+            "id": "evan-aha",
+            "original": {"team": ["1505", "1502", "1511", "1503"], "roles": {}, "choice": null, "best": {"sample": 732000, "score": null, "bestTurn": 0, "bestAV": 54.38598653797946}},
+            "screened": true,
+            "verifiedAt": 99,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1505", "1502", "1511", "1503"], "roles": {}, "choice": null, "best": {"sample": 732000, "score": null, "bestTurn": 0, "bestAV": 54.38598653797946}}
+          },
+          {
+            "id": "wolf-duo",
+            "original": {"team": ["1506", "1501", "1511", "1503"], "roles": {"1501": "fast", "1506": "diviner"}, "choice": null, "best": {"sample": 732000, "score": null, "bestTurn": 0, "bestAV": 55.149937889317606}},
+            "screened": true,
+            "verifiedAt": 57,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1506", "1501", "1511", "1503"], "roles": {"1501": "fast-atk"}, "choice": null, "best": {"sample": 732000, "score": null, "bestTurn": 0, "bestAV": 55.65370557654965}}
+          },
+          {
+            "id": "rush-ellen-spark",
+            "original": {"team": ["1514", "1515", "1512", "1306"], "roles": {"1306": "eagle-first"}, "choice": null, "best": {"sample": 732002, "score": null, "bestTurn": 0, "bestAV": 81.52218518083939}},
+            "screened": false,
+            "verifiedAt": null,
+            "qualified": false,
+            "sameOrder": false
+          },
+          {
+            "id": "rush-sparxie-director",
+            "original": {"team": ["1501", "1502", "1511", "8009"], "roles": {"1501": "fast-atk"}, "choice": null, "best": {"sample": 732000, "score": null, "bestTurn": 0, "bestAV": 81.67395772736836}},
+            "screened": true,
+            "verifiedAt": null,
+            "qualified": false,
+            "sameOrder": false
+          }
+        ],
+        "alternative": {"team": ["1505", "1513", "1502", "1503"], "roles": {}, "choice": null, "best": {"sample": 732005, "score": null, "bestTurn": 0, "bestAV": 76.20280719602344}}
+      },
+      {
+        "node": "pf-2028-4-upper",
+        "stamp": "2231164f34c5",
+        "snapshotSHA256": "5acc0f845087e298e9eb143d72fbeca1a0765fbf2e6aea893f803229479ae07e",
+        "stats": {"runs": 500, "optimistic": 456, "real": 44, "teams": 84, "groups": 11, "doubleSwaps": 42, "deferred": 4, "audited": 1, "firstPass": 76, "ms": 34055, "refinements": 0},
+        "judgeRuns": 48,
+        "cases": [
+          {
+            "id": "rush-tide-aeon-song",
+            "original": {"team": ["1513", "1504", "1511", "1512"], "roles": {"1513": "diviner"}, "choice": "euphoria", "best": {"sample": 732000, "score": 40000, "bestTurn": null, "bestAV": 31.91369278652149}},
+            "screened": false,
+            "verifiedAt": null,
+            "qualified": false,
+            "sameOrder": false
+          },
+          {
+            "id": "rush-wolf-stream",
+            "original": {"team": ["1506", "1501", "1511", "1502"], "roles": {"1501": "fast", "1506": "diviner"}, "choice": "euphoria", "best": {"sample": 732000, "score": 40000, "bestTurn": null, "bestAV": 32.26721092850813}},
+            "screened": true,
+            "verifiedAt": 182,
+            "qualified": true,
+            "sameOrder": false,
+            "recovered": {"team": ["1506", "1501", "1502", "1511"], "roles": {"1501": "fast-atk"}, "choice": "euphoria", "best": {"sample": 732000, "score": 40000, "bestTurn": null, "bestAV": 32.48224569502206}}
+          },
+          {
+            "id": "rush-evan-mc",
+            "original": {"team": ["1505", "1502", "1511", "8009"], "roles": {}, "choice": "euphoria", "best": {"sample": 732004, "score": 40000, "bestTurn": null, "bestAV": 32.65159128594011}},
+            "screened": true,
+            "verifiedAt": 79,
+            "qualified": true,
+            "sameOrder": false,
+            "recovered": {"team": ["1505", "1502", "8009", "1511"], "roles": {"1505": "opening-dps"}, "choice": "euphoria", "best": {"sample": 732002, "score": 40000, "bestTurn": null, "bestAV": 32.65159128594011}}
+          },
+          {
+            "id": "sparxie-aha",
+            "original": {"team": ["1501", "1502", "1511", "1503"], "roles": {"1501": "fast-atk"}, "choice": "euphoria", "best": {"sample": 732004, "score": 40000, "bestTurn": null, "bestAV": 48.19557615536363}},
+            "screened": true,
+            "verifiedAt": 142,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1501", "1502", "1511", "1503"], "roles": {}, "choice": "euphoria", "best": {"sample": 732000, "score": 40000, "bestTurn": null, "bestAV": 32.967175481557014}}
+          }
+        ],
+        "alternative": {"team": ["1501", "1513", "1502", "1511"], "roles": {"1501": "fast-atk"}, "choice": "euphoria", "best": {"sample": 732000, "score": 40000, "bestTurn": null, "bestAV": 31.634655815118748}}
+      },
+      {
+        "node": "as-3023-4-2",
+        "stamp": "630d88a910d6",
+        "snapshotSHA256": "a824ec0272275cd70279b40c0783eaeaabaec44f0ac0790ac39561a2d234dc34",
+        "stats": {"runs": 499, "optimistic": 453, "real": 46, "teams": 83, "groups": 8, "doubleSwaps": 40, "deferred": 25, "audited": 8, "firstPass": 76, "ms": 50735, "refinements": 0},
+        "judgeRuns": 48,
+        "cases": [
+          {
+            "id": "evan-aha",
+            "original": {"team": ["1505", "1502", "1511", "1503"], "roles": {"1502": "lead-atk"}, "choice": "3111041", "best": {"sample": 732003, "score": 3956, "bestTurn": null, "bestAV": 43.31128508715758}},
+            "screened": true,
+            "verifiedAt": 77,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1505", "1502", "1511", "1503"], "roles": {}, "choice": "3111041", "best": {"sample": 732000, "score": 3966, "bestTurn": null, "bestAV": 33.12482392147307}}
+          },
+          {
+            "id": "rush-ash-song-tribbie",
+            "original": {"team": ["1504", "1507", "1512", "1403"], "roles": {"1507": "slow"}, "choice": "3111041", "best": {"sample": 732005, "score": 3947, "bestTurn": null, "bestAV": 52.127209203553114}},
+            "screened": true,
+            "verifiedAt": null,
+            "qualified": false,
+            "sameOrder": false
+          },
+          {
+            "id": "tide-aha",
+            "original": {"team": ["1513", "1502", "1511", "1503"], "roles": {"1513": "diviner"}, "choice": "3111041", "best": {"sample": 732000, "score": 3958, "bestTurn": null, "bestAV": 41.72281987303646}},
+            "screened": true,
+            "verifiedAt": 348,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1513", "1502", "1511", "1503"], "roles": {}, "choice": "3111041", "best": {"sample": 732000, "score": 3968, "bestTurn": null, "bestAV": 31.866708985856604}}
+          },
+          {
+            "id": "rush-wolf-stream",
+            "original": {"team": ["1506", "1501", "1511", "1502"], "roles": {"1501": "fast", "1506": "rush"}, "choice": "3111041", "best": {"sample": 732000, "score": 3957, "bestTurn": null, "bestAV": 42.67556496561717}},
+            "screened": true,
+            "verifiedAt": 188,
+            "qualified": true,
+            "sameOrder": false,
+            "recovered": {"team": ["1506", "1501", "1502", "1511"], "roles": {}, "choice": "3111041", "best": {"sample": 732000, "score": 3956, "bestTurn": null, "bestAV": 43.2799749901674}}
+          }
+        ],
+        "alternative": {"team": ["1510", "1224", "1512", "1414"], "roles": {"1510": "opening-dps"}, "choice": "3111041", "best": {"sample": 732000, "score": 3944, "bestTurn": null, "bestAV": 55.9801845379848}}
+      },
+      {
+        "node": "king-48-normal",
+        "stamp": "9bc46d912359",
+        "snapshotSHA256": "d243ee534f01a47df92fbf1c85179fab4694af7a411116fb1b5adf72610a3c94",
+        "stats": {"runs": 499, "optimistic": 445, "real": 54, "teams": 82, "groups": 10, "doubleSwaps": 44, "deferred": 44, "audited": 10, "firstPass": 86, "ms": 33898, "refinements": 0},
+        "judgeRuns": 48,
+        "cases": [
+          {
+            "id": "wolf-aha",
+            "original": {"team": ["1506", "1502", "1511", "1503"], "roles": {"1506": "diviner"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 78.00884564396762}},
+            "screened": true,
+            "verifiedAt": 87,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1506", "1502", "1511", "1503"], "roles": {"1503": "eagle", "1506": "rush"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 67.78301269800775}}
+          },
+          {
+            "id": "sparxie-aha",
+            "original": {"team": ["1501", "1502", "1511", "1503"], "roles": {"1501": "fast"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 88.09998773350955}},
+            "screened": true,
+            "verifiedAt": 89,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1501", "1502", "1511", "1503"], "roles": {"1501": "fast-atk"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 88.0320297184416}}
+          },
+          {
+            "id": "evan-aha",
+            "original": {"team": ["1505", "1502", "1511", "1503"], "roles": {"1505": "opening-dps"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 88.23997789311886}},
+            "screened": true,
+            "verifiedAt": 145,
+            "qualified": true,
+            "sameOrder": true,
+            "recovered": {"team": ["1505", "1502", "1511", "1503"], "roles": {"1505": "opening-dps"}, "choice": "chortle", "best": {"sample": 732000, "score": 3, "bestTurn": 0, "bestAV": 88.23997789311886}}
+          },
+          {
+            "id": "cast-tribbie",
+            "original": {"team": ["1407", "1413", "1403", "1409"], "roles": {"1403": "eagle"}, "choice": "navigator", "best": {"sample": 732001, "score": 3, "bestTurn": 0, "bestAV": 123.30330995158215}},
+            "screened": false,
+            "verifiedAt": null,
+            "qualified": false,
+            "sameOrder": false
+          }
+        ],
+        "alternative": {"team": ["1506", "1513", "1502", "1503"], "roles": {}, "choice": "chortle", "best": {"sample": 732001, "score": 3, "bestTurn": 0, "bestAV": 129.39544134577505}}
+      }
+    ]
+  },
+  "smallPool": {
+    "pool": ["1510", "1224", "1004", "1313", "1512", "1414", "1306", "1217"],
+    "required": ["1510"],
+    "compare": {
+      "node": "hall-1037-upper",
+      "budgetPerMethod": 120,
+      "legal": 35,
+      "reference": {
+        "method": "enumerate",
+        "stats": {"runs": 512, "optimistic": 0, "real": 512, "teams": 35, "groups": 0, "doubleSwaps": 0, "deferred": 0, "audited": 0, "firstPass": 1, "ms": 29271, "refinements": 0},
+        "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {"1306": "eagle-first"}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 92.4578823889514}}
+      },
+      "methods": [
+        {
+          "method": "five",
+          "stats": {"runs": 119, "optimistic": 87, "real": 32, "teams": 22, "groups": 9, "doubleSwaps": 0, "deferred": 0, "audited": 0, "firstPass": 17, "ms": 4781, "refinements": 0},
+          "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 99.74569283800076}}
+        },
+        {
+          "method": "random",
+          "stats": {"runs": 120, "optimistic": 102, "real": 18, "teams": 26, "groups": 5, "doubleSwaps": 10, "deferred": 0, "audited": 0, "firstPass": 40, "ms": 4078, "refinements": 0},
+          "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 99.74569283800076}}
+        },
+        {
+          "method": "full",
+          "stats": {"runs": 119, "optimistic": 79, "real": 40, "teams": 20, "groups": 3, "doubleSwaps": 9, "deferred": 0, "audited": 0, "firstPass": 5, "ms": 3420, "refinements": 0},
+          "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 99.74569283800076}}
+        },
+        {
+          "method": "directed",
+          "stats": {"runs": 119, "optimistic": 91, "real": 28, "teams": 23, "groups": 4, "doubleSwaps": 10, "deferred": 0, "audited": 0, "firstPass": 41, "ms": 3507, "refinements": 7},
+          "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {"1306": "eagle-first"}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 92.4578823889514}}
+        }
+      ],
+      "ablation": {
+        "method": "directed --no-refine",
+        "stats": {"runs": 119, "optimistic": 99, "real": 20, "teams": 25, "groups": 5, "doubleSwaps": 12, "deferred": 0, "audited": 0, "firstPass": 41, "ms": 3775, "refinements": 0},
+        "winner": {"team": ["1510", "1313", "1512", "1306"], "roles": {}, "choice": null, "clear": 2, "best": {"sample": 731000, "score": null, "bestTurn": 0, "bestAV": 99.74569283800076}}
+      }
+    },
+    "discover": {
+      "node": "as-3023-4-2",
+      "budget": 500,
+      "stats": {"runs": 300, "optimistic": 206, "real": 94, "teams": 35, "groups": 10, "doubleSwaps": 16, "deferred": 3, "audited": 3, "firstPass": 61, "ms": 24301, "refinements": 12},
+      "proposals": [
+        {"team": ["1510", "1224", "1512", "1414"], "roles": {"1510": "opening-dps"}, "choice": "3111041", "clear": 2, "best": {"sample": 731000, "score": 3961, "bestTurn": null, "bestAV": 38.36832961086923}},
+        {"team": ["1510", "1004", "1306", "1217"], "roles": {"1510": "active"}, "choice": "3111041", "clear": 2, "best": {"sample": 731001, "score": 3853, "bestTurn": null, "bestAV": 146.51352522910696}}
+      ]
+    }
+  },
+  "assist": {
+    "team": ["1510", "1224/1004", "1313", "1512"],
+    "samples": [0, 1, 2, 3, 4, 5],
+    "runs": 192,
+    "choice": {"as-3023-4-2": "3111092", "hall-1037-upper": null},
+    "normal": 1512,
+    "extra": 1153,
+    "selectedRows": [
+      {"node": "as-3023-4-2", "partner": "1224", "eidolon": 1, "role": "main", "clear": 0, "best": {"sample": 1, "score": 1061, "av": null, "turns": null, "assists": 17}, "assists": 52, "extra": 26, "wipes": 6},
+      {"node": "as-3023-4-2", "partner": "1224", "eidolon": 2, "role": "main", "clear": 0, "best": {"sample": 1, "score": 1053, "av": null, "turns": null, "assists": 14}, "assists": 41, "extra": 16, "wipes": 6},
+      {"node": "as-3023-4-2", "partner": "1004", "eidolon": 1, "role": "main", "clear": 2, "best": {"sample": 3, "score": 3866, "av": 133.85365422986902, "turns": null, "assists": 19}, "assists": 88, "extra": 51, "wipes": 4},
+      {"node": "as-3023-4-2", "partner": "1004", "eidolon": 2, "role": "main", "clear": 3, "best": {"sample": 3, "score": 3897, "av": 102.28788952142706, "turns": null, "assists": 17}, "assists": 82, "extra": 43, "wipes": 3},
+      {"node": "as-3023-4-2", "partner": "1224", "eidolon": 1, "role": "opening-dps", "clear": 0, "best": {"sample": 4, "score": 1025, "av": null, "turns": null, "assists": 16}, "assists": 77, "extra": 50, "wipes": 6},
+      {
+        "node": "as-3023-4-2",
+        "partner": "1224",
+        "eidolon": 2,
+        "role": "opening-dps",
+        "clear": 1,
+        "best": {"sample": 4, "score": 3937, "av": 62.381372569479964, "turns": null, "assists": 23},
+        "assists": 85,
+        "extra": 43,
+        "wipes": 5
+      },
+      {"node": "as-3023-4-2", "partner": "1004", "eidolon": 1, "role": "opening-dps", "clear": 0, "best": {"sample": 3, "score": 1084, "av": null, "turns": null, "assists": 21}, "assists": 91, "extra": 50, "wipes": 6},
+      {
+        "node": "as-3023-4-2",
+        "partner": "1004",
+        "eidolon": 2,
+        "role": "opening-dps",
+        "clear": 1,
+        "best": {"sample": 2, "score": 3894, "av": 105.06577544199025, "turns": null, "assists": 20},
+        "assists": 95,
+        "extra": 38,
+        "wipes": 5
+      },
+      {"node": "hall-1037-upper", "partner": "1224", "eidolon": 1, "role": "main", "clear": 6, "best": {"sample": 1, "score": null, "av": 218.90918771812343, "turns": 0, "assists": 15}, "assists": 95, "extra": 42, "wipes": 0},
+      {"node": "hall-1037-upper", "partner": "1224", "eidolon": 2, "role": "main", "clear": 6, "best": {"sample": 0, "score": null, "av": 112.05461918577949, "turns": 0, "assists": 16}, "assists": 87, "extra": 26, "wipes": 0},
+      {"node": "hall-1037-upper", "partner": "1004", "eidolon": 1, "role": "main", "clear": 6, "best": {"sample": 0, "score": null, "av": 188.4142710240233, "turns": 0, "assists": 15}, "assists": 93, "extra": 39, "wipes": 0},
+      {"node": "hall-1037-upper", "partner": "1004", "eidolon": 2, "role": "main", "clear": 6, "best": {"sample": 0, "score": null, "av": 192.19554558503742, "turns": 0, "assists": 14}, "assists": 87, "extra": 30, "wipes": 0}
+    ],
+    "sample4At62_38AV": {"node": "as-3023-4-2", "partner": "1224", "eidolon": 2, "role": "opening-dps", "triggers": ["普通", "歼破", "歼破", "普通", "歼破", "歼破", "普通", "歼破", "歼破", "普通", "歼破"]}
+  }
+}

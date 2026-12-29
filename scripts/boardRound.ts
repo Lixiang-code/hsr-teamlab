@@ -18,12 +18,20 @@ import {
   type SeasonTarget,
 } from '../src/engine/seasonTargets'
 import { seasonOrder, type SeasonRow, type StageRecord } from '../src/engine/seasonRanking'
+import { optimisticConfig } from '../src/engine/optimistic'
 import { version, resolve } from '../src/engine/model'
 import { kingRounds } from '../src/engine/challengeKing'
 import { stageSetup } from '../src/engine/stageSetup'
 import { optimize, run } from '../src/engine/rotation'
+import { benchRecords, finishScreen, type ScreenLog } from './boardScreen'
 
-export type Shot = StageRecord & { intact: boolean; wipe: boolean; kills: number }
+export type Shot = StageRecord & {
+  intact: boolean
+  wipe: boolean
+  kills: number
+  bossLeft?: number
+  survivalDebt?: { peak: number; remaining: number; limit: number; exceeded: boolean }
+}
 export type NodeLog = { sets: Shot[][]; extras: Shot[][]; complete?: SeasonRow }
 export type Log = {
   id: string
@@ -31,11 +39,14 @@ export type Log = {
   core: Shot[][][]
   ready: Record<string, KitResult>
   nodes: Record<string, NodeLog>
+  screen?: Record<string, ScreenLog>
 }
 export const baseStages: readonly string[] = [...benchModes, ...sprintModes, ...pressureStages]
 export const real = seasonTargets.filter((t) => !pressureStages.some((id) => t.id === id))
 export const pilotCount = 2
+import { readRegistry, inactive } from './boardRoster'
 export function specs() {
+  const paused = inactive(readRegistry(process.env.BOARD_CACHE).history)
   return benchGrades
     .flatMap((grade, g) =>
       lineups.map((line, i) => ({
@@ -43,11 +54,12 @@ export function specs() {
         g,
         index: i * benchGrades.length + g,
         options: teamOutfits(line, grade),
+        paused: paused(line.id, g),
       })),
     )
     .sort((a, b) => a.index - b.index)
 }
-export type Spec = ReturnType<typeof specs>[number]
+export type Spec = Omit<ReturnType<typeof specs>[number], 'paused'> & { paused?: string[] }
 export function loadLog(dir: string, s: Spec): Log {
   const path = join(dir, s.line.id + '-' + s.g + '.json')
   if (existsSync(path)) return JSON.parse(readFileSync(path, 'utf8'))
@@ -68,9 +80,24 @@ export function shot(
   stage: string,
   sample: number,
   choice?: string,
+  optimistic = false,
+  rescue?: { carry: string; limit: number },
+  boost?: { atkPct: number; spd: number; err: number }[],
 ): Shot {
   const raw = buildParty({ ...l, roles }, stage, benchGrades[g])
-  const c = choice ? stageSetup(raw, stage, choice) : raw
+  const base = choice ? stageSetup(raw, stage, choice) : raw
+  // 互斥的装备主属性仅用于预筛，不能同时套用受击引导、概率与欠血补偿。
+  if (boost) {
+    if (!optimistic || rescue || boost.length !== base.team.length)
+      throw Error('主属性试探不得作为真实样本或叠加其他优待')
+    base.team = base.team.map((m, i) => ({
+      ...m,
+      atkPct: m.atkPct + boost[i].atkPct,
+      spd: m.spd + boost[i].spd,
+      err: m.err + boost[i].err,
+    }))
+  }
+  const c = optimistic && !boost ? optimisticConfig(base, rescue) : base
   const units = c.team.map(resolve)
   const r = run(c, units, optimize(c, units), sample, false)
   const f = r.combat!
@@ -92,6 +119,10 @@ export function shot(
     intact: f.alive,
     wipe: f.defeat,
     kills: f.kills,
+    ...(boost && f.bossProgress && f.bossProgress.total > 0
+      ? { bossLeft: f.bossProgress.remaining / f.bossProgress.total }
+      : {}),
+    ...(optimistic && rescue && f.survivalDebt ? { survivalDebt: f.survivalDebt } : {}),
   }
 }
 function best(target: SeasonTarget, records: Shot[]) {
@@ -126,21 +157,29 @@ export function runRound(
   round: number,
   k: number,
   include: Set<string> | undefined = undefined,
+  onProbe?: () => void,
 ) {
   const { line, options, g } = s
   const roles = options[k]
   if (!roles || round >= benchSamples) return 0
   let work = 0
   if (!log.ready[k] && (!include || include.has('bench'))) {
-    const records = (log.core[k] ??= [])
-    if (records.length === round) {
+    const records = onProbe ? benchRecords(s, log, round, k) : (log.core[k] ??= [])
+    if (records?.length === round) {
       records.push(baseStages.map((stage) => shot(line, g, roles, stage, round)))
       work += baseStages.length
+    }
+    if (onProbe && round === pilotCount - 1 && k === options.length - 1) {
+      finishScreen(s, log, baseStages, pilotCount, (stage, kit) => {
+        work++
+        onProbe()
+        return shot(line, g, options[kit], stage, pilotCount, undefined, true)
+      })
     }
   }
   const now = publishedTargets()
   for (const target of real) {
-    if (include && !include.has(target.id)) continue
+    if ((include && !include.has(target.id)) || s.paused?.includes(target.id)) continue
     // 跨期全量运行时只给即将结束的一期铺一次原配。其余资源留给刚上线的赛期。
     if (target.mode === 'as' && now !== seasonTargets && round === 0 && k === 0) {
       const old = now[seasonTargets.indexOf(target)]

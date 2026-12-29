@@ -33,33 +33,41 @@ type Key =
   | '炼狱'
 type Mark = { timer: TurnCounter; amount: number; source: number }
 class Marks {
-  private slots = new Map<Key, Mark>()
+  // 「菇菇」以装备者站位为键。不同人的易伤可相加，同一人只刷新自己的倒计时。
+  private slots = new Map<Key | number, Mark>()
+  private mushroom = 0
   get size() {
     return this.slots.size
   }
   amount(key: Key) {
-    return this.slots.get(key)?.amount ?? 0
+    return key === '菇菇' ? this.mushroom : (this.slots.get(key)?.amount ?? 0)
   }
   owner(key: Key) {
     return this.slots.get(key)?.source
   }
   set(key: Key, turns: number, amount: number, source: number) {
-    const prior = this.slots.get(key)
+    const slot = key === '菇菇' ? source : key
+    const prior = this.slots.get(slot)
+    if (key === '菇菇') this.mushroom += amount - (prior?.amount ?? 0)
     if (prior && prior.amount > amount && prior.source !== source) return
     const timer = prior?.timer ?? new TurnCounter()
     timer.set(turns)
-    this.slots.set(key, { timer, amount, source })
+    this.slots.set(slot, { timer, amount, source })
   }
   enter() {
     for (const { timer } of this.slots.values()) timer.enter()
   }
   leave() {
-    for (const [name, { timer }] of this.slots) {
+    for (const [name, { timer, amount }] of this.slots) {
       timer.leave()
-      if (!timer.turns) this.slots.delete(name)
+      if (!timer.turns) {
+        this.slots.delete(name)
+        if (typeof name === 'number') this.mushroom -= amount
+      }
     }
   }
   clear() {
+    this.mushroom = 0
     this.slots.clear()
   }
 }

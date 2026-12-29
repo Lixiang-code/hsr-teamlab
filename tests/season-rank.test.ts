@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { version, resolve, identity } from '../src/engine/model'
 import { lineups } from '../src/engine/lineups'
 import { rolePlans } from '../src/engine/relicPlans'
-import { teamOutfits } from '../src/engine/benchKits'
+import { sameOutfit, teamOutfits } from '../src/engine/benchKits'
+import { limitedCones, teamCones } from '../src/engine/stock'
 import {
   benchGrades,
   benchModes,
@@ -13,7 +14,14 @@ import {
   type BenchData,
   type Trial,
 } from '../src/engine/teamBench'
-import { rankedParty, kitIndex, fitStages, picks, readComparison } from '../src/engine/benchWinners'
+import {
+  rankedParty,
+  seasonLife,
+  kitIndex,
+  fitStages,
+  picks,
+  readComparison,
+} from '../src/engine/benchWinners'
 import { bestRace, comparePriority, racePriority, trialStage } from '../src/engine/rush'
 import { seasonTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, seasonOrder } from '../src/engine/seasonRanking'
@@ -40,18 +48,21 @@ test('登记的所有分支均覆盖。十个环境各自优选，并能回载�
       assert.equal(options.length, slots.length)
       const raw = slots.filter((x) => x !== null)
       assert.ok(slots[0])
-      assert.equal(raw.length, row.tiers[g].tested ?? options.length)
+      assert.equal(raw.length, row.tiers[g].tested ?? options.length - (row.tiers[g].screened ?? 0))
       assert.equal(row.tiers[g].candidates ?? options.length, options.length)
       count += options.length
-      const keys = options.map((roles) =>
-        l.team
-          .map((id) => {
-            const key = roles[id] ?? 'main'
-            assert.ok(rolePlans[id].some((p) => p.key === key))
-            seen.add(id + '/' + key)
-            return key
-          })
-          .join('/'),
+      const keys = options.map(
+        (roles) =>
+          l.team
+            .map((id) => {
+              const key = roles[id] ?? 'main'
+              assert.ok(rolePlans[id].some((p) => p.key === key))
+              seen.add(id + '/' + key)
+              return key
+            })
+            .join('/') +
+          l.team.map((id) => (roles['@' + id] ? '@' + id + '=' + roles['@' + id] : '')).join('') +
+          (roles.$survival ?? ''),
       )
       assert.equal(keys.length, new Set(keys).size)
       assert.equal(keys[0], l.team.map((id) => l.roles?.[id] ?? 'main').join('/'))
@@ -148,27 +159,54 @@ test('四种最新赛期每个终局节点可复算最佳样本，实际增益�
     assert.equal(d.samples, benchSamples)
     assert.equal(d.rows.length, 4)
     for (const [g, rows] of d.rows.entries()) {
+      const paused = new Set(
+        (seasonLife() ?? [])
+          .filter((e) => e.mode === target.mode && e.tier === g && e.misses >= 3 && !e.review)
+          .map((e) => e.id),
+      )
+      const active = lineups.filter((l) => !paused.has(l.id))
       assert.deepEqual(
         rows.map((r) => r.id),
-        lineups.map((l) => l.id),
+        active.map((l) => l.id),
       )
       for (const [i, row] of rows.entries()) {
-        const choices = seasonChoices(target, lineups[i])
-        assert.ok(choices.includes(row.choice))
-        const n = row.samples ?? d.samples
-        assert.ok(n > 0 && n <= d.samples)
-        assert.ok(row.sample >= 0 && row.sample < n)
-        assert.equal(row.bestAV === null, row.clear === 0)
-        assert.ok(row.clear <= n && row.flawless <= row.clear && row.zero <= row.clear)
-        const opts = teamOutfits(lineups[i], benchGrades[g])
-        assert.equal(row.candidates, opts.length)
-        assert.ok(
-          opts.some((o) =>
-            lineups[i].team.every((id) => (o[id] ?? 'main') === (row.roles[id] ?? 'main')),
-          ),
-        )
+        const line = active[i]
+        const choices = seasonChoices(target, line)
+        const opts = teamOutfits(line, benchGrades[g])
+        const occupations = new Set<string>()
+        for (const variant of [row, ...(row.alternatives ?? [])]) {
+          assert.equal(variant.id, row.id)
+          assert.ok(choices.includes(variant.choice))
+          const n: number = variant.samples ?? d.samples
+          assert.ok(n > 0 && n <= d.samples)
+          assert.ok(variant.sample >= 0 && variant.sample < n)
+          assert.equal(variant.bestAV === null, variant.clear === 0)
+          assert.ok(
+            variant.clear <= n && variant.flawless <= variant.clear && variant.zero <= variant.clear,
+          )
+          assert.equal(variant.candidates, opts.length)
+          assert.ok(
+            opts.some((o) => sameOutfit(line.team, o, variant.roles)),
+            line.id + '/' + target.id,
+          )
+          const ids = limitedCones(line, g, variant.roles)
+          assert.equal(new Set(ids).size, ids.length)
+          const key = ids.join('/')
+          assert.ok(!occupations.has(key))
+          occupations.add(key)
+          if (variant !== row) assert.ok(variant.trials?.length)
+          if (variant.trials) {
+            assert.equal(variant.trials.length, n)
+            assert.equal(variant.trials.filter((t) => t[2] !== null).length, variant.clear)
+            assert.deepEqual(variant.trials[variant.sample].slice(0, 3), [
+              variant.score,
+              variant.bestTurn,
+              variant.bestAV,
+            ])
+          }
+        }
         if (j < 2) {
-          const pressure = scores.rows[i].tiers[g].pressure[j]
+          const pressure = scores.rows.find((r) => r.id === line.id)!.tiers[g].pressure[j]
           assert.equal(pressure.bestTurn, row.bestTurn)
           assert.equal(pressure.turnAV, row.bestAV)
           assert.equal(pressure.clear, row.clear)
@@ -176,12 +214,17 @@ test('四种最新赛期每个终局节点可复算最佳样本，实际增益�
       }
     }
     const g = j % 4
+    if (!d.rows[g].length) continue
     const best = [...d.rows[g]].sort((a, b) => seasonOrder(target, a, b))[0]
     const l = lineups.find((v) => v.id === best.id)!
     const c = rankedParty(l, g, target.id)
     assert.deepEqual(
       c.team.map((m) => m.relicRole ?? 'main'),
       l.team.map((id) => best.roles[id] ?? 'main'),
+    )
+    assert.deepEqual(
+      c.team.map(({ id, cone, rank }) => ({ id, cone, rank })),
+      teamCones(l, g, best.roles),
     )
     assert.equal(c.encounter?.challengeChoice, best.choice)
     const t = c.team.map(resolve)

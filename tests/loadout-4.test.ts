@@ -266,6 +266,32 @@ test('魔法少女只计累计笑点，残泪看当前笑点，嗤笑只在阿�
   near(b.elationStats(0).elation, 0)
   near(b.stats(2).cd, 36)
 })
+test('菇菇嘎嘎历险记按敌人与装备者独立叠加和计时，同一人重复施放只刷新自己的效果', () => {
+  const f = board([
+    wear('1501', '21064', '', '', 5),
+    wear('1502', '21064', '', '', 5),
+    wear('1506', '21064', '', '', 5),
+    wear('8009', '21064'),
+  ])
+  f.joy(0)
+  f.joy(1)
+  f.joy(2)
+  near(f.b.elationStats(0).vulnerability, 30)
+  near(f.b.vulnerability, 0)
+  f.wait(0, 1)
+  f.joy(1)
+  f.joy(3)
+  near(f.b.elationStats(0).vulnerability, 36)
+  f.wait(0, 1)
+  near(f.b.elationStats(0).vulnerability, 16)
+  f.wait(1, 1)
+  near(f.b.elationStats(0).vulnerability, 36)
+  f.wait(0, 1)
+  near(f.b.elationStats(0).vulnerability, 0)
+  f.f.select(1)
+  f.b.newWave()
+  near(f.b.elationStats(0).vulnerability, 0)
+})
 test('四星欢愉光锥区分常驻、施放期间、攻击结束和单体受益者', () => {
   const f = board([
     wear('1501', '21064'),

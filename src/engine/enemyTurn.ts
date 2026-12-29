@@ -105,8 +105,14 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
     const fixedTarget = target != null || !!move.lock || !!move.divided
     if (target == null || !life.alive(target) || life.hooks.absent?.(target) || exclude?.(target)) {
       const avoid = move.kind === 'single' || move.kind === 'blast' ? f.boss.swarmTarget3() : -1
-      target = avoid >= 0 ? life.chooseTarget(ordinal, (i) => i === avoid || !!exclude?.(i)) : -1
-      if (target < 0) target = life.chooseTarget(ordinal, exclude)
+      const kind =
+        fixedTarget || move.kind === 'all' || move.kind === 'prepare'
+          ? 'fixed'
+          : move.kind === 'blast' && move.adjacent !== 0
+            ? 'blast'
+            : 'single'
+      target = avoid >= 0 ? life.chooseTarget(ordinal, (i) => i === avoid || !!exclude?.(i), kind) : -1
+      if (target < 0) target = life.chooseTarget(ordinal, exclude, kind)
     }
     if (target < 0 && exclude) continue
     if (target < 0) break
@@ -230,11 +236,11 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
         targets = [target]
         for (let k = 1; k < segments; k++) {
           // 兵锋的普通、强化矛雨都排除上一段目标。仅剩一人时连续命中该人。
-          const pool =
+          const available =
             f.boss.siege?.war && chosen.length > 1
               ? chosen.filter((j) => j !== targets![k - 1])
               : chosen
-          targets.push(pool[Math.floor(roll(f.cfg.seed, f.sample, -781, ordinal, k) * pool.length)])
+          targets.push(life.drawVictim(available, roll(f.cfg.seed, f.sample, -781, ordinal, k)))
         }
       }
       const before = [...life.shield],

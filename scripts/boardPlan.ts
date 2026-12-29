@@ -10,10 +10,17 @@ export type Control = {
   selector: Selector
   startedAt: number
   jobId: string
+  screen?: boolean
 }
 type ScopeArgs = Partial<Record<keyof Selector, string>>
 export type Job = { index: number; round: number; kit: number }
-export type Reply = { runs: number; error?: string; rebuiltBench?: boolean }
+export type Reply = {
+  runs: number
+  probes?: number
+  changed?: boolean
+  error?: string
+  rebuiltBench?: boolean
+}
 export type WorkLog = Log & {
   // 与入选器共用原子日志。只有同一次增量任务的恢复才允许跳过失效处理。
   boardJob?: string
@@ -92,11 +99,13 @@ export function boardTask(control: Control) {
   const selected = real.filter((t) => !nodes || nodes.includes(t.id)).map((t) => t.id)
   const include = ['bench', ...selected].map((id) => ({ id, filter: new Set([id]) }))
   if (!allBench) include.shift()
-  function reset(log: WorkLog) {
+  function reset(s: Spec, log: WorkLog) {
     if (control.kind === 'full' || log.boardJob === control.jobId) return false
     delete log.preservedPressure
     const fallback = partial.size > 0 && Object.keys(log.ready).length > 0
     if (allBench || partial.size) {
+      // 单列增量也会改变常规榜入围者，缺失的其他列按真实规则补跑。
+      if (log.screen) delete log.screen.bench
       // 仅有老聚合值的配装无法分解。缺少逐场记录的列按原编号补跑，其余列直接复用。
       const old = log.core
       if (partial.size && old.length) log.preservedCore = old
@@ -104,15 +113,27 @@ export function boardTask(control: Control) {
       log.core = []
       log.ready = {}
     }
-    for (const id of selected) delete log.nodes[id]
+    for (const id of selected) {
+      if (s.paused?.includes(id)) continue
+      delete log.nodes[id]
+      if (log.screen) delete log.screen[id]
+    }
+    if (log.screen && !Object.keys(log.screen).length) delete log.screen
     log.boardJob = control.jobId
     return fallback
   }
 
   return (s: Spec, log: WorkLog, round: number, kit: number): Reply => {
     if (log.id !== s.line.id || log.tier !== s.g) throw Error('队伍或档位与原始文件不符')
-    const rebuiltBench = reset(log)
+    const oldJob = log.boardJob
+    const rebuiltBench = reset(s, log)
     let runs = 0
+    let probes = 0
+    const probe = control.screen
+      ? () => {
+          probes++
+        }
+      : undefined
     if (partial.size) {
       // 迁移后同一批首次发布要能载入混沌上下半的胜出配装。对应配装轮到时按长度跳过。
       const warm = round === 0 && kit === 0 && log.preservedPressure
@@ -136,8 +157,13 @@ export function boardTask(control: Control) {
     }
     for (const { id, filter } of include) {
       if (id !== 'bench' && round >= pilotCount && kit !== 0) continue
-      runs += failAt(id, () => runRound(s, log, round, kit, filter))
+      runs += failAt(id, () => runRound(s, log, round, kit, filter, probe))
     }
-    return { runs, rebuiltBench }
+    return {
+      runs,
+      rebuiltBench,
+      ...(probes ? { probes } : {}),
+      ...(!runs && log.boardJob !== oldJob ? { changed: true } : {}),
+    }
   }
 }

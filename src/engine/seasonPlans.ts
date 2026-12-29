@@ -1,5 +1,6 @@
+import { limitedCones } from './stock'
 import { identity } from './model'
-import { lineups, type Lineup } from './lineups'
+import { lineupById as teams, type Lineup } from './lineups'
 import { asStarGoals } from './challengeAS'
 import { pfStage } from './challengePF'
 import { comparePriority } from './rush'
@@ -12,9 +13,9 @@ export type PlanEntry = {
   row: SeasonRow
   target: SeasonTarget
   samples: number
+  limited?: string[]
+  alternate?: boolean
 }
-const teams = new Map(lineups.map((l) => [l.id, l]))
-const roster = new Map(lineups.map((l) => [l.id, l.team.map(identity)]))
 export function planRules(targets: SeasonTarget[]) {
   const last = targets[targets.length - 1]
   const n = targets.length
@@ -144,7 +145,12 @@ function optimal(candidates: PlanEntry[][], value: (p: PlanEntry) => number[] | 
     const list: Option[] = []
     for (const p of group) {
       const key = value(p)
-      if (key) list.push({ p, ids: roster.get(p.line.id)!, key })
+      if (key)
+        list.push({
+          p,
+          ids: [...p.line.team.map(identity), ...(p.limited ?? []).map((id) => 'cone:' + id)],
+          key,
+        })
     }
     return list.sort((a, b) => comparePriority(a.key, b.key) || (a.p.line.id < b.p.line.id ? -1 : 1))
   })
@@ -213,7 +219,18 @@ export function recommendSeason(
     for (const row of data.rows[tier] ?? []) {
       const line = teams.get(row.id)
       if (!line || (locks[target.id] && locks[target.id] !== row.id)) continue
-      entries.push({ line, row, target, samples: row.samples ?? data.samples })
+      for (const variant of [row, ...(row.alternatives ?? [])]) {
+        const limited = limitedCones(line, tier, variant.roles)
+        if (new Set(limited).size !== limited.length) continue
+        entries.push({
+          line,
+          row: variant,
+          target,
+          samples: variant.samples ?? data.samples,
+          limited,
+          alternate: variant !== row,
+        })
+      }
     }
     return entries
   })

@@ -1,0 +1,581 @@
+{
+  "version": "0.30.0",
+  "seed": 2026,
+  "samples": 20,
+  "calls": 840,
+  "teams": [
+    {
+      "id": "wolf-aha",
+      "name": "银狼 · 四欢愉",
+      "party": [
+        "银狼LV.999",
+        "爻光",
+        "星神★阿哈",
+        "真珠"
+      ],
+      "roles": {},
+      "results": [
+        {
+          "stage": "rating-moc",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 41976990,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 44284089,
+              "changePct": 5.5,
+              "pairedStdErrorPct": 1.29
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 43270088,
+              "changePct": 3.08,
+              "pairedStdErrorPct": 1.32
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 42574265,
+              "changePct": 1.42,
+              "pairedStdErrorPct": 0.96
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 42501690,
+              "changePct": 1.25,
+              "pairedStdErrorPct": 1.03
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 42441335,
+              "changePct": 1.11,
+              "pairedStdErrorPct": 0.32
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 14186649,
+              "changePct": -66.2,
+              "pairedStdErrorPct": 1.57
+            }
+          ]
+        },
+        {
+          "stage": "rating-pf",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 42390706,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 43551337,
+              "changePct": 2.74,
+              "pairedStdErrorPct": 1.24
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 43362351,
+              "changePct": 2.29,
+              "pairedStdErrorPct": 1.82
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 42990489,
+              "changePct": 1.41,
+              "pairedStdErrorPct": 1.32
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 41729131,
+              "changePct": -1.56,
+              "pairedStdErrorPct": 1.49
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 43083569,
+              "changePct": 1.63,
+              "pairedStdErrorPct": 1.77
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 14606736,
+              "changePct": -65.54,
+              "pairedStdErrorPct": 1.33
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evan-mc",
+      "name": "绯英 · 令使返场",
+      "party": [
+        "绯英",
+        "开拓者·欢愉",
+        "星神★阿哈",
+        "真珠"
+      ],
+      "roles": {},
+      "results": [
+        {
+          "stage": "rating-moc",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "欢愉满溢祝福 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 29825372,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 31493349,
+              "changePct": 5.59,
+              "pairedStdErrorPct": 1.39
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "欢愉满溢祝福 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 31031032,
+              "changePct": 4.04,
+              "pairedStdErrorPct": 1.05
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 30850108,
+              "changePct": 3.44,
+              "pairedStdErrorPct": 1.41
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 29272156,
+              "changePct": -1.85,
+              "pairedStdErrorPct": 1.07
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 30590491,
+              "changePct": 2.57,
+              "pairedStdErrorPct": 1.05
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "在世界尽头相会吧！ S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 10835304,
+              "changePct": -63.67,
+              "pairedStdErrorPct": 1.18
+            }
+          ]
+        },
+        {
+          "stage": "rating-pf",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "欢愉满溢祝福 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 32602162,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 35858442,
+              "changePct": 9.99,
+              "pairedStdErrorPct": 1.61
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "欢愉满溢祝福 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 33016368,
+              "changePct": 1.27,
+              "pairedStdErrorPct": 1.46
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 35409945,
+              "changePct": 8.61,
+              "pairedStdErrorPct": 1.74
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 31456006,
+              "changePct": -3.52,
+              "pairedStdErrorPct": 1.36
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "菇菇嘎嘎历险记 S5",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 34386626,
+              "changePct": 5.47,
+              "pairedStdErrorPct": 1.57
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "在世界尽头相会吧！ S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 13546571,
+              "changePct": -58.45,
+              "pairedStdErrorPct": 0.92
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sparxie-spark",
+      "name": "火花 · 花火供点",
+      "party": [
+        "火花",
+        "花火",
+        "星神★阿哈",
+        "真珠"
+      ],
+      "roles": {},
+      "results": [
+        {
+          "stage": "rating-moc",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 24052688,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 25790179,
+              "changePct": 7.22,
+              "pairedStdErrorPct": 1.08
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 24973337,
+              "changePct": 3.83,
+              "pairedStdErrorPct": 0.72
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 25392489,
+              "changePct": 5.57,
+              "pairedStdErrorPct": 0.72
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 25790306,
+              "changePct": 7.22,
+              "pairedStdErrorPct": 0.94
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 24110446,
+              "changePct": 0.24,
+              "pairedStdErrorPct": 0.39
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "舞！舞！舞！ S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 10446451,
+              "changePct": -56.57,
+              "pairedStdErrorPct": 1.3
+            }
+          ]
+        },
+        {
+          "stage": "rating-pf",
+          "choices": [
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 25491859,
+              "changePct": 0,
+              "pairedStdErrorPct": 0
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 26763732,
+              "changePct": 4.99,
+              "pairedStdErrorPct": 2.89
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 25926430,
+              "changePct": 1.7,
+              "pairedStdErrorPct": 2.75
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "今日好手气 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 26381851,
+              "changePct": 3.49,
+              "pairedStdErrorPct": 2.01
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "但战斗还未结束 S1",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 25519873,
+              "changePct": 0.11,
+              "pairedStdErrorPct": 2.34
+            },
+            {
+              "grade": "中",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "但战斗还未结束 S1",
+                "未来，有我们一起 S5",
+                "欢愉满溢祝福 S5"
+              ],
+              "damage300": 24400339,
+              "changePct": -4.28,
+              "pairedStdErrorPct": 2.77
+            },
+            {
+              "grade": "低",
+              "cones": [
+                "菇菇嘎嘎历险记 S5",
+                "舞！舞！舞！ S5",
+                "菇菇嘎嘎历险记 S5",
+                "菇菇嘎嘎历险记 S5"
+              ],
+              "damage300": 13150244,
+              "changePct": -48.41,
+              "pairedStdErrorPct": 2.42
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

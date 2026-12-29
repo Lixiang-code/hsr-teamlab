@@ -1,0 +1,145 @@
+.life-open,
+.life-item button,
+.life-pages,
+.life-filter,
+.life-filter label,
+.life-filter [role='group'],
+.life-history {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+button.life-open,
+.life-item button,
+.life-pages button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--brand);
+  padding: 7px 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+button.life-open:hover,
+.life-item button:hover,
+.life-pages button:enabled:hover {
+  border-color: var(--brand);
+}
+.life-open b,
+.life-history b,
+.life-history span {
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: 6px;
+  color: var(--brand);
+  background: var(--light);
+}
+.life-list,
+.life-name,
+.life-empty {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.life-list {
+  font-size: 13px;
+  text-align: left;
+}
+.life-help {
+  background: var(--subtle);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.life-help p {
+  color: var(--muted);
+  margin-top: 4px;
+}
+.life-filter,
+.life-history {
+  flex-wrap: wrap;
+}
+.life-filter [role='group'],
+.life-filter label {
+  background: var(--subtle);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 1px;
+  color: var(--muted);
+}
+.life-filter [role='group'] {
+  flex-wrap: wrap;
+}
+.life-filter button {
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+.life-filter button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--brand);
+  font-weight: 700;
+}
+.life-filter label {
+  flex: 1 1 168px;
+  padding-left: 10px;
+}
+.life-filter input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+}
+.life-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.life-name {
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.life-history {
+  grid-column: 1 / -1;
+}
+.life-history [data-status='退役'],
+.life-history [data-result='unknown'],
+.life-history [data-result='miss'] {
+  color: var(--muted);
+  background: var(--subtle);
+}
+.life-history [data-status='观察'] {
+  color: var(--tool-warning, #925716);
+  background: var(--tool-warning-bg, #fff5e4);
+}
+.life-pages,
+.life-empty {
+  justify-content: center;
+  text-align: center;
+}
+.life-pages {
+  gap: 15px;
+}
+.life-empty {
+  padding: 26px 0;
+}
+@media (max-width: 560px) {
+  .life-item {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .life-item button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .life-name {
+    grid-column: 1 / -1;
+  }
+  .life-filter button {
+    padding: 6px;
+  }
+}

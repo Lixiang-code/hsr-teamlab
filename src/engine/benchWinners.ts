@@ -1,6 +1,6 @@
 import { resolve, type Config } from './model'
 import { buildGrade } from './gradeStars'
-import type { Lineup } from './lineups'
+import { installDiscoveries, type Lineup, type DefensePlan } from './lineups'
 import { teamOutfits, type Outfit } from './benchKits'
 import {
   benchGrades,
@@ -62,6 +62,9 @@ export type BenchIndex = {
   picks: Record<string, number[][]>
 }
 export type SeasonIndex = {
+  discoveries?: Lineup[]
+  defense?: DefensePlan[]
+  lifecycle?: import('./seasonLife').LifeSummary
   ids: string[]
   stamps?: Record<string, string>
   targets: Record<string, [number, string | null][][]>
@@ -69,9 +72,11 @@ export type SeasonIndex = {
 export let picks = snapshot as BenchIndex
 let seasonData = season as unknown as SeasonIndex
 let slots = new Map(seasonData.ids.map((id, i) => [id, i]))
+export const seasonLife = () => seasonData.lifecycle
 export const seasonStamp = (id: string) => seasonData.stamps?.[id]
 export function installIndexes(next: BenchIndex, monthly: SeasonIndex) {
   const index = new Map(monthly.ids.map((id, i) => [id, i]))
+  installDiscoveries(monthly.discoveries ?? [], monthly.defense)
   picks = next
   seasonData = monthly
   slots = index
@@ -112,7 +117,15 @@ export function followsPreset(cfg: Config, line: Lineup, tier: number) {
   if (!grade || cfg.team.some((m) => buildGrade(m) !== grade || m.relicFit?.grade !== grade))
     return false
   const all = teamOutfits(line, grade)
-  const k = all.findIndex((o) => cfg.team.every((m) => (m.relicRole ?? 'main') === (o[m.id] ?? 'main')))
+  const k = all.findIndex(
+    (o) =>
+      cfg.team.every((m) => (m.relicRole ?? 'main') === (o[m.id] ?? 'main')) &&
+      buildParty({ ...line, roles: o }, benchModes[0], grade).team.every(
+        (m, i) =>
+          m.cone === cfg.team[i].cone &&
+          m.relicFit?.mains.join('/') === cfg.team[i].relicFit?.mains.join('/'),
+      ),
+  )
   if (k < 0) return false
   if (
     k > 0 &&

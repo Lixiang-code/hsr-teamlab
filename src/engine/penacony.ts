@@ -6,6 +6,7 @@ import type { HitInput } from './hits'
 import type { Choice } from './specialists'
 import { val, pct, has } from './starNotes'
 import { roll, shift } from './math'
+import { favorableProc, outlook } from './optimistic'
 import { Crimson, type SlashOrder } from './crimson'
 import { TurnCounter } from './turns'
 import { offenseTotals } from './memosprite'
@@ -212,8 +213,9 @@ export class Penacony {
   private get transformed() {
     return this.burn < Infinity
   }
-  private chance(p: number) {
-    return roll(this.seed, this.sample, 24400, this.random++, 811) < p
+  private chance(p: number, event?: 'marchExtra') {
+    const draw = roll(this.seed, this.sample, 24400, this.random++, 811)
+    return event ? favorableProc(this.f?.cfg, event, p, draw) : draw < p
   }
   private lands(i: number, p = 1, extra = 0) {
     return this.chance(p * (1 + (this.h.ehr(i) + extra) / 100) * (1 - (this.f?.resistance ?? 0) / 100))
@@ -344,7 +346,10 @@ export class Penacony {
           if (has(u, 1)) this.h.energy(i, 20)
           break
         case '1304':
-          if (tech) this.group('防御', 3, { def: this.chance(0.3) ? 24 : this.chance(0.8) ? 36 : 60 })
+          if (tech) {
+            const def = this.chance(0.3) ? 24 : this.chance(0.8) ? 36 : 60
+            this.group('防御', 3, { def: outlook(this.f?.cfg)?.events.has('aventurineDefense') ? 60 : def })
+          }
           this.fortify(i)
           break
         case '1309':
@@ -1409,7 +1414,10 @@ export class Penacony {
           this.fortify(i)
           buff(-1)
         }
-        if (ult) this.addBlind(1 + Math.floor(roll(this.seed, this.sample, 1304, this.random++, 3) * 7))
+        if (ult) {
+          const n = 1 + Math.floor(roll(this.seed, this.sample, 1304, this.random++, 3) * 7)
+          this.addBlind(outlook(this.f?.cfg)?.events.has('aventurineBet') ? 7 : n)
+        }
         if (follow) {
           if (has(u, 4)) b.set('盲注防御', 2, { def: 40 })
           const n = job!.hits
@@ -1590,7 +1598,8 @@ export class Penacony {
         if (basic && this.student >= 7) {
           const enhanced = b.has('强化次数')
           let n = 3 + (enhanced ? 2 : 0)
-          for (let r = 0; r < 3 && this.chance(val(u, '08', 1) + (enhanced ? 0.2 : 0)); r++) n++
+          const chance = val(u, '08', 1) + (enhanced ? 0.2 : 0)
+          for (let r = 0; r < 3 && this.chance(chance, 'marchExtra'); r++) n++
           set({
             boosted: true,
             label: '强化普攻',

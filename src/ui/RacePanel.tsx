@@ -21,7 +21,7 @@ import './race.css'
 export function TeamStyle({ line }: { line: Lineup }) {
   return (
     <span className={'race-tag ' + (line.style ?? 'safe')}>
-      {line.style ? styleNames[line.style] : '带生存'}
+      {line.id.startsWith('scout-')?'探索 · ':''}{line.style ? styleNames[line.style] : '带生存'}
     </span>
   )
 }

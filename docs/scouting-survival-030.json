@@ -1,0 +1,235 @@
+{
+  "version": "0.30.0",
+  "battleSeed": 2026,
+  "pilot": 730000,
+  "realSamples": [731000, 731001],
+  "budget": 180,
+  "selected": ["rush-voyage-double", "rush-luna-astra", "rush-phainon-sunday", "rush-voyage-mem", "rush-luna-welt", "rush-phainon-spark"],
+  "scenes": ["as-3023-4-2", "hall-1037-upper", "king-48-normal", "hall-1037-lower", "pf-2028-4-upper"],
+  "batches": [
+    {
+      "tier": 1,
+      "stats": {"runs": 180, "optimistic": 168, "real": 12, "checked": 56, "exceeded": 16, "confirmed": 0, "swaps": 4, "ordinaryPass": 33, "guidedPass": 34, "debtPass": 36, "gaps": 18},
+      "estimatedSkips": {"healthy": 30, "noGapAfterGuidance": 8, "optimistic": 68, "real": 0},
+      "pairChecks": [
+        {
+          "node": "as-3023-4-2",
+          "team": "rush-voyage-double",
+          "roles": {},
+          "choice": "3111092",
+          "decision": "unconfirmed",
+          "ordinary": {"sample": 730000, "score": 1064, "intact": false},
+          "guided": {"sample": 730000, "score": 1047, "intact": false},
+          "debt": {"sample": 730000, "score": 3848, "bestAV": 151.908083, "intact": true},
+          "debtHP": 727.31548,
+          "limitHP": 1703.93933,
+          "realControl": [{"sample": 731000, "score": 3646, "bestAV": 353.6013, "intact": false}, {"sample": 731001, "score": 3894, "bestAV": 105.065775, "intact": true}],
+          "kits": [
+            {"label": "生命绳", "gain": 815.32247, "attackLoss": 0.1384, "trials": [{"sample": 731000, "score": 1000, "intact": false}, {"sample": 731001, "score": 877, "intact": false}]},
+            {"label": "生命鞋", "gain": 814.71494, "attackLoss": 0.13883, "trials": [{"sample": 731000, "score": 1000, "intact": false}, {"sample": 731001, "score": 877, "intact": false}]}
+          ]
+        },
+        {
+          "node": "hall-1037-lower",
+          "team": "rush-luna-welt",
+          "roles": {"1213": "active", "1306": "tuned"},
+          "choice": null,
+          "decision": "unconfirmed",
+          "ordinary": {"sample": 730000, "bestTurn": 1, "bestAV": 287.195102, "intact": false},
+          "guided": {"sample": 730000, "intact": false},
+          "debt": {"sample": 730000, "bestTurn": 1, "bestAV": 230.011418, "intact": true},
+          "debtHP": 202.42124,
+          "limitHP": 947.98771,
+          "realControl": [{"sample": 731000, "bestTurn": 1, "bestAV": 214.514821, "intact": true}, {"sample": 731001, "intact": false}],
+          "kits": [
+            {
+              "label": "生命球",
+              "gain": 926.68405,
+              "attackLoss": 0.23545,
+              "trials": [{"sample": 731000, "bestTurn": 1, "bestAV": 264.207569, "intact": true}, {"sample": 731001, "intact": false}]
+            },
+            {
+              "label": "防御球",
+              "gain": 725.7838,
+              "attackLoss": 0.23581,
+              "trials": [{"sample": 731000, "bestTurn": 1, "bestAV": 264.207569, "intact": true}, {"sample": 731001, "intact": false}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tier": 3,
+      "stats": {"runs": 180, "optimistic": 156, "real": 24, "checked": 52, "exceeded": 37, "confirmed": 3, "swaps": 8, "ordinaryPass": 6, "guidedPass": 7, "debtPass": 11, "gaps": 41},
+      "estimatedSkips": {"healthy": 4, "noGapAfterGuidance": 7, "optimistic": 15, "real": 6},
+      "pairChecks": [
+        {
+          "node": "hall-1037-lower",
+          "team": "rush-voyage-double",
+          "roles": {},
+          "choice": null,
+          "decision": "confirmed",
+          "ordinary": {"sample": 730000, "intact": false},
+          "guided": {"sample": 730000, "intact": false},
+          "debt": {"sample": 730000, "bestTurn": 3, "bestAV": 482.961877, "intact": true},
+          "debtHP": 4.54287,
+          "limitHP": 1703.93933,
+          "realControl": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}],
+          "kits": [
+            {
+              "label": "防御鞋",
+              "gain": 576.61458,
+              "attackLoss": 0.13792,
+              "trials": [{"sample": 731000, "bestTurn": 1, "bestAV": 396.045836, "intact": false}, {"sample": 731001, "intact": false}]
+            },
+            {
+              "label": "生命鞋",
+              "gain": 810.3376,
+              "attackLoss": 0.13879,
+              "trials": [{"sample": 731000, "bestTurn": 1, "bestAV": 396.045836, "intact": false}, {"sample": 731001, "intact": false}]
+            }
+          ]
+        },
+        {
+          "node": "hall-1037-lower",
+          "team": "rush-voyage-mem",
+          "roles": {},
+          "choice": null,
+          "decision": "unconfirmed",
+          "ordinary": {"sample": 730000, "intact": false},
+          "guided": {"sample": 730000, "intact": false},
+          "debt": {"sample": 730000, "bestTurn": 1, "bestAV": 312.193696, "intact": true},
+          "debtHP": 4.54287,
+          "limitHP": 1703.93933,
+          "realControl": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}],
+          "kits": [
+            {"label": "防御鞋", "gain": 576.61458, "attackLoss": 0.13792, "trials": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}]},
+            {"label": "生命鞋", "gain": 810.3376, "attackLoss": 0.13879, "trials": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}]}
+          ]
+        },
+        {
+          "node": "hall-1037-lower",
+          "team": "rush-voyage-double",
+          "roles": {"1510": "energy"},
+          "choice": null,
+          "decision": "confirmed",
+          "ordinary": {"sample": 730000, "intact": false},
+          "guided": {"sample": 730000, "intact": false},
+          "debt": {"sample": 730000, "bestTurn": 3, "bestAV": 482.772605, "intact": false},
+          "debtHP": 278.2075,
+          "limitHP": 1703.93933,
+          "realControl": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}],
+          "kits": [
+            {
+              "label": "防御鞋",
+              "gain": 576.12286,
+              "attackLoss": 0.15658,
+              "trials": [{"sample": 731000, "bestTurn": 2, "bestAV": 489.452873, "intact": false}, {"sample": 731001, "intact": false}]
+            },
+            {
+              "label": "生命鞋",
+              "gain": 809.45345,
+              "attackLoss": 0.15744,
+              "trials": [{"sample": 731000, "bestTurn": 2, "bestAV": 489.452873, "intact": false}, {"sample": 731001, "intact": false}]
+            }
+          ]
+        },
+        {
+          "node": "hall-1037-lower",
+          "team": "rush-voyage-mem",
+          "roles": {"1510": "energy"},
+          "choice": null,
+          "decision": "confirmed",
+          "ordinary": {"sample": 730000, "intact": false},
+          "guided": {"sample": 730000, "intact": false},
+          "debt": {"sample": 730000, "bestTurn": 1, "bestAV": 341.023028, "intact": true},
+          "debtHP": 1.9757,
+          "limitHP": 1703.93933,
+          "realControl": [{"sample": 731000, "intact": false}, {"sample": 731001, "intact": false}],
+          "kits": [
+            {
+              "label": "防御鞋",
+              "gain": 576.12286,
+              "attackLoss": 0.15658,
+              "trials": [{"sample": 731000, "bestTurn": 2, "bestAV": 408.122786, "intact": false}, {"sample": 731001, "intact": false}]
+            },
+            {
+              "label": "生命鞋",
+              "gain": 809.45345,
+              "attackLoss": 0.15744,
+              "trials": [{"sample": 731000, "bestTurn": 2, "bestAV": 408.122786, "intact": false}, {"sample": 731001, "intact": false}]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "confirmations": [
+    {
+      "firstSample": 0,
+      "lastSample": 5,
+      "cases": [
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-double",
+          "ordinary": {},
+          "swap": "防御鞋",
+          "control": {"hp": 2895.596183, "def": 931.675904, "atk": 3684.469999, "best": null, "turn": null, "clear": 0, "intact": 0, "mean300": 20254864.150582},
+          "changed": {"hp": 2885.308637, "def": 1355.110677, "atk": 3216.691268, "best": null, "turn": null, "clear": 0, "intact": 0, "mean300": 22353120.049359}
+        },
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-double",
+          "ordinary": {"1510": "energy"},
+          "swap": "防御鞋",
+          "control": {"hp": 2898.48254, "def": 933.289313, "atk": 3206.203221, "best": 458.317194, "turn": 3, "clear": 1, "intact": 1, "mean300": 19830424.083634},
+          "changed": {"hp": 2888.214006, "def": 1356.2576, "atk": 2737.525716, "best": null, "turn": null, "clear": 0, "intact": 0, "mean300": 21882045.21539}
+        },
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-mem",
+          "ordinary": {"1510": "energy"},
+          "swap": "防御鞋",
+          "control": {"hp": 2898.48254, "def": 933.289313, "atk": 3206.203221, "best": null, "turn": null, "clear": 0, "intact": 0, "mean300": 31569273.256353},
+          "changed": {"hp": 2888.214006, "def": 1356.2576, "atk": 2737.525716, "best": 362.316542, "turn": 1, "clear": 2, "intact": 1, "mean300": 33668678.766565}
+        }
+      ]
+    },
+    {
+      "firstSample": 0,
+      "lastSample": 35,
+      "cases": [
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-double",
+          "ordinary": {},
+          "swap": "防御鞋",
+          "control": {"hp": 2895.596183, "def": 931.675904, "atk": 3684.469999, "best": 396.045836, "turn": 2, "clear": 4, "intact": 4, "mean300": 23780719.261359},
+          "changed": {"hp": 2885.308637, "def": 1355.110677, "atk": 3216.691268, "best": 427.181515, "turn": 2, "clear": 5, "intact": 1, "mean300": 22319273.986615}
+        },
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-double",
+          "ordinary": {"1510": "energy"},
+          "swap": "防御鞋",
+          "control": {"hp": 2898.48254, "def": 933.289313, "atk": 3206.203221, "best": 458.317194, "turn": 3, "clear": 4, "intact": 2, "mean300": 21062563.735088},
+          "changed": {"hp": 2888.214006, "def": 1356.2576, "atk": 2737.525716, "best": 437.03816, "turn": 2, "clear": 4, "intact": 1, "mean300": 20012559.468966}
+        },
+        {
+          "node": "hall-1037-lower",
+          "tier": 3,
+          "line": "rush-voyage-mem",
+          "ordinary": {"1510": "energy"},
+          "swap": "防御鞋",
+          "control": {"hp": 2898.48254, "def": 933.289313, "atk": 3206.203221, "best": 399.067981, "turn": 2, "clear": 1, "intact": 1, "mean300": 31458442.572658},
+          "changed": {"hp": 2888.214006, "def": 1356.2576, "atk": 2737.525716, "best": 312.193696, "turn": 1, "clear": 10, "intact": 8, "mean300": 33171429.20468}
+        }
+      ]
+    }
+  ]
+}

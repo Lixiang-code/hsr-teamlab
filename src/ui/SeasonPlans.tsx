@@ -254,7 +254,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
             {targets[0].season}{' '}
             <Hint title="整套推荐怎么算">
               <p>
-                同档位一起分配所有节点，包含派生队。先在单关选定想保留的阵容，可在这里补齐其他队。只约束角色身份，光锥与遗器库存不限。
+                同档位一起分配所有节点，包含派生队。先在单关选定想保留的阵容，可在这里补齐其他队。同一角色和单份光锥只用一次。遇到冲突时一起比较让出光锥后的实测备选。
               </p>
               <p>
                 冲分优先争取通关，再看混沌总耗轮、虚构与末日合计分数、仲裁总星数和通关
@@ -273,7 +273,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
             </Hint>
           </h2>
           <span>
-            {!solo && <b>{targets.length * 4} 人不重复</b>}
+            {!solo && <b>{targets.length * 4} 人不重复 · 单份光锥互斥</b>}
             {note}
           </span>
         </div>
@@ -334,6 +334,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                         <span className="sp-points">
                           <span>
                             {!free && locks[t.id] && <Pin size={12} />}
+                            {p.alternate ? '备选光锥 · ' : ''}
                             {skill ?? l.name}
                           </span>
                           <b>{part(p, trial)}</b>

@@ -24,12 +24,14 @@ import {
 } from 'lucide-react'
 import {
   character,
+  draftQuerySchema,
   querySchema,
   defaultEncounter,
   type Config,
   type Member,
   type Query,
 } from '../engine/model'
+import { allocateCones, coneConflicts, fixedCone } from '../engine/coneAllocation'
 import { enemyCatalog } from '../engine/enemyCatalog'
 import { bossCatalog, sharedRoster } from '../engine/bossCatalog'
 import { hallExample, hallSeed, identity, overlap, stageConfig, type HallOptions } from '../engine/hall'
@@ -100,6 +102,16 @@ function Weaknesses({ values }: { values: readonly string[] }) {
 function equipInitial(c: Config): Config {
   return { ...c, team: c.team.map((m) => equipRecommended(alignStars(m, defaultGrade))) }
 }
+function withAvailableCones(plan: Plan): Plan {
+  const teams = [plan.config, plan.hall.lower]
+  if (plan.hall.third) teams.push(plan.hall.third)
+  const members = teams.flatMap((c) => c.team)
+  if (new Set(members.map((m) => identity(m.id))).size !== members.length) return plan
+  const available = allocateCones(members)
+  if (available === members) return plan
+  const result = teams.map((c, index) => ({ ...c, team: available.slice(index * 4, index * 4 + 4) }))
+  return { ...plan, config: result[0], hall: { ...plan.hall, lower: result[1], third: result[2] } }
+}
 function basePlan(): Plan {
   const { upper, lower } = hallExample()
   const s = mocSeasons.find((x) => x.id === fromURL.get('moc')) ?? mocSeasons[0]
@@ -140,10 +152,10 @@ function read(): Plan {
   if (!preview)
     try {
       const data = JSON.parse(localStorage.getItem(copyKey) ?? 'null')
-      const parsed = querySchema.safeParse(data)
+      const parsed = draftQuerySchema.safeParse(data)
       if (parsed.success && parsed.data.hall) return recoverPlan(parsed.data as Plan)
     } catch {}
-  return basePlan()
+  return withAvailableCones(basePlan())
 }
 function squad(c: Config) {
   return {
@@ -217,6 +229,8 @@ export function Hall({
     ]),
   )
   const side = (s: Side) => (s === 'upper' ? upper : s === 'lower' ? lower : third!)
+  const members = sides.flatMap((s) => side(s).team)
+  const conflicts = coneConflicts(members)
   const report = (s: Side) =>
     s === 'upper' ? output!.report : s === 'lower' ? output!.hall!.lower : output!.hall!.third!
   const title = third ? '三队' : '双队'
@@ -232,7 +246,11 @@ export function Hall({
     ]
     const selected =
       candidates.find((c) => !!c && !overlap(a, c).length && !overlap(b, c).length) ?? teams.third
-    return selected === previous ? selected : equipInitial(selected)
+    if (selected === previous) return selected
+    const added = equipInitial(selected)
+    if (overlap(a, added).length || overlap(b, added).length || overlap(a, b).length) return added
+    const existing = [...a.team, ...b.team].map((m) => ({ ...m, conePinned: true }))
+    return { ...added, team: allocateCones([...existing, ...added.team]).slice(existing.length) }
   }
   function rememberThird() {
     if (third) lastThird.current = third
@@ -288,7 +306,7 @@ export function Hall({
   }
   // 草稿可随时编辑和持久化，推演只能由按钮发起。
   useEffect(() => {
-    if (!querySchema.safeParse(plan).success) return
+    if (!draftQuerySchema.safeParse(plan).success) return
     workingPlan = plan
     if (!preview)
       try {
@@ -378,7 +396,7 @@ export function Hall({
   async function importPlan(file?: File) {
     if (!file) return
     try {
-      const q = querySchema.parse(JSON.parse(await file.text()))
+      const q = draftQuerySchema.parse(JSON.parse(await file.text()))
       if (!q.hall) throw Error()
       replacePlan(recoverPlan(q as Plan), '导入混沌分队')
     } catch {
@@ -809,7 +827,7 @@ export function Hall({
         <button
           type="button"
           className="primary hall-launch"
-          disabled={waiting || !!dups.length}
+          disabled={waiting || !!dups.length || !!conflicts.length}
           onClick={() => run(precision)}
         >
           {waiting ? <LoaderCircle className="spin" size={15} /> : <Play size={15} />}
@@ -951,6 +969,15 @@ export function Hall({
       {dups.length > 0 ? (
         <div role="alert" className="warning">
           {third ? '三队' : '上下半'}角色重复，请替换 {dups.map((x) => character(x).name).join('、')}。
+        </div>
+      ) : conflicts.length ? (
+        <div className="warning row wrap" role="alert">
+          {conflicts.join('。')}。手动或固定的光锥须自行调整。
+          {!coneConflicts(members.filter(fixedCone)).length && (
+            <button className="link" onClick={() => revise(withAvailableCones(plan))}>
+              自动分配可调整的光锥
+            </button>
+          )}
         </div>
       ) : error ? (
         <div className="warning" role="alert">

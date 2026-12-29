@@ -9,6 +9,7 @@ import type { Loadout } from './loadout'
 import { val, pct, has } from './starNotes'
 import { MemoField, Spirit, Timed3, type Stat3, memoNames } from './memosprite'
 import { roll, shift } from './math'
+import { favorableProc } from './optimistic'
 
 type Hooks = {
   charge: (i: number, n: number) => void
@@ -279,11 +280,10 @@ export class Amphoreus {
   private get memory() {
     return this.spirit('8007')
   }
-  private chance(p: number) {
-    return roll(this.seed, this.sample, -718, this.serial++, 840) < p
-  }
-  private lands(i: number, p = 1) {
-    return this.chance(p * (1 + this.team[i].ehr / 100) * (1 - (this.f?.resistance ?? 0) / 100))
+  private lands(i: number, p = 1, event?: 'cipherVulnerability' | 'sirenVulnerability') {
+    const chance = p * (1 + this.team[i].ehr / 100) * (1 - (this.f?.resistance ?? 0) / 100)
+    const draw = roll(this.seed, this.sample, -718, this.serial++, 840)
+    return event ? favorableProc(this.f?.cfg, event, chance, draw) : draw < chance
   }
   private index(key: number) {
     return this.f?.foes.findIndex((x) => x.instance === key && x.hp > 0) ?? -1
@@ -777,7 +777,8 @@ export class Amphoreus {
       let first = true
       return {
         prepare3: () => {
-          if (first && has(u, 2) && this.lands(i, 1.2)) o.set('怪盗易伤', 2, { vuln: 30 })
+          if (first && has(u, 2) && this.lands(i, 1.2, 'cipherVulnerability'))
+            o.set('怪盗易伤', 2, { vuln: 30 })
           first = false
           const active = o.has('怪盗易伤')
           return {
@@ -2328,7 +2329,8 @@ export class Amphoreus {
           r.pattern = wide
           if (skill)
             this.all(() => {
-              if (this.lands(i)) this.o.set('海妖', 3, { vuln: pct(u, 'skill', 2) })
+              if (this.lands(i, 1, 'sirenVulnerability'))
+                this.o.set('海妖', 3, { vuln: pct(u, 'skill', 2) })
             })
           if (ult) {
             b.set('潮汐', 3)

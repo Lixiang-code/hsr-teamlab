@@ -27,6 +27,7 @@ import { activeStage, Points, stageTitle, scoreUnit } from './Stages'
 import { BudgetSelect, budgetLabel, useBudget } from './Budget'
 import { fmt, stat, Modal, download } from './common'
 import { Avatar, Hint, ConeIcon } from './Symbols'
+import { coneConflicts } from '../engine/coneAllocation'
 import { coneName } from './ConeFit'
 import './gold.css'
 
@@ -641,6 +642,7 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
   )
   const budget = useBudget()
   const { gold, submit, error, clear, busy, stop, progress } = useStudyWorker()
+  const conflicts = coneConflicts(input.team)
   const menu = goldMenu(input)
   const request: GoldRequest = { input, coins, goal, enabled, refit, allowRanks }
   const paths = goldPackages(request).length
@@ -674,6 +676,11 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
           调整配装
         </button>
       </div>
+      {conflicts.length > 0 && (
+        <p className="warning">
+          {conflicts.join('。')}。试算会自动调整未固定的推荐光锥，手选和固定的光锥请在配装页调整。
+        </p>
+      )}
       <div className="gold-layout">
         <div className="gold-inputs">
           <div className="gold-heading">

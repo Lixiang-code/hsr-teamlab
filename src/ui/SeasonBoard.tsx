@@ -15,14 +15,17 @@ import {
   X,
 } from 'lucide-react'
 import { RankGear, PreviewButton, gearPage, presetParty } from './RankGear'
-import { seasonStamp } from '../engine/benchWinners'
+import { SeasonLife } from './SeasonLife'
+import { seasonStamp, winningLine, seasonLife } from '../engine/benchWinners'
 import { useBoardRevision } from './LiveBoard'
 import { competitionRanks, groupRanked } from '../engine/leaderboard'
 import { RankToggle, matchesTeam, teamTerms } from './RankingFilters'
-import { type Lineup, lineups } from '../engine/lineups'
-import { character, identity, type Config } from '../engine/model'
+import { type Lineup, lineups, lineupById as teams } from '../engine/lineups'
+import { character, identity, resolve, type Config } from '../engine/model'
 import { gradeStars } from '../engine/gradeStars'
-import { recommendedCone } from '../engine/conePlans'
+import { teamOutfits, sameOutfit } from '../engine/benchKits'
+import { teamCones, limitedCones } from '../engine/stock'
+import { survivalLabel } from '../engine/survivalGear'
 import { coneName } from './ConeFit'
 import { roleFor } from '../engine/relicPlans'
 import { loadSeason, type SeasonRow, seasonOrder } from '../engine/seasonRanking'
@@ -58,12 +61,12 @@ type Selection = {
   filter: Filter
   page: number
   picks: Record<string, string>
+  kits: Record<string, string>
   includeUsed: boolean
   absolute: boolean
 }
 type Data = Awaited<ReturnType<typeof loadSeason>>
 const pageSize = 10
-const teams = new Map(lineups.map((l) => [l.id, l]))
 const targets = new Map([...outgoingTargets, ...baseTargets].map((t) => [t.id, t]))
 const activeList = () => (seasonStamp('as-3022-4-1') ? outgoingTargets : baseTargets)
 const points = (t: SeasonTarget) => t.mode === 'pf' || t.mode === 'as'
@@ -106,22 +109,34 @@ function taken(picks: Selection['picks'], target: SeasonTarget) {
     }
   return occupied
 }
+// 只保存经榜单核验过的索引和增益。载入 URL 时重新匹配，不把参数作为装备配置执行。
+function kitToken(line: Lineup, tier: number, row: SeasonRow) {
+  const index = teamOutfits(line, benchGrades[tier]).findIndex((o) =>
+    sameOutfit(line.team, o, row.roles),
+  )
+  return [tier, index, row.choice ?? ''].join('.')
+}
 function initial(): Selection {
   const params = new URLSearchParams(location.search)
   const target = targets.get(params.get('stage') ?? '') ?? activeList()[0]
   const picks: Selection['picks'] = {}
+  const kits: Selection['kits'] = {}
   for (const item of params.getAll('pick')) {
-    const [stage, id] = item.split('~')
+    const [stage, id, kit] = item.split('~')
     const t = targets.get(stage),
       line = teams.get(id)
     if (!t || !line || !shared(t) || picks[stage]) continue
     const occupied = taken(picks, t)
-    if (!line.team.some((m) => occupied.has(identity(m)))) picks[stage] = id
+    if (!line.team.some((m) => occupied.has(identity(m)))) {
+      picks[stage] = id
+      if (kit && /^[0-3]\.\d{1,3}\.[\w-]*$/.test(kit)) kits[stage] = kit
+    }
   }
   const page = Number(params.get('page'))
   return {
     target,
     picks,
+    kits,
     plan:
       params.get('plan') === 'steady' ? 'steady' : params.get('plan') === 'rush' ? 'rush' : undefined,
     pair: params.get('scope') === 'pair',
@@ -150,7 +165,8 @@ function remember(state: Selection) {
   if (state.page) p.set('page', String(state.page + 1))
   if (state.includeUsed) p.set('used', 'show')
   if (state.absolute) p.set('absolute', '1')
-  for (const [key, id] of Object.entries(state.picks)) p.append('pick', key + '~' + id)
+  for (const [key, id] of Object.entries(state.picks))
+    p.append('pick', key + '~' + id + (state.kits[key] ? '~' + state.kits[key] : ''))
   history.replaceState(history.state, '', url)
 }
 
@@ -256,18 +272,23 @@ function SeasonLine({
       <button type="button" className="sb-fit" onClick={() => ctx.detail(entry)}>
         <b>{choiceOf(target, row)?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}</b>
         <small>
-          {!changes.length
-            ? '沿用原配'
-            : changes.length === 1
-              ? character(changes[0]).name + ' · ' + roleFor(changes[0], row.roles[changes[0]]).title
-              : changes.length + ' 人换装'}
+          {row.roles.$survival
+            ? survivalLabel(row.roles.$survival)
+            : !changes.length
+              ? Object.keys(row.roles).some((id) => id.startsWith('@'))
+                ? '光锥调整'
+                : '沿用原配'
+              : changes.length === 1
+                ? character(changes[0]).name + ' · ' + roleFor(changes[0], row.roles[changes[0]]).title
+                : changes.length + ' 人换装'}
         </small>
         <small className="sb-tested">
           {row.pending ? (
             '旧成绩 · 待更新'
           ) : (
             <>
-              已测 {row.tested ?? row.candidates}/{row.candidates} 套 · 当前 {samples} 场
+              已测 {row.tested ?? row.candidates - (row.screened ?? 0)}/{row.candidates} 套 · 当前{' '}
+              {samples} 场{!!row.screened && <span> · 暂缓 {row.screened} 套</span>}
               {row.tested != null && <em className="pending-kit"> · 待更新</em>}
             </>
           )}
@@ -358,14 +379,6 @@ function Group({
     </section>
   )
 }
-function ChosenCone({ id, tier, role }: { id: string; tier: number; role?: string }) {
-  const gear = recommendedCone(id, benchGrades[tier], role)
-  return (
-    <small>
-      {coneName(gear.cone)} · S{gear.rank}
-    </small>
-  )
-}
 function Explanation({
   entry,
   ctx,
@@ -384,6 +397,23 @@ function Explanation({
   const changes = changed(entry)
   const [start, preview] = useState<number>()
   const label = target.season + ' · ' + target.label
+  const selectedGear = teamCones(line, tier, row.roles)
+  const token = row.roles.$survival
+  const comparison = useMemo(() => {
+    if (!token) return
+    const { $survival, ...before } = row.roles
+    const units = [before, row.roles].map((roles) =>
+      resolve(presetParty({ ...line, roles }, tier, target.id, row.choice).team[0]),
+    )
+    return ['atk', 'def', 'hp']
+      .map((key, i) => {
+        const statKey = key as 'atk' | 'def' | 'hp'
+        return (
+          ['攻击', '防御', '生命'][i] + ' ' + stat(units[0][statKey]) + ' → ' + stat(units[1][statKey])
+        )
+      })
+      .join('　')
+  }, [token, row, line, tier, target])
   const metric =
     (points(target) ? fmt(row.score ?? 0) + ' 分 · ' : '') +
     (row.bestAV == null
@@ -420,10 +450,28 @@ function Explanation({
           </div>
         )}
         <small>
-          {row.pending ? '旧成绩待更新' : '打开详情时的成绩'} · 已测 {row.tested ?? row.candidates}/
-          {row.candidates} 套 · 当前配装 {samples} 场 ·{' '}
-          {changes.length ? changes.length + ' 人换装' : '沿用原配'}
+          {row.pending ? '旧成绩待更新' : '打开详情时的成绩'} · 已测{' '}
+          {row.tested ?? row.candidates - (row.screened ?? 0)}/{row.candidates} 套 · 当前配装 {samples}{' '}
+          场 ·{' '}
+          {row.roles.$survival
+            ? survivalLabel(row.roles.$survival)
+            : changes.length
+              ? changes.length + ' 人换装'
+              : Object.keys(row.roles).some((id) => id.startsWith('@'))
+                ? '光锥调整'
+                : '沿用原配'}
         </small>
+        {token && (
+          <div className="sb-overview">
+            <span>
+              <b>
+                {character(line.team[0]).name} · {survivalLabel(token)}
+              </b>
+              <small>{comparison}</small>
+              <small>同档同定位改主属性，重新计算副属性期望。成绩来自真实换装复测。</small>
+            </span>
+          </div>
+        )}
         <div className="sb-gear">
           {line.team.map((id, index) => (
             <button
@@ -443,7 +491,9 @@ function Explanation({
                   {changes.includes(id) && <small>{roleFor(id, line.roles?.[id]).title} → </small>}
                   {roleFor(id, row.roles[id]).title}
                 </span>
-                <ChosenCone id={id} tier={tier} role={row.roles[id]} />
+                <small>
+                  {coneName(selectedGear[index].cone)} · S{selectedGear[index].rank}
+                </small>
               </span>
               <ChevronRight size={16} />
             </button>
@@ -502,7 +552,7 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
         勾选「绝对排名」后，名次按本关、本档已有成绩的全部队伍计算，包括派生队。筛选和其他节点占用的角色只影响显示范围，同成绩并列。
       </p>
       <p>
-        点「选定」可在其他节点排除这些角色，包括开拓者等同一身份的不同形态。各玩法独立分队，仲裁只对三骑士检查冲突。光锥与遗器库存不计入。
+        点「选定」可在其他节点排除这些角色，包括开拓者等同一身份的不同形态。各玩法独立分队，仲裁只对三骑士检查冲突。整套推荐还会分配单份光锥，点开可查看实际装备。
       </p>
     </Hint>
   )
@@ -528,13 +578,34 @@ export function SeasonBoard({ apply, ranking }: Props) {
     if (t !== target)
       change({ target: t, filter: available(t).some(([k]) => k === filter) ? filter : 'all' })
   }
+  const [conflict, warn] = useState('')
   const pin = (stage: string, id?: string) => {
+    warn('')
+    const kits = { ...state.kits }
+    delete kits[stage]
     const next = { ...picks }
     if (!id || next[stage] === id) delete next[stage]
-    else next[stage] = id
-    change({ picks: next, page: stage === target.id ? state.page : 0 })
+    else {
+      const entry = ordered.find((e) => e.line.id === id)
+      if (!entry) return
+      const available = [entry.row, ...(entry.row.alternatives ?? [])].find(
+        (row) => !limitedCones(entry.line, tier, row.roles).some((c) => claimed.has(c)),
+      )
+      if (!available) {
+        const conflicts = limitedCones(entry.line, tier, entry.row.roles).filter((c) => claimed.has(c))
+        warn(
+          conflicts.map((c) => coneName(c) + '已由' + claimed.get(c) + '使用').join('、') +
+            '。可在整套推荐中重新分配。',
+        )
+        return
+      }
+      if (available !== entry.row) kits[stage] = kitToken(entry.line, tier, available)
+      next[stage] = id
+    }
+    change({ picks: next, kits, page: stage === target.id ? state.page : 0 })
   }
 
+  useEffect(() => warn(''), [target, tier])
   const stamp = seasonStamp(target.id)
   useEffect(() => {
     if (!stamp || plan) return
@@ -640,7 +711,34 @@ export function SeasonBoard({ apply, ranking }: Props) {
       },
     })
   }
-  const pinned = ordered.find((e) => e.line.id === picks[target.id])
+  const claimed = new Map<string, string>()
+  const conflicts = new Set<string>()
+  for (const t of selections) {
+    const line = teams.get(picks[t.id])
+    if (!line) continue
+    const token = state.kits[t.id]
+    const kit =
+      token && token.startsWith(tier + '.')
+        ? teamOutfits(line, benchGrades[tier])[Number(token.split('.')[1])]
+        : undefined
+    const roles = kit ?? winningLine(line, tier, t.id).roles ?? {}
+    for (const cone of limitedCones(line, tier, roles)) {
+      if (claimed.has(cone)) conflicts.add(cone)
+      if (t.id !== target.id) claimed.set(cone, t.label)
+    }
+  }
+  const picked = ordered.find((e) => e.line.id === picks[target.id])
+  const token = state.kits[target.id]
+  const chosen =
+    picked && token && token.startsWith(tier + '.')
+      ? [picked.row, ...(picked.row.alternatives ?? [])].find(
+          (r) => kitToken(picked.line, tier, r) === token,
+        )
+      : picked?.row
+  const pinned = picked && chosen ? { ...picked, row: chosen } : undefined
+  if (pinned)
+    for (const c of limitedCones(pinned.line, tier, pinned.row.roles))
+      if (claimed.has(c)) conflicts.add(c)
   function acceptPlan(entries: PlanEntry[], grade: number) {
     if (entries.length === 1) {
       const { line, row, target } = entries[0]
@@ -648,11 +746,20 @@ export function SeasonBoard({ apply, ranking }: Props) {
       return
     }
     const next = { ...picks }
-    for (const t of nodes) delete next[t.id]
-    for (const p of entries) next[p.target.id] = p.line.id
+    const kits = { ...state.kits }
+    warn('')
+    for (const t of nodes) {
+      delete next[t.id]
+      delete kits[t.id]
+    }
+    for (const p of entries) {
+      next[p.target.id] = p.line.id
+      if (p.alternate) kits[p.target.id] = kitToken(p.line, grade, p.row)
+    }
     change({
       plan: undefined,
       picks: next,
+      kits,
       tier: grade,
       target: entries[0].target,
       query: '',
@@ -688,6 +795,11 @@ export function SeasonBoard({ apply, ranking }: Props) {
               整套推荐
             </button>
           </div>
+          <SeasonLife
+            targets={nodes}
+            tier={tier}
+            onReplay={(line) => apply(presetParty(line, tier, target.id))}
+          />
           <button type="button" className="sb-rank" onClick={ranking}>
             <Trophy size={16} />
             常规排行榜 <ChevronRight size={15} />
@@ -810,15 +922,46 @@ export function SeasonBoard({ apply, ranking }: Props) {
                 )}
               </div>
             )}
+            {shared(target) && conflict && (
+              <div className="sp-locked" role="alert">
+                {conflict}
+                <button
+                  type="button"
+                  onClick={() => {
+                    warn('')
+                    change({ plan: 'rush' })
+                  }}
+                >
+                  整套推荐
+                </button>
+              </div>
+            )}
+            {shared(target) && !!conflicts.size && (
+              <div className="sp-locked" role="alert">
+                {[...conflicts].map((c) => coneName(c)).join('、')}有重复占用，请重新分配。
+                <button type="button" onClick={() => change({ plan: 'rush' })}>
+                  整套推荐
+                </button>
+              </div>
+            )}
+            {shared(target) && picks[target.id] && data && !pinned && (
+              <div role="status" className="sp-locked">
+                原配装已更新或退役，请重新选队。
+                <button type="button" onClick={() => pin(target.id)}>
+                  取消选定
+                </button>
+              </div>
+            )}
             {pinned && shared(target) && (
               <div className="sp-locked">
                 <b>
                   {target.label}已选 · {pinned.line.name}
+                  {pinned.row !== picked?.row ? ' · 光锥备选' : ''}
                 </b>
                 <button type="button" onClick={() => ctx.detail(pinned)}>
                   查看已选配装
                 </button>
-                <button type="button" onClick={() => ctx.enter(pinned)}>
+                <button type="button" disabled={!!conflicts.size} onClick={() => ctx.enter(pinned)}>
                   用已选队挑战
                 </button>
               </div>
@@ -879,7 +1022,12 @@ export function SeasonBoard({ apply, ranking }: Props) {
                   onChange={(absolute) => change({ absolute, page: state.page })}
                 />
                 <small className="sb-coverage" data-stamp={data.stamp}>
-                  本档已测 {rows.length}/{lineups.length} 队
+                  本档已测 {rows.length}/
+                  {lineups.length -
+                    (seasonLife() ?? []).filter(
+                      (e) => e.mode === target.mode && e.tier === tier && e.misses >= 3 && !e.review,
+                    ).length}{' '}
+                  队
                 </small>
                 <small>
                   {points(target)

@@ -1,4 +1,5 @@
 import { balancedTrials, softTargets, validBudget, type RunBudget } from './budget'
+import { coneConflicts } from './coneAllocation'
 import { teamOutfits } from './benchKits'
 import { numericEdits, mainEdits } from './editKeys'
 import { previewInterval } from './jointRanking'
@@ -94,6 +95,8 @@ export function outfitPlan(input: Config, fixed: string[]) {
 }
 
 export function outfitConfigs(input: Config, fixed: string[]) {
+  const conflicts = coneConflicts(input.team)
+  if (conflicts.length) throw Error(conflicts.join('。') + '。遗器试穿保留光锥，请先调整。')
   const { roles } = outfitPlan(input, fixed)
   return roles.map((keys, index) => {
     if (!index) return input

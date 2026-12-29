@@ -1,4 +1,4 @@
-import { querySchema, resolve } from '../engine/model'
+import { draftQuerySchema, querySchema, resolve } from '../engine/model'
 import { run } from '../engine/rotation'
 import { analyze } from '../engine/analysis'
 import { BudgetTooShort, defaultBudget, validBudget } from '../engine/budget'
@@ -11,7 +11,8 @@ let pool: LocalPool<LocalTrial, TrialValue> | undefined
 async function start(job: BattleJob) {
   const startTime = Math.min(performance.now(), job.started - performance.timeOrigin)
   const { precision, includeRounds = false, budget = defaultBudget } = job
-  const parsed = querySchema.safeParse(job.query)
+  // 旧战报重放使用当时的装备，发起新推演始终检查当前的队内与跨队限制。
+  const parsed = (job.replay ? draftQuerySchema : querySchema).safeParse(job.query)
   if (!parsed.success || !validBudget(budget))
     return emit({ type: 'error', error: '请检查队伍、关卡与推演预算。' })
   const q = parsed.data

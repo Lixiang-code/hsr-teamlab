@@ -20,7 +20,7 @@ export function gradeStars(id: string, grade: Grade) {
   return defaults[starGroup(id)][grades.indexOf(grade)]
 }
 // 旧存档的整体档位等于原本的遗器档。仅在两者不同时保存覆盖值。
-export function buildGrade(m: Member): Grade | undefined {
+export function buildGrade(m: Pick<Member, 'mode' | 'relicFit' | 'buildGrade'>): Grade | undefined {
   if (m.mode !== 'gear') return
   const grade = m.relicFit?.grade
   return m.buildGrade ?? (grade === '自定义' ? undefined : grade)
