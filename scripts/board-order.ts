@@ -24,7 +24,6 @@ const save = (file: string, value: unknown) => {
   writeFileSync(temp, JSON.stringify(value) + '\n')
   renameSync(temp, file)
 }
-const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
 const integer = (value: string | number | undefined, fallback: number) => {
   const n = Number(value ?? fallback)
   if (!Number.isSafeInteger(n) || n < 1) throw Error('配速预算必须为正整数')
@@ -34,7 +33,6 @@ type Slice = {
   dir: string
   limit?: number | string
   seconds?: number | string
-  daily?: number | string
   stop?: () => boolean
 }
 
@@ -45,7 +43,6 @@ export const orderCompatible = (schema: string) =>
 export async function runOrderSlice(options: Slice, solve = evaluateOrder) {
   const { dir, stop } = options
   const limit = integer(options.limit, 24)
-  const daily = integer(options.daily, 30000)
   const until = performance.now() + integer(options.seconds, 30) * 1000
   const planPath = join(dir, orderPlanFile)
   const control = join(dir, 'control.lock')
@@ -69,29 +66,25 @@ export async function runOrderSlice(options: Slice, solve = evaluateOrder) {
       )
     }
     if (existsSync(control) || !active()) return
-    const day = today()
-    const previous = existsSync(progress) ? read<{ day: string; spent: number }>(progress) : undefined
-    let spent = previous?.day === day ? previous.spent : 0
-    if (!Number.isSafeInteger(spent) || spent < 0) throw Error('配速预算记录无效')
     const cache = getOrderCache(dir)
     let added = 0,
       runs = 0,
       wins = 0
-    const counted = () =>
-      tasks.reduce((n, task) => n + Number(Object.hasOwn(cache.records, task.key)), 0)
+    // 跨批次只认当前计划命中的缓存。旧日用量不参与调度，也不因跨日暂停。
+    let done = 0,
+      totalRuns = 0
     try {
       for (const task of tasks) {
-        if (added >= limit || spent + orderRunLimit > daily || performance.now() >= until) break
+        if (added >= limit || performance.now() >= until) break
         if (Object.hasOwn(cache.records, task.key)) continue
         if (!task.key || task.key === '__proto__') throw Error('配速输入键无效')
-        // 以单个目标作为可抢占边界，给本次试算及正式复测一起预留预算。
-        if (stop?.() || today() !== day || existsSync(control) || !active()) break
+        // 以单个目标为抢占边界，让正式任务优先。
+        if (stop?.() || existsSync(control) || !active()) break
         if (!added) readRegistry(dir)
         const record = await solve(task)
         if (!Number.isSafeInteger(record.runs) || record.runs < 0 || record.runs > orderRunLimit)
           throw Error('配速求解超过单项预算')
         cache.records[task.key] = record
-        spent += record.runs
         runs += record.runs
         added++
         if (record.winner) wins++
@@ -99,31 +92,25 @@ export async function runOrderSlice(options: Slice, solve = evaluateOrder) {
         if (stop) await setImmediate()
       }
     } finally {
-      // 任务切换不能将旧件写回新计划。即使求解下一项时被中断，也保留已完成的整项和当日开销。
-      if (added) {
-        const current = active()
-        if (current) save(join(dir, orderCacheFile), cache)
-        save(progress, {
-          day,
-          spent,
-          jobId,
-          schema,
-          total: tasks.length,
-          done: current ? counted() : 0,
-        })
+      // 中断时保留已完成的整项。切换计划后，旧进程不能覆盖新计划的进度。
+      for (const { key } of tasks) {
+        if (!Object.hasOwn(cache.records, key)) continue
+        done++
+        totalRuns += cache.records[key].runs
+      }
+      if (added && active()) {
+        save(join(dir, orderCacheFile), cache)
+        save(progress, { jobId, schema, total: tasks.length, done, totalRuns })
       }
     }
-    const done = counted()
     return {
-      day,
-      spent,
+      totalRuns,
       runs,
       added,
       wins,
       done,
       total: tasks.length,
       complete: done === tasks.length,
-      exhausted: spent + orderRunLimit > daily,
     }
   } finally {
     release()
@@ -133,7 +120,7 @@ export async function runOrderSlice(options: Slice, solve = evaluateOrder) {
 async function main() {
   if (process.env.HSR_BOARD_ORDER === '0') return
   const { values } = parseArgs({
-    options: { limit: { type: 'string' }, seconds: { type: 'string' }, daily: { type: 'string' } },
+    options: { limit: { type: 'string' }, seconds: { type: 'string' } },
   })
   const dir = cacheDirectory()
   if (process.env.HSR_BOARD_DIR && resolve(process.env.HSR_BOARD_DIR) === dir)
@@ -152,6 +139,6 @@ async function main() {
   })
   if (!result) return console.log('等待正式榜单和配速计划就绪')
   console.log(JSON.stringify({ order: result }))
-  if (process.send && (result.complete || result.exhausted)) process.exitCode = result.exhausted ? 4 : 3
+  if (process.send && result.complete) process.exitCode = 3
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) await main()

@@ -80,21 +80,33 @@ test('配速分片按计划顺序增量执行，已测未提升的任务换名�
   plan(['a', 'b', 'c'], 'job2')
   const last = await runOrderSlice({ dir }, solve)
   assert.equal(last?.done, 3)
-  assert.equal(last?.spent, 3 * orderRunLimit)
+  assert.equal(last?.totalRuns, 3 * orderRunLimit)
   assert.deepEqual(calls, ['b', 'a', 'c'])
   assert.deepEqual(Object.keys(records()), calls)
   assert.equal(existsSync(path('idle.lock')), false)
 })
 
-test('配速预算按场累计、按任务上限预留，只在新一天恢复', async (t) => {
-  const { dir, save, calls, solve } = fixture(t)
-  const options = { dir, daily: orderRunLimit + 1 }
+test('配速忽略旧日限额，超过三万场后仍按批次继续，完成后停止', async (t) => {
+  const { dir, path, save, plan, calls, solve } = fixture(t)
+  const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+  save('order-progress.json', { day, spent: 30000 })
+  const count = Math.ceil(30000 / orderRunLimit)
+  const keys = Array.from({ length: count }, (_, i) => 'old-' + i)
+  save(orderCacheFile, {
+    schema: orderSchema,
+    records: Object.fromEntries(keys.map((k) => [k, { runs: orderRunLimit }])),
+  })
+  plan([...keys, 'a', 'b'])
+  const options = { dir, limit: 1 }
   const first = await runOrderSlice(options, solve)
-  assert.equal(first?.runs, orderRunLimit)
-  assert.equal(first?.exhausted, true)
+  assert.equal(first?.totalRuns, (count + 1) * orderRunLimit)
+  assert.equal(first?.complete, false)
+  const last = await runOrderSlice(options, solve)
+  assert.equal(last?.complete, true)
+  assert.equal(last?.runs, orderRunLimit)
+  assert.equal(last?.totalRuns, (count + 2) * orderRunLimit)
+  assert.equal(JSON.parse(readFileSync(path('order-progress.json'), 'utf8')).totalRuns, last?.totalRuns)
   assert.equal((await runOrderSlice(options, solve))?.added, 0)
-  save('order-progress.json', { day: '2001-01-01', spent: orderRunLimit })
-  assert.equal((await runOrderSlice(options, solve))?.spent, orderRunLimit)
   assert.deepEqual(calls, ['a', 'b'])
 })
 
@@ -133,7 +145,7 @@ test('不在旧计划和未完成的正式任务上计算，中途切换批次�
   })
   assert.deepEqual(calls, ['a'])
   assert.equal(existsSync(path(orderCacheFile)), false)
-  assert.equal(JSON.parse(readFileSync(path('order-progress.json'), 'utf8')).spent, orderRunLimit)
+  assert.equal(existsSync(path('order-progress.json')), false)
 })
 
 test('求解异常仅保存前面已完成的任务，并释放锁', async (t) => {

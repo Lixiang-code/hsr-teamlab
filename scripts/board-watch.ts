@@ -33,12 +33,11 @@ let nextPublish = 0
 const searchDelay = 12000
 const day = () => new Date(Date.now() + 28800000).toISOString().slice(0, 10)
 let searchedOut = '',
-  reviewedOut = '',
-  orderOut = ''
+  reviewedOut = ''
 let finishedPlan: number | undefined
 let orderChild: ChildProcess | undefined
 function nextPlan() {
-  if (!tuning || orderOut === day()) return
+  if (!tuning) return
   const mtime = statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
   return mtime === finishedPlan ? undefined : mtime
 }
@@ -68,8 +67,6 @@ async function advance(plan: number | undefined, maintain: boolean) {
     if (order) finishedPlan = plan
     else if (discover) searchedOut = today
     else reviewedOut = today
-  } else if (order && result === 4) {
-    orderOut = today
   } else if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
 }
 let last = ''
