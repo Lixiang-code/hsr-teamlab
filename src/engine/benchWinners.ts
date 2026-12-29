@@ -1,9 +1,15 @@
 import { memberSchema, type Config } from './model'
 import { outfitRelicGrade, outfitStars } from './teamBudget'
 import { buildGrade } from './gradeStars'
-import { installDiscoveries, lineupById, type Lineup, type DefensePlan } from './lineups'
+import {
+  installDiscoveries,
+  lineupById,
+  type Lineup,
+  type DefensePlan,
+  type OrderPlan,
+} from './lineups'
 import { discoveryAt, type DiscoveryFeed } from './discoveries'
-import { sameOutfit, teamOutfits, type Outfit } from './benchKits'
+import { sameOutfit, teamOutfits, validOrderFields, type Outfit } from './benchKits'
 import {
   benchGrades,
   benchModes,
@@ -68,10 +74,87 @@ export type SeasonIndex = {
   findings?: DiscoveryFeed
   discoveries?: Lineup[]
   defense?: DefensePlan[]
+  orders?: OrderPlan[]
   lifecycle?: import('./seasonLife').LifeSummary
   ids: string[]
   stamps?: Record<string, string>
   targets: Record<string, [number, string | null][][]>
+}
+
+// 同一批配装会被后续榜单反复引用。只记住上批验过的内容与目录大小，不缓存可变的队伍对象。
+let validatedOrders = new Map<string, number>()
+function* checkOrders(roster: Lineup[], season: SeasonIndex): Generator<void, Map<string, number>> {
+  const sizes = new Map<string, number>()
+  if (season.orders === undefined) return sizes
+  if (!Array.isArray(season.orders)) throw Error('调速配装目录格式无效')
+  const lines = new Map(roster.map((l) => [l.id, l]))
+  const slots = new Map(season.ids.map((id, i) => [id, i]))
+  const groups = new Map<string, { line: Lineup; tier: number; roles: Outfit[] }>()
+  for (const fit of season.orders) {
+    const line = lines.get(fit?.id)
+    const tier = benchGrades.findIndex((g) => g === fit?.grade)
+    if (!line || tier < 0 || !slots.has(fit.id)) throw Error('调速配装与队伍或档位不匹配')
+    const key = fit.id + '/' + tier
+    const group = groups.get(key)
+    if (group) group.roles.push(fit.roles)
+    else groups.set(key, { line, tier, roles: [fit.roles] })
+  }
+  const validated = new Map<string, number>()
+  for (const [key, { line, tier, roles }] of groups) {
+    const grade = benchGrades[tier]
+    const defense = season.defense?.filter((d) => d.id === line.id && d.grade === grade)
+    const signature = JSON.stringify([key, line.team, line.roles, line.style, line.ex, defense, roles])
+    let size = validatedOrders.get(signature)
+    if (size === undefined) {
+      const kits = teamOutfits({ ...line, defense, orders: undefined }, grade)
+      for (const fit of roles) {
+        if (!validOrderFields(line, fit)) throw Error('调速配装字段无效')
+        const { $order, ...source } = fit
+        if (
+          !kits.some((o) => sameOutfit(line.team, o, source)) ||
+          kits.some((o) => sameOutfit(line.team, o, fit))
+        )
+          throw Error('调速配装重复或来源无效')
+        // 连同配锥、分金、保命一起还原，校验目标角色、可付词条与档差。
+        buildParty({ ...line, roles: fit }, undefined, grade)
+        kits.push(fit)
+      }
+      size = kits.length
+    }
+    const slot = slots.get(line.id)!
+    for (const target of Object.values(season.targets)) {
+      const item = target[tier]?.[slot]
+      if (item == null) continue
+      const pick = item[0]
+      if (!Number.isInteger(pick) || pick < 0 || pick >= size) throw Error('本期调速配装序号无效')
+    }
+    validated.set(signature, size)
+    sizes.set(key, size)
+    yield
+  }
+  validatedOrders = validated
+  return sizes
+}
+export function validateOrderPlans(roster: Lineup[], season: SeasonIndex) {
+  const check = checkOrders(roster, season)
+  let result = check.next()
+  while (!result.done) result = check.next()
+  return result.value
+}
+
+// 初次载入可能已累积数千套调速配装。分队校验，整代通过后才让榜单切换。
+export async function validateOrderBatches(roster: Lineup[], season: SeasonIndex) {
+  const check = checkOrders(roster, season)
+  let start = performance.now()
+  let result = check.next()
+  while (!result.done) {
+    if (performance.now() - start > 8) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      start = performance.now()
+    }
+    result = check.next()
+  }
+  return result.value
 }
 export let picks = snapshot as BenchIndex
 let seasonData = season as unknown as SeasonIndex
@@ -80,7 +163,7 @@ export const seasonLife = () => seasonData.lifecycle
 export const seasonStamp = (id: string) => seasonData.stamps?.[id]
 export function installIndexes(next: BenchIndex, monthly: SeasonIndex) {
   const index = new Map(monthly.ids.map((id, i) => [id, i]))
-  installDiscoveries(monthly.discoveries ?? [], monthly.defense, monthly.findings)
+  installDiscoveries(monthly.discoveries ?? [], monthly.defense, monthly.findings, monthly.orders)
   picks = next
   seasonData = monthly
   slots = index

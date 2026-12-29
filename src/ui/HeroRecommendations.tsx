@@ -18,6 +18,7 @@ import { prepareBoards, useBoardRevision, useScores } from './LiveBoard'
 import { activeList, activeSeasons } from './seasonOrder'
 import { MemberMark, BudgetRules } from './TeamBudget'
 import { RankGear, gearPage, lockBench, lockedParty, presetParty, registeredParty } from './RankGear'
+import { OrderTag } from './BoardOrder'
 import { RacePanel, TeamStyle } from './RacePanel'
 import './hero-recommendations.css'
 
@@ -204,6 +205,7 @@ function Entry({
             <span className="hr-tags">
               {(row?.variant ?? score?.variant) === 'gold' ? '金数分配变体' : tierName[tier]}
               <TeamStyle line={line} />
+              <OrderTag roles={roles} />
               {line.ex?.length ? <em>奇缘</em> : null}
             </span>
           </span>

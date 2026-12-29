@@ -14,6 +14,7 @@ import {
   PreviewButton,
 } from './RankGear'
 import { gearCode } from './investment'
+import { OrderTag, tunedSlot } from './BoardOrder'
 import { useBoardRevision } from './LiveBoard'
 import { kitIndex, picks, readComparison } from '../engine/benchWinners'
 import {
@@ -80,6 +81,7 @@ export function RankLineup({
           {sprint >= 0 ? '速通靶' : '评分靶'}
         </strong>
         <BudgetTag line={line} tier={tier} roles={roles} compact />
+        <OrderTag roles={roles} />
       </div>
       <div className="rd-crew">
         {line.team.map((id, i) => {
@@ -110,7 +112,9 @@ export function RankLineup({
         })}
       </div>
       <div className={'rd-actions' + (optimistic ? ' rk-opt-actions' : '')}>
-        <PreviewButton open={() => open(Math.max(0, line.team.indexOf(hero ?? '')))} />
+        <PreviewButton
+          open={() => open(hero ? Math.max(0, line.team.indexOf(hero)) : tunedSlot(line, roles))}
+        />
         {load && (
           <button type="button" className="primary" onClick={load}>
             {optimistic ? '载入正式配装' : '载入队伍'} <ArrowUpRight size={15} />
@@ -268,9 +272,10 @@ type Details = { stamp: string; scores: Record<string, ((number | null)[] | null
 let pending: Promise<Details> | undefined
 let requested = ''
 function read(stamp: string, revision: string) {
-  if (requested !== stamp) {
+  const key = revision + '/' + stamp
+  if (requested !== key) {
     pending = undefined
-    requested = stamp
+    requested = key
   }
   return (pending ??= fetch(boardUrl('/outfit-scores.json', revision) + '?run=' + stamp)
     .then(async (r) => {
@@ -280,7 +285,7 @@ function read(stamp: string, revision: string) {
       return data
     })
     .catch((e) => {
-      if (requested === stamp) pending = undefined
+      if (requested === key) pending = undefined
       throw e
     }))
 }
@@ -312,7 +317,7 @@ export function BenchFits({
 }) {
   const [open, toggle] = useState(false)
   const [preview, inspect] = useState<{ page: ReturnType<typeof gearPage>; start: number }>()
-  const [info, show] = useState<Details>()
+  const [info, show] = useState<Details & { revision: string }>()
   const [error, fail] = useState(false)
   const stages = kind === 'pressure' ? pressureStages : kind === 'sprint' ? sprintModes : benchModes
   const names = kind === 'pressure' ? pressureNames : benchNames
@@ -369,7 +374,7 @@ export function BenchFits({
     fail(false)
     read(stamp, revision).then(
       (v) => {
-        if (active) show(v)
+        if (active) show({ ...v, revision })
       },
       () => {
         if (active) fail(true)
@@ -379,11 +384,19 @@ export function BenchFits({
       active = false
     }
   }, [open, stamp, revision, attempt])
-  const scores = info?.stamp === stamp ? info.scores[originalId(line.id)]?.[tier] : undefined
+  const scores =
+    info?.stamp === stamp && info.revision === revision
+      ? info.scores[originalId(line.id)]?.[tier]
+      : undefined
+  // 追加的调速只在胜出的目标发布成绩。保留下标以便载入，不能把其余空列当成零伤或未过。
+  const column = kind === 'pressure' ? 9 + 2 * index : kind === 'sprint' ? 4 + index : index
+  const candidates = kits.flatMap((roles, k) =>
+    !roles.$order || k === win || scores?.[k]?.[column] != null ? [k] : [],
+  )
   const rows =
     scores &&
-    kits
-      .map((_, k) => {
+    candidates
+      .map((k) => {
         const vals = scores[k]
         if (!vals) return { k, metric: '待测或初筛暂缓', priority: [-1] }
         // 配装对照的历史数组只有通关用时。仅上榜配装可从同批明细取到准确进度。
@@ -421,13 +434,14 @@ export function BenchFits({
         <span>
           {rankDetails ? (
             <>
-              {names[index]} · 比较 {kits.length} 套配装
+              {names[index]} · 比较 {candidates.length} 套配装
             </>
           ) : (
             <>
               {names[index]} · {label(win)}
+              <OrderTag roles={kits[win]} />
               <BudgetTag line={line} tier={tier} roles={kits[win]} compact />
-              <small>比较 {kits.length} 套配装</small>
+              <small>比较 {candidates.length} 套配装</small>
             </>
           )}
         </span>
@@ -472,6 +486,7 @@ export function BenchFits({
                   <span>
                     {k === win && <b>上榜</b>}
                     {label(k)}
+                    <OrderTag roles={kits[k]} />
                     {kits[k] && <BudgetTag line={line} tier={tier} roles={kits[k]} compact />}
                   </span>
                   <strong>{metric}</strong>
@@ -482,16 +497,18 @@ export function BenchFits({
                       aria-label={'查看第 ' + (k + 1) + ' 套配装'}
                       onClick={() => {
                         const roles = kits[k]
-                        const start = Math.max(
-                          0,
-                          line.team.findIndex(
-                            (id) =>
-                              (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ||
-                              roles['!' + id] ||
-                              memberBudget(id, tier, roles).stars !==
-                                memberBudget(id, tier, line.roles).stars,
-                          ),
-                        )
+                        const start = roles.$order
+                          ? tunedSlot(line, roles)
+                          : Math.max(
+                              0,
+                              line.team.findIndex(
+                                (id) =>
+                                  (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ||
+                                  roles['!' + id] ||
+                                  memberBudget(id, tier, roles).stars !==
+                                    memberBudget(id, tier, line.roles).stars,
+                              ),
+                            )
                         const title =
                           kind === 'pressure'
                             ? '混沌实关 · ' + names[index]

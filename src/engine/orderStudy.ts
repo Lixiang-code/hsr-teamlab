@@ -100,7 +100,7 @@ function collect(metric: Metric) {
   }
 }
 
-function propose(config: Config, points: OrderPair[]) {
+export function proposeOrders(config: Config, points: OrderPair[], limit = probeLimit) {
   const unique = new Map<string, Proposal>()
   const seen = new Set<string>()
   for (const p of points) {
@@ -112,7 +112,7 @@ function propose(config: Config, points: OrderPair[]) {
       unique.get(key)?.pairs.push(p)
       continue
     }
-    if (unique.size >= probeLimit) continue
+    if (unique.size >= limit) continue
     seen.add(key)
     const fit = orderGear(config.team[p.slot], p.delta)
     if (!fit || Math.abs(fit.delta) > 10) continue
@@ -224,7 +224,7 @@ export async function searchOrder(
     units.map((u) => u.c.name),
     request,
   )
-  const candidates = propose(config, points)
+  const candidates = proposeOrders(config, points)
   const empty: OrderReport = {
     metric,
     baseline: single(initial.sample),

@@ -1,8 +1,11 @@
 // 发布与计算分离。只有显式指定 --explore 才允许在正式任务结束后探索。
-import { fork } from 'node:child_process'
+import { fork, type ChildProcess } from 'node:child_process'
 import { statSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { siegeNode } from './nodeReplacement'
 import { budgetPair } from './boardBudgetMirror'
+import { orderCacheFile, orderPlanFile } from './boardOrder'
+import { orderCompatible } from './board-order'
+import { rollSchema } from './boardRound'
 import { join } from 'node:path'
 
 const cache = process.env.BOARD_CACHE
@@ -20,32 +23,53 @@ function roleMtime() {
 const waitMs = 180_000
 const until = process.argv.includes('--until-done')
 const explore = process.argv.includes('--explore')
+const tuning = process.env.HSR_BOARD_ORDER !== '0'
+const orderPath = join(cache, orderPlanFile)
+const orderResults = join(cache, orderCacheFile)
 let slot = 0
+let turn = 0
 let nextIdle = 0
 let nextPublish = 0
 const searchDelay = 12000
 const day = () => new Date(Date.now() + 28800000).toISOString().slice(0, 10)
 let searchedOut = '',
-  reviewedOut = ''
-async function advance() {
-  // 独立于三分钟发布间隔。单线程轮流推进新队搜索、全榜复核和保命，正式任务随时优先。
-  const n = slot++ % 8
-  const discover = searchedOut !== day() && (reviewedOut === day() || n % 2 === 0 || n === 5)
-  if (!discover && reviewedOut === day()) return
+  reviewedOut = '',
+  orderOut = ''
+let finishedPlan: number | undefined
+let orderChild: ChildProcess | undefined
+function nextPlan() {
+  if (!tuning || orderOut === day()) return
+  const mtime = statSync(orderPath, { throwIfNoEntry: false })?.mtimeMs
+  return mtime === finishedPlan ? undefined : mtime
+}
+async function advance(plan: number | undefined, maintain: boolean) {
+  // 三个空闲时隙中留一个给换序，另两个仍按原配额轮转。其它队列日预算用完后独立推进。
+  const today = day()
+  const order = plan !== undefined && (!maintain || turn++ % 3 === 0)
+  const n = order ? -1 : slot++ % 8
+  const discover = !order && searchedOut !== today && (reviewedOut === today || n % 2 === 0 || n === 5)
   const action = n === 7 ? 'survival' : 'idle'
-  const args = discover ? [] : [action, '--slice', '320', ...(action === 'idle' ? ['--promote'] : [])]
-  const script = discover ? 'board-discover' : 'board-maintain'
+  const args =
+    order || discover ? [] : [action, '--slice', '320', ...(action === 'idle' ? ['--promote'] : [])]
+  const script = order ? 'board-order' : discover ? 'board-discover' : 'board-maintain'
   const result = await new Promise<number>((resolve, reject) => {
     const child = fork(new URL('./' + script + '.ts', import.meta.url), args, {
       execArgv: ['--import', 'tsx'],
       stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
     })
+    if (order) orderChild = child
     child.once('error', reject)
-    child.once('close', (code) => resolve(code ?? 1))
+    child.once('close', (code) => {
+      if (order) orderChild = undefined
+      resolve(code ?? 1)
+    })
   })
   if (result === 3) {
-    if (discover) searchedOut = day()
-    else reviewedOut = day()
+    if (order) finishedPlan = plan
+    else if (discover) searchedOut = today
+    else reviewedOut = today
+  } else if (order && result === 4) {
+    orderOut = today
   } else if (result !== 0) throw Error('空闲探索遇到错误，保留当前榜单')
 }
 let last = ''
@@ -54,6 +78,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function stop() {
   quit = true
   clearTimeout(timer)
+  orderChild?.kill('SIGTERM')
 }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
@@ -71,6 +96,7 @@ async function tick() {
       status.completed,
       'runs' in status ? status.runs : '',
       roleMtime(),
+      tuning ? (statSync(orderResults, { throwIfNoEntry: false })?.mtimeMs ?? '') : '',
       process.env.BOARD_SPRINT_CACHE
         ? statSync(join(process.env.BOARD_SPRINT_CACHE, 'sprint-status.json'), {
             throwIfNoEntry: false,
@@ -110,6 +136,8 @@ async function tick() {
         if (rev !== current.revision && existsSync(join(output!, rev, 'benchPicks.json')))
           rmSync(join(output!, rev), { recursive: true })
     }
+    const plan = explore && orderCompatible(status.schema) ? nextPlan() : undefined
+    const maintain = status.schema === rollSchema && (searchedOut !== day() || reviewedOut !== day())
     if (
       explore &&
       !quit &&
@@ -118,10 +146,10 @@ async function tick() {
       !until &&
       Date.now() >= nextIdle &&
       !existsSync(join(cache!, 'control.lock')) &&
-      (searchedOut !== day() || reviewedOut !== day())
+      (maintain || plan !== undefined)
     ) {
       nextIdle = Date.now() + waitMs
-      await advance()
+      await advance(plan, maintain)
       nextIdle = Date.now() + searchDelay
     }
     if (until && done) return

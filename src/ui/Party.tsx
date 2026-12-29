@@ -4,8 +4,9 @@ import { OperationStatus } from './OperationStatus'
 import type { BattleProgress } from './manual'
 import { useSwitchGuard, useGearSwitch } from './ProtectSwitch'
 import { OutfitStudy } from './OutfitStudy'
-import { rankedParty, winningLine } from '../engine/benchWinners'
+import { winningLine } from '../engine/benchWinners'
 import { BudgetTag } from './TeamBudget'
+import { OrderTag } from './BoardOrder'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
@@ -137,13 +138,17 @@ export function Party({ a }: { a: PartyActions }) {
   const data = scores?.rows.find((r) => r.id === lineup?.id)
   const tier = benchGrades.findIndex((g) => cfg.team.every((m) => buildGrade(m) === g))
   const [peek, showTier] = useState(1)
-  const pristine = useMemo(() => {
-    if (!lineup || tier < 0) return false
-    const original = rankedParty(lineup, tier, activeStage(cfg)?.id ?? benchModes[0])
-    return cfg.team.every(
-      (m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])),
+  const preset = useMemo(() => {
+    if (!lineup || tier < 0) return
+    const stage = activeStage(cfg)?.id ?? benchModes[0]
+    const winner = winningLine(lineup, tier, stage)
+    const original = buildParty(winner, stage, benchGrades[tier])
+    if (
+      cfg.team.every((m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])))
     )
+      return winner
   }, [cfg, lineup, tier, scores])
+  const pristine = !!preset
   const panels = useMemo(() => cfg.team.map(panelAttributes), [cfg.team])
   const review = useSwitchGuard()
   function exchange(i: number) {
@@ -186,13 +191,11 @@ export function Party({ a }: { a: PartyActions }) {
           <div className="row wrap">
             <h1>{lineup?.name ?? '我的队伍'}</h1>
             {lineup && <TeamStyle line={lineup} />}
-            {lineup && pristine && benchGrades[tier] && (
-              <BudgetTag
-                line={lineup}
-                tier={tier}
-                roles={winningLine(lineup, tier, activeStage(cfg)?.id ?? benchModes[0]).roles}
-                compact
-              />
+            {lineup && preset && (
+              <>
+                <BudgetTag line={lineup} tier={tier} roles={preset.roles} compact />
+                <OrderTag roles={preset.roles} />
+              </>
             )}
             {data && (
               <>

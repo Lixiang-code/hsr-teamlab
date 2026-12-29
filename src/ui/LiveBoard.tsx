@@ -10,9 +10,16 @@ import {
   subscribeBoards,
   type BoardManifest,
 } from '../engine/liveBoard'
-import { installIndexes, picks, type BenchIndex, type SeasonIndex } from '../engine/benchWinners'
+import {
+  installIndexes,
+  picks,
+  validateOrderBatches,
+  type BenchIndex,
+  type SeasonIndex,
+} from '../engine/benchWinners'
 import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine/teamBench'
 import { character, identity, version } from '../engine/model'
+import { assertPublishedOrder } from '../engine/benchKits'
 import { builtInLineups, lineups } from '../engine/lineups'
 import { Hint } from './Symbols'
 import './live-board.css'
@@ -28,7 +35,7 @@ async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
   if (!r.ok) throw Error('未能读取本期成绩')
   return r.json()
 }
-function validate(data: BenchData, stamp: string, roster = lineups) {
+function validate(data: BenchData, stamp: string, roster = lineups, orderSizes?: Map<string, number>) {
   const known = new Set(roster.map((l) => l.id))
   const ids = new Set(data.rows.map((r) => r.id))
   if (
@@ -44,14 +51,19 @@ function validate(data: BenchData, stamp: string, roster = lineups) {
         !known.has(r.id) ||
         r.tiers.length !== benchGrades.length ||
         r.tiers.some(
-          (t) =>
+          (t, i) =>
             (t.variants &&
               (['base', 'gold'] as const).some((side) => {
                 const part = t.variants?.[side]
                 return (
                   !part ||
                   part.picks?.length !== 10 ||
-                  part.picks.some((k) => !Number.isInteger(k) || k < 0 || k >= (t.candidates ?? 100)) ||
+                  part.picks.some(
+                    (k) =>
+                      !Number.isInteger(k) ||
+                      k < 0 ||
+                      k >= (orderSizes?.get(r.id + '/' + i) ?? t.candidates ?? 100),
+                  ) ||
                   part.mark?.pressure?.length !== 2 ||
                   part.mark.modes?.length !== 4 ||
                   part.mark.modes.some((m) => !m.sprint || !Number.isFinite(m.front))
@@ -120,6 +132,11 @@ function update() {
       !Number.isSafeInteger(info.expected) ||
       info.covered < 0 ||
       info.expected < 0 ||
+      [info.orderTotal, info.orderDone, info.orderWins].some(
+        (count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0),
+      ) ||
+      (info.orderWins ?? 0) > (info.orderDone ?? 0) ||
+      (info.orderDone ?? 0) > (info.orderTotal ?? 0) ||
       !(info.total > 0) ||
       !(info.completed >= 0 && info.completed <= info.total)
     )
@@ -142,6 +159,7 @@ function update() {
           !l.name ||
           !l.why ||
           !!l.roles ||
+          !!l.orders ||
           l.ex?.some((id) => !l.team.includes(id)),
       )
     )
@@ -167,8 +185,11 @@ function update() {
           line.team.some((id) => !character(id)) ||
           new Set(line.team.map(identity)).size !== 4 ||
           line.id !== 'scout-' + line.team.join('-') ||
+          !!line.orders ||
+          line.roles?.$order !== undefined ||
           row.id !== line.id ||
           !row.roles ||
+          (row.roles.$order !== undefined && !known.has(group)) ||
           !line.name ||
           row.pending ||
           row.screened ||
@@ -179,22 +200,37 @@ function update() {
           (known.has(group) && known.get(group) !== line.id) ||
           seen.has(token) ||
           !reference ||
+          !reference.roles ||
           reference.id === line.id ||
           !season.ids.includes(reference.id)
         )
           throw Error('发现队与当前榜单不匹配')
+        if (row.roles.$order !== undefined)
+          assertPublishedOrder({ ...line, orders: season.orders }, benchGrades[tier], row.roles)
+        if (reference.roles.$order !== undefined) {
+          const source = roster.find((l) => l.id === reference.id)
+          if (!source) throw Error('调速对照队尚未发布')
+          assertPublishedOrder({ ...source, orders: season.orders }, benchGrades[tier], reference.roles)
+        }
         seen.add(token)
       }
     }
     for (const fit of season.defense ?? []) {
       const line = roster.find((l) => l.id === fit.id)
       const grade = benchGrades.find((g) => g === fit.grade)
-      if (!line || line.style !== 'rush' || !grade || !fit.roles.$survival)
+      if (
+        !line ||
+        line.style !== 'rush' ||
+        !grade ||
+        !fit.roles.$survival ||
+        fit.roles.$order !== undefined
+      )
         throw Error('保命配装与阵容不匹配')
       // 只恢复已发布的期望快照，校验完再整体替换。
       buildParty({ ...line, roles: fit.roles }, undefined, grade)
     }
-    validate(team, info.stamp, roster)
+    const orderSizes = await validateOrderBatches(roster, season)
+    validate(team, info.stamp, roster, orderSizes)
     if (
       bench.version !== version ||
       bench.stamp !== team.stamp ||
@@ -207,7 +243,12 @@ function update() {
           bench.picks[row.id].some(
             (ks, i) =>
               ks.length !== 10 ||
-              ks.some((k) => !Number.isInteger(k) || k < 0 || k >= (row.tiers[i].candidates ?? 100)),
+              ks.some(
+                (k) =>
+                  !Number.isInteger(k) ||
+                  k < 0 ||
+                  k >= (orderSizes.get(row.id + '/' + i) ?? row.tiers[i].candidates ?? 100),
+              ),
           ),
       )
     )
@@ -310,9 +351,14 @@ export function LiveBoard() {
   const budget = status?.budget && !!status.jobTarget
   const completed = budget ? (status.jobDone ?? 0) : (status?.completed ?? 0)
   const total = budget ? status.jobTarget! : (status?.total ?? 1)
-  const percent = Math.floor((completed * 1000) / total) / 10
-  const label =
-    status?.state === 'done'
+  const tuning =
+    status?.state === 'done' && !!status.orderTotal && (status.orderDone ?? 0) < status.orderTotal
+  const shown = tuning ? (status.orderDone ?? 0) : completed
+  const target = tuning ? status.orderTotal! : total
+  const percent = Math.floor((shown * 1000) / target) / 10
+  const label = tuning
+    ? '配速优化'
+    : status?.state === 'done'
       ? '已完成'
       : status?.state === 'failed'
         ? '部分待重试'
@@ -334,7 +380,11 @@ export function LiveBoard() {
           <b>
             {label} · {percent.toFixed(1)}%
           </b>
-          <progress max={total} value={completed} aria-label="榜单重算进度" />
+          <progress
+            max={target}
+            value={shown}
+            aria-label={tuning ? '榜单配速优化进度' : '榜单重算进度'}
+          />
           <span className="live-time">{fmtTime(status.publishedAt)} 更新</span>
         </>
       )}
@@ -355,6 +405,7 @@ export function LiveBoard() {
                 {label} · {percent.toFixed(1)}%
               </b>
               <br />
+              {tuning && '正式榜已完成 · '}
               {number(completed)} / {number(total)} {budget ? '套新配装' : '场'}
               {budget && !!status.highTotal && (
                 <>
@@ -375,6 +426,13 @@ export function LiveBoard() {
                 </>
               )}
               {!!status.probes && <> · 乐观初筛 {number(status.probes)} 场</>}
+              {!!status.orderTotal && (
+                <>
+                  <br />
+                  配速优化 {number(status.orderDone ?? 0)} / {number(status.orderTotal)} · 胜出{' '}
+                  {number(status.orderWins ?? 0)}
+                </>
+              )}
             </p>
           )}
           {status && (
@@ -387,9 +445,11 @@ export function LiveBoard() {
             服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
           </p>
           <p>
-            {budget
-              ? '本批按已完成的新增预算方案统计。已验证的原配继续参评。'
-              : '进度按当前完整榜单的有效场次计算。'}
+            {tuning
+              ? '配速按关卡和档位逐项探索，先测本期攻略和前排。只采用等预算换速后六场复测严格胜出的配装。'
+              : budget
+                ? '本批按已完成的新增预算方案统计。已验证的原配继续参评。'
+                : '进度按当前完整榜单的有效场次计算。'}
             覆盖表示一个队伍档位在所有节点都已经有成绩。「待更新」表示部分样本还未完成，旧成绩暂时保留。配装和分数按同一批次发布。
           </p>
           {status?.errors ? <p>有 {status.errors} 个队伍档位等待复核。其他队伍继续更新。</p> : null}

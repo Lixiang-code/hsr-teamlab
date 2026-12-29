@@ -13,7 +13,7 @@ function sampleCount(n: number) {
   return n < benchSamples ? { samples: n } : {}
 }
 
-function race(records: Shot[], official: boolean): Trial {
+export function race(records: Shot[], official: boolean): Trial {
   const times: number[] = []
   let best: Shot | undefined
   let max = records[0]
@@ -120,19 +120,21 @@ export function coreResult(spec: Spec, log: Log, k: number): KitResult | undefin
 
 export function aggregateModes(stages: Shot[][]) {
   return benchModes.map((_, i) => {
-    const records = stages[i]
-    const n = records.length
-    const damages = records.map((r) => r.damage300)
-    return {
-      front: damages.reduce((sum, d) => sum + d, 0) / n,
-      low: Math.min(...damages),
-      high: Math.max(...damages),
-      kills: records.reduce((sum, r) => sum + r.kills, 0) / n,
-      alive: records.filter((r) => r.intact).length,
-      sprint: sprintTrial(stages[benchModes.length + i]),
-      ...sampleCount(n),
-    }
+    return { ...outputStats(stages[i]), sprint: sprintTrial(stages[benchModes.length + i]) }
   })
+}
+
+export function outputStats(records: Shot[]) {
+  const n = records.length
+  const damages = records.map((r) => r.damage300)
+  return {
+    front: damages.reduce((sum, d) => sum + d, 0) / n,
+    low: Math.min(...damages),
+    high: Math.max(...damages),
+    kills: records.reduce((sum, r) => sum + r.kills, 0) / n,
+    alive: records.filter((r) => r.intact).length,
+    ...sampleCount(n),
+  }
 }
 
 function recordOf({ sample, bestAV, bestTurn, score, damage300 }: Shot): StageRecord {

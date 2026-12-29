@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { RankGear, PreviewButton, benchOutfit, gearPage, presetParty } from './RankGear'
+import { OrderTag, tunedSlot } from './BoardOrder'
 import { SeasonLife } from './SeasonLife'
 import { seasonStamp, seasonLife } from '../engine/benchWinners'
 import { LiveBoard, prepareBoards, useBoardRevision } from './LiveBoard'
@@ -161,8 +162,10 @@ function tierPicks(picks: Selection['picks']) {
 }
 // 只保存经榜单核验过的索引和增益。载入 URL 时重新匹配，不把参数作为装备配置执行。
 function kitToken(line: Lineup, tier: number, row: SeasonRow) {
-  const index = boardOutfits(line, tier).findIndex((o) => sameOutfit(line.team, o, row.roles))
-  return [tier, index, row.choice ?? ''].join('.')
+  // 调速附加项会随批次重排，固定基础配装下标与调速标识。光锥占用只依赖基础配装。
+  const { $order, ...base } = row.roles
+  const index = boardOutfits(line, tier).findIndex((o) => sameOutfit(line.team, o, base))
+  return [tier, index, row.choice ?? '', ...($order ? [$order.replaceAll('/', '_')] : [])].join('.')
 }
 function initial(): Selection {
   const params = new URLSearchParams(location.search)
@@ -177,7 +180,7 @@ function initial(): Selection {
     // 动态榜单可能还未就绪。只保留编号，核对榜单后才允许占位。
     if (!teams.has(id) && !/^scout-(?:\d{4}-){3}\d{4}$/.test(id)) continue
     picks[stage] = id
-    if (kit && /^[0-3]\.\d{1,3}\.[\w-]*$/.test(kit)) kits[stage] = kit
+    if (kit && /^[0-3]\.\d{1,3}\.[\w-]*(?:\.v1_\d{4}_-?[1-9]\d?)?$/.test(kit)) kits[stage] = kit
   }
   const page = Number(params.get('page'))
   const discovery = readDiscovery(params, activeList())
@@ -384,6 +387,7 @@ function SeasonLine({
           </span>
           <span className="sb-tags">
             <BudgetTag line={line} tier={tier} roles={row.roles} compact />
+            <OrderTag roles={row.roles} />
             <TeamStyle line={line} />
             {badge && (
               <span className="sb-budget-kind" data-kind={row.variant}>
@@ -566,7 +570,7 @@ function Explanation({
   const token = row.roles.$survival
   const comparison = useMemo(() => {
     if (!token) return
-    const { $survival, ...before } = row.roles
+    const { $survival, $order, ...before } = row.roles
     const units = [before, row.roles].map((roles) =>
       resolve(presetParty({ ...line, roles }, tier, target.id, row.choice).team[0]),
     )
@@ -699,6 +703,7 @@ function Explanation({
             <div className="sb-build-title">
               <b>上榜配装</b>
               <TeamStyle line={line} />
+              <OrderTag roles={row.roles} />
               <BudgetTag line={line} tier={tier} roles={row.roles} compact />
             </div>
             <div className="sb-gear">
@@ -772,7 +777,7 @@ function Explanation({
           </section>
         </div>
         <div className="sb-preview-actions">
-          <PreviewButton open={() => preview(0)} />
+          <PreviewButton open={() => preview(tunedSlot(line, row.roles))} />
           <button type="button" className="primary" onClick={() => ctx.enter(entry)}>
             {entry.formal ? '带入正式挑战' : '带入本关挑战'} <ArrowRight size={16} />
           </button>
@@ -867,7 +872,7 @@ export function SeasonBoard({ apply }: Props) {
         return
       }
       // 虚拟显示编号不写入链接和跨关锁队。固定配装编号与增益，下一批换位也不会切成另一套。
-      if (entry.row.variant || available !== entry.row)
+      if (entry.row.variant || available !== entry.row || available.roles.$order)
         kits[stage] = kitToken(entry.line, tier, available)
       next[stage] = originalId(id)
     }
@@ -1083,7 +1088,7 @@ export function SeasonBoard({ apply }: Props) {
     }
     for (const p of entries) {
       next[p.target.id] = p.line.id
-      if (p.alternate) kits[p.target.id] = kitToken(p.line, grade, p.row)
+      if (p.alternate || p.row.roles.$order) kits[p.target.id] = kitToken(p.line, grade, p.row)
     }
     change({
       plan: undefined,

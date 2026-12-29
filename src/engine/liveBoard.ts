@@ -7,6 +7,9 @@ export type BoardManifest = {
   highBudget?: boolean
   highDone?: number
   highTotal?: number
+  orderDone?: number
+  orderTotal?: number
+  orderWins?: number
   budgetRule?: string
   active: true
   revision: string

@@ -257,7 +257,7 @@ function tasks(root: string, m: BoardManifest, tiers: readonly number[]) {
   )
     throw Error('常规榜与冠军样本批次不一致')
   const scores = board && new Map(board.rows.map((row) => [row.id, row.tiers]))
-  installDiscoveries(index.discoveries ?? [], index.defense ?? [], index.findings)
+  installDiscoveries(index.discoveries ?? [], index.defense ?? [], index.findings, index.orders)
   const important = new Map(priority.map((id) => [id, [] as Task[]]))
   const queues = new Map<string, Task[]>()
   function add(t: Task) {

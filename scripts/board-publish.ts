@@ -3,10 +3,12 @@ import { createHash, randomUUID } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { tuneBoard, type Values, type BoardPart } from './boardOrderFeed'
+import { saveOrderPlan, getOrderCache } from './boardOrder'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
 import { readOutlook } from './board-outlook'
-import { collectRoles, readRoleFeed, type RoleSample, type WinningRoles } from './boardRoleFeed'
+import { collectRoles, readRoleFeed, type RoleSample } from './boardRoleFeed'
 import { outlookRanking } from './outlookRanking'
 import { readRegistry } from './boardRoster'
 import { currentFrontier } from './board-discover'
@@ -21,7 +23,6 @@ import {
   pressureStages,
   scoreTeams,
   type BenchData,
-  type TierMark,
 } from '../src/engine/teamBench'
 import {
   type KitResult,
@@ -33,7 +34,7 @@ import {
 import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
 import { highBudgetRule, type BoardManifest } from '../src/engine/liveBoard'
-import { splitKits, originalSource, pairSeason, variantMarks, type KitGroups } from './boardVariants'
+import { splitKits, originalSource, pairSeason, variantMarks } from './boardVariants'
 import { budgetPair, finishMirror } from './boardBudgetMirror'
 import { sprintOverlay } from './board-sprint'
 import { readNodeReplacement, replaceNode, siegeNode } from './nodeReplacement'
@@ -128,18 +129,6 @@ const targets = publishedTargets().map((t) => {
     old: d?.rows.map((arr) => new Map(arr.map((r) => [r.id, r]))),
   }
 })
-type Values = ((number | null)[] | null)[]
-type BoardPart = {
-  groups?: KitGroups
-  roles?: WinningRoles
-  modes: TierMark['modes']
-  pressure: TierMark['pressure']
-  picks: number[]
-  values: Values
-  tested: number
-  candidates: number
-  pending: boolean
-}
 const parts = new Map<string, BoardPart[]>()
 function prior(s: Spec): BoardPart | undefined {
   const k = s.line.id,
@@ -152,7 +141,7 @@ function prior(s: Spec): BoardPart | undefined {
     modes: t.modes,
     pressure: t.pressure,
     picks: p,
-    values: v,
+    values: v.slice(0, s.options.length),
     tested: 0,
     candidates: s.options.length,
     pending: true,
@@ -303,7 +292,7 @@ function collect(s: Spec) {
     if (!row || delayed) {
       present = false
       const prior = target.old?.[g]?.get(l.id)
-      if (prior) row = { ...prior, pending: true }
+      if (prior && !prior.roles.$order && !prior.paired?.roles.$order) row = { ...prior, pending: true }
       else if (row) row = { ...row, pending: true }
     }
     if (row) {
@@ -327,33 +316,6 @@ function collect(s: Spec) {
 }
 for (const s of list) collect(s)
 if (pair && !readErrors) finishMirror(dir, pair)
-const picks: BenchIndex['picks'] = {},
-  scores: Record<string, Values[]> = {}
-const input = lineups.flatMap((l) => {
-  const arr = parts.get(l.id)
-  if (!arr || benchGrades.some((_, i) => !arr[i])) return []
-  picks[l.id] = arr.map((x) => x.picks)
-  scores[l.id] = arr.map((x) => x.values)
-  return [{ id: l.id, results: arr.map((x) => x.modes), pressure: arr.map((x) => x.pressure) }]
-})
-if (!input.length) throw Error('首批榜单尚无四档齐备的阵容，保持上一版')
-const stamp = process.env.BOARD_SPRINT_CACHE
-  ? digest([version, scores, picks, input.map((x) => x.results.map((ms) => ms.map((m) => m.sprint)))])
-  : digest([version, scores, picks])
-const board: BenchData = {
-  version,
-  stamp,
-  seed: benchSeed,
-  samples: benchSamples,
-  ...scoreTeams(input),
-}
-for (const row of board.rows)
-  row.tiers.forEach((t, g) => {
-    const q = parts.get(row.id)![g]
-    if (q.groups) t.variants = variantMarks(q.groups, board.anchors, q.pending)
-    if (!q.pending && q.candidates > q.tested) t.screened = q.candidates - q.tested
-    if (q.pending) Object.assign(t, { tested: q.tested, candidates: q.candidates, pending: true })
-  })
 const builds = list.reduce((a, s) => a + s.options.length, 0)
 const index: SeasonIndex = { ids, targets: {}, stamps: {} }
 if (registry.discoveries.length) index.discoveries = registry.discoveries
@@ -386,6 +348,39 @@ const state = readErrors
       : status?.state === 'done'
         ? 'ready'
         : (status?.state ?? 'ready')
+const tuning =
+  state === 'done' && !status?.errorCount && status?.jobId && process.env.HSR_BOARD_ORDER !== '0'
+    ? tuneBoard(status.jobId, list, parts, targets, index.replays, getOrderCache(dir))
+    : undefined
+if (tuning?.orders.length) index.orders = tuning.orders
+const picks: BenchIndex['picks'] = {},
+  scores: Record<string, Values[]> = {}
+const input = lineups.flatMap((l) => {
+  const arr = parts.get(l.id)
+  if (!arr || benchGrades.some((_, i) => !arr[i])) return []
+  picks[l.id] = arr.map((x) => x.picks)
+  scores[l.id] = arr.map((x) => x.values)
+  return [{ id: l.id, results: arr.map((x) => x.modes), pressure: arr.map((x) => x.pressure) }]
+})
+if (!input.length) throw Error('首批榜单尚无四档齐备的阵容，保持上一版')
+const baseStamp = process.env.BOARD_SPRINT_CACHE
+  ? digest([version, scores, picks, input.map((x) => x.results.map((ms) => ms.map((m) => m.sprint)))])
+  : digest([version, scores, picks])
+const stamp = index.orders ? digest([baseStamp, index.orders]) : baseStamp
+const board: BenchData = {
+  version,
+  stamp,
+  seed: benchSeed,
+  samples: benchSamples,
+  ...scoreTeams(input),
+}
+for (const row of board.rows)
+  row.tiers.forEach((t, g) => {
+    const q = parts.get(row.id)![g]
+    if (q.groups) t.variants = variantMarks(q.groups, board.anchors, q.pending)
+    if (!q.pending && q.candidates > q.tested) t.screened = q.candidates - q.tested
+    if (q.pending) Object.assign(t, { tested: q.tested, candidates: q.candidates, pending: true })
+  })
 // 单关成绩独立发布。名册新增、正式复测或近邻改变后，按同一批榜单重新判断优势。
 if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount) {
   const feed = currentFrontier(dir, status.jobId).feed
@@ -451,6 +446,7 @@ for (const { t, rows } of targets) {
 }
 const manifest: BoardManifest = {
   active: true,
+  ...tuning?.progress,
   budgetRule: highBudgetRule,
   highBudget: true,
   ...(pair?.high ? { highDone: pair.high.completed, highTotal: pair.high.total } : {}),
@@ -476,7 +472,12 @@ const manifest: BoardManifest = {
 try {
   mkdirSync(join(stage, 'season'), { recursive: true })
   write(join(stage, 'team-scores.json'), board)
-  write(join(stage, 'benchPicks.json'), { version, stamp, builds, picks })
+  write(join(stage, 'benchPicks.json'), {
+    version,
+    stamp,
+    builds: builds + (index.orders?.length ?? 0),
+    picks,
+  })
   write(join(stage, 'outfit-scores.json'), { version, stamp, scores })
   for (const { t, rows, runs } of targets) {
     if (!rows.some((r) => r.length)) continue
@@ -512,6 +513,7 @@ try {
   renameSync(memoryFile + '.tmp', memoryFile)
   renameSync(stage, join(root, id))
   write(manifestPath + '.' + id, manifest)
+  if (tuning) saveOrderPlan(dir, tuning.plan)
   renameSync(manifestPath + '.' + id, manifestPath)
   console.log(JSON.stringify(manifest))
 } catch (e) {

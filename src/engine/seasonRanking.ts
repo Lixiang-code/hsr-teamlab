@@ -2,7 +2,7 @@ import { appendFindings, getDiscoveries } from './discoveries'
 import { seasonStamp } from './benchWinners'
 import { lineupById } from './lineups'
 import { version } from './model'
-import type { Outfit } from './benchKits'
+import { assertPublishedOrder, type Outfit } from './benchKits'
 import { benchGrades } from './teamBench'
 import { comparePriority } from './rush'
 import type { SeasonTarget } from './seasonTargets'
@@ -84,6 +84,7 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
   const old = pending.get(target.id)
   if (old?.stamp === stamp && old.revision === revision) return old.request
   const feed = getDiscoveries()
+  const roster = new Map(lineupById)
   const request: Promise<SeasonSnapshot> = fetch(boardUrl('/season/' + target.id + '.json', revision))
     .then(async (r) => {
       if (!r.ok) throw Error('赛期数据未载入')
@@ -99,11 +100,16 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
         d.samples < 1 ||
         !Array.isArray(d.rows) ||
         d.rows.length !== benchGrades.length ||
-        d.rows.some((rows) => {
+        d.rows.some((rows, tier) => {
           if (!Array.isArray(rows)) return true
           const seen = new Set<string>()
           function invalid(v: SeasonRow) {
             if (!v || !v.roles || typeof v.roles !== 'object') return true
+            if (v.roles.$order !== undefined) {
+              const line = roster.get(v.id)
+              if (!line) return true
+              assertPublishedOrder(line, benchGrades[tier], v.roles)
+            }
             const n = v.samples ?? d.samples
             const tested = v.tested ?? v.candidates
             return (
@@ -138,8 +144,16 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
             )
           }
           return rows.some((row) => {
-            if (!row || !lineupById.has(row.id) || seen.has(row.id) || invalid(row)) return true
-            if (row.paired && (row.paired.id !== row.id || row.paired.paired || invalid(row.paired)))
+            if (!row || !roster.has(row.id) || seen.has(row.id) || invalid(row)) return true
+            if (
+              row.paired &&
+              (row.paired.id !== row.id ||
+                row.paired.paired ||
+                invalid(row.paired) ||
+                row.paired.alternatives?.some(
+                  (v) => !v || v.id !== row.id || !!v.alternatives || invalid(v),
+                ))
+            )
               return true
             seen.add(row.id)
             return (

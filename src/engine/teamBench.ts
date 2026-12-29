@@ -5,6 +5,7 @@ import { newMember } from './relics'
 import { budgetCap, outfitCost, outfitRelicGrade, outfitStars } from './teamBudget'
 import { allocateCones } from './coneAllocation'
 import { restoreSurvivalGear } from './survivalGear'
+import { restoreOrderGear } from './boardOrderGear'
 import { outfitCones } from './benchKits'
 import { stageSetup } from './stageSetup'
 
@@ -125,10 +126,14 @@ export function prepareParty(l: Lineup, grade: Grade) {
     encounter: { ...defaultEncounter(), techniques: startingSkills(l.team) },
   }
   const token = l.roles?.$survival
+  const order = l.roles?.$order
   return (mode: string, choice?: string) => {
-    if (token === undefined) return stageSetup(base, mode, choice)
-    const config = restoreSurvivalGear(stageSetup(base, mode), token)
-    return choice ? stageSetup(config, mode, choice) : config
+    let config = stageSetup(base, mode, token === undefined ? choice : undefined)
+    if (token !== undefined) {
+      config = restoreSurvivalGear(config, token)
+      if (choice) config = stageSetup(config, mode, choice)
+    }
+    return order === undefined ? config : restoreOrderGear(config, order)
   }
 }
 export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade = '高'): Config {

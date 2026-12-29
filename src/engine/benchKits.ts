@@ -7,7 +7,7 @@ import { gradeStars } from './gradeStars'
 import { character } from './model'
 import { coneOptions, coneSlot, type ConeOverrides } from './coneAllocation'
 
-// 数字键是遗器方案，@ 免费光锥，! 付费叠一，# 实际星魂（包括显式 0）。
+// 数字键是遗器方案，@ 免费光锥，! 付费叠一，# 实际星魂（包括显式 0），$order 是等预算调速。
 export type Outfit = Record<string, string>
 export function outfitCones(roles: Outfit = {}): ConeOverrides {
   const result: ConeOverrides = {}
@@ -17,6 +17,7 @@ export function outfitCones(roles: Outfit = {}): ConeOverrides {
 export function sameOutfit(ids: string[], a: Outfit, b: Outfit) {
   return (
     a.$survival === b.$survival &&
+    a.$order === b.$order &&
     ids.every(
       (id) =>
         (a[id] ?? 'main') === (b[id] ?? 'main') &&
@@ -25,6 +26,34 @@ export function sameOutfit(ids: string[], a: Outfit, b: Outfit) {
         a['!' + id] === b['!' + id],
     )
   )
+}
+
+export function validOrderFields(line: Lineup, roles: Outfit) {
+  return (
+    !!roles &&
+    !Array.isArray(roles) &&
+    typeof roles.$order === 'string' &&
+    Object.entries(roles).every(
+      ([k, v]) =>
+        typeof v === 'string' &&
+        !!v &&
+        (k === '$order' || k === '$survival' || line.team.includes(k.replace(/^[@#!]/, ''))),
+    )
+  )
+}
+
+export function assertPublishedOrder(line: Lineup, grade: Grade, roles: Outfit) {
+  if (roles.$order === undefined) return
+  if (!validOrderFields(line, roles)) throw Error('调速配装字段无效')
+  if (
+    !line.orders?.some(
+      (fit) =>
+        fit.grade === grade &&
+        fit.id === line.id.replace(/~(base|gold)$/, '') &&
+        sameOutfit(line.team, fit.roles, roles),
+    )
+  )
+    throw Error('调速配装与当前榜单不匹配')
 }
 
 // 只在有施展条件的队里比较对应定位。原配不经筛选，始终参与。
@@ -210,6 +239,16 @@ export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
       fit.afterBudget &&
       fit.grade === grade &&
       fit.roles.$survival &&
+      !plans.some((o) => sameOutfit(ids, o, fit.roles))
+    )
+      plans.push(fit.roles)
+  }
+  // 追加在分金、保命等已有编号之后。正式候选目录和星魂试穿不接收榜单的调速结果。
+  for (const fit of line.orders ?? []) {
+    if (
+      fit.id === line.id.replace(/~(base|gold)$/, '') &&
+      fit.grade === grade &&
+      fit.roles.$order &&
       !plans.some((o) => sameOutfit(ids, o, fit.roles))
     )
       plans.push(fit.roles)

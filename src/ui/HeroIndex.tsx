@@ -2,6 +2,7 @@ import { referenceFor, trialStage, type SortKind } from '../engine/rush'
 import { Recommendations, warmRecommendations } from './HeroRecommendations'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
 import { useBoardRevision } from './LiveBoard'
+import { OrderTag } from './BoardOrder'
 import { benchOutfit, lockedKit, type LockedBench } from './RankGear'
 import {
   BudgetRules,
@@ -233,6 +234,7 @@ export function RecommendationRow({
       {benchGrades[tier] && (
         <div className="tb-strip">
           <BudgetTag line={line} tier={tier} roles={roles} compact={!details} details={details} />
+          <OrderTag roles={roles} />
           {details && <BudgetNote tier={tier} />}
           {kind === 'output' && mode < 0 && <small>载入混沌评分靶配装</small>}
         </div>

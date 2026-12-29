@@ -6,11 +6,14 @@ export type DefensePlan = {
   roles: Record<string, string>
   afterBudget?: boolean
 }
+export type OrderPlan = { id: string; grade: string; roles: Record<string, string> }
 export type Lineup = {
   // 只存在于客户端展示行，按发布批次和档位保存同一分金组的胜出配装下标。
   variantIndices?: (number[] | undefined)[]
   // 定向复验通过的保命方案置于固有配装末尾，已有成绩的下标不变。
   defense?: DefensePlan[]
+  // 只跟随本批次发布的配装目录，切换批次时保留旧详情的目录和编号。
+  orders?: OrderPlan[]
   id: string
   name: string
   why: string
@@ -1155,14 +1158,27 @@ export function installDiscoveries(
   additions: Lineup[],
   defense: DefensePlan[] = [],
   findings?: DiscoveryFeed,
+  orders: OrderPlan[] = [],
 ) {
   const all = [...builtInLineups, ...additions]
+  const byLine = new Map<string, OrderPlan[]>()
+  for (const plan of orders) {
+    const list = byLine.get(plan.id)
+    if (list) list.push(plan)
+    else byLine.set(plan.id, [plan])
+  }
   lineups.splice(
     0,
     lineups.length,
     ...all.map((l) => {
       const extra = defense.filter((b) => b.id === l.id)
-      return extra.length ? { ...l, defense: extra } : l
+      const moves = byLine.get(l.id)
+      if (!extra.length && !moves && !l.orders) return l
+      const line = { ...l }
+      if (extra.length) line.defense = extra
+      if (moves) line.orders = moves
+      else delete line.orders
+      return line
     }),
   )
   lineupById.clear()
@@ -1172,6 +1188,7 @@ export function installDiscoveries(
 const contents = monthly as unknown as {
   discoveries?: Lineup[]
   defense?: DefensePlan[]
+  orders?: OrderPlan[]
   findings?: DiscoveryFeed
 }
-installDiscoveries(contents.discoveries ?? [], contents.defense, contents.findings)
+installDiscoveries(contents.discoveries ?? [], contents.defense, contents.findings, contents.orders)

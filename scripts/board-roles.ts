@@ -69,7 +69,7 @@ export function roleTasks(root: string) {
     index.version !== version
   )
     throw Error('榜单与选装批次不一致')
-  installDiscoveries(season.discoveries ?? [], season.defense ?? [], season.findings)
+  installDiscoveries(season.discoveries ?? [], season.defense ?? [], season.findings, season.orders)
   const todo = new Map<string, Task>()
   for (const row of data.rows) {
     const line = lineupById.get(row.id)

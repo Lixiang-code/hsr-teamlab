@@ -11,6 +11,7 @@ import { chooseStars } from '../engine/gearChoices'
 import { recordMember } from './manualChanges'
 import { memberCode, coneSuffix } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
+import { OrderDetail } from './BoardOrder'
 import { getRevision } from '../engine/liveBoard'
 import {
   benchGrades,
@@ -235,6 +236,9 @@ export function RankGear({
           )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
+        {current.roles?.$order && (
+          <OrderDetail line={line} tier={tier} party={original} roles={current.roles} select={select} />
+        )}
         {party === original && grade && (
           <div className="tb-strip">
             <BudgetTag line={line} tier={tier} roles={current.roles} details />

@@ -1,0 +1,61 @@
+.board-order,
+.board-order-detail,
+.board-order-detail button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.board-order {
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--brand);
+  background: var(--light);
+  white-space: nowrap;
+}
+.sp-team > .board-order {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+.hr-copy .hr-tags:has(.board-order) {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+@media (max-width: 1100px) {
+  .rank-board .rk-hero .rk-role-team .rk-names > span > .board-order {
+    display: inline-flex;
+    font-size: 10px;
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 960px) {
+  .sb-tags .board-order,
+  .hr-tags .board-order {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+.board-order-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.board-order-detail button {
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--brand);
+  font-weight: 650;
+}
+.board-order-detail button:hover {
+  text-decoration: underline;
+}

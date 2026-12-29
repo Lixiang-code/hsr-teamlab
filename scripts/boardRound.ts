@@ -27,6 +27,7 @@ import { getStage, sprintHealth } from '../src/engine/stages'
 import { optimize, run } from '../src/engine/rotation'
 import { damageWindowAV, inDamageWindow } from '../src/engine/math'
 import { RoleMeter, type RoleSample, type RatingWindow } from '../src/engine/roleMeter'
+import type { OrderTrace } from '../src/engine/orderTrace'
 import { benchRecords, finishScreen, type ScreenLog } from './boardScreen'
 
 export type Shot = StageRecord & {
@@ -136,6 +137,7 @@ type Inputs = [
   optimistic?: boolean,
   rescue?: { carry: string; limit: number },
   boost?: { atkPct: number; spd: number; err: number }[],
+  observe?: OrderTrace,
 ]
 export function shot(...args: Inputs) {
   return evaluate(undefined, ...args)
@@ -146,7 +148,7 @@ export function isolatedShot(...args: Inputs) {
 }
 function evaluate(
   prefix: RatingWindow | 'isolated' | undefined,
-  ...[l, g, roles, stage, sample, choice, optimistic, rescue, boost]: Inputs
+  ...[l, g, roles, stage, sample, choice, optimistic, rescue, boost, observe]: Inputs
 ): Shot {
   const entry = prefix === 'isolated' ? undefined : setup(l, g, roles, stage, choice)
   let base = entry?.base ?? buildParty({ ...l, roles }, stage, benchGrades[g])
@@ -172,7 +174,18 @@ function evaluate(
     if (c.strategy !== 'auto' || c.encounter?.waveRule !== 'continuous') prefix.diverged = true
     else meter.ratingWindow = prefix
   }
-  const r = run(c, units, optimize(c, units), sample, false, false, undefined, undefined, meter)
+  const r = run(
+    c,
+    units,
+    optimize(c, units),
+    sample,
+    false,
+    false,
+    undefined,
+    undefined,
+    meter,
+    observe,
+  )
   const f = r.combat!
   const time = f.clearAV
   if (!Number.isFinite(r.damage300)) throw Error(l.id + ' ' + stage + ' 伤害异常')

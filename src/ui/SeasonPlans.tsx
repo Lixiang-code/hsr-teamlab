@@ -22,6 +22,7 @@ import legacy from '../engine/legacyTrials.json'
 import { boardTiers } from '../engine/teamBench'
 import { getStage } from '../engine/stages'
 import { presetParty } from './RankGear'
+import { OrderTag } from './BoardOrder'
 import { Avatar, Hint } from './Symbols'
 import { MemberMark, BudgetRules, BudgetTag } from './TeamBudget'
 import { fmt, stat } from './common'
@@ -411,6 +412,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                           <b>{part(p, trial)}</b>
                         </span>
                         <BudgetTag line={l} tier={g} roles={r.roles} compact />
+                        <OrderTag roles={r.roles} />
                         {!plan.summary && (
                           <small>
                             {t.mode === 'pf' ? '单关最高' : '通关 ' + r.clear + '/' + p.samples}

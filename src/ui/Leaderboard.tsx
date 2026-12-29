@@ -22,6 +22,7 @@ import { character, type Config } from '../engine/model'
 import { benchOutfit, lockBench, lockedParty, type LockedBench } from './RankGear'
 import { OptimisticFit } from './BenchFits'
 import { BudgetRules, BudgetTag } from './TeamBudget'
+import { OrderTag } from './BoardOrder'
 import { rankedEntries } from '../engine/boardVariants'
 import { lineupById, type Lineup } from '../engine/lineups'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
@@ -401,6 +402,7 @@ function Identity({
           <b>{line.name}</b>
           <TeamStyle line={line} />
           <BudgetTag line={line} tier={tier} roles={roles} compact />
+          <OrderTag roles={roles} />
           {team.row.variant && (
             <span className="rk-allocation" data-kind={team.row.variant}>
               {variantLabel(team)}
