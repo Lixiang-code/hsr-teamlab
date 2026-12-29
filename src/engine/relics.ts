@@ -268,15 +268,18 @@ export function newMember(
   grade: Grade = defaultGrade,
   role?: string,
   eidolon = gradeStars(id, grade),
+  outfit?: { relicGrade: Grade; paid?: string },
 ) {
-  return equipRecommended(
-    {
-      ...template(id),
-      ...(eidolon ? { eidolon } : {}),
-      ...(role && role !== 'main' ? { relicRole: role } : {}),
-    },
-    grade,
-  )
+  const base = {
+    ...template(id),
+    ...(eidolon ? { eidolon } : {}),
+    ...(role && role !== 'main' ? { relicRole: role } : {}),
+  }
+  if (!outfit) return equipRecommended(base, grade)
+  // 榜单先按整队档位选光锥，再以实装星魂和光锥判断是否换暴伤衣，只取一次遗器期望。
+  const equipped = outfit.paid ? { ...base, cone: outfit.paid, rank: 1 } : withGradeCone(base, grade)
+  if (outfit.relicGrade !== grade) equipped.buildGrade = grade
+  return equipRecommended(equipped, outfit.relicGrade, true)
 }
 // 手选角色定位时换用对应的整套配置，已固定的光锥由 withGradeCone 保留。
 export function changeRole(base: Member, key: string): Member {

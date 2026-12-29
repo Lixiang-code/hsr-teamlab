@@ -22,7 +22,7 @@ import {
   boardTiers,
   sprintModes,
 } from '../src/engine/teamBench'
-import { outfitStars } from '../src/engine/teamBudget'
+import { outfitRelicGrade, outfitStars } from '../src/engine/teamBudget'
 import { cacheDirectory, claim } from './boardLock'
 import { rollSchema, shot, type Shot } from './boardRound'
 
@@ -46,14 +46,20 @@ const read = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8'))
 // 不能用冠军配装的数组下标代替内容。相同队伍换了增益、星魂、专光或最佳编号后必须失效。
 export function outlookKey({ line, g, stage, roles, choice, sample }: Task) {
   const grade = benchGrades[g]
-  const gear = teamCones(line, g, roles).map(({ id, cone, rank }) => [
-    id,
-    !!line.ex?.includes(id),
-    outfitStars(id, grade, roles),
-    cone,
-    rank,
-    roles[id] ?? 'main',
-  ])
+  const gear = teamCones(line, g, roles).map(({ id, cone, rank }) => {
+    const relic = outfitRelicGrade(id, grade, roles)
+    const slot = [
+      id,
+      !!line.ex?.includes(id),
+      outfitStars(id, grade, roles),
+      cone,
+      rank,
+      roles[id] ?? 'main',
+    ]
+    // 未升档的配装沿用原键，只有实际改变遗器档位的队员才追加标识。
+    if (relic !== grade) slot.push(relic)
+    return slot
+  })
   const value = [
     schema,
     version,

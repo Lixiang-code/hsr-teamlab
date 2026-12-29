@@ -3,6 +3,7 @@ const { existsSync, readFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 const { chromium } = require('playwright-core')
 require('tsx/cjs/api').register()
+const { budgetRule } = require('../src/engine/liveBoard.ts')
 const { lineups } = require('../src/engine/lineups.ts')
 const { version } = require('../src/engine/model.ts')
 const { seasonTargets } = require('../src/engine/seasonTargets.ts')
@@ -94,12 +95,15 @@ function generation(n) {
   const tag = stamp(n)
   const pick = {
     ...index,
+    // 合成批次只包含下方的单关双队，不能沿用别的关卡和四档的发现记录。
+    findings: undefined,
     ids,
     targets: { [stage.id]: rows.map(() => ids.map(() => [0, null])) },
     stamps: { [stage.id]: seasonStamp(n) },
   }
   const manifest = {
     active: true,
+    budgetRule,
     version,
     revision: revision(n),
     stamp: tag,
@@ -300,7 +304,7 @@ async function check(browser, width) {
     await result(4)
     await btn('输出分').click()
     assert.ok((await p.locator('.rk-value').last().innerText()).includes(label(damage(4))))
-    await p.locator('.rk-season').click()
+    await p.getByRole('button', { name: '攻略', exact: true }).click()
     await season(4)
     await btn('中配').click()
     await p.locator('.sb-waiting').waitFor()

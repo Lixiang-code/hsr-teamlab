@@ -72,16 +72,17 @@ function reasoning(
   if (canKill) return '依次比较通关率、全员存活率、整场伤害和通关速度。'
   return real ? '优先全员存活，再比较整场伤害。' : '以整场直伤排序。'
 }
+// 表格和色标共用同一条色阶。深色下由沉暗至明亮，避免压黑高分区。
 const palette = [
-  '#eef7f3',
-  '#daefe6',
-  '#bce6d5',
-  '#93d4bc',
-  '#65c1a5',
-  '#35a58a',
-  '#19836c',
-  '#126b59',
-  '#0c5347',
+  'light-dark(#eef7f3, #171e32)',
+  'light-dark(#daefe6, #1d2641)',
+  'light-dark(#bce6d5, #232f50)',
+  'light-dark(#93d4bc, #293860)',
+  'light-dark(#65c1a5, #304270)',
+  'light-dark(#35a58a, #374b80)',
+  'light-dark(#19836c, #3d5490)',
+  'light-dark(#126b59, #455ca0)',
+  'light-dark(#0c5347, #5065b0)',
 ]
 
 function speedChange(delta: number) {
@@ -167,7 +168,7 @@ export function PairResults({ cfg, pair, result, apply, busy, goal }: Props) {
     if (n == null) return { background: 'var(--subtle)', color: 'var(--muted)' }
     const scale = max === min ? 0.45 : (n - min) / (max - min)
     const i = Math.round((reverse ? 1 - scale : scale) * (palette.length - 1))
-    return { background: palette[i], color: i >= 6 ? '#fff' : '#123e35' }
+    return { background: palette[i], color: i >= 6 ? '#fff' : 'light-dark(#123e35, #fff)' }
   }
   const { radius, step } = pair
   const offsets = Array.from({ length: 2 * radius + 1 }, (_, i) => i - radius)

@@ -1,15 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { outlookFile, outlookKey, readOutlook, runOutlook } from '../scripts/board-outlook'
 import { propose } from '../scripts/scoutGroups'
-import type { shot } from '../scripts/boardRound'
+import { rollSchema, type shot } from '../scripts/boardRound'
 import { lineupById } from '../src/engine/lineups'
 import { version } from '../src/engine/model'
-import { benchGrades, benchSamples, benchModes } from '../src/engine/teamBench'
-import { teamOutfits } from '../src/engine/benchKits'
+import { benchGrades, benchSamples, benchModes, benchSeed } from '../src/engine/teamBench'
+import { teamOutfits, type Outfit } from '../src/engine/benchKits'
+import { teamCones } from '../src/engine/stock'
+import { outfitStars } from '../src/engine/teamBudget'
 import { seasonTargets, seasonChoices } from '../src/engine/seasonTargets'
 import type { SeasonRow } from '../src/engine/seasonRanking'
 
@@ -19,6 +22,45 @@ const found = propose(['1510', '1004', '1224', '8007'])
 const target = seasonTargets.find((t) => t.id === 'as-3023-4-2')!
 const choices = seasonChoices(target, line)
 const example = { line, g: 0, stage: target.id, roles: {}, choice: choices[0], sample: 4 }
+
+test('旧乐观缓存只失效实际升档的星魂与专光方案，原档和降魂继续复用', () => {
+  function previous(g: number, roles: Outfit) {
+    const gear = teamCones(found, g, roles).map(({ id, cone, rank }) => [
+      id,
+      !!found.ex?.includes(id),
+      outfitStars(id, benchGrades[g], roles),
+      cone,
+      rank,
+      roles[id] ?? 'main',
+    ])
+    const data = [
+      'optimistic-single-1/' + rollSchema,
+      version,
+      benchSeed,
+      found.id,
+      g,
+      benchModes[0],
+      null,
+      0,
+      gear,
+      Object.keys(roles)
+        .sort()
+        .map((k) => [k, roles[k]]),
+    ]
+    return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 32)
+  }
+  function current(g: number, roles: Outfit) {
+    return outlookKey({ line: found, g, roles, stage: benchModes[0], sample: 0 })
+  }
+  for (const g of [0, 3, 1, 2]) assert.equal(current(g, {}), previous(g, {}))
+  for (const n of ['0', '1']) {
+    const unchanged = { '#1510': n }
+    assert.equal(current(3, unchanged), previous(3, unchanged))
+  }
+  const upgrades: Outfit[] = [{ '#1510': '2' }, { '!1510': '23060' }]
+  for (const g of [0, 3])
+    for (const roles of upgrades) assert.notEqual(current(g, roles), previous(g, roles))
+})
 
 test('乐观缓存跟随实际分配、站位、目标、档位和正式样本，忽略键顺序和展示文字', () => {
   const common = { ...example, roles: { '#1510': '2', '!1510': '23060' } }

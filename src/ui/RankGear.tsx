@@ -228,6 +228,7 @@ export function RankGear({
                   E{m.eidolon ?? 0}
                   {m.exRank ? ' · 奇缘' : ''} · S{m.rank}
                   {isPaidCone(m.cone) ? ' · 付费' : ''}
+                  {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
                 </small>
               </span>
             </button>

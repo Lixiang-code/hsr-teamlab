@@ -231,13 +231,14 @@ export function BenchFits({
         const i = line.team.indexOf(id)
         const old = base[i]
         const next = trial[i]
-        const before = memberBudget(id, tier, line.roles).stars,
-          after = memberBudget(id, tier, roles).stars
+        const before = memberBudget(id, tier, line.roles).stars
+        const { stars: after, promoted, relicGrade } = memberBudget(id, tier, roles)
         return (
           character(id).name +
           ' · ' +
           [
             before !== after ? 'E' + before + '→E' + after : '',
+            promoted ? '遗器升至' + gradeLabel(relicGrade) : '',
             (roles[id] ?? 'main') !== (line.roles?.[id] ?? 'main') ? roleFor(id, roles[id]).title : '',
             old.cone !== next.cone || old.rank !== next.rank
               ? coneName(next.cone) + ' S' + next.rank

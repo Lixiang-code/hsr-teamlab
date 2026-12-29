@@ -61,11 +61,26 @@ const stats = {
 const itemMap = new Map(cones.map((c) => [c.id, c]))
 const allPaths = [...new Set(cones.map((c) => c.path))]
 const unit = (k: string) => (['atk', 'hp', 'def', 'spd'].includes(k) ? '' : '%')
-function Attributes({ member: m, full = false }: { member: Member; full?: boolean }) {
+// 队伍卡片与配装面板共用方案档位、词条映射和单位。手填面板也保留当前定位的重点。
+export function panelAttributes(m: Member) {
   const u = resolve(m)
-  // 窄屏优先给方案重点留位，余位依次展示配速、欢愉度和次要词条。
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? m.relicFit?.grade)
   const focus = gearFocus(plan)
+  const rows = (Object.keys(stats) as Array<keyof typeof stats>)
+    .filter((k) => k !== 'elation' || u.c.path === '欢愉' || !!u.elation)
+    .map((key) => ({
+      key,
+      label: stats[key],
+      icon: key === 'bonus' ? u.c.element : key,
+      value: u[key] ?? 0,
+      unit: unit(key),
+      emphasis: focus.attrs(key, true),
+    }))
+  return { u, plan, focus, rows }
+}
+function Attributes({ member: m, full = false }: { member: Member; full?: boolean }) {
+  const { u, plan, focus, rows } = panelAttributes(m)
+  // 窄屏优先给方案重点留位，余位依次展示配速、欢愉度和次要词条。
   const priorities = new Set([...focus.high].map((k) => k.replace('Pct', '')))
   const extra = [
     'spd',
@@ -76,27 +91,24 @@ function Attributes({ member: m, full = false }: { member: Member; full?: boolea
     if (priorities.size >= 4) break
     priorities.add(k.replace('Pct', ''))
   }
-  const rows = (Object.keys(stats) as Array<keyof typeof stats>).filter(
-    (k) => k !== 'elation' || u.c.path === '欢愉' || !!u.elation,
-  )
   return (
     <dl className={'gp-stats' + (full ? ' gp-stats-full' : '')} aria-label="属性面板">
-      {rows.map((k) => (
+      {rows.map(({ key: k, label, icon, value, unit, emphasis }) => (
         <div
           key={k}
           data-stat={k}
           data-priority={priorities.has(k) || undefined}
-          {...focus.attrs(k, true)}
+          {...emphasis}
           data-path-stat={k === 'elation' && u.elation && u.c.path === '欢愉' ? true : undefined}
-          title={stats[k] + ' ' + (u[k] ?? 0) + unit(k)}
+          title={label + ' ' + value + unit}
         >
           <dt>
-            <StatIcon name={k === 'bonus' ? u.c.element : k} />
-            {stats[k]}
+            <StatIcon name={icon} />
+            {label}
           </dt>
-          <GearValue value={u[k] ?? 0} title={String(u[k] ?? 0)}>
-            {stat(u[k] ?? 0)}
-            {unit(k)}
+          <GearValue value={value} title={String(value)}>
+            {stat(value)}
+            {unit}
           </GearValue>
         </div>
       ))}
@@ -347,7 +359,7 @@ function Details({ member: m, openAdvanced }: { member: Member; openAdvanced?: (
           <b>{roles.length > 1 ? plan.title : '副属性评分'}</b>
           <p>{plan.note}</p>
           <p>
-            青色表示当前方案的重点属性，带色条的是评分最高的词条。重点会随定位、档位和推荐主属性变化。
+            高亮显示当前方案的重点属性，带色条的是评分最高的词条。队伍页取全部重点属性，并始终显示速度。重点会随定位、档位和推荐主属性变化。
             {openAdvanced && '箭头表示本次调整的增减。'}
           </p>
           <div className="gp-weights">
@@ -404,6 +416,9 @@ function GradeLabel({ editing }: { editing?: boolean }) {
         <p>
           基础、中配、高配、顶配分别对应 {budgets.map((x) => fmt(x)).join('、')} 件目标遗器，另投入
           2、6、20、60 个自塑尘脂，按整套预算计算期望。作弊档使用满档词条。
+        </p>
+        <p>
+          榜单和全队配装的低配、中配预设中，星魂超过本档默认值或分配付费光锥时，该角色的遗器升一档。两项同时满足也只升一档，整体档位不变。
         </p>
         {editing && (
           <p>
@@ -471,7 +486,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
     } else review('切换配装定位', m, changeRole(m, key), change, 'role')
   }
   return (
-    <section className="gp-root" aria-label="角色配装">
+    <section className="gp-root" aria-label="角色配装" data-grade={overall} data-relic-grade={grade}>
       <div className="gp-controls gp-tier gp-card">
         {m.mode === 'gear' ? (
           <>
@@ -809,6 +824,7 @@ export function GearPreview({ member: m }: { member: Member }) {
       data-member={m.id}
       data-role={plan.key}
       data-grade={grade}
+      data-relic-grade={m.relicFit?.grade}
       data-eidolon={rank}
       data-cone={m.cone}
       data-rank={m.rank}
@@ -823,6 +839,7 @@ export function GearPreview({ member: m }: { member: Member }) {
           <b>
             {grade ? gradeLabel(grade) : '手填'} · E{rank}
             {m.exRank && ' · 奇缘'}
+            {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
           </b>
         </div>
       </div>

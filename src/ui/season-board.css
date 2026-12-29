@@ -3,7 +3,6 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.sb-rank,
 .sb-pick,
 .sb-tabs,
 .sb-nodes,
@@ -22,16 +21,6 @@
   align-items: center;
   gap: 8px;
 }
-.sb-rank {
-  background: var(--card);
-  color: var(--brand);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-weight: 600;
-  padding: 9px 14px;
-  font-size: 13px;
-}
-.sb-rank:hover,
 .sb-actions .sb-go:hover {
   border-color: var(--brand);
 }
@@ -370,8 +359,56 @@
 }
 @media (max-width: 760px) {
   .season-board .rk-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: 8px;
   }
+  .season-board .rk-title > div {
+    display: contents;
+  }
+  .season-board .rk-title h1 {
+    grid-area: 1 / 1;
+  }
+  .season-board .rk-title > div > p {
+    display: none;
+  }
+  .season-board .rk-title .life-open {
+    grid-area: 1 / 2;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .season-board .sp-navigation [role='group'] {
+    grid-column: 1 / -1;
+  }
+  .season-board .sb-search .rk-search {
+    grid-column: auto;
+  }
+  .season-board .sb-search {
+    grid-template-columns: minmax(98px, 0.75fr) minmax(145px, 1.25fr);
+  }
+  .season-board .rk-summary .tb-note {
+    width: 100%;
+  }
+  .season-board .rk-summary .sb-coverage {
+    width: auto;
+  }
+  .season-board .rk-summary > small:last-child {
+    display: none;
+  }
+  .season-board .rk-summary {
+    gap: 4px 10px;
+  }
+  .season-board .rk-summary .rk-absolute {
+    margin-left: auto;
+  }
+  .season-board .rk-summary .sd-jump {
+    margin-left: auto;
+  }
+  .season-board .rk-summary > .tb-note > span:empty {
+    display: none;
+  }
+
   .sb-bar {
     margin-top: 14px;
   }
@@ -439,23 +476,11 @@
   }
 }
 @media (max-width: 520px) {
-  .season-board .rk-title > div {
-    display: contents;
-  }
-  .season-board .rk-title p {
-    order: 3;
-    width: 100%;
-  }
-  .sb-rank {
-    padding: 7px 9px;
-    font-size: 12px;
-    gap: 4px;
-  }
   .sb-bar {
     padding: 9px;
   }
-  .sb-search {
-    grid-template-columns: minmax(102px, 0.85fr) minmax(120px, 1.15fr);
+  .season-board .sb-search {
+    grid-template-columns: 32% minmax(0, 1fr);
     gap: 6px;
   }
   .sb-search .rk-search,
@@ -471,9 +496,15 @@
     gap: 2px;
   }
   .sb-nodes > b {
-    width: 100%;
-    margin: 1px 0 4px 4px;
+    padding: 0 5px 0 3px;
   }
+  .sb-bar .sb-pick {
+    row-gap: 7px;
+  }
+  .sb-nodes:has(button:nth-of-type(4)) > b {
+    width: 100%;
+  }
+
   .sb-nodes button {
     padding: 4px 7px;
     min-height: 30px;

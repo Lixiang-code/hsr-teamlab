@@ -28,6 +28,15 @@ export function outfitStars(id: string, grade: Grade, roles: Outfit = {}): numbe
   return Number(key)
 }
 
+// 低中配只按本人相对原档的投入升一次遗器。降星让金不会降档，兑换锥不算付费。
+export function outfitRelicGrade(id: string, grade: Grade, roles?: Outfit): Grade {
+  if (!roles || (grade !== '低' && grade !== '中')) return grade
+  const cone = roles['!' + id]
+  const raised = roles['#' + id] !== undefined && outfitStars(id, grade, roles) > gradeStars(id, grade)
+  if (raised || (cone && isPaidCone(cone))) return grade === '低' ? '中' : '高'
+  return grade
+}
+
 // 常驻兑换和聚灵铸星都在 shardCones。图鉴仅在调用时读取，避免模块初始化循环。
 const paidTypes = new Map<string, boolean>()
 export function isPaidCone(coneId: string): boolean {

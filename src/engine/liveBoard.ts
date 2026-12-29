@@ -1,5 +1,8 @@
 // 客户端仅切换已完整发布的版本。无动态源时沿用随安装包发布的快照。
+// 榜单配装规则独立于战斗版本。更新时不能将旧的投入成绩套用到新面板上。
+export const budgetRule = 'relic-step-1'
 export type BoardManifest = {
+  budgetRule?: string
   active: true
   revision: string
   version: string

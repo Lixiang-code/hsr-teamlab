@@ -155,3 +155,24 @@
     font-size: 11px;
   }
 }
+
+/* 头像旁只加向上标记，具体遗器档位可看队伍、预览或实际载入的装备。 */
+.tb-up::before {
+  content: '↑';
+  color: var(--brand);
+  font: 700 1em/1 system-ui, sans-serif;
+}
+.tb-relic {
+  color: var(--brand);
+  font-weight: 650;
+}
+.tier-label .tb-relic {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+@media (min-width: 1101px) {
+  .squad-top .tier-label .tb-relic {
+    display: block;
+    text-align: right;
+  }
+}

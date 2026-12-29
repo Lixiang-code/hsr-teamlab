@@ -7,6 +7,7 @@ import { getStage, stageTag } from '../engine/stages'
 import { Points, scoreUnit, StageInfo } from './Stages'
 import { nativeElation } from '../engine/elationBaseStats'
 import { coneName } from './ConeFit'
+import { rememberQuery } from './sectionHistory'
 import './evidence.css'
 
 const number = (v: number | null) => (v === null ? '—' : stat(v))
@@ -35,7 +36,7 @@ export function EvidenceView({ load }: { load: (row: EvidenceRow) => void }) {
   const change = (r: EvidenceRow) => {
     const url = new URL(location.href)
     url.searchParams.set('study', r.key)
-    history.replaceState(null, '', url)
+    rememberQuery(5, url)
     select(r.key)
   }
   const environment = getStage(row.stageId)

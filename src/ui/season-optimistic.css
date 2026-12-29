@@ -10,6 +10,47 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* 未展开的试算开关与投入档位共用一行，勾选后让出空间给试算详情。 */
+@media (min-width: 941px), (min-width: 374px) and (max-width: 760px) {
+  .sb-condensed {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .sb-condensed > .sb-pick:first-child {
+    display: contents;
+  }
+  .sb-condensed > .sb-pick:first-child .sb-tabs {
+    justify-self: start;
+  }
+  .sb-condensed > .sb-pick:first-child .rs-tier {
+    justify-self: end;
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sb-condensed > .so-bar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .sb-condensed > :not(.sb-pick:first-child, .so-bar) {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 374px) and (max-width: 760px) {
+  .sb-condensed > .sb-pick:first-child .sb-tabs {
+    grid-column: 1/-1;
+  }
+  .sb-condensed > .sb-pick:first-child .rs-tier {
+    grid-column: 1/3;
+    grid-row: 2;
+  }
+  .sb-condensed .rs-tier button {
+    padding-inline: 6px;
+  }
+  .sb-condensed > .so-bar {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
 .so-bar label:not(.file) {
   flex-flow: row nowrap;
   white-space: nowrap;

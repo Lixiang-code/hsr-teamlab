@@ -1,7 +1,7 @@
-import { budgetCap, outfitCost, outfitStars, isPaidCone } from '../engine/teamBudget'
+import { budgetCap, outfitCost, outfitStars, outfitRelicGrade, isPaidCone } from '../engine/teamBudget'
 import { teamCones } from '../engine/stock'
 import { coneName } from './ConeFit'
-import { gradeStars, starGroup } from '../engine/gradeStars'
+import { gradeLabel, gradeStars, starGroup } from '../engine/gradeStars'
 import { benchGrades, benchModes, buildParty } from '../engine/teamBench'
 import { fitStages, knownStage, picks, seasonLife, winningLine } from '../engine/benchWinners'
 import { discoveryAt } from '../engine/discoveries'
@@ -69,21 +69,25 @@ export function keepPinned(m: Member, old: Member, grade: Grade, keepCone: boole
         }
       : {}),
   }
-  return (old.eidolonPinned || keep) && !m.relicFit?.packed && !m.relicFit?.manualMains
-    ? equipGrade(next, grade, true)
-    : next
+  // 固定星魂或光锥可能令暴击衣溢出。重算时沿用胜出方案的遗器档，不按整队档降回。
+  const fit = m.relicFit
+  if (!(old.eidolonPinned || keep) || fit?.packed || fit?.manualMains || fit?.grade === '自定义')
+    return next
+  return equipGrade(next, fit?.grade ?? grade, true)
 }
 export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number }) {
   const id = line.team[i]
   const { cone, rank } = teamCones(line, tier, roles)[i]
   const paid = isPaidCone(cone)
-  const stars = outfitStars(id, benchGrades[tier], roles)
+  const { stars, relicGrade, promoted } = memberBudget(id, tier, roles)
   return (
     <span
       className="tb-member"
       data-id={id}
       data-stars={stars}
       data-paid={paid ? rank : undefined}
+      data-relic-grade={relicGrade}
+      data-promoted={promoted || undefined}
       title={
         character(id).name +
         ' E' +
@@ -92,11 +96,13 @@ export function MemberMark({ line, tier, roles = {}, i }: Props & { i: number })
         coneName(cone) +
         ' S' +
         rank +
-        (paid ? ' · 付费光锥' : '')
+        (paid ? ' · 付费光锥' : '') +
+        (promoted ? ' · 遗器升至' + gradeLabel(relicGrade) : '')
       }
     >
       E{stars}
       {paid && <span aria-label={'付费光锥 S' + rank}>S{rank}</span>}
+      {promoted && <i className="tb-up" aria-label={'遗器升至' + gradeLabel(relicGrade)} />}
     </span>
   )
 }
@@ -117,6 +123,9 @@ export function BudgetRules() {
         金，包含适合该角色的其他专属光锥。中配可兑换的聚灵铸星光锥不计金。限定角色最多
         E2，单人最多一件付费 S1。
       </p>
+      <p>
+        低配和中配方案中，星魂高于该角色本档默认值，或分配到付费光锥，个人遗器升一档。低配升中配，中配升高配。两项同时满足也只升一次，队伍档位与用金不变。
+      </p>
     </>
   )
 }
@@ -132,6 +141,7 @@ export function BudgetNote({ tier }: { tier?: number }) {
           : ''}
       <span>
         E 星魂 · <strong>S</strong> 付费五星光锥叠影
+        {(tier == null || cap != null) && ' · ↑ 遗器升一档'}
       </span>
       <Hint title="阵容用金规则">
         <BudgetRules />
@@ -146,7 +156,9 @@ export function memberBudget(id: string, tier: number, roles: Outfit = {}) {
   const paid = !!roles['!' + id]
   const old = gradeStars(id, grade)
   const discount = starGroup(id) === '相邀或兑换限定'
-  return { stars, paid, old, discount, label: 'E' + stars + (paid ? 'S1' : '') }
+  const relicGrade = outfitRelicGrade(id, grade, roles)
+  const promoted = relicGrade !== grade
+  return { stars, paid, old, discount, relicGrade, promoted, label: 'E' + stars + (paid ? 'S1' : '') }
 }
 
 export function BudgetTag({
@@ -163,6 +175,7 @@ export function BudgetTag({
   const members = line.team.map((id) => ({ id, ...memberBudget(id, tier, roles) }))
   const names = members.map(({ id, label }) => character(id).name + ' ' + label).join(' / ')
   const discounted = members.filter((m) => m.discount).map((m) => character(m.id).name)
+  const promoted = members.filter((m) => m.promoted)
   return (
     <span
       className={'tb-tag' + (details ? ' tb-details' : '')}
@@ -183,6 +196,12 @@ export function BudgetTag({
       </strong>
       {!compact && <span>{members.map((m) => m.label).join(' · ')}</span>}
       {details && !!discounted.length && <span>{discounted.join('、')}本体各减 1 金</span>}
+      {details && !!promoted.length && (
+        <span className="tb-relic">
+          {promoted.map((m) => character(m.id).name).join('、')}的遗器升至
+          {gradeLabel(promoted[0].relicGrade)}
+        </span>
+      )}
     </span>
   )
 }

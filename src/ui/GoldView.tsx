@@ -637,9 +637,16 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
   const [enabled, allow] = useState(() => defaultGoldItems(input))
   const [refit, regear] = useState(true)
   const [allowRanks, ranks] = useState(true)
-  const [goal, target] = useState<GoldGoal>(
-    persistent ? 'damage300' : stage?.sprintTarget ? 'zero' : 'progress',
-  )
+  const [preferred, target] = useState<{ stage?: string; goal: GoldGoal }>()
+  // 在助手内切换关卡时，沿用勾选和金数，切到对应关卡支持的目标。
+  const goal =
+    preferred && preferred.stage === stage?.id
+      ? preferred.goal
+      : persistent
+        ? 'damage300'
+        : stage?.sprintTarget
+          ? 'zero'
+          : 'progress'
   const budget = useBudget()
   const { gold, submit, error, clear, busy, stop, progress } = useStudyWorker()
   const conflicts = coneConflicts(input.team)
@@ -657,182 +664,184 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
   }
   return (
     <section className="gold-view" aria-label="阵容加金推荐">
-      <div className="gold-heading">
-        <h2>阵容加金推荐</h2>
-        <Hint title="一金怎么算">
-          <p>
-            已有五星角色再获得一份加一阶星魂，获得一张跃迁五星光锥从叠影 1
-            开始，已有同锥则升一阶。手选星魂是加金前的等级，默认仍可升阶。常驻项目和手动固定的光锥需单独勾选。四星角色和开拓者不计星魂成本。
-          </p>
-          <p>
-            只看本人专光、当前定位的高配推荐和已装备的可叠影五星跃迁锥。不计算兑换材料、星琼、卡池开放时间或仓库里已有的副本。切换光锥不会退还原有投入。
-          </p>
-          <p>
-            选择两金会一起比较同一人连升、星魂加光锥、两人各一金。只在当前四位队员之间分配，不更换角色。
-          </p>
-        </Hint>
-        <button type="button" disabled={busy} className="link gold-edit" onClick={edit}>
-          <Settings2 size={14} />
-          调整配装
-        </button>
-      </div>
-      {conflicts.length > 0 && (
-        <p className="warning">
-          {conflicts.join('。')}。试算会自动调整未固定的推荐光锥，手选和固定的光锥请在配装页调整。
-        </p>
-      )}
-      <div className="gold-layout">
-        <div className="gold-inputs">
-          <div className="gold-heading">
-            <strong>可投入项目</strong>
-            <button
-              disabled={busy}
-              className="link gold-edit"
-              onClick={() => allow(defaultGoldItems(input))}
-            >
-              恢复默认
-            </button>
-          </div>
-          <small>手选星魂仍可继续升阶。默认跳过常驻和手动固定的光锥。</small>
-          {input.team.map((m, i) => {
-            const items = menu.filter((t) => t.slot === i)
-            return (
-              <article className="gold-member" key={m.id}>
-                <div className="gold-heading">
-                  <Avatar id={m.id} size={39} />
-                  <div>
-                    <b>{character(m.id).name}</b>
-                    <small>{upgradeLabel(m)}</small>
-                  </div>
-                </div>
-                <div className="gold-picks">
-                  {items.map((item) => {
-                    const on = enabled.includes(item.key)
-                    const rankLocked = !allowRanks && item.kind === 'cone' && item.original > 0
-                    const blocked = busy || rankLocked
-                    const label =
-                      item.kind === 'eidolon'
-                        ? 'E' +
-                          (item.original + 1) +
-                          (coins === 2 && item.cap >= 2 ? ' / E' + (item.original + 2) : '')
-                        : priceLabel(item, 1) +
-                          (coins === 2 && allowRanks && item.cap >= 2
-                            ? ' / S' + (item.original + 2)
-                            : '')
-                    return (
-                      <button
-                        type="button"
-                        key={item.key}
-                        disabled={blocked}
-                        aria-label={character(m.id).name + ' · ' + item.type + ' ' + label}
-                        aria-pressed={on && !rankLocked}
-                        onClick={() => toggle(item.key)}
-                      >
-                        {item.cone && <ConeIcon id={item.cone} size={23} />}
-                        <span>
-                          {item.type} · {label}
-                          {item.standard ? ' · 常驻' : ''}
-                          {item.pinned ? (item.kind === 'eidolon' ? ' · 换档保留' : ' · 已固定') : ''}
-                        </span>
-                        {on && !rankLocked && <Check size={13} />}
-                      </button>
-                    )
-                  })}
-                </div>
-                {m.mode === 'panel' ? (
-                  <small>手填面板只比较星魂，不改光锥与遗器。</small>
-                ) : !items.length ? (
-                  <small>当前没有可继续提升的项目。</small>
-                ) : null}
-              </article>
-            )
-          })}
-        </div>
-        <div className="gold-options">
-          <strong>新增投入</strong>
-          <div className="seg" role="group" aria-label="新增金数">
-            {([1, 2] as const).map((n) => (
-              <button
-                key={n}
-                disabled={busy}
-                className={coins === n ? 'active' : ''}
-                aria-pressed={coins === n}
-                onClick={() => count(n)}
-              >
-                +{n} 金
-              </button>
-            ))}
-          </div>
-          <label className="gold-check">
-            <input
-              type="checkbox"
-              checked={allowRanks}
-              disabled={busy}
-              onChange={(e) => ranks(e.target.checked)}
-            />
-            允许光锥升叠影
-          </label>
-          <label className="gold-check">
-            <input
-              type="checkbox"
-              checked={refit}
-              disabled={busy}
-              onChange={(e) => regear(e.target.checked)}
-            />
-            同时比较关键金前后的遗器
-          </label>
-          <small>
-            {refit
-              ? '保留现装。命中换装条件时，用当前档位的预算另试备选。手填合计、自定义预算和作弊档只测原装。'
-              : '所有方案沿用队伍当前的遗器与面板词条。'}
-          </small>
-          <div className="gold-scene">
+      <div className="gold-scroll">
+        <div className="gold-layout">
+          <div className="gold-inputs">
             <div className="gold-heading">
-              <b>当前挑战</b>
-              <button disabled={busy} className="link gold-edit" onClick={challenge}>
-                换关卡
+              <strong>可投入项目</strong>
+              <Hint title="一金怎么算">
+                <p>
+                  已有五星角色再获得一份加一阶星魂，获得一张跃迁五星光锥从叠影 1
+                  开始，已有同锥则升一阶。手选星魂是加金前的等级，默认仍可升阶。常驻项目和手动固定的光锥需单独勾选。四星角色和开拓者不计星魂成本。
+                </p>
+                <p>
+                  只看本人专光、当前定位的高配推荐和已装备的可叠影五星跃迁锥。不计算兑换材料、星琼、卡池开放时间或仓库里已有的副本。切换光锥不会退还原有投入。
+                </p>
+                <p>
+                  选择两金会一起比较同一人连升、星魂加光锥、两人各一金。只在当前四位队员之间分配，不更换角色。
+                </p>
+              </Hint>
+              <button
+                disabled={busy}
+                className="link gold-edit"
+                onClick={() => allow(defaultGoldItems(input))}
+              >
+                恢复默认
+              </button>
+              <button type="button" disabled={busy} className="link" onClick={edit}>
+                <Settings2 size={14} />
+                调整配装
               </button>
             </div>
-            <div>{stage ? stageTitle(stage) : input.encounter ? '自定义实战' : '固定单靶'}</div>
-            <small>
-              {input.strategy === 'auto' ? '官方自动拟合' : '智能寻优'} · {fmt(battleLimit(input))} AV ·
-              种子 {input.seed}
-            </small>
+            {conflicts.length > 0 && (
+              <p className="warning">
+                {conflicts.join('。')}。试算会自动调整未固定的推荐光锥，手选和固定的光锥请在配装页调整。
+              </p>
+            )}
+            <small>勾选想提升的星魂和光锥。默认跳过常驻项目与手动固定的光锥。</small>
+            {input.team.map((m, i) => {
+              const items = menu.filter((t) => t.slot === i)
+              return (
+                <article className="gold-member" key={m.id}>
+                  <div className="gold-heading">
+                    <Avatar id={m.id} size={39} />
+                    <div>
+                      <b>{character(m.id).name}</b>
+                      <small>{upgradeLabel(m)}</small>
+                    </div>
+                  </div>
+                  <div className="gold-picks">
+                    {items.map((item) => {
+                      const on = enabled.includes(item.key)
+                      const rankLocked = !allowRanks && item.kind === 'cone' && item.original > 0
+                      const blocked = busy || rankLocked
+                      const label =
+                        item.kind === 'eidolon'
+                          ? 'E' +
+                            (item.original + 1) +
+                            (coins === 2 && item.cap >= 2 ? ' / E' + (item.original + 2) : '')
+                          : priceLabel(item, 1) +
+                            (coins === 2 && allowRanks && item.cap >= 2
+                              ? ' / S' + (item.original + 2)
+                              : '')
+                      return (
+                        <button
+                          type="button"
+                          key={item.key}
+                          disabled={blocked}
+                          aria-label={character(m.id).name + ' · ' + item.type + ' ' + label}
+                          aria-pressed={on && !rankLocked}
+                          onClick={() => toggle(item.key)}
+                        >
+                          {item.cone && <ConeIcon id={item.cone} size={23} />}
+                          <span>
+                            {item.type} · {label}
+                            {item.standard ? ' · 常驻' : ''}
+                            {item.pinned ? (item.kind === 'eidolon' ? ' · 换档保留' : ' · 已固定') : ''}
+                          </span>
+                          {on && !rankLocked && <Check size={13} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {m.mode === 'panel' ? (
+                    <small>手填面板只比较星魂，不改光锥与遗器。</small>
+                  ) : !items.length ? (
+                    <small>当前没有可继续提升的项目。</small>
+                  ) : null}
+                </article>
+              )
+            })}
           </div>
-          <label>
-            按什么选
-            <select
-              aria-label="加金排序目标"
-              disabled={busy}
-              value={goal}
-              onChange={(e) => target(e.target.value as GoldGoal)}
-            >
-              {(Object.keys(goals) as GoldGoal[])
-                .filter(
-                  (g) => !persistent || g === 'damage300' || (g === 'survival' && !!input.encounter),
-                )
-                .map((g) => (
-                  <option key={g} value={g}>
-                    {goals[g]}
-                  </option>
+          <div className="gold-options">
+            <div className="gold-amount">
+              <strong>新增投入</strong>
+              <div className="seg" role="group" aria-label="新增金数">
+                {([1, 2] as const).map((n) => (
+                  <button
+                    key={n}
+                    disabled={busy}
+                    className={coins === n ? 'active' : ''}
+                    aria-pressed={coins === n}
+                    onClick={() => count(n)}
+                  >
+                    +{n} 金
+                  </button>
                 ))}
-            </select>
-          </label>
-          <small>
-            {goal === 'progress'
-              ? '优先关卡积分或星级，再比通关率、0T 和通关用时。'
-              : goal === 'zero'
-                ? input.encounter?.moc
-                  ? '混沌按实际耗轮判定 0T，所有波次都要在首轮内完成。'
-                  : '优先在 300 AV 之前通关。换波沿用整场时钟。'
-                : goal === 'survival'
-                  ? '优先全员存活，再看通关和得分。'
-                  : '比较前 300 AV 的队伍伤害。提前清场会停止记伤。'}
-          </small>
-          <BudgetSelect kind="study" onChange={clear} />
-          <button className="secondary" disabled={busy} onClick={() => comparePool(request)}>
-            增加候选，联合选人 <ChevronRight size={14} />
-          </button>
+              </div>
+            </div>
+            <label className="gold-check">
+              <input
+                type="checkbox"
+                checked={allowRanks}
+                disabled={busy}
+                onChange={(e) => ranks(e.target.checked)}
+              />
+              允许光锥升叠影
+            </label>
+            <label className="gold-check">
+              <input
+                type="checkbox"
+                checked={refit}
+                disabled={busy}
+                onChange={(e) => regear(e.target.checked)}
+              />
+              同时比较关键金前后的遗器
+            </label>
+            <small>
+              {refit
+                ? '保留现装。命中换装条件时，用当前档位的预算另试备选。手填合计、自定义预算和作弊档只测原装。'
+                : '所有方案沿用队伍当前的遗器与面板词条。'}
+            </small>
+            <div className="gold-scene">
+              <div className="gold-heading">
+                <b>当前挑战</b>
+                <button disabled={busy} className="link gold-edit" onClick={challenge}>
+                  换关卡
+                </button>
+              </div>
+              <div>{stage ? stageTitle(stage) : input.encounter ? '自定义实战' : '固定单靶'}</div>
+              <small>
+                {input.strategy === 'auto' ? '官方自动拟合' : '智能寻优'} · {fmt(battleLimit(input))} AV
+                · 种子 {input.seed}
+              </small>
+            </div>
+            <label>
+              优先目标
+              <select
+                aria-label="加金排序目标"
+                disabled={busy}
+                value={goal}
+                onChange={(e) => target({ stage: stage?.id, goal: e.target.value as GoldGoal })}
+              >
+                {(Object.keys(goals) as GoldGoal[])
+                  .filter(
+                    (g) => !persistent || g === 'damage300' || (g === 'survival' && !!input.encounter),
+                  )
+                  .map((g) => (
+                    <option key={g} value={g}>
+                      {goals[g]}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <small>
+              {goal === 'progress'
+                ? '优先关卡积分或星级，再比通关率、0T 和通关用时。'
+                : goal === 'zero'
+                  ? input.encounter?.moc
+                    ? '混沌按实际耗轮判定 0T，所有波次都要在首轮内完成。'
+                    : '优先在 300 AV 之前通关。换波沿用整场时钟。'
+                  : goal === 'survival'
+                    ? '优先全员存活，再看通关和得分。'
+                    : '比较前 300 AV 的队伍伤害。提前清场会停止记伤。'}
+            </small>
+            <BudgetSelect kind="study" onChange={clear} />
+          </div>
+        </div>
+      </div>
+      <div className="gold-actions">
+        <div className="gold-status">
           {!paths && (
             <p className="gold-note">
               可投入项目不足。可调整勾选范围{coins === 2 ? '，或改选一金' : ''}。
@@ -843,6 +852,18 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
               {error}
             </p>
           )}
+          <small role="status">
+            {busy
+              ? progress
+              : 'seconds' in budget
+                ? '所有方案共用 ' + budget.seconds + ' 秒预算，点击后开始试跑。'
+                : '每组配置各试跑 1,000 场，换装会增加总场次。'}
+          </small>
+        </div>
+        <div className="gold-run">
+          <button className="secondary" disabled={busy} onClick={() => comparePool(request)}>
+            增加候选，联合选人 <ChevronRight size={14} />
+          </button>
           {busy ? (
             <button className="secondary" onClick={stop}>
               <Square size={14} />
@@ -854,13 +875,6 @@ export function GoldView({ input, edit, challenge, load, comparePool }: Props) {
               开始试跑 · {paths} 种分配
             </button>
           )}
-          <small role="status">
-            {busy
-              ? progress
-              : 'seconds' in budget
-                ? '全部方案共享本机预算。只在点击后计算。'
-                : '每组配置各试跑 1,000 场，换装会增加总场次。'}
-          </small>
         </div>
       </div>
     </section>

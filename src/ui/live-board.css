@@ -9,12 +9,12 @@
   flex-wrap: wrap;
   gap: 6px 15px;
   font-size: 12px;
-  padding: 10px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--card);
+  padding: 2px 0;
   color: var(--muted);
-  margin: 0 0 16px;
+  margin: 10px 0 0;
+}
+.rk .live-board + :is(.rk-filters, .sb-bar) {
+  margin-top: 10px;
 }
 .live-board b {
   color: var(--brand);
@@ -22,9 +22,25 @@
 }
 .live-board progress {
   accent-color: var(--brand);
-  height: 8px;
+  appearance: none;
+  border: 0;
+  height: 5px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
   flex: 1;
   min-width: 95px;
+}
+.live-board progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.live-board progress::-webkit-progress-value {
+  background: var(--brand);
+  border-radius: 9px;
+}
+.live-board progress::-moz-progress-bar {
+  background: var(--brand);
+  border-radius: 9px;
 }
 .live-board [role='status'] {
   color: var(--accent);
@@ -45,14 +61,28 @@
 }
 @media (max-width: 760px) {
   .live-board {
-    padding: 10px 12px;
+    padding: 0;
+    margin-top: 4px;
     font-size: 11px;
-    gap: 3px 9px;
+    gap: 2px 7px;
   }
-  .live-actions small {
-    font-size: 11px;
+  .live-board > span:not(:first-of-type, .live-actions, [role='status']),
+  .live-board .live-actions small {
+    display: none;
+  }
+  .live-board b {
+    font-size: 12px;
+  }
+  .live-board .live-actions {
+    gap: 4px;
+  }
+  .live-board .live-actions button {
+    min-height: 30px;
+  }
+  .rk .live-board + :is(.rk-filters, .sb-bar) {
+    margin-top: 4px;
   }
   .live-board progress {
-    min-width: 80px;
+    min-width: 45px;
   }
 }

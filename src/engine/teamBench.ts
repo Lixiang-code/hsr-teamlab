@@ -1,8 +1,8 @@
 import { referenceLineups, type Lineup } from './lineups'
 import { defaultConfig, defaultEncounter, type Config } from './model'
 import { techniques } from './techniques'
-import { equipGrade, newMember } from './relics'
-import { budgetCap, outfitCost, outfitStars } from './teamBudget'
+import { newMember } from './relics'
+import { budgetCap, outfitCost, outfitRelicGrade, outfitStars } from './teamBudget'
 import { allocateCones } from './coneAllocation'
 import { restoreSurvivalGear } from './survivalGear'
 import { outfitCones } from './benchKits'
@@ -86,8 +86,11 @@ export function buildParty(l: Lineup, mode: string = benchModes[0], grade: Grade
     throw Error('队伍超出星魂或光锥预算，或装配不合法')
   const team = l.team.map((id) => {
     const paid = cap !== undefined ? l.roles?.['!' + id] : undefined
-    const original = newMember(id, grade, l.roles?.[id], outfitStars(id, grade, l.roles))
-    const member = paid ? equipGrade({ ...original, cone: paid, rank: 1 }, grade, true) : original
+    const relicGrade = outfitRelicGrade(id, grade, l.roles)
+    const member = newMember(id, grade, l.roles?.[id], outfitStars(id, grade, l.roles), {
+      relicGrade,
+      paid,
+    })
     return {
       ...member,
       ...(l.ex?.includes(id) ? { exRank: true } : {}),

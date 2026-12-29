@@ -394,14 +394,6 @@
     padding: 6px 10px;
     min-height: 29px;
   }
-  .sp-navigation .sb-rank {
-    font-size: 12px;
-    gap: 3px;
-    padding: 8px;
-  }
-  .sp-navigation .sb-rank svg:last-child {
-    display: none;
-  }
   .sb-pick .sp-choice {
     width: 100%;
   }

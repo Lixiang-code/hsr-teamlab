@@ -34,7 +34,7 @@
 .party-heading > div:first-child {
   min-width: 0;
 }
-.party-heading p {
+.party-heading > div > p {
   margin-top: 5px;
   color: var(--muted);
   font-size: 13px;
@@ -77,6 +77,11 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   overflow: hidden;
+}
+.squad-member {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .squad-member.moving {
   border-color: var(--brand);
@@ -129,6 +134,9 @@
   color: var(--muted);
 }
 .squad-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 0 17px 7px;
 }
 .squad-role {
@@ -138,27 +146,51 @@
   font-size: 12px;
   margin-bottom: 14px;
 }
+/* 速度始终在第一行，同一排队员的光锥、套装和换位操作保持对齐。 */
 .stat-pairs {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px 12px;
-  padding: 11px 10px;
-  border-radius: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 34px;
+  grid-auto-rows: minmax(26px, 1fr);
+  margin: 0;
+  padding: 4px 4px 6px;
+  border-radius: 11px;
   background: var(--subtle);
 }
-.stat-pairs > span {
+.stat-pairs > div,
+.stat-pairs dt {
   display: flex;
   align-items: center;
-  gap: 1px;
-  color: var(--muted);
-  white-space: nowrap;
-  font-size: 11px;
+  gap: 5px;
 }
-.stat-pairs b {
-  font-weight: 590;
-  color: var(--ink);
+.stat-pairs > div {
+  justify-content: space-between;
+  padding: 0 10px;
   font-size: 12px;
-  margin-left: auto;
+  color: var(--muted);
+}
+.stat-pairs dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stat-pairs > div[data-stat='spd'] {
+  background: var(--light);
+  border-radius: 8px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.stat-pairs > div[data-stat='spd'],
+.stat-pairs > div[data-stat='spd'] dd,
+.stat-pairs > div[data-core] {
+  color: var(--brand);
+}
+.stat-pairs > div[data-stat='spd'] dd {
+  font-size: 16px;
 }
 .squad-cone {
   width: 100%;
@@ -391,10 +423,6 @@
   overflow: auto;
 }
 @media (max-width: 1100px) {
-  .stat-pairs {
-    gap: 5px;
-    padding: 7px;
-  }
   .squad-body {
     padding: 0 10px 7px;
   }
@@ -405,10 +433,6 @@
   }
   .four-cards {
     gap: 10px;
-  }
-  .stat-pairs .hsr-stat {
-    width: 13px;
-    margin-right: 1px;
   }
 }
 @media (max-width: 930px) {
@@ -432,7 +456,7 @@
   .party-heading {
     flex-wrap: wrap;
   }
-  .party-heading p {
+  .party-heading > div > p {
     display: none;
   }
   .battle-layout {
@@ -506,6 +530,8 @@
   }
   .squad-top .tier-label {
     grid-column: 1/-1;
+    grid-row: 3;
+    padding-left: 21px;
     font-size: 11px;
     text-align: center;
   }
@@ -520,19 +546,38 @@
   .slot-no {
     font-size: 9px;
     z-index: 1;
-    left: 6px;
-    top: 5px;
-    background: var(--card);
-    padding: 0 3px;
+    position: static;
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    color: var(--muted);
+    background: var(--subtle);
+    padding: 1px 3px;
     border-radius: 4px;
   }
   .stat-pairs {
-    grid-template-columns: 1fr;
-    gap: 2px;
-    height: 51px;
+    grid-template-rows: 27px;
+    grid-auto-rows: minmax(21px, 1fr);
+    padding: 3px;
+    border-radius: 8px;
   }
-  .stat-pairs > span:nth-child(n + 3) {
-    display: none;
+  .stat-pairs > div {
+    padding: 0 5px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .stat-pairs dt {
+    gap: 2px;
+  }
+  .stat-pairs dt :is(img, svg) {
+    width: 13px;
+    height: 13px;
+  }
+  .stat-pairs dd {
+    font-size: 12px;
+  }
+  .stat-pairs > div[data-stat='spd'] dd {
+    font-size: 14px;
   }
   .squad-role,
   .squad-sets .hsr-set {

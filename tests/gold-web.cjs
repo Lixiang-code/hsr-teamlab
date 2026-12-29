@@ -9,7 +9,7 @@ const base = (process.env.TEST_URL || 'http://127.0.0.1:8955').replace(/\/$/, ''
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   })
   try {
-    for (const width of [1360, 390]) {
+    for (const width of (process.env.W || '1360,390').split(',').map(Number)) {
       const p = await browser.newPage({
         viewport: { width, height: 940 },
         colorScheme: width === 390 ? 'dark' : 'light',
@@ -30,8 +30,70 @@ const base = (process.env.TEST_URL || 'http://127.0.0.1:8955').replace(/\/$/, ''
         return JSON.parse(fs.readFileSync(await (await file).path(), 'utf8'))
       }
       await p.goto(base + '/?view=team&lineup=rush-luna-astra&tier=0')
-      await btn('加金推荐').click()
+      const assistant = p.getByRole('dialog', { name: '加金助手', exact: true })
+      const main = p.locator('.gold-assistant')
+      const here = p.url()
+      await btn('加金助手').click()
+      await assistant.waitFor()
       await p.getByLabel('阵容加金推荐').waitFor()
+      assert.equal(p.url(), here)
+      await btn('说明 · 一金怎么算').click()
+      await p.getByRole('dialog', { name: '一金怎么算', exact: true }).waitFor()
+      await p.keyboard.press('Escape')
+      await assistant.waitFor()
+      await assistant.getByRole('button', { name: '调整配装', exact: true }).click()
+      await p.locator('.equipment-area').waitFor()
+      await main.waitFor({ state: 'detached' })
+      const equipment = p.url()
+      assert.equal(new URL(equipment).searchParams.get('view'), 'gear')
+      await btn('加金助手').click()
+      await assistant.waitFor()
+      await btn('+2 金').click()
+      await btn('换关卡').click()
+      const picker = p.getByRole('dialog', { name: '选择挑战关卡', exact: true })
+      await picker.waitFor()
+      await p.keyboard.press('Escape')
+      await assistant.waitFor()
+      assert.equal(await btn('+2 金').getAttribute('aria-pressed'), 'true')
+      await btn('换关卡').click()
+      await picker.getByRole('button', { name: '载入关卡' }).click()
+      await assistant.waitFor()
+      assert.equal(await btn('+2 金').getAttribute('aria-pressed'), 'true')
+      assert.equal(p.url(), equipment)
+      const bad = await main.evaluate((d) => {
+        const nodes = [d, ...d.querySelectorAll('.gold-scroll,.gold-view,.gold-inputs,.gold-actions')]
+        return nodes.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className)
+      })
+      assert.deepEqual(bad, [])
+      const run = main.locator('.gold-run .primary')
+      assert.ok(await run.evaluate((x) => x.getBoundingClientRect().bottom <= innerHeight))
+      if (process.env.SCREENSHOTS) {
+        fs.mkdirSync(process.env.SCREENSHOTS, { recursive: true })
+        await p.screenshot({
+          path: process.env.SCREENSHOTS + '/gold-' + width + '.png',
+          animations: 'disabled',
+        })
+      }
+      await assistant.getByRole('button', { name: '调整配装', exact: true }).click()
+      await main.waitFor({ state: 'detached' })
+      assert.equal(p.url(), equipment)
+      assert.deepEqual(workers, [])
+      if (process.env.GOLD_UI_ONLY) {
+        await p.goto(base + '/?view=lab&tab=gold&lineup=wolf-aha&tier=0')
+        await assistant.waitFor()
+        await btn('+2 金').click()
+        await btn('增加候选，联合选人').click()
+        await p.getByLabel('队伍对比设置').waitFor()
+        assert.equal(await btn('+2 金').getAttribute('aria-pressed'), 'true')
+        assert.deepEqual(workers, [])
+        assert.deepEqual(errors, [])
+        assert.deepEqual(uploads, [])
+        await p.close()
+        console.log(width, '队伍与配装入口、切关、说明、关闭、旧链接和联合选人通过')
+        continue
+      }
+      await btn('加金助手').click()
+      await assistant.waitFor()
       await btn('+2 金').click()
       await btn('+1 金').click()
       await btn('+2 金').click()
@@ -72,6 +134,7 @@ const base = (process.env.TEST_URL || 'http://127.0.0.1:8955').replace(/\/$/, ''
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
       await btn('带到挑战对照').click()
       await p.locator('.battle-start').waitFor()
+      await main.waitFor({ state: 'detached' })
       assert.deepEqual(uploads, [])
       assert.deepEqual(errors, [])
       console.log(width, '两金终点、换装对照、导出与载入，未点击不派发')

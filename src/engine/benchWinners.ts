@@ -1,5 +1,5 @@
-import { resolve, type Config } from './model'
-import { outfitStars } from './teamBudget'
+import { memberSchema, type Config } from './model'
+import { outfitRelicGrade, outfitStars } from './teamBudget'
 import { buildGrade } from './gradeStars'
 import { installDiscoveries, lineupById, type Lineup, type DefensePlan } from './lineups'
 import { discoveryAt, type DiscoveryFeed } from './discoveries'
@@ -126,32 +126,27 @@ export function followsPreset(cfg: Config, line: Lineup, tier: number) {
   )
     return false
   const grade = benchGrades[tier]
-  if (!grade || cfg.team.some((m) => buildGrade(m) !== grade || m.relicFit?.grade !== grade))
-    return false
+  if (!grade || cfg.team.some((m) => buildGrade(m) !== grade)) return false
+  // 保存、导入会重排对象字段。按成员结构统一键顺序，仍然逐项核对遗器、初始资源和星魂等。
+  const actual = cfg.team.map((m) => memberSchema.safeParse(m))
+  if (actual.some((m) => !m.success)) return false
   const all = teamOutfits(line, grade)
-  const k = all.findIndex(
-    (o) =>
+  const winners = new Set([0, ...(picks.picks[line.id]?.[tier] ?? [])])
+  for (const id of Object.keys(seasonData.targets)) {
+    const pick = seasonPick(line.id, tier, id)
+    if (pick) winners.add(pick[0])
+  }
+  return all.some(
+    (o, k) =>
+      winners.has(k) &&
       cfg.team.every(
         (m) =>
           (m.relicRole ?? 'main') === (o[m.id] ?? 'main') &&
+          m.relicFit?.grade === outfitRelicGrade(m.id, grade, o) &&
           (m.eidolon ?? 0) === outfitStars(m.id, grade, o),
       ) &&
       buildParty({ ...line, roles: o }, benchModes[0], grade).team.every(
-        (m, i) =>
-          m.cone === cfg.team[i].cone &&
-          m.rank === cfg.team[i].rank &&
-          m.relicFit?.mains.join('/') === cfg.team[i].relicFit?.mains.join('/'),
+        (m, i) => JSON.stringify(memberSchema.parse(m)) === JSON.stringify(actual[i].data),
       ),
-  )
-  if (k < 0) return false
-  if (
-    k > 0 &&
-    !picks.picks[line.id]?.[tier]?.includes(k) &&
-    !Object.keys(seasonData.targets).some((id) => seasonPick(line.id, tier, id)?.[0] === k)
-  )
-    return false
-  const expected = buildParty({ ...line, roles: all[k] }, benchModes[0], grade)
-  return expected.team.every(
-    (m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(cfg.team[i])),
   )
 }

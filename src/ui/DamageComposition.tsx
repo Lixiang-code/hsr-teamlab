@@ -28,7 +28,7 @@ const labels: Record<DamageKey, string> = {
   ultOrFollow: '终结技或追加攻击',
 }
 const origin = [
-  ['direct', '直伤（含附加）', '#2cb399'],
+  ['direct', '直伤（含附加）', 'var(--damage-direct, #2cb399)'],
   ['breakDamage', '击破', '#f8b654'],
   ['follow', '追击', '#9b85ed'],
   ['dot', '持续伤害', '#5aa7ed'],

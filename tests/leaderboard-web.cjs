@@ -6,6 +6,8 @@ require('tsx/cjs/api').register()
 const { buildLeaderboard } = require('../src/engine/leaderboard.ts')
 const { lineups } = require('../src/engine/lineups.ts')
 const { character } = require('../src/engine/model.ts')
+const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
+const { isPaidCone } = require('../src/engine/teamBudget.ts')
 const scored = new Set(scores.rows.map((row) => row.id))
 const board = buildLeaderboard(
   scores,
@@ -95,6 +97,7 @@ async function check(browser, width) {
     assert.deepEqual(await tabs.allTextContents(), ['输出分', '速通'])
     await button('说明 · 排行榜怎么算').click()
     await p.locator('.rk-targets > summary').click()
+    await p.locator('.rk-targets[open] > p').first().waitFor()
     const info = await p.locator('.rk-targets').innerText()
     assert.match(info, /混沌回忆.*总生命/)
     assert.match(info, /游戏换期/)
@@ -241,8 +244,12 @@ async function check(browser, width) {
     await p.locator('.four-cards').waitFor()
     const config = await p.evaluate(() => JSON.parse(localStorage.getItem('hsr:last:1')))
     assert.equal(config.encounter.challenge, 'rating-as')
-    assert.ok(config.team.every((m) => m.relicFit.grade === '中'))
-    assert.ok(config.team.some((m) => m.id === '1506' && m.eidolon === 1))
+    for (const m of config.team) {
+      assert.equal(buildGrade(m), '中')
+      const raised = (m.eidolon ?? 0) > gradeStars(m.id, '中') || isPaidCone(m.cone)
+      assert.equal(m.relicFit.grade, raised ? '高' : '中')
+    }
+    assert.ok(config.team.some((m) => m.id === '1506'))
     await layout('party')
     await p.goBack()
     await group.waitFor()

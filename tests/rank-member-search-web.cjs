@@ -141,7 +141,7 @@ async function check(browser, width) {
     await chip('1414').locator('.rms-remove').click()
     assert.equal(await p.locator('.rms-chip').count(), 0)
 
-    await button('本期攻略', p.locator('.rk-actions')).click()
+    await button('攻略', p.locator('.client-primary')).click()
     await p.getByLabel('筛选本期队员').waitFor()
     await input.fill('丹恒')
     await option('1414').waitFor()

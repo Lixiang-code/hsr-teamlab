@@ -136,7 +136,7 @@ export function invested(o: Outfit) {
   return Object.keys(o).some((k) => k.startsWith('#') || k.startsWith('!'))
 }
 
-// 旧实测永远在前，数字编号和分享链接可复用。用同一档遗器联动，不因获得专光而升级遗器预算。
+// 原配永远在前，数字编号和分享链接可复用。个人遗器升档在组队时生效，不增加候选编号。
 export function teamOutfits(line: Lineup, grade: Grade, stars?: Record<string, number>): Outfit[] {
   const plans = baseOutfits(line, grade, stars)
   if (stars) return plans

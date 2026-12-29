@@ -7,16 +7,69 @@ require('tsx/cjs/api').register()
 const { lineupById } = require('../src/engine/lineups.ts')
 const { installIndexes, winningLine } = require('../src/engine/benchWinners.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
-const { gradeStars } = require('../src/engine/gradeStars.ts')
+const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
 const { budgetCap, outfitCost, isPaidCone } = require('../src/engine/teamBudget.ts')
-const { character } = require('../src/engine/model.ts')
+const { character, configSchema } = require('../src/engine/model.ts')
+const { teamOutfits } = require('../src/engine/benchKits.ts')
+const { relicGradeBase } = require('../src/engine/gearChoices.ts')
+const { changeRole } = require('../src/engine/relics.ts')
+const { recordChoice, recoverConfig, reviewSwitch } = require('../src/ui/manualChanges.ts')
 const root = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const shots = process.env.SCREENSHOTS
 const grades = ['低配', '高配', '顶配', '中配']
 const stage = 'rating-moc'
 const target = 'hall-1037-upper'
 const tag = (m) => [m.id, m.eidolon ?? 0, isPaidCone(m.cone) ? m.rank : 0]
-const config = (m) => [m.id, m.eidolon ?? 0, m.cone, m.rank, m.relicRole ?? 'main', m.relicFit?.grade]
+const config = (m) => [
+  m.id,
+  m.eidolon ?? 0,
+  m.cone,
+  m.rank,
+  m.relicRole ?? 'main',
+  buildGrade(m),
+  m.relicFit?.grade,
+]
+function checkRelics(team, grade, roles) {
+  for (const m of team) {
+    const raised = (m.eidolon ?? 0) > gradeStars(m.id, grade) || !!roles?.['!' + m.id]
+    const expected = !raised ? grade : grade === '低' ? '中' : grade === '中' ? '高' : grade
+    assert.equal(buildGrade(m), grade, '保持原来的整体档位')
+    assert.equal(m.relicFit.grade, expected, '遗器按本人分金最多升一档')
+  }
+}
+// 独立覆盖同时升星魂和光锥的分配，即使当前快照没有选中它也要验证手改保护。
+async function checkProtection() {
+  const line = lineupById.get('wolf-aha')
+  const roles = teamOutfits(line, '中').find((o) => o['#1506'] === '2' && o['!1506'])
+  assert.ok(roles)
+  const party = buildParty({ ...line, roles }, stage, '中')
+  const recover = (c) => recoverConfig(configSchema.parse(JSON.parse(JSON.stringify(c))))
+  const initial = recover(party)
+  checkRelics(initial.team, '中', roles)
+  const lead = initial.team[0]
+  assert.equal(lead.relicFit.grade, '高')
+  const basic = buildParty(line, stage, '低')
+  assert.equal(reviewSwitch([initial], [basic]).groups.length, 0)
+  const custom = recordChoice(lead, relicGradeBase(lead, '中'), 'relicGrade')
+  const before = recover({ ...initial, team: [custom, ...initial.team.slice(1)] })
+  const confirm = reviewSwitch([before], [party])
+  assert.deepEqual(
+    confirm.groups.map((g) => g.changes.map((c) => c.name)),
+    [['遗器档位']],
+  )
+  const [kept] = await confirm.keep(async () => {
+    throw Error('预置档位不应启动计算')
+  })
+  assert.deepEqual(config(kept.team[0]), config(custom))
+  assert.deepEqual(config(confirm.replace[0].team[0]), config(lead))
+  const alt = lead.relicRole === 'rush' ? 'diviner' : 'rush'
+  const earlier = recordChoice(basic.team[0], changeRole(basic.team[0], alt), 'role')
+  const switchRole = reviewSwitch([{ ...basic, team: [earlier, ...basic.team.slice(1)] }], [party])
+  const [retained] = await switchRole.keep(async () => {
+    throw Error('保留预设定位不应启动计算')
+  })
+  assert.deepEqual(config(retained.team[0]), config({ ...lead, relicRole: alt }))
+}
 async function check(browser, width) {
   const p = await browser.newPage({
     viewport: { width, height: 1080 },
@@ -67,9 +120,12 @@ async function check(browser, width) {
     assert.ok(source, id)
     const line = winningLine(source, tier, stageId)
     const expected = buildParty(line, stageId, benchGrades[tier])
+    checkRelics(expected.team, benchGrades[tier], line.roles)
     const badges = await row.locator('.tb-member').evaluateAll((items) =>
       items.map((e) => ({
         data: [e.dataset.id, Number(e.dataset.stars), Number(e.dataset.paid ?? 0)],
+        relic: e.dataset.relicGrade,
+        arrow: !!e.querySelector('.tb-up'),
         visible: e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0,
         text: e.textContent.replaceAll(/\s/g, ''),
       })),
@@ -79,7 +135,9 @@ async function check(browser, width) {
       expected.team.map(tag),
       id + ' ' + stageId,
     )
-    for (const b of badges) {
+    for (const [j, b] of badges.entries()) {
+      assert.equal(b.relic, expected.team[j].relicFit.grade)
+      assert.equal(b.arrow, b.relic !== benchGrades[tier])
       assert.ok(b.visible, '队员星魂应直接可见')
       assert.equal(b.text, 'E' + b.data[1] + (b.data[2] ? 'S' + b.data[2] : ''))
     }
@@ -117,6 +175,8 @@ async function check(browser, width) {
     for (const [i, m] of team.entries()) {
       await gear.locator('.party-tabs button').nth(i).click()
       const panel = gear.locator('.gp-preview')
+      assert.equal(await panel.getAttribute('data-grade'), '中')
+      assert.equal(await panel.getAttribute('data-relic-grade'), m.relicFit.grade)
       assert.equal(await panel.getAttribute('data-eidolon'), String(m.eidolon ?? 0))
       assert.equal(await panel.getAttribute('data-cone'), m.cone)
       assert.equal(await panel.getAttribute('data-rank'), String(m.rank))
@@ -125,6 +185,10 @@ async function check(browser, width) {
     await p.locator('.four-cards').waitFor()
     assert.deepEqual((await read()).team.map(config), team.map(config))
     const line = lineupById.get(id)
+    assert.deepEqual(
+      await p.locator('.squad-member').evaluateAll((ns) => ns.map((e) => e.dataset.relicGrade)),
+      team.map((m) => m.relicFit.grade),
+    )
     for (const tier of [0, 3]) {
       await btn('全队配装').click()
       await group('全队遗器档位')
@@ -132,10 +196,19 @@ async function check(browser, width) {
         .nth(tier === 0 ? 0 : 1)
         .click()
       await p.locator('dialog .tb-tag').waitFor()
+      const expected = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier]).team
+      const preview = p.locator('dialog .relic-preview')
+      const keep = p.getByLabel('本次更换遗器与星魂，保留全队光锥和叠影')
+      for (const pinned of [true, false]) {
+        await keep.setChecked(pinned)
+        assert.deepEqual(
+          await preview.evaluateAll((ns) => ns.map((e) => e.dataset.relicGrade)),
+          expected.map((m) => m.relicFit.grade),
+        )
+      }
       await btn('应用全队配装').click()
       assert.equal(await p.locator('.switch-review').count(), 0)
       const actual = (await read()).team
-      const expected = buildParty(winningLine(line, tier, stage), stage, benchGrades[tier]).team
       assert.deepEqual(actual.map(config), expected.map(config))
     }
     // 自动分配必须在恢复存档后仍被识别为自动来源，手动固定的星魂仍需保护。
@@ -199,6 +272,7 @@ async function check(browser, width) {
   }
 }
 ;(async () => {
+  await checkProtection()
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH,
     args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],

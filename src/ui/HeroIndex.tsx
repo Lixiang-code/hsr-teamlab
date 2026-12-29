@@ -19,12 +19,12 @@ import {
 } from './TeamBudget'
 import { kitIndex } from '../engine/benchWinners'
 import { gradeLabel } from '../engine/gradeStars'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { replacementOrder } from '../engine/replacementOrder'
+import { replacementRanking } from '../engine/replacementOrder'
+import { getDiscoveries } from '../engine/discoveries'
+import { useEffect, useMemo, useRef, useState, type RefObject, type CSSProperties } from 'react'
 import {
   Search,
-  Trophy,
-  CalendarDays,
+  RotateCcw,
   ChevronRight,
   ChevronLeft,
   Heart,
@@ -46,8 +46,9 @@ import {
   boardTiers,
   groupTeams,
 } from '../engine/teamBench'
-import { Avatar, ElementIcon, PathIcon, Hint, Traits, paths, elements } from './Symbols'
+import { Avatar, ElementIcon, PathIcon, Hint, Traits, paths, elements, elementTone } from './Symbols'
 import { Modal } from './common'
+import { matchesMember, normalizeSearch } from './RankingFilters'
 import './hero.css'
 
 export function useScores(need: boolean) {
@@ -503,12 +504,19 @@ function initialFav(): string[] {
     return []
   }
 }
+export type HeroFilters = {
+  keyword: string
+  only: boolean
+  path: string
+  element: string
+  order: string
+  page: number
+}
 export function HeroIndex({
   cfg,
   apply,
   resume,
-  ranking,
-  season,
+  filters: memory,
   replace,
   slot,
   disabled = false,
@@ -523,8 +531,7 @@ export function HeroIndex({
     cfg?: Config,
   ) => void
   resume?: () => void
-  ranking?: () => void
-  season?: () => void
+  filters?: RefObject<HeroFilters | undefined>
   replace?: (id: string) => void
   slot?: number
   disabled?: boolean
@@ -534,21 +541,25 @@ export function HeroIndex({
     return id && character(id) && !replace ? id : ''
   })
   const [fav, star] = useState(initialFav),
-    [only, limit] = useState(false)
-  const [keyword, search] = useState(''),
-    [path, choosePath] = useState(''),
-    [element, chooseEl] = useState(''),
-    [order, sort] = useState(replace ? 'relevance' : 'recent')
-  // 在线批次会原地更新 lineups，按版本刷新；搜索、收藏和分页复用同一份顺序。
+    [only, limit] = useState(() => memory?.current?.only ?? false)
+  const [keyword, search] = useState(() => memory?.current?.keyword ?? ''),
+    [path, choosePath] = useState(() => memory?.current?.path ?? ''),
+    [element, chooseEl] = useState(() => memory?.current?.element ?? ''),
+    [order, sort] = useState(() => (replace ? 'relevance' : (memory?.current?.order ?? 'recent')))
   const revision = useBoardRevision()
-  const roster = useMemo(
-    () =>
-      order === 'relevance' && slot !== undefined
-        ? [...sorted].sort(replacementOrder(cfg.team, slot, lineups))
-        : sorted,
-    [cfg.team, slot, order, revision],
-  )
-  const [page, setPage] = useState(0)
+  // 队员、换人位置或已发布阵容改变时才需要计算顺序。搜索和翻页只筛选已有结果。
+  const suggestions = useMemo(() => {
+    if (order !== 'relevance' || slot === undefined) return
+    const ranking = replacementRanking(cfg.team, slot, [
+      ...lineups,
+      ...getDiscoveries().items.map((item) => item.line),
+    ])
+    return { ...ranking, roster: [...sorted].sort(ranking.compare) }
+  }, [cfg.team, slot, order, revision])
+  const [page, setPage] = useState(() => memory?.current?.page ?? 0)
+  useEffect(() => {
+    if (memory) memory.current = { only, keyword, path, element, order, page }
+  }, [memory, only, keyword, path, element, order, page])
   const [phone, small] = useState(() => window.innerWidth < 700)
   const anchor = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -556,13 +567,14 @@ export function HeroIndex({
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
-  const norm = (s: string) => s.toLowerCase().replace(/[.\s·★&]/g, '')
-  const list = roster.filter(
+  const term = normalizeSearch(keyword)
+  const list = (suggestions?.roster ?? sorted).filter(
     (x) =>
       (!only || fav.includes(x.id)) &&
       (!path || x.path === path) &&
       (!element || x.element === element) &&
-      norm(x.name + x.element + x.path + x.id + x.release).includes(norm(keyword)),
+      (matchesMember(x.id, term) ||
+        normalizeSearch(x.name + x.element + x.path + x.id + x.release).includes(term)),
   )
   if (order === 'rarity') list.sort((a, b) => b.rarity - a.rarity)
   if (order === 'speed') list.sort((a, b) => b.spd - a.spd)
@@ -570,6 +582,8 @@ export function HeroIndex({
   const count = replace ? (phone ? 8 : 12) : phone ? 12 : 24
   const pages = Math.ceil(list.length / count)
   const n = Math.max(0, Math.min(page, pages - 1))
+  const shown = phone ? Math.min(pages, 5) : pages
+  const first = Math.max(0, Math.min(n - 2, pages - shown))
   const filters = (
     type: string,
     options: string[],
@@ -609,6 +623,63 @@ export function HeroIndex({
     if ((anchor.current?.getBoundingClientRect().top ?? 0) < 0)
       anchor.current?.scrollIntoView({ block: 'start' })
   }
+  const directory = (
+    <div className="directory-ui">
+      <div className="hero-search">
+        <Search size={17} />
+        <input
+          aria-label="搜索角色"
+          placeholder={phone && replace ? '搜索' : '搜索角色或别名'}
+          value={keyword}
+          onChange={(e) => {
+            search(e.target.value)
+            setPage(0)
+          }}
+        />
+        {keyword && (
+          <button
+            aria-label="清空搜索"
+            onClick={() => {
+              search('')
+              setPage(0)
+            }}
+          >
+            <X size={15} />
+          </button>
+        )}
+      </div>
+      <button
+        aria-label="仅看收藏"
+        aria-pressed={only}
+        className="show-favs"
+        onClick={() => {
+          limit(!only)
+          setPage(0)
+        }}
+      >
+        <Heart size={16} fill={only ? 'currentColor' : 'none'} />
+        <span>收藏</span>
+      </button>
+      <label className="pick-order">
+        <SlidersHorizontal size={15} />
+        <select
+          value={order}
+          aria-label="角色排序"
+          title={suggestions ? '优先补成已有阵容，其次参考与其他三位队员的搭配记录' : undefined}
+          onChange={(e) => {
+            sort(e.target.value)
+            setPage(0)
+          }}
+        >
+          {replace && <option value="relevance">可能你想选</option>}
+          <option value="recent">最新上线</option>
+          <option value="old">最早上线</option>
+          <option value="rarity">星级优先</option>
+          <option value="speed">基础速度</option>
+        </select>
+      </label>
+    </div>
+  )
   return (
     <div className={'hero-index' + (replace ? ' hero-compact' : '')} ref={anchor}>
       {!replace && (
@@ -620,113 +691,82 @@ export function HeroIndex({
                 {list.length} / {chars.length}
               </small>
             </h1>
-            <p>选择一名角色，查看推荐阵容与强度评分。</p>
+            <p>查看推荐阵容、配装与强度评分</p>
           </div>
-          {season && (
-            <button type="button" className="rank-open season-open" onClick={season}>
-              <CalendarDays size={17} />
-              本期攻略
+          {(element || path || keyword || only) && (
+            <button
+              type="button"
+              className="hero-reset"
+              aria-label="重置角色筛选"
+              title="重置角色筛选"
+              onClick={reset}
+            >
+              <RotateCcw size={14} />
+              <span>重置筛选</span>
             </button>
           )}
-          {ranking && (
-            <button type="button" className="rank-open" onClick={ranking}>
-              <Trophy size={17} />
-              排行榜
-            </button>
-          )}
-          <button className="return-team" onClick={resume}>
+          {directory}
+          <button className="return-team" aria-label="当前队伍" onClick={resume}>
             <TeamFaces ids={cfg.team.map((m) => m.id)} size={32} />
             <span>当前队伍</span>
             <ChevronRight size={16} />
           </button>
         </div>
       )}
-      <section className="roster-tools">
+      <section className="roster-tools" aria-label="筛选角色">
         <div className="roster-filters">
           {filters('属性', Object.keys(elements), element, chooseEl, ElementIcon)}
           {filters('命途', Object.keys(paths), path, choosePath, PathIcon)}
         </div>
-        <div className="directory-ui">
-          <div className="hero-search">
-            <Search size={17} />
-            <input
-              aria-label="搜索角色"
-              placeholder="搜索角色名称"
-              value={keyword}
-              onChange={(e) => {
-                search(e.target.value)
-                setPage(0)
-              }}
-            />
-            {keyword && (
-              <button
-                aria-label="清空搜索"
-                onClick={() => {
-                  search('')
-                  setPage(0)
-                }}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-          <button
-            aria-label="仅看收藏"
-            aria-pressed={only}
-            className="show-favs"
-            onClick={() => {
-              limit(!only)
-              setPage(0)
-            }}
-          >
-            <Heart size={16} fill={only ? 'currentColor' : 'none'} />
-            <span>收藏</span>
-          </button>
-          <label className="pick-order">
-            <SlidersHorizontal size={15} />
-            <select
-              value={order}
-              aria-label="角色排序"
-              title={
-                order === 'relevance'
-                  ? '优先补成预设队伍，再看和其余队友的搭配记录。相同相关性按上线时间排序。'
-                  : undefined
-              }
-              onChange={(e) => {
-                sort(e.target.value)
-                setPage(0)
-              }}
-            >
-              {replace && <option value="relevance">可能你想选</option>}
-              <option value="recent">最新上线</option>
-              <option value="old">最早上线</option>
-              <option value="rarity">星级优先</option>
-              <option value="speed">基础速度</option>
-            </select>
-          </label>
-        </div>
+        {replace && directory}
       </section>
+      {suggestions && (
+        <div className="replacement-guide">
+          <TeamFaces ids={cfg.team.filter((_, i) => i !== slot).map((m) => m.id)} size={25} />
+          <span>按与其余三人的搭配推荐</span>
+          <Hint title="换人推荐依据">
+            <p>
+              优先显示能与留下的三人组成预设队或本期发现的角色，标记为「成队」。其次看同一套阵容中搭配过两人或一人的记录。
+            </p>
+            <p>
+              同档优先考虑与更多队员有搭配记录的角色，再按共同出场的相对频率排序。相同四人只统计一次。换出者和已在队的角色放在最后。
+            </p>
+            <p>这里只衡量阵容相关性。要比较实际收益，可以在队伍页使用「队伍对比」。</p>
+          </Hint>
+        </div>
+      )}
       <div className="roster-grid">
         {list.slice(n * count, (n + 1) * count).map((c) => {
           const active = cfg.team.findIndex((m) => identity(m.id) === identity(c.id))
           const locked = replace && active >= 0 && active !== slot
           const on = fav.includes(c.id)
+          const complete = suggestions?.matching(c.id) === 3
           return (
-            <div key={c.id} className={'portrait-tile tier-' + c.rarity} data-path={c.path}>
+            <div
+              key={c.id}
+              className={'portrait-tile tier-' + c.rarity}
+              data-path={c.path}
+              style={{ '--element': elementTone[c.element] } as CSSProperties}
+            >
               <button
                 type="button"
                 className="hero-pick"
                 disabled={locked || disabled}
                 aria-label={c.name}
+                title={complete ? '与其他三位队员能组成已有阵容' : c.name}
+                data-complete={complete || undefined}
                 onClick={() => (replace ? replace(c.id) : select(c.id))}
               >
                 <div className="hero-art">
                   <span className="art-orbit" />
-                  <span className="art-flare">✦</span>
+                  <span className="art-flare" aria-hidden>
+                    ✦
+                  </span>
                   <Avatar id={c.id} size={128} />
                   <span className="art-type">
                     <ElementIcon name={c.element} size={22} />
                   </span>
+                  {complete && <span className="art-complete">成队</span>}
                   {locked ? (
                     <em>在队</em>
                   ) : (
@@ -773,15 +813,21 @@ export function HeroIndex({
         </div>
       ) : (
         pages > 1 && (
-          <div className="hero-pager" aria-label="角色分页">
+          <div className="hero-pager" aria-label="角色分页" role="group">
+            <span className="visually-hidden" aria-live="polite">
+              第 {n + 1} 页，共 {pages} 页
+            </span>
             <button aria-label="上一页" disabled={n === 0} onClick={() => go(n - 1)}>
               <ChevronLeft size={16} />
             </button>
-            {Array.from({ length: pages }, (_, i) => (
-              <button key={i} aria-current={n === i ? 'page' : undefined} onClick={() => go(i)}>
-                {i + 1}
-              </button>
-            ))}
+            {Array.from({ length: shown }, (_, offset) => {
+              const i = first + offset
+              return (
+                <button key={i} aria-current={n === i ? 'page' : undefined} onClick={() => go(i)}>
+                  {i + 1}
+                </button>
+              )
+            })}
             <button aria-label="下一页" disabled={n >= pages - 1} onClick={() => go(n + 1)}>
               <ChevronRight size={16} />
             </button>

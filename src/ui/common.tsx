@@ -1,7 +1,10 @@
 import { flushSync } from 'react-dom'
 import React, { useEffect, useRef, useState } from 'react'
 import { Wind, Snowflake, Flame, Zap, Orbit, Atom, Hexagon, X } from 'lucide-react'
-export const colors = ['#16856b', '#7761bd', '#cc7839', '#367dc3', '#b94c50']
+// 四个队员站位和敌人在行动轴、贡献图、日志中共享配色，切换主题无需重新推演。
+export const colors = ['#16856b', '#7761bd', '#cc7839', '#367dc3', '#b94c50'].map(
+  (color, slot) => `var(--slot-${slot}, ${color})`,
+)
 export function Glyph({ element, slot }: { element: string; slot: number }) {
   const Icon =
     (
@@ -11,7 +14,10 @@ export function Glyph({ element, slot }: { element: string; slot: number }) {
       >
     )[element] || Hexagon
   return (
-    <span className="glyph" style={{ color: colors[slot], background: colors[slot] + '14' }}>
+    <span
+      className="glyph"
+      style={{ color: colors[slot], background: 'color-mix(in srgb, currentColor 8%, transparent)' }}
+    >
       <Icon size={21} strokeWidth={1.9} />
     </span>
   )
@@ -74,11 +80,13 @@ export function Modal({
   close,
   children,
   wide = false,
+  className = '',
 }: {
   title: string
   close: () => void
   children: React.ReactNode
   wide?: boolean
+  className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -89,8 +97,13 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={wide ? 'wide' : ''}
-      onCancel={close}
+      aria-label={title}
+      className={[wide && 'wide', className].filter(Boolean).join(' ')}
+      onCancel={(e) => {
+        // 键盘一次只退出最上层，避免说明、明细和助手一起关闭。
+        e.stopPropagation()
+        close()
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}

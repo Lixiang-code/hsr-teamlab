@@ -359,10 +359,10 @@
   --stat-tint: #e1f4f1;
 }
 [data-theme='dark'] :is(.gp-stats, .rb-values, .rb-piece dl) {
-  --stat-muted: #8193aa;
-  --stat-strong: #f2f6fd;
-  --stat-focus: #72e8d9;
-  --stat-tint: #1b3a42;
+  --stat-muted: #8895b0;
+  --stat-strong: var(--ink);
+  --stat-focus: #bcc6ff;
+  --stat-tint: var(--light);
 }
 :is(.gp-stats, .rb-values, .rb-piece dl) > div {
   --stat-color: var(--stat-muted);

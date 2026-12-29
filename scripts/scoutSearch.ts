@@ -6,13 +6,12 @@ import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/s
 import { type Outfit, teamOutfits, sameOutfit } from '../src/engine/benchKits'
 import { benchGrades, buildParty } from '../src/engine/teamBench'
 import { budgetCap, outfitStars } from '../src/engine/teamBudget'
-import { planFor } from '../src/engine/relicPlans'
 import { singleCopy, coneConflicts } from '../src/engine/coneAllocation'
 import { screenCandidate } from '../src/engine/optimistic'
 import { shot, type Shot } from './boardRound'
 import { checkSurvival } from './scoutRescue'
 import { gateTeam } from './scoutGate'
-import { checkInvestment, investmentKey, investmentPilots } from './scoutBudget'
+import { checkInvestment, investmentKey, investmentPilots, scoutPlan } from './scoutBudget'
 import {
   Groups,
   propose,
@@ -72,24 +71,27 @@ export function initialVariants(line: Lineup, tier: number, all: Outfit[]) {
   const lead = line.team[0]
   const focus = picks.size > 1
   const baseline = focus ? investmentKey(line, tier, all[0]) : ''
+  const basePlans = line.team.map((id) => scoutPlan(id, tier, all[0]))
   const tags = new Set<string>()
   const ranked = all.slice(1).map((roles) => {
     const traits = new Set<string>()
-    const changed = line.team.filter((id) => roles[id] !== all[0][id])
-    if (changed.length > 1) traits.add('pair')
+    const changed: string[] = []
     if (Object.keys(roles).some((k) => k.startsWith('@'))) traits.add('resource')
     // 同一件速度鞋在主输出零魂和二魂时可能对应不同的节奏，优先试集中投入下的联动方案。
     const shifted = focus && investmentKey(line, tier, roles) !== baseline
-    if (shifted && changed.length) traits.add('linked')
-    for (const id of changed) {
-      const before = planFor(id, all[0][id], grade)
-      const now = planFor(id, roles[id], grade)
+    for (const [i, id] of line.team.entries()) {
+      const before = basePlans[i]
+      const now = scoutPlan(id, tier, roles)
+      if (roles[id] === all[0][id] && now.mains.every((k, j) => before.mains[j] === k)) continue
+      changed.push(id)
       if (now.mains[1] !== before.mains[1]) traits.add('boots')
       if (now.mains[3] !== before.mains[3]) traits.add('rope')
       if (now.sets[2] === '308' && before.sets[2] !== '308') traits.add('opening')
       if (now.mains[2] !== before.mains[2] && ['hpPct', 'defPct'].includes(now.mains[2]))
         traits.add('survive')
     }
+    if (changed.length > 1) traits.add('pair')
+    if (shifted && changed.length) traits.add('linked')
     return {
       roles,
       traits,
@@ -442,8 +444,8 @@ export function scout(input: ScoutRequest, simulate = shot) {
         // 对领先配装复查鞋、绳和先手时，优先固定已验证的星魂与专光配置。
         let n = allocation !== undefined && investmentKey(line, tier, o) === allocation ? 4 : 0
         for (const id of line.team) {
-          const next = planFor(id, o[id], grade)
-          const current = planFor(id, roles[id], grade)
+          const next = scoutPlan(id, tier, o)
+          const current = scoutPlan(id, tier, roles)
           if (next.sets[2] !== current.sets[2] && next.sets[2] === '308') n += 4
           if (next.sets[0] !== current.sets[0] && next.sets[0] === '110') n += 3
           if (next.mains[1] !== current.mains[1]) n += 2

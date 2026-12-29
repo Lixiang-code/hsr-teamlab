@@ -4,7 +4,7 @@ import { Groups, propose, rosterKey } from '../scripts/scoutGroups'
 import { discoveryPool } from '../scripts/discoveryPool'
 import { checkInvestment, investmentKey } from '../scripts/scoutBudget'
 import { initialVariants, scout } from '../scripts/scoutSearch'
-import { gateTeam } from '../scripts/scoutGate'
+import { gateTeam, mainBonuses } from '../scripts/scoutGate'
 import { addDefense } from '../scripts/boardDefense'
 import { checkSurvival } from '../scripts/scoutRescue'
 import { verifyDiscovery } from '../scripts/discoveryVerify'
@@ -105,7 +105,29 @@ test('四金与八金按整队试装，均摊落后也能发现二魂专光与�
     assert.ok(full(replay.row.roles, tier))
     assert.equal(replay.row.clear, benchSamples)
     assert.equal(replay.row.roles[lead], role)
+    const team = buildParty({ ...line, roles: replay.row.roles }, target.id, grade).team
+    assert.equal(team[0].relicFit?.grade, tier === 0 ? '中' : '高')
   }
+})
+
+test('预筛和实装均按队员实际遗器档取主属性，双智识那刻夏升档后不再额外试攻击绳', () => {
+  const dual = propose(['1401', '1405', '1224', '8007'])
+  const upgrades: Outfit[] = [{ '#1405': '2' }, { '!1405': '23041' }]
+  for (const upgrade of upgrades) {
+    const active = { ...upgrade, '1405': 'support' }
+    const team = buildParty({ ...dual, roles: active }, target.id, '中').team
+    assert.deepEqual(
+      team.map((m) => m.relicFit?.grade),
+      ['中', '高', '中', '中'],
+    )
+    assert.equal(team[1].relicFit?.mains[3], 'atkPct')
+    assert.deepEqual(mainBonuses(dual, 3, [active, upgrade])[1], { atkPct: 0, spd: 0, err: 0 })
+  }
+  const ordinary = { '1405': 'support' }
+  assert.ok(mainBonuses(dual, 3, [ordinary, {}])[1].atkPct > 0)
+  const cheap = { ...ordinary, '#1405': '2' }
+  assert.equal(buildParty({ ...dual, roles: cheap }, target.id, '低').team[1].relicFit?.grade, '中')
+  assert.ok(mainBonuses(dual, 0, [cheap, { '#1405': '2' }])[1].atkPct > 0)
 })
 
 test('不合法或超预算的方案在预筛和复测前拒绝，高配和顶配不生成额外投资', () => {
@@ -158,6 +180,8 @@ test('旧保命编号不变，新防御分支追加到投资方案之后，星�
     },
   )
   const role = result.survival[0].roles
+  assert.equal(JSON.parse(role.$survival).grade, '中')
+  assert.throws(() => addDefense(prior, tier, { ...role, $survival: oldToken }), /生存配装/)
   const added = addDefense(prior, tier, role)!
   assert.ok(added.item.afterBudget)
   const after = teamOutfits(added.next, grade)
@@ -165,4 +189,5 @@ test('旧保命编号不变，新防御分支追加到投资方案之后，星�
   assert.ok(sameOutfit(line.team, after.at(-1)!, role))
   const hero = buildParty({ ...line, roles: role }, target.id, grade).team[0]
   assert.deepEqual([hero.eidolon, hero.cone, hero.rank], [2, signature, 1])
+  assert.equal(hero.relicFit?.grade, '中')
 })

@@ -11,13 +11,13 @@ import {
   CornerDownRight,
   Compass,
   Pin,
-  Trophy,
   X,
 } from 'lucide-react'
 import { RankGear, PreviewButton, gearPage, presetParty } from './RankGear'
 import { SeasonLife } from './SeasonLife'
 import { seasonStamp, winningLine, seasonLife } from '../engine/benchWinners'
-import { useBoardRevision } from './LiveBoard'
+import { LiveBoard, useBoardRevision } from './LiveBoard'
+import { rememberQuery } from './sectionHistory'
 import { competitionRanks, groupRanked } from '../engine/leaderboard'
 import { RankMemberSearch, type FocusMember } from './RankMemberSearch'
 import { matchesSelected, readSelected, writeSelected } from './RankingFilters'
@@ -61,7 +61,6 @@ import {
 
 type Props = {
   apply: (party: Config) => void
-  ranking: () => void
 }
 type Entry = { line: Lineup; row: SeasonRow; formal?: SeasonRow }
 type Filter = 'all' | 'clear' | 'zero' | 'goal' | 'full'
@@ -223,7 +222,7 @@ function remember(state: Selection) {
   if (state.absolute) p.set('absolute', '1')
   for (const [key, id] of Object.entries(state.picks))
     p.append('pick', key + '~' + id + (state.kits[key] ? '~' + state.kits[key] : ''))
-  history.replaceState(history.state, '', url)
+  rememberQuery(13, url)
 }
 
 function choiceOf(target: SeasonTarget, row: SeasonRow) {
@@ -704,7 +703,7 @@ function SeasonRules({ target }: { target: SeasonTarget }) {
   )
 }
 
-export function SeasonBoard({ apply, ranking }: Props) {
+export function SeasonBoard({ apply }: Props) {
   const [state, set] = useState(initial)
   const revision = useBoardRevision()
   const [loaded, save] = useState<Record<string, { data?: Data; failed?: boolean; revision: string }>>(
@@ -1022,14 +1021,11 @@ export function SeasonBoard({ apply, ranking }: Props) {
               onReplay={(line) => apply(presetParty(line, tier, target.id))}
             />
           )}
-          <button type="button" className="sb-rank" onClick={ranking}>
-            <Trophy size={16} />
-            常规排行榜 <ChevronRight size={15} />
-          </button>
         </div>
       </div>
+      <LiveBoard />
       {!discovery && (
-        <div className="sb-bar">
+        <div className={'sb-bar' + (!plan && !optimistic ? ' sb-condensed' : '')}>
           <div className="sb-pick">
             <div className="sb-tabs" role="group" aria-label="本期玩法">
               {modes.map((mode) => (
@@ -1097,7 +1093,7 @@ export function SeasonBoard({ apply, ranking }: Props) {
                     keyword={query}
                     selected={state.members ?? []}
                     label="筛选本期队员"
-                    placeholder="搜队名或选角色，按星魂筛选"
+                    placeholder="搜队名或选角色"
                     onChange={(query, members) => change({ query, members })}
                   />
                 </div>

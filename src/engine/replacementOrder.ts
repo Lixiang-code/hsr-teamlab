@@ -5,7 +5,7 @@ type Candidate = { id: string }
 type Evidence = { best: number; partners: Map<string, number>; total: number }
 
 // 换人只看留下的角色形态。站位和同阵容的不同配装不重复计票。
-export function replacementOrder(
+export function replacementRanking(
   team: readonly Candidate[],
   slot: number,
   presets: readonly Pick<Lineup, 'team'>[],
@@ -45,8 +45,12 @@ export function replacementOrder(
     if (id === team[slot]?.id) return -1
     return records.get(id)?.best ?? 0
   }
-  return (a: Candidate, b: Candidate) =>
+  const compare = (a: Candidate, b: Candidate) =>
     priority(b.id) - priority(a.id) ||
     (records.get(b.id)?.partners.size ?? 0) - (records.get(a.id)?.partners.size ?? 0) ||
     (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)
+  return { compare, matching: priority }
+}
+export function replacementOrder(...args: Parameters<typeof replacementRanking>) {
+  return replacementRanking(...args).compare
 }

@@ -1,7 +1,13 @@
 import type { Lineup } from '../src/engine/lineups'
 import type { Outfit } from '../src/engine/benchKits'
-import { budgetCap, outfitCost, outfitStars } from '../src/engine/teamBudget'
+import { budgetCap, outfitCost, outfitRelicGrade, outfitStars } from '../src/engine/teamBudget'
 import { benchGrades } from '../src/engine/teamBench'
+import { planFor } from '../src/engine/relicPlans'
+
+// 预算仍按整队档位计。预筛所读的主属性要与实装一致，例如双智识那刻夏升档后会换绳。
+export function scoutPlan(id: string, tier: number, roles: Outfit) {
+  return planFor(id, roles[id], outfitRelicGrade(id, benchGrades[tier], roles))
+}
 
 // 先区分购买方案。只换免费光锥、鞋、绳或生存部件不会产生新的购买方案。
 export function investmentKey(line: Lineup, tier: number, roles: Outfit) {

@@ -70,17 +70,17 @@ async function check(browser, width) {
       .locator('.choose-line')
       .first()
       .locator('.tb-member')
-      .evaluateAll((nodes) => nodes.map((n) => [n.dataset.id, Number(n.dataset.stars)]))
+      .evaluateAll((nodes) => nodes.map((n) => [n.dataset.id, Number(n.dataset.stars), n.dataset.relicGrade]))
     await p.locator('.choose-line').first().click()
     await p.locator('.four-cards').waitFor()
     const base = await store()
     assert.equal(base.team[0].id, '1308')
     assert.ok(base.team[0].exRank)
     assert.deepEqual(
-      base.team.map((m) => [m.id, m.eidolon ?? 0]),
+      base.team.map((m) => [m.id, m.eidolon ?? 0, m.relicFit.grade]),
       displayed,
     )
-    assert.ok(base.team.every((m) => m.relicFit.grade === '低'))
+    assert.ok(base.team.every((m) => (m.buildGrade ?? m.relicFit.grade) === '低'))
     assert.equal(base.encounter.challenge, 'rating-pf')
     await shot('party')
     await btn('全队配装').click()
@@ -128,6 +128,8 @@ async function check(browser, width) {
       await shot(k)
     }
     await btn('角色').click()
+    assert.equal(await btn('仅看收藏').getAttribute('aria-pressed'), 'true')
+    await btn('仅看收藏').click()
     await p.getByLabel('搜索角色').fill('大黑塔')
     await btn('大黑塔').click()
     await p.locator('.show-mark').first().waitFor()
@@ -153,7 +155,7 @@ async function check(browser, width) {
     [...require('../src/engine/seasonPicks.json').ids].sort(),
   )
   const b = await chromium.launch({
-    executablePath: '/usr/bin/chromium-browser',
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium-browser',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   })
   try {

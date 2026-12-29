@@ -1,4 +1,3 @@
-.rank-open,
 .rk-title,
 .rk-title h1,
 .rk-filters,
@@ -17,19 +16,6 @@
   align-items: center;
   gap: 8px;
 }
-.rank-open {
-  margin-left: auto;
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--brand);
-  border-radius: 22px;
-  font-size: 14px;
-  font-weight: 650;
-}
-.rank-open:hover {
-  border-color: var(--brand);
-}
 .rk {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
@@ -42,7 +28,7 @@
 .rk-title h1 > svg {
   color: var(--brand);
 }
-.rk-title p {
+.rk-title > div > p {
   margin: 5px 0 0;
   color: var(--muted);
   font-size: 13px;
@@ -407,11 +393,34 @@
 }
 @media (max-width: 760px) {
   .rk-title {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
-  .rk-title p {
+  .rk:not(.season-board) .rk-title h1 {
+    gap: 5px;
+  }
+  .rk:not(.season-board) .rk-title h1 > svg {
+    width: 20px;
+  }
+  .rk:not(.season-board) .rk-actions .rk-switch button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .rk:not(.season-board) .rk-title > div > p {
+    display: none;
+  }
+  .rk:not(.season-board) .rk-filters {
+    padding: 10px;
+    gap: 7px;
+  }
+  .rk:not(.season-board) .tb-strip {
+    margin-bottom: 2px;
+  }
+  .rk:not(.season-board) .tb-strip > small:last-child:not(.rk-opt-coverage) {
+    display: none;
+  }
+  .rk-title > div > p {
     font-size: 12px;
   }
   .rk-switch button {
@@ -523,18 +532,6 @@
   }
 }
 @media (max-width: 560px) {
-  .hero-title {
-    flex-wrap: wrap;
-  }
-  .rank-open {
-    font-size: 12px;
-    padding: 7px 9px;
-    gap: 4px;
-    margin-right: 3px;
-  }
-  .hero-title .return-team .team-faces {
-    display: none;
-  }
   .rk-filters {
     grid-template-columns: 1fr 1fr;
   }
@@ -607,29 +604,9 @@
   }
 }
 
-.hero-title .rank-open + .rank-open {
-  margin-left: 0;
-}
-.hero-title .season-open,
-.rk-season {
-  background: var(--brand);
-  color: var(--onbrand);
-  border-color: var(--brand);
-}
-.rk-actions,
-.rk-season {
+.rk-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-.rk-season {
-  justify-content: center;
-  white-space: nowrap;
-  border-radius: 12px;
-  font-size: 14px;
-  gap: 7px;
-  padding: 12px 17px;
-  font-weight: 650;
 }
 .rk-time strong {
   font-size: 16px;
@@ -724,29 +701,11 @@
     gap: 4px;
     white-space: nowrap;
   }
-  .rk-season {
-    font-size: 12px;
-    padding: 13px 9px;
-  }
   .rk-time strong {
     font-size: 15px;
   }
-  .hero-title {
-    flex-wrap: wrap;
-    gap: 7px;
-  }
 }
 @media (max-width: 550px) {
-  .hero-title > div:first-child {
-    width: 100%;
-    margin-bottom: 3px;
-  }
-  .hero-title .rank-open {
-    margin-left: 0;
-  }
-  .hero-title .return-team {
-    margin-left: auto;
-  }
   .bf {
     padding: 8px;
   }
@@ -758,9 +717,6 @@
   }
 }
 @media (max-width: 359px) {
-  .rk-season > svg {
-    display: none;
-  }
   .rk .rk-hero > .rk-time {
     grid-column: 3/5;
   }

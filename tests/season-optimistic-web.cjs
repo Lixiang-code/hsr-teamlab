@@ -5,6 +5,7 @@ const { chromium } = require('playwright-core')
 const { join } = require('node:path')
 const { mkdirSync } = require('node:fs')
 require('tsx/cjs/api').register()
+const { budgetRule } = require('../src/engine/liveBoard.ts')
 const { version } = require('../src/engine/model.ts')
 const { benchSamples, buildParty } = require('../src/engine/teamBench.ts')
 const { lineupById } = require('../src/engine/lineups.ts')
@@ -52,6 +53,7 @@ const first = pair('wolf-aha', 80, 124),
 const rev = 'optimistic-browser'
 const manifest = {
   active: true,
+  budgetRule,
   version,
   revision: rev,
   stamp: scores.stamp,

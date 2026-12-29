@@ -5,14 +5,22 @@ import {
   budgetCap,
   isPaidCone,
   outfitCost,
+  outfitRelicGrade,
   outfitStars,
   paidCones,
 } from '../src/engine/teamBudget'
 import { lineups, type Lineup } from '../src/engine/lineups'
-import { gradeStars, inviteIds, shopIds, standardIds } from '../src/engine/gradeStars'
+import { buildGrade, gradeStars, inviteIds, shopIds, standardIds } from '../src/engine/gradeStars'
 import { goldSignatures } from '../src/engine/goldSignatures'
 import { shardCones, limitedStock } from '../src/engine/coneTypes'
-import { type Grade } from '../src/engine/relicTypes'
+import { presets, type Grade } from '../src/engine/relicTypes'
+import { buildParty } from '../src/engine/teamBench'
+import { followsPreset, picks, rankedParty } from '../src/engine/benchWinners'
+import { teamOutfits } from '../src/engine/benchKits'
+import { configSchema } from '../src/engine/model'
+import { changeRole, newMember, savedKit } from '../src/engine/relics'
+import { chooseStars, gradeBase, relicGradeBase } from '../src/engine/gearChoices'
+import { recoverConfig } from '../src/ui/manualChanges'
 
 const team = (...ids: Lineup['team']): Lineup => ({
   id: ids.join('-'),
@@ -21,6 +29,97 @@ const team = (...ids: Lineup['team']): Lineup => ({
   team: ids,
 })
 const wolf = team('1506', '1502', '1511', '1503')
+
+test('低中配按本人原档星魂和付费光锥升遗器，降星不降档，两项同时满足只升一次', () => {
+  const both = { '#1506': '2', '!1506': '23057' }
+  for (const [base, next] of [
+    ['低', '中'],
+    ['中', '高'],
+  ] as const) {
+    assert.equal(outfitRelicGrade('1506', base), base)
+    assert.equal(outfitRelicGrade('1506', base, { '#1506': '2' }), next)
+    assert.equal(outfitRelicGrade('1506', base, { '!1506': '23057' }), next)
+    assert.equal(outfitRelicGrade('1506', base, both), next)
+    assert.equal(outfitRelicGrade('1502', base, both), base)
+    assert.equal(outfitRelicGrade('1506', base, { '#1506': '0' }), base)
+  }
+  for (const grade of ['高', '极高', '作弊'] as const)
+    assert.equal(outfitRelicGrade('1506', grade, both), grade)
+  for (const id of [...inviteIds, ...shopIds]) {
+    assert.equal(outfitRelicGrade(id, '低', { ['#' + id]: '1' }), '低')
+    assert.equal(outfitRelicGrade(id, '低', { ['#' + id]: '2' }), '中')
+    assert.equal(outfitRelicGrade(id, '中', { ['#' + id]: '2' }), '中')
+  }
+  assert.equal(outfitRelicGrade('1506', '中', { '#1506': '0', '!1506': '23057' }), '高')
+  assert.equal(outfitRelicGrade('1102', '中', { '@1102': '23001' }), '中')
+  assert.equal(outfitRelicGrade('1213', '中', { '@1213': '24000' }), '中')
+  assert.equal(outfitRelicGrade('1213', '中', { '!1213': '24000' }), '中')
+})
+
+test('四金饮月只提升本人遗器，原档光锥与星魂独立，手动改动不触发额外升档', () => {
+  const line = team('1213', '1101', '8007', '1224')
+  const original = buildParty(line, undefined, '低')
+  const raised = buildParty({ ...line, roles: { '#1213': '2' } }, undefined, '低')
+  const paid = buildParty({ ...line, roles: { '#1213': '2', '!1213': '23015' } }, undefined, '低')
+  assert.deepEqual(raised.team.slice(1), original.team.slice(1))
+  assert.deepEqual(paid.team.slice(1), original.team.slice(1))
+  for (const [c, cone, rank] of [
+    [raised, '21019', 5],
+    [paid, '23015', 1],
+  ] as const) {
+    const m = c.team[0]
+    assert.equal(buildGrade(m), '低')
+    assert.equal(m.relicFit!.grade, '中')
+    assert.deepEqual(savedKit(m)?.budget, presets[1])
+    assert.deepEqual([m.eidolon, m.cone, m.rank], [2, cone, rank])
+    assert.deepEqual(recoverConfig(configSchema.parse(c)).team[0].manualFields, [])
+    assert.equal(gradeBase(m, '低').relicFit!.grade, '低')
+    assert.equal(gradeBase(m, '低').buildGrade, undefined)
+  }
+  const changed = changeRole(raised.team[0], 'supply')
+  assert.equal(buildGrade(changed), '低')
+  assert.equal(changed.relicFit!.grade, '中')
+  assert.ok(savedKit(changed))
+  assert.equal(chooseStars(newMember('1213', '低'), 2).relicFit!.grade, '低')
+})
+
+test('中配阿哈二魂分配到替补光锥后仍按高配重算遗器', () => {
+  const roles = { '#1511': '2', '#1503': '0' }
+  const { team } = buildParty({ ...wolf, roles }, undefined, '中')
+  assert.deepEqual(team.map(buildGrade), ['中', '中', '中', '中'])
+  assert.deepEqual(
+    team.map((m) => m.relicFit!.grade),
+    ['中', '中', '高', '中'],
+  )
+  assert.deepEqual(
+    team.map((m) => m.cone),
+    ['21065', '22007', '21064', '24006'],
+  )
+  assert.deepEqual(savedKit(team[2])?.budget, presets[2])
+})
+
+test('换关能识别已保存的混合遗器档预设，手动改遗器或锁定角色后不自动切换', () => {
+  const line = lineups.find((l) => l.id === 'wolf-aha')!
+  const options = teamOutfits(line, '中')
+  const k = options.findIndex((o) => o['#1506'] === '2' && o['!1506'] === '23057')
+  assert.ok(k > 0)
+  const stage = picks.picks[line.id][3]
+  const old = stage[0]
+  try {
+    stage[0] = k
+    const c = rankedParty(line, 3, 'rating-moc')
+    assert.ok(followsPreset(c, line, 3))
+    const loaded = recoverConfig(configSchema.parse(JSON.parse(JSON.stringify(c))))
+    assert.ok(followsPreset(loaded, line, 3))
+    loaded.team[0].conePinned = true
+    assert.equal(followsPreset(loaded, line, 3), false)
+    delete loaded.team[0].conePinned
+    loaded.team[0] = relicGradeBase(loaded.team[0], '中')
+    assert.equal(followsPreset(loaded, line, 3), false)
+  } finally {
+    stage[0] = old
+  }
+})
 
 test('整队预算包含角色本体。邀请与兑换各免一金，固定角色按原档位保留星魂', () => {
   assert.equal(budgetCap('低'), 4)

@@ -172,7 +172,7 @@ function evaluateNode(target: SeasonTarget, s: Spec, cache?: string, source?: Pr
   if (!cache) return compute()
   const path = cache + '/' + target.id + '-' + line.id + '-' + g + '.json'
   const fingerprint = digest([
-    'season-2-portfolio',
+    'season-3-relic-step',
     version,
     benchSamples,
     benchSeed,

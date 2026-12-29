@@ -1,12 +1,11 @@
 import type { Lineup } from '../src/engine/lineups'
 import { teamOutfits, type Outfit } from '../src/engine/benchKits'
-import { planFor } from '../src/engine/relicPlans'
 import { mainStats } from '../src/engine/relicTypes'
 import { benchGrades } from '../src/engine/teamBench'
 import { seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import type { Shot, shot } from './boardRound'
 import { budgetCap } from '../src/engine/teamBudget'
-import { investmentKey } from './scoutBudget'
+import { investmentKey, scoutPlan } from './scoutBudget'
 
 type Probe = {
   line: Lineup
@@ -19,10 +18,9 @@ type Probe = {
 }
 type Gate = { runs: number; defer: boolean; audited: boolean; reason: string }
 export function mainBonuses(line: Lineup, tier: number, kits: Outfit[], base = kits[0]) {
-  const grade = benchGrades[tier]
   return line.team.map((id) => {
-    const current = planFor(id, base[id], grade).mains
-    const alternatives = kits.map((k) => planFor(id, k[id], grade).mains)
+    const current = scoutPlan(id, tier, base).mains
+    const alternatives = kits.map((k) => scoutPlan(id, tier, k).mains)
     const bonus = { atkPct: 0, spd: 0, err: 0 }
     for (const [slot, key] of [
       [1, 'spd'],
@@ -80,13 +78,11 @@ export function gateTeam({
     )
   const result = roll(kits[0], choices[0])
   if (!farBelow(target, result)) return pass('达到复测区间或结果不确定', 1)
-  const grade = benchGrades[tier]
   // 快慢轴均有意义。用不加速的原配，或已经登记的慢鞋分支核对抢跑、提前耗完增益等情况。
   const slow = kits.find((k) =>
     line.team.some(
       (id) =>
-        planFor(id, k[id], grade).mains[1] === 'atkPct' &&
-        planFor(id, kits[0][id], grade).mains[1] === 'spd',
+        scoutPlan(id, tier, k).mains[1] === 'atkPct' && scoutPlan(id, tier, kits[0]).mains[1] === 'spd',
     ),
   )
   const speedSensitive = slow || boost.some((b) => b.spd > 0)

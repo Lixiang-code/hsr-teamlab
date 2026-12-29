@@ -5,10 +5,10 @@ import './theme'
 import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
 import { ClientHeader, clientViews } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
-import { HeroIndex } from './HeroIndex'
+import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
 import { rankedParty, knownStage, followsPreset } from '../engine/benchWinners'
-import { LiveBoard } from './LiveBoard'
+import { sectionSearch } from './sectionHistory'
 import { BudgetNote, BudgetTag, budgetPreset, budgetChange, keepPinned } from './TeamBudget'
 import { isPaidCone } from '../engine/teamBudget'
 import { Leaderboard } from './Leaderboard'
@@ -155,21 +155,22 @@ function initial(): Config {
   }
 }
 function App() {
-  const pages = useRef(new Map<number, string>())
+  const roster = useRef<HeroFilters | undefined>(undefined)
   const poolCache = useRef<PoolCache | null>(null)
+  const [poolRevision, refreshPool] = useState(0)
   const ephemeral = useRef(
     !!(studyMode || demo || openPair || evidenceMode || query.has('moc') || directLineup),
   )
   const numberMode = useSyncExternalStore(subscribeNumbers, numberSnapshot)
   const [page, tab] = useState(initialPage),
     [cfg, configure] = useState(initial),
-    [modal, open] = useState(''),
+    [modal, open] = useState(studyMode && query.get('tab') === 'gold' ? 'gold' : ''),
     [keepAllCones, keepCones] = useState(false),
     [allGrade, chooseGrade] = useState<Grade>(defaultGrade),
     [edit, editor] = useState(0)
-  const [labTab, setLabTab] = useState<'compare' | 'assign' | 'gold' | 'pool'>(() => {
+  const [labTab, setLabTab] = useState<'compare' | 'assign' | 'pool'>(() => {
     const tab = query.get('tab')
-    return tab === 'assign' || tab === 'gold' || tab === 'pool' ? tab : 'compare'
+    return tab === 'assign' || tab === 'pool' ? tab : 'compare'
   })
   const [saved, setSaved] = useState(loadSaved),
     [name, rename] = useState(''),
@@ -245,6 +246,14 @@ function App() {
   const close = () => {
     open('')
     choose('')
+    if (modal === 'gold' || modal === 'gold-stage') {
+      // 旧分享链接仍直接打开助手。关掉弹窗后刷新，应回到当前工具。
+      const url = new URL(location.href)
+      if (url.searchParams.get('tab') === 'gold') {
+        url.searchParams.delete('tab')
+        history.replaceState(history.state, '', url)
+      }
+    }
   }
   function toast(s: string) {
     tell(s)
@@ -316,7 +325,10 @@ function App() {
       '切换挑战环境',
       [cfg],
       [{ ...c, manualSettings: cfg.manualSettings, manualTechniques: cfg.manualTechniques }],
-      ([next]) => update(next, b, to),
+      ([next]) => {
+        update(next, b, to)
+        if (modal === 'gold-stage') open('gold')
+      },
     )
   }
   // 导航、载入、模式切换和配置编辑只更新草稿。推演只从明确的操作按钮进入。
@@ -431,8 +443,8 @@ function App() {
   // 显式导航才入历史记录。装备和筛选留在当前页，返回不会重新发起旧的计算。
   function navigate(next: number) {
     const url = new URL(location.href)
-    if (page === 5 || page === 6 || page === 12 || page === 13) pages.current.set(page, url.search)
-    url.search = pages.current.get(next) ?? ''
+    if (page === 5 || page === 6 || page === 12 || page === 13) sectionSearch.set(page, url.search)
+    url.search = sectionSearch.get(next) ?? ''
     if (next !== 7) url.searchParams.set('view', clientViews[next])
     if (next === 6) {
       if (labTab === 'compare') url.searchParams.delete('tab')
@@ -446,10 +458,12 @@ function App() {
     const back = () => {
       cancel()
       close()
-      const current = history.state?.section ?? initialPage()
+      const view = clientViews.indexOf(new URL(location.href).searchParams.get('view') ?? '')
+      const current = history.state?.section ?? (view >= 0 ? view : initialPage())
       if (current === 6) {
         const key = new URL(location.href).searchParams.get('tab')
-        setLabTab(key === 'gold' || key === 'assign' || key === 'pool' ? key : 'compare')
+        setLabTab(key === 'assign' || key === 'pool' ? key : 'compare')
+        if (key === 'gold') open('gold')
       }
       tab(current)
       window.scrollTo(0, 0)
@@ -509,7 +523,7 @@ function App() {
       toast('配置文件格式或版本不匹配')
     }
   }
-  function openLab(mode: 'compare' | 'assign' | 'gold' | 'pool') {
+  function openLab(mode: 'compare' | 'assign' | 'pool') {
     if (page !== 6) route(6)
     setLabTab(mode)
     const url = new URL(location.href)
@@ -520,7 +534,7 @@ function App() {
   const actions: PartyActions = {
     cfg,
     go: route,
-    toGold: () => openLab('gold'),
+    toGold: () => open('gold'),
     toPool: () => openLab('pool'),
     toKnights: () => openLab('assign'),
     open: (key) => {
@@ -584,8 +598,10 @@ function App() {
       <ClientHeader
         page={page}
         go={route}
+        team={cfg.team.map((m) => m.id)}
         count={saved.length}
         saved={() => open('saved')}
+        gold={actions.toGold}
         numberSelect={
           <select
             aria-label="数值显示"
@@ -644,19 +660,12 @@ function App() {
                 {error}
               </div>
             )}
-            {(page === 12 || page === 13) && <LiveBoard />}
             {page === 13 ? (
-              <SeasonBoard apply={applySeason} ranking={() => route(12)} />
+              <SeasonBoard apply={applySeason} />
             ) : page === 12 ? (
-              <Leaderboard apply={applyLineup} season={() => route(13)} />
+              <Leaderboard apply={applyLineup} />
             ) : page === 7 ? (
-              <HeroIndex
-                cfg={cfg}
-                apply={applyLineup}
-                ranking={() => route(12)}
-                season={() => route(13)}
-                resume={() => route(8)}
-              />
+              <HeroIndex cfg={cfg} apply={applyLineup} filters={roster} resume={() => route(8)} />
             ) : page === 8 ? (
               <Party a={actions} />
             ) : page === 9 ? (
@@ -818,7 +827,7 @@ function App() {
                 </button>
               </div>
             )}
-            {(evidenceMode || pages.current.has(5)) && page === 0 && (
+            {(evidenceMode || sectionSearch.has(5)) && page === 0 && (
               <div className="tip exampleLink row between wrap">
                 <button className="link" onClick={() => route(5)}>
                   返回配装对照
@@ -827,7 +836,7 @@ function App() {
                 <a href="/">返回我的配置</a>
               </div>
             )}
-            {(studyMode || pages.current.has(6)) && page === 0 && (
+            {(studyMode || sectionSearch.has(6)) && page === 0 && (
               <div className="tip exampleLink row between wrap">
                 <button className="link" onClick={() => route(6)}>
                   返回取舍求解
@@ -852,12 +861,8 @@ function App() {
                   >
                     多队分配
                   </button>
-                  <button
-                    className={labTab === 'gold' ? 'active' : ''}
-                    aria-pressed={labTab === 'gold'}
-                    onClick={() => openLab('gold')}
-                  >
-                    加金推荐
+                  <button type="button" aria-haspopup="dialog" onClick={actions.toGold}>
+                    加金助手
                   </button>
                   <button
                     className={labTab === 'pool' ? 'active' : ''}
@@ -870,46 +875,10 @@ function App() {
                 {labTab === 'pool' ? (
                   <PoolView
                     cache={poolCache}
-                    key={JSON.stringify(cfg)}
+                    key={poolRevision + JSON.stringify(cfg)}
                     input={cfg}
                     saved={saved}
                     load={(c, b) => loadPlan('套用队伍对比方案', c, b ?? null, 10)}
-                  />
-                ) : labTab === 'gold' ? (
-                  <GoldView
-                    comparePool={(request) => {
-                      const old = poolCache.current?.input === cfg ? poolCache.current : undefined
-                      const draft = old?.draft ?? { members: cfg.team, required: [] }
-                      const env = old?.env ?? cfg
-                      const base = investmentFromGold(request)
-                      const investment = adaptInvestment(base, cfg.team, draft.members)
-                      // 保留候选池中既有替补的勾选，不将原队第几位当成另一名角色。
-                      if (old?.investment) {
-                        const original = new Set(cfg.team.map((m) => m.id))
-                        const extra = (key: string) => !original.has(key.split('/')[0])
-                        investment.enabled = [
-                          ...investment.enabled.filter((key) => !extra(key)),
-                          ...old.investment.enabled.filter(extra),
-                        ]
-                      }
-                      poolCache.current = {
-                        input: cfg,
-                        draft,
-                        env,
-                        investment,
-                        strategy: old?.strategy ?? cfg.strategy,
-                        opening: old?.opening ?? openingMode(cfg),
-                        goal: availableGoals(env).includes(request.goal)
-                          ? request.goal
-                          : availableGoals(env)[0],
-                      }
-                      openLab('pool')
-                    }}
-                    key={JSON.stringify(cfg)}
-                    input={cfg}
-                    edit={() => route(9)}
-                    challenge={() => open('challenge')}
-                    load={(c, b) => loadPlan('套用加金对照', c, b, 10)}
                   />
                 ) : labTab === 'assign' ? (
                   <AssignView
@@ -1319,10 +1288,51 @@ function App() {
           save={(m) => update({ ...cfg, team: cfg.team.map((x, i) => (i === edit ? m : x)) })}
         />
       )}
-      {modal === 'challenge' && (
+      {(modal === 'gold' || modal === 'gold-stage') && (
+        <Modal title="加金助手" className="gold-assistant" wide close={close}>
+          <GoldView
+            comparePool={(request) => {
+              const old = poolCache.current?.input === cfg ? poolCache.current : undefined
+              const draft = old?.draft ?? { members: cfg.team, required: [] }
+              const env = old?.env ?? cfg
+              const base = investmentFromGold(request)
+              const investment = adaptInvestment(base, cfg.team, draft.members)
+              // 保留候选池中既有替补的勾选，不将原队第几位当成另一名角色。
+              if (old?.investment) {
+                const original = new Set(cfg.team.map((m) => m.id))
+                const extra = (key: string) => !original.has(key.split('/')[0])
+                investment.enabled = [
+                  ...investment.enabled.filter((key) => !extra(key)),
+                  ...old.investment.enabled.filter(extra),
+                ]
+              }
+              poolCache.current = {
+                input: cfg,
+                draft,
+                env,
+                investment,
+                strategy: old?.strategy ?? cfg.strategy,
+                opening: old?.opening ?? openingMode(cfg),
+                goal: availableGoals(env).includes(request.goal)
+                  ? request.goal
+                  : availableGoals(env)[0],
+              }
+              // 从已打开的队伍对比进入助手时，重新读取刚更新的候选池。
+              if (page === 6 && labTab === 'pool') refreshPool((n) => n + 1)
+              close()
+              openLab('pool')
+            }}
+            input={cfg}
+            edit={() => (page === 9 ? close() : route(9))}
+            challenge={() => open('gold-stage')}
+            load={(c, b) => loadPlan('套用加金对照', c, b, 10)}
+          />
+        </Modal>
+      )}
+      {(modal === 'challenge' || modal === 'gold-stage') && (
         <StageModal
           input={cfg}
-          close={close}
+          close={modal === 'gold-stage' ? () => open('gold') : close}
           hasBase={!!baseline}
           load={(s, both) => {
             const forStage = (c: Config) => stageSetup(c, s.stage, s.choice)
@@ -1335,7 +1345,7 @@ function App() {
                     config: { ...forStage(baseline.config), seed: cfg.seed, samples: selected.samples },
                   }
                 : baseline,
-              page === 1 || (page === 6 && labTab === 'gold') ? page : 0,
+              page === 1 || modal === 'gold-stage' ? page : 0,
             )
           }}
         />
@@ -1390,7 +1400,9 @@ function App() {
           <p className="hint">
             {allGrade === '作弊'
               ? '每件四条初始副属性和五次满档强化。'
-              : '每名角色独立使用上述整套预算，六个部位自动分配。'}
+              : preset
+                ? '每人独立计算遗器预算。分金方案中升星魂或获得付费光锥的队员，遗器升一档。'
+                : '每名角色独立使用上述整套预算，六个部位自动分配。'}
           </p>
           {preset ? (
             <>
@@ -1431,12 +1443,18 @@ function App() {
           ))}
           {cfg.team.map((m, i) => {
             const next = resolve(equipTeam[i])
+            const relicGrade = equipTeam[i].relicFit?.grade
             return (
-              <div className="relic-preview" key={m.id}>
+              <div className="relic-preview" key={m.id} data-relic-grade={relicGrade}>
                 <b>
                   <Avatar id={m.id} size={25} /> {next.c.name}　E{m.eidolon ?? 0} → E{next.eidolon ?? 0}
                   {m.eidolonPinned ? ' · 已固定' : ''}
                 </b>
+                {relicGrade && (
+                  <span className={relicGrade !== allGrade ? 'tb-relic' : ''}>
+                    遗器 · {gradeLabel(relicGrade)}
+                  </span>
+                )}
                 <span>
                   <StatIcon name="spd" />
                   速度 {stat(team[i].spd)} → {stat(next.spd)}

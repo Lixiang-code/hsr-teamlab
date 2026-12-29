@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CornerDownRight,
   Trophy,
-  CalendarDays,
   UsersRound,
   UserRound,
 } from 'lucide-react'
@@ -53,6 +52,8 @@ import {
 } from './RankingFilters'
 import { neutralSources, neutralStages, modeNames } from '../engine/stages'
 import { CalibrationCheck } from './CalibrationCheck'
+import { LiveBoard } from './LiveBoard'
+import { rememberQuery } from './sectionHistory'
 import './leaderboard.css'
 import './optimistic-rank.css'
 
@@ -123,7 +124,7 @@ function remember(f: Filters) {
   if (f.page) q.set('page', String(f.page + 1))
   for (const k of ['tier', 'kind', 'mode', 'style'] as const)
     if (f[k] !== defaults[k]) q.set(k, String(f[k]))
-  history.replaceState(history.state, '', url)
+  rememberQuery(12, url)
 }
 function TargetNotes() {
   return (
@@ -481,7 +482,7 @@ type Apply = (
   compare?: boolean,
   cfg?: Config,
 ) => void
-export function Leaderboard({ apply, season }: { apply: Apply; season: () => void }) {
+export function Leaderboard({ apply }: { apply: Apply }) {
   const { scores, error, retry } = useScores(true)
   const [filter, set] = useState(readFilters)
   const [detail, inspect] = useState<{
@@ -606,10 +607,6 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
           </p>
         </div>
         <div className="rk-actions">
-          <button className="rk-season" type="button" onClick={season}>
-            <CalendarDays size={17} />
-            本期攻略
-          </button>
           <div className="rk-switch" role="group" aria-label="榜单类型">
             <button
               type="button"
@@ -630,6 +627,7 @@ export function Leaderboard({ apply, season }: { apply: Apply; season: () => voi
           </div>
         </div>
       </div>
+      <LiveBoard />
       <div className="rk-filters">
         <GradePicker four tier={tier} change={(tier) => change({ tier })} />
         <div className="race-tabs" role="group" aria-label="排行依据">

@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
+import { budgetRule } from '../src/engine/liveBoard'
 import { baseOutfits, sameOutfit } from '../src/engine/benchKits'
 import { limitedCones } from '../src/engine/stock'
 import { seasonOrder, type SeasonRow } from '../src/engine/seasonRanking'
@@ -30,7 +31,7 @@ type Unit = { index: number; from: number; end: number }
 type CostLog = Log & { budgetPrefix?: string }
 const signature = (s: Spec, n: number) =>
   createHash('sha256')
-    .update(JSON.stringify([s.line.team, s.line.ex, s.options.slice(0, n)]))
+    .update(JSON.stringify([budgetRule, s.line.team, s.line.ex, s.options.slice(0, n)]))
     .digest('hex')
 function verify(s: Spec, log: CostLog) {
   assert.equal(log.id, s.line.id)
@@ -134,6 +135,7 @@ async function run() {
     const status = JSON.parse(readFileSync(file, 'utf8'))
     if (
       status.schema !== rollSchema ||
+      (status.budget && status.budgetRule !== budgetRule) ||
       (!status.budget && (status.state !== 'done' || status.errorCount))
     )
       throw Error('请从上一版完成的同批榜单副本开始')
@@ -183,6 +185,7 @@ async function run() {
     }
     Object.assign(status, {
       budget: true,
+      budgetRule,
       kind: 'incremental',
       selector: { tiers: [0, 3] },
       state: 'running',

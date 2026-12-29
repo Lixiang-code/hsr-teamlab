@@ -1,43 +1,45 @@
 html:root {
-  --bg: #f1f5f8;
+  --bg: #f4f6fb;
   --card: #fff;
-  --subtle: #f6f9fb;
-  --ink: #192e44;
-  --muted: #5e7186;
-  --line: #dce4ec;
-  --brand: #087574;
-  --dark: #182f44;
-  --light: #e5f5f3;
+  --subtle: #f6f7fc;
+  --ink: #1b2641;
+  --muted: #596882;
+  --line: #dce2f0;
+  --brand: #4759bb;
+  --dark: #131d39;
+  --light: #e9edff;
   --accent: #975706;
   --onbrand: white;
-  --shadow: 0 2px 4px #162a4205, 0 4px 16px #28456905;
-  --iconActive: brightness(0) saturate(100%) invert(31%) sepia(62%) saturate(1123%) hue-rotate(137deg)
-    brightness(94%);
-  --backglow: #dceeed;
-  --sky: #e2e8f6;
-  --nav: #ffffffed;
+  --shadow: 0 1px 3px #162a4205, 0 5px 16px #384e8407;
+  --iconActive: brightness(0) saturate(100%) invert(34%) sepia(54%) saturate(1479%) hue-rotate(204deg);
+  --backglow: #e6ecfe;
+  --sky: #efedf9;
+  --nav: #ffffffef;
+  --tool-focus: #6172d8;
+  accent-color: var(--brand);
   background: var(--bg);
   color: var(--ink);
   color-scheme: light;
 }
 html[data-theme='dark'] {
-  --bg: #0e1726;
-  --card: #192638;
-  --subtle: #132033;
-  --ink: #e6eef8;
-  --muted: #a8b9ce;
-  --line: #30445a;
-  --brand: #69e0d3;
-  --dark: #f1f6ff;
-  --light: #193f43;
-  --accent: #f6c574;
-  --onbrand: #0b2c33;
-  --shadow: 0 5px 16px #01061325;
+  --bg: #0d101b;
+  --card: #191f30;
+  --subtle: #121829;
+  --ink: #f1f4ff;
+  --muted: #a8b2ca;
+  --line: #313a51;
+  --brand: #abb9ff;
+  --dark: #f6f8ff;
+  --light: #283357;
+  --accent: #f6d28b;
+  --onbrand: #111936;
+  --shadow: 0 2px 4px #05091722, 0 10px 26px #05091729;
   --iconActive: none;
-  --backglow: #15333f;
-  --sky: #1a2740;
-  --nav: #152235ef;
+  --backglow: #1a2340;
+  --sky: #1c1934;
+  --nav: #111625f2;
   color-scheme: dark;
+  accent-color: var(--brand);
 }
 html body {
   background:
@@ -45,71 +47,158 @@ html body {
     radial-gradient(ellipse 50% 680px at 98% 0%, var(--sky), transparent), var(--bg);
   min-height: 100dvh;
 }
-html[data-theme='dark'] .hero-art {
-  filter: brightness(0.89);
-}
 .client-bar {
   background: var(--nav);
   border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 12;
+}
+@media (min-width: 761px) and (min-height: 650px) {
+  html:has(.client-shell) {
+    scroll-padding-top: 70px;
+  }
+  body:has(.client-shell) .client-bar {
+    position: sticky;
+    top: 0;
+    backdrop-filter: blur(18px);
+  }
 }
 .client-inner,
+.hero-rail-inner,
 .client-shell,
 .legacy-shell {
   width: min(1190px, 94%);
-  margin: auto;
+  margin-inline: auto;
 }
-.client-inner,
+.client-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 68px;
+  gap: 20px;
+}
 .client-logo,
+.client-primary,
+.client-primary button,
 .client-steps,
 .client-steps button,
 .client-tools,
 .bar-tool,
-.tools-grid button {
+.tools-grid button,
+.hero-rail-inner,
+.current-party,
+.party-stack {
   display: flex;
   align-items: center;
 }
-.client-inner {
-  min-height: 69px;
-  justify-content: space-between;
-  gap: 25px;
-}
 .client-logo {
-  font-size: 19px;
-  font-weight: 740;
+  justify-self: start;
   gap: 10px;
+  line-height: 1.15;
+  font-size: 19px;
+  font-weight: 760;
+  letter-spacing: 0.04em;
+  color: var(--dark);
   white-space: nowrap;
-  letter-spacing: 0.4px;
 }
-.client-steps {
-  align-self: stretch;
-  gap: 23px;
-}
-.client-steps button {
-  align-self: stretch;
-  position: relative;
-  padding: 0 6px;
-  gap: 6px;
-  font-weight: 550;
-  white-space: nowrap;
+.client-logo small {
+  display: block;
+  margin-top: 4px;
+  font:
+    700 9px/1.1 system-ui,
+    sans-serif;
   color: var(--muted);
+  letter-spacing: 0.22em;
 }
-.client-steps button[aria-current='page'],
-.client-steps button:hover,
-.bar-tool:hover {
-  color: var(--brand);
+.client-primary {
+  align-self: stretch;
+  gap: 8px;
 }
-.client-steps button[aria-current='page']:after {
+.client-primary button {
+  position: relative;
+  align-self: stretch;
+  gap: 8px;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: 0.04em;
+  min-width: 108px;
+  padding: 0 16px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.client-primary button::after {
   content: '';
   position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
   height: 3px;
-  border-radius: 3px 3px 0 0;
+  bottom: -1px;
+  inset-inline: 10px;
   background: var(--brand);
+  border-radius: 4px 4px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.client-primary button[aria-current] {
+  color: var(--brand);
+  font-weight: 730;
+  background: linear-gradient(transparent 23%, color-mix(in srgb, var(--brand) 9%, transparent));
+}
+.client-primary button[aria-current]::after {
+  transform: scaleX(1);
+}
+.client-primary button:hover,
+.client-steps button:hover,
+.current-party:hover,
+.bar-tool:hover,
+.bar-tool[aria-current] {
+  color: var(--brand);
 }
 .client-tools {
+  justify-self: end;
   gap: 8px;
+}
+.hero-rail {
+  background: color-mix(in srgb, var(--card) 68%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+.hero-rail-inner {
+  justify-content: space-between;
+  min-height: 53px;
+}
+.client-steps {
+  gap: 9px;
+}
+.client-steps button {
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-weight: 540;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.client-steps button[aria-current] {
+  background: var(--light);
+  color: var(--brand);
+  font-weight: 680;
+}
+.current-party {
+  gap: 11px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 580;
+  padding: 5px 2px 5px 9px;
+}
+.party-stack {
+  padding-left: 5px;
+}
+.party-stack .hsr-face {
+  margin-left: -5px;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.current-party svg {
+  margin-left: -6px;
 }
 .client-tools select.number-mode {
   margin: 0;
@@ -149,7 +238,7 @@ html[data-theme='dark'] .hero-art {
   color: var(--muted);
 }
 .client-shell {
-  padding: 29px 0 0;
+  padding: 24px 0 0;
 }
 .client-content {
   min-height: min(660px, calc(100dvh - 197px));
@@ -244,47 +333,60 @@ dialog::backdrop {
 .client-shell > .client-content > .warning {
   margin-bottom: 15px;
 }
-@media (max-width: 1030px) {
+@media (max-width: 1110px) {
   .client-inner {
-    gap: 14px;
-  }
-  .client-steps {
     gap: 12px;
   }
-  .client-steps button {
-    padding: 0 4px;
-    font-size: 13px;
+  .client-primary {
+    gap: 4px;
   }
-  .bar-tool span {
-    display: none;
+  .client-primary button {
+    min-width: 88px;
+    padding-inline: 13px;
   }
   .client-tools {
     gap: 5px;
   }
+  .client-tools .bar-tool {
+    padding: 8px 6px;
+  }
 }
-@media (max-width: 820px) {
+@media (max-width: 1010px) {
   .client-inner {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 0 8px;
-    padding-top: 10px;
+    grid-template-columns: auto 1fr auto;
+  }
+  .client-primary {
+    justify-self: center;
+  }
+  .client-tools .bar-tool span {
+    display: none;
+  }
+  .client-tools .bar-tool em {
+    display: none;
   }
   .client-steps {
-    grid-row: 2;
-    grid-column: 1/-1;
-    height: 46px;
-    justify-content: space-between;
+    gap: 5px;
   }
-  .client-tools {
-    justify-self: end;
+  .client-steps button {
+    padding-inline: 14px;
   }
+}
+@media (max-width: 820px) {
   .client-logo {
-    font-size: 16px;
+    font-size: 17px;
     gap: 7px;
   }
   .client-logo img {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
+  }
+  .client-logo small {
+    font-size: 8px;
+  }
+  .client-primary button {
+    min-width: 76px;
+    font-size: 15px;
+    padding-inline: 10px;
   }
   .client-shell {
     padding-top: 18px;
@@ -307,33 +409,77 @@ dialog::backdrop {
     height: 42px;
   }
 }
-@media (max-width: 575px) {
-  .client-steps {
+@media (max-width: 699px) {
+  .client-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 50px 42px;
+    gap: 0 6px;
+  }
+  .client-logo {
+    font-size: 16px;
+  }
+  .client-logo img {
+    width: 30px;
+    height: 30px;
+  }
+  .client-logo small {
+    display: none;
+  }
+  .client-primary {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
     gap: 0;
   }
-  .client-steps button {
-    padding: 0 3px;
-    justify-content: center;
-    gap: 4px;
-    font-size: 13px;
+  .client-primary button {
+    flex: 1;
+    font-size: 15px;
+    gap: 6px;
   }
-  .bar-tool {
-    padding: 6px;
+  .client-primary button svg {
+    width: 17px;
+    height: 17px;
+  }
+  .client-primary button::after {
+    inset-inline: 18%;
+  }
+  .hero-rail-inner {
+    min-height: 46px;
+  }
+  .client-steps {
+    gap: 3px;
+    width: 100%;
+  }
+  .client-steps button {
+    flex: 1;
+    min-height: 32px;
+    font-size: 13px;
+    gap: 4px;
+    padding: 0 2px;
+    border-radius: 7px;
+  }
+  .client-steps button svg {
+    width: 15px;
+  }
+  .current-party {
+    display: none;
+  }
+  .client-tools {
     gap: 3px;
   }
+  .client-tools .bar-tool {
+    padding: 7px;
+  }
   .client-tools select.number-mode {
-    max-width: 69px;
-    height: 31px;
-    font-size: 11px;
+    max-width: 68px;
+    height: 32px;
+    font-size: 12px;
     padding: 0 4px;
   }
   .client-tools .switch-night {
-    width: 29px;
-    height: 31px;
+    width: 32px;
+    height: 32px;
     border: 0;
-  }
-  .bar-tool em {
-    display: none;
   }
   .tools-grid {
     grid-template-columns: 1fr;
@@ -345,11 +491,14 @@ dialog::backdrop {
   .tools-grid button small {
     margin-top: 2px;
   }
+  .client-shell {
+    padding-top: 14px;
+  }
   .client-shell .hero-title h1 {
     font-size: 20px;
   }
   .client-content {
-    min-height: calc(100dvh - 200px);
+    min-height: calc(100dvh - 228px);
   }
   .client-shell footer,
   .legacy-shell footer {
@@ -362,7 +511,7 @@ dialog::backdrop {
     padding: 0;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 360px) {
   .client-tools {
     gap: 0;
   }
@@ -370,13 +519,15 @@ dialog::backdrop {
     font-size: 14px;
   }
   .client-logo img {
-    width: 25px;
-    height: 25px;
-  }
-  .client-steps button svg {
-    width: 15px;
+    width: 26px;
+    height: 26px;
   }
   .client-tools select.number-mode {
-    max-width: 64px;
+    max-width: 62px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .client-primary button::after {
+    transition: none;
   }
 }

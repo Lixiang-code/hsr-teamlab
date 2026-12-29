@@ -5,6 +5,7 @@ import { alignStars, buildGrade, forRelicGrade, gradeStars, gradeLabel } from '.
 import { recommendedCone, withGradeCone } from '../engine/conePlans'
 import { itemName, relicGradeBase } from '../engine/gearChoices'
 import { startingSkills } from '../engine/teamBench'
+import { budgetCap, isPaidCone } from '../engine/teamBudget'
 import { techniques } from '../engine/techniques'
 import { planFor } from '../engine/relicPlans'
 import { type Budget, type Packed, type RelicPlan, statNames, slots } from '../engine/relicTypes'
@@ -30,16 +31,23 @@ const sideNames = ['上半', '下半', '第三队']
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const withTags = (m: Member, tags: Set<MemberEdit>): Member => {
   const copy = { ...m }
-  if (!m.relicFit || m.relicFit.grade === '自定义' || m.relicFit.grade === buildGrade(m))
-    tags.delete('relicGrade')
   const grade = buildGrade(m)
+  // 分金预设里的个人遗器可能高于整队档。主动降回整队档仍是一次手改。
+  const invested =
+    grade &&
+    budgetCap(grade) !== undefined &&
+    ((!tags.has('eidolon') && (m.eidolon ?? 0) > gradeStars(m.id, grade)) ||
+      (!tags.has('cone') && isPaidCone(m.cone)))
+  if (!m.relicFit || m.relicFit.grade === '自定义' || (m.relicFit.grade === grade && !invested))
+    tags.delete('relicGrade')
   // 榜单分配的星魂、付费光锥、库存替补可能偏离单人推荐，空标签表示自动来源。
   const standard = grade && recommendedCone(m.id, grade, m.relicRole)
   if (
     tags.size ||
     (grade &&
       standard &&
-      (standard.cone !== m.cone ||
+      ((!!m.relicFit && m.relicFit.grade !== grade) ||
+        standard.cone !== m.cone ||
         standard.rank !== m.rank ||
         gradeStars(m.id, grade) !== (m.eidolon ?? 0)))
   )
@@ -501,7 +509,9 @@ async function retainMember(old: Member, next: Member, compute: CalculateKit) {
   let prepared: Member = { ...next, relicRole: role }
   if (regear && build) {
     if (tags.has('grade')) prepared = alignStars(prepared, build)
-    prepared = withGradeCone(prepared, build)
+    // 保留旧定位只换遗器方案，不能连带丢掉新队按整队预算买下的付费光锥。
+    const paid = !tags.has('grade') && budgetCap(build) !== undefined && isPaidCone(next.cone)
+    prepared = withGradeCone(prepared, build, paid)
     if (relic && relic !== '自定义') {
       prepared = equipRecommended(prepared, relic, true)
       if (build !== relic) prepared.buildGrade = build

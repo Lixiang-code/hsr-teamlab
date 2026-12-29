@@ -31,7 +31,7 @@ import {
 } from '../src/engine/benchWinners'
 import { publishedTargets, seasonChoices } from '../src/engine/seasonTargets'
 import { type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
-import { type BoardManifest } from '../src/engine/liveBoard'
+import { budgetRule, type BoardManifest } from '../src/engine/liveBoard'
 import { coreResult, halfResult, nodeResult, portfolio } from './boardAggregate'
 import { rollSchema, specs, loadLog, baseStages, pilotCount, type Spec, type Log } from './boardRound'
 import { halfToken, type Selector, type WorkLog } from './boardPlan'
@@ -52,11 +52,15 @@ const stage = join(root, '.prepare-' + id)
 const manifestPath = join(root, 'manifest.json')
 const old = optional<BoardManifest>(manifestPath)
 const previous =
-  old && /^[A-Za-z0-9_-]{1,64}$/.test(old.revision) && old.version === version
+  old &&
+  old.budgetRule === budgetRule &&
+  /^[A-Za-z0-9_-]{1,64}$/.test(old.revision) &&
+  old.version === version
     ? join(root, old.revision)
     : undefined
 const status = optional<{
   budget?: boolean
+  budgetRule?: string
   schema?: string
   state: BoardManifest['state']
   kind: BoardManifest['kind']
@@ -71,6 +75,8 @@ const status = optional<{
   total?: number
 }>(join(dir, 'status.json'))
 if (status?.schema && status.schema !== rollSchema) throw Error('不能发布与当前模型版本不一致的缓存')
+if (status?.budget && status.budgetRule !== budgetRule)
+  throw Error('分金遗器规则已变更，请用原始基线重新试装')
 const registry = readRegistry(dir)
 const ids = lineups.map((l) => l.id)
 const list = specs()
@@ -372,6 +378,7 @@ for (const { t, rows } of targets) {
 }
 const manifest: BoardManifest = {
   active: true,
+  budgetRule,
   version,
   revision: id,
   stamp,
@@ -388,7 +395,7 @@ const manifest: BoardManifest = {
   jobId: status?.jobId,
   jobDone: status?.completed,
   jobTarget: status?.total,
-  ...(status?.budget && status.state!=='done'?{budget:true}:{}),
+  ...(status?.budget && status.state !== 'done' ? { budget: true } : {}),
   probes: status?.probes,
 }
 try {

@@ -37,7 +37,6 @@ import {
   SquarePen,
 } from 'lucide-react'
 import { type Config, type Member, defaultEncounter, character, resolve } from '../engine/model'
-import { roleFor } from '../engine/relicPlans'
 import { allocateCones, updateMemberCones } from '../engine/coneAllocation'
 import { singleCopy } from '../engine/coneTypes'
 import { newMember } from '../engine/relics'
@@ -45,7 +44,7 @@ import { lineups } from '../engine/lineups'
 import { benchModes, benchGrades, startingSkills, buildParty } from '../engine/teamBench'
 import { modes, allStages, ratingStages, sprintStages, stageTag } from '../engine/stages'
 import { pointLimit } from '../engine/capacity'
-import { GearPanel } from './GearPanel'
+import { GearPanel, panelAttributes } from './GearPanel'
 import { CalculationSwitch, ErrorSelect } from './Estimate'
 import { StageInfo, StageSelect, initialStage, activeStage } from './Stages'
 import { Modal, fmt, stat } from './common'
@@ -99,12 +98,20 @@ function Tier({ m }: { m: Member }) {
           : m.relicFit?.grade === '自定义'
             ? '自定义'
             : '自选'}
+      {m.relicFit && buildGrade(m) && m.relicFit.grade !== buildGrade(m) && (
+        <span className="tb-relic">遗器{gradeLabel(m.relicFit.grade)}</span>
+      )}
     </small>
   )
 }
-function PartyToolbar({ a }: { a: PartyActions }) {
+function PartyToolbar({ a, equipment }: { a: PartyActions; equipment?: boolean }) {
   return (
     <div className="party-buttons">
+      {equipment && (
+        <button className="secondary gold-entry" aria-haspopup="dialog" onClick={a.toGold}>
+          <Coins size={16} /> 加金助手
+        </button>
+      )}
       <button className="secondary" onClick={() => a.open('equip')}>
         <Layers size={15} />
         全队配装
@@ -218,14 +225,24 @@ export function Party({ a }: { a: PartyActions }) {
       )}
       <div className="four-cards">
         {cfg.team.map((m, i) => {
-          const u = resolve(m),
-            name = u.c.name
+          const { u, plan, rows } = panelAttributes(m)
+          const name = u.c.name
+          // 速度用于全队横向比较。其余仅保留配装页的重点项，顺序与面板一致。
+          const priority = rows
+            .filter(({ key, emphasis }) => key === 'spd' || emphasis['data-emphasis'] === 'high')
+            .sort((a, b) => Number(b.key === 'spd') - Number(a.key === 'spd'))
           const gear = () => {
             select(i)
             go(9)
           }
           return (
-            <section key={m.id} className={'squad-member' + (swap === i ? ' moving' : '')}>
+            <section
+              key={m.id}
+              data-member={m.id}
+              data-grade={buildGrade(m)}
+              data-relic-grade={m.relicFit?.grade}
+              className={'squad-member' + (swap === i ? ' moving' : '')}
+            >
               <button
                 type="button"
                 className="squad-top"
@@ -239,28 +256,21 @@ export function Party({ a }: { a: PartyActions }) {
                 <Tier m={m} />
               </button>
               <div className="squad-body">
-                <span className="squad-role">
-                  {m.mode === 'panel' ? '最终面板' : roleFor(m.id, m.relicRole).title}
-                </span>
-                <div className="stat-pairs">
-                  {(
-                    [
-                      ['速度', 'spd'],
-                      ['攻击', 'atk'],
-                      ['暴击率', 'crit'],
-                      ['暴伤', 'cd'],
-                    ] as const
-                  ).map(([label, k]) => (
-                    <span key={k}>
-                      <StatIcon name={k} size={16} />
-                      {label}
-                      <b>
-                        {stat(u[k])}
-                        {k === 'crit' || k === 'cd' ? '%' : ''}
-                      </b>
-                    </span>
+                <span className="squad-role">{m.mode === 'panel' ? '最终面板' : plan.title}</span>
+                <dl className="stat-pairs" aria-label={name + '的重点属性'}>
+                  {priority.map(({ key, label, icon, value, unit, emphasis }) => (
+                    <div key={key} data-stat={key} {...emphasis}>
+                      <dt>
+                        <StatIcon name={icon} size={16} />
+                        {label}
+                      </dt>
+                      <dd title={String(value)}>
+                        {stat(value)}
+                        {unit}
+                      </dd>
+                    </div>
                   ))}
-                </div>
+                </dl>
                 <button className="squad-cone" onClick={gear}>
                   <ConeIcon id={m.cone} size={31} />
                   <span>{m.cone ? coneName(m.cone) : '未装备光锥'}</span>
@@ -305,8 +315,8 @@ export function Party({ a }: { a: PartyActions }) {
         <button className="secondary pool-entry" onClick={a.toPool}>
           <Users size={16} /> 队伍对比
         </button>
-        <button className="secondary gold-entry" onClick={a.toGold}>
-          <Coins size={16} /> 加金推荐
+        <button className="secondary gold-entry" aria-haspopup="dialog" onClick={a.toGold}>
+          <Coins size={16} /> 加金助手
         </button>
         <button className="secondary" onClick={() => go(1)}>
           配速助手
@@ -363,7 +373,7 @@ export function Equipment({ a }: { a: PartyActions }) {
     <div className="equipment-area">
       <div className="party-heading">
         <h1>角色配装</h1>
-        <PartyToolbar a={a} />
+        <PartyToolbar a={a} equipment />
       </div>
       <div className="party-tabs" role="group" aria-label="切换队员">
         {cfg.team.map((m, j) => (
