@@ -4,7 +4,7 @@ import { teamOutfits } from '../src/engine/benchKits'
 import { picks } from '../src/engine/benchWinners'
 import { getDiscoveries } from '../src/engine/discoveries'
 import { heroPicks } from '../src/engine/heroRecommendations'
-import { lineupById } from '../src/engine/lineups'
+import { lineupById, lineups } from '../src/engine/lineups'
 import { version } from '../src/engine/model'
 import type { SeasonRow, SeasonSnapshot } from '../src/engine/seasonRanking'
 import { seasonTargets } from '../src/engine/seasonTargets'
@@ -45,9 +45,13 @@ test('所有站位都可检索，队员不受 focus 限制。仅正式成绩参�
   const speed = row({ id: 'wolf-speed', roles: {}, samples: 2, tested: 1, budgetPending: true })
   const other = row({ roles: {}, alternatives: [row({ bestAV: 1 })], optimistic: row({ bestAV: 2 }) })
   const query = { kind: 'season' as const, nodes: [node(upper, middle, [speed, other])] }
-  assert.deepEqual(heroPicks(wolf, 2, 'all', query), [])
-  assert.deepEqual(heroPicks(wolf, 1, 'rush', query), [])
-  const hits = heroPicks('1502', 1, 'safe', query)
+  assert.deepEqual(heroPicks(wolf, 0, 'all', query, middle), [])
+  assert.deepEqual(
+    heroPicks(wolf, 2, 'all', query, middle).map((x) => x.row),
+    [other, speed].sort((a, b) => a.id.localeCompare(b.id)),
+  )
+  assert.deepEqual(heroPicks(wolf, 1, 'rush', query, middle), [])
+  const hits = heroPicks('1502', 1, 'safe', query, middle)
   const found = hits.find((r) => r.line.id === speed.id)!
   assert.ok(found)
   assert.ok(!found.line.focus!.includes('1502'))
@@ -55,23 +59,42 @@ test('所有站位都可检索，队员不受 focus 限制。仅正式成绩参�
   assert.equal(found.row, speed)
   assert.equal(hits.length, 2)
 })
-test('跨节点、跨档只保留同一队伍的最佳记录。混沌按轮次优先，成绩相同取低成本', () => {
+test('五星限定在所选档位向下兼容，跨节点取最佳记录，成绩相同取低成本', () => {
   const winning = row({ bestAV: 299, bestTurn: 0 })
   const nodes = [node(upper, 1, [row({ bestAV: 240, roles: {} })]), node(lower, middle, [winning])]
   const query = { kind: 'season' as const, nodes }
-  const hits = heroPicks(wolf, 2, 'all', query)
+  const hits = heroPicks(wolf, 2, 'all', query, middle)
   assert.equal(hits.length, 1)
   assert.equal(hits[0].stage, lower)
   assert.equal(hits[0].tier, middle)
   assert.equal(hits[0].roles, winning.roles)
-  for (const n of [3, 4, 5]) assert.deepEqual(heroPicks(wolf, n, 'all', query), hits)
-  assert.deepEqual(heroPicks(wolf, 6, 'all', query), [])
+  for (const n of [3, 4, 5, 6]) assert.deepEqual(heroPicks(wolf, n, 'all', query, middle), hits)
+  assert.deepEqual(heroPicks(wolf, 1, 'all', query, middle), [])
+  assert.equal(heroPicks(wolf, 6, 'all', query, 1)[0].stage, upper)
+  assert.deepEqual(heroPicks(wolf, 6, 'all', query, 0), [])
+  nodes[0] = node(upper, middle, [row({ bestAV: 310, roles: {} })])
+  assert.equal(heroPicks(wolf, 1, 'all', query, middle)[0].stage, upper)
+  assert.equal(heroPicks(wolf, 2, 'all', query, middle)[0].stage, lower)
   const tied = row({ ...winning, roles: {}, clear: 6 })
   nodes[0] = node(upper, 1, [tied])
-  assert.equal(heroPicks(wolf, 2, 'all', query)[0].row, winning)
+  assert.equal(heroPicks(wolf, 2, 'all', query, middle)[0].row, winning)
   const cheaper = row({ ...winning, roles: { ...roles, '#1503': '0' } })
   nodes[0] = node(upper, middle, [cheaper])
-  assert.equal(heroPicks(wolf, 2, 'all', query)[0].row, cheaper)
+  assert.equal(heroPicks(wolf, 2, 'all', query, middle)[0].row, cheaper)
+})
+test('开拓者和四星只按队伍档位过滤，瓦尔特登记六魂可用低配二魂，反向不行', () => {
+  for (const id of ['8003', '1224', '1004']) {
+    const line = lineups.find((l) => l.team.includes(id))!
+    const query = {
+      kind: 'season' as const,
+      nodes: [node(upper, 0, [row({ id: line.id, roles: {} })])],
+    }
+    const hit = heroPicks(id, id === '1004' ? 6 : 0, 'all', query, 0)[0]
+    assert.equal(hit.line, line)
+    assert.equal(outfitStars(id, '低', hit.roles), id === '1004' ? 2 : 6)
+    assert.deepEqual(heroPicks(id, 6, 'all', query, middle), [])
+    if (id === '1004') assert.deepEqual(heroPicks(id, 1, 'all', query, 0), [])
+  }
 })
 test('本期发现采用对应节点实测，未发布和过期待更新的结果不参与', () => {
   const finding = getDiscoveries().items.find((d) => seasonTargets.some((t) => t.id === d.node))
@@ -79,10 +102,16 @@ test('本期发现采用对应节点实测，未发布和过期待更新的结�
     const { tier, line } = finding
     const id = line.team[0]
     const stars = outfitStars(id, benchGrades[tier], finding.row.roles)
-    const hit = heroPicks(id, stars, 'all', {
-      kind: 'season',
-      nodes: [node(finding.node, tier, [finding.row])],
-    })
+    const hit = heroPicks(
+      id,
+      stars,
+      'all',
+      {
+        kind: 'season',
+        nodes: [node(finding.node, tier, [finding.row])],
+      },
+      tier,
+    )
     assert.equal(hit[0]?.line.id, line.id)
   }
   const current = node(upper, middle, [
@@ -92,7 +121,7 @@ test('本期发现采用对应节点实测，未发布和过期待更新的结�
   ])
   const stale = node(lower, middle, [row()])
   stale.data.stamp = 'expired'
-  assert.deepEqual(heroPicks(wolf, 2, 'all', { kind: 'season', nodes: [current, stale] }), [])
+  assert.deepEqual(heroPicks(wolf, 2, 'all', { kind: 'season', nodes: [current, stale] }, middle), [])
 })
 function mark(hits: number[], times: (number | null)[]): TierMark {
   return {
@@ -146,34 +175,35 @@ test('综合速通先筛各靶实装星魂再取最快，未通过时取同靶�
   const { data, grades, restore } = example()
   t.after(restore)
   const query = { kind: 'sprint' as const, data, mode: -1 }
-  const [hit] = heroPicks(wolf, 1, 'all', query)
+  const [hit] = heroPicks(wolf, 1, 'all', query, middle)
   assert.equal(hit.stage, 'sprint-pf')
   assert.equal(hit.mode, 1)
   assert.equal(hit.samples, 2)
   assert.equal(hit.tier, middle)
-  assert.deepEqual(heroPicks(wolf, 1, 'all', { ...query, mode: 0 }), [])
+  assert.deepEqual(heroPicks(wolf, 1, 'all', { ...query, mode: 0 }, middle), [])
   grades[middle] = mark([1000, 80, 95, 5], [1, null, null, 5])
-  const failed = heroPicks(wolf, 1, 'all', query)
+  const failed = heroPicks(wolf, 1, 'all', query, middle)
   assert.equal(failed[0].stage, 'sprint-as')
   picks.picks[main][middle] = []
-  assert.deepEqual(heroPicks(wolf, 1, 'all', query), [])
+  assert.deepEqual(heroPicks(wolf, 1, 'all', query, middle), [])
 })
 test('输出按实装分档，综合采用混沌实装与四靶未舍入分，单靶比较前段均伤', (t) => {
   const { data, grades, restore } = example()
   t.after(restore)
   const query = { kind: 'output' as const, data, mode: -1 }
   grades[middle] = mark([11, 40, 29, 50], [1, 2, 3, 4])
-  const [hit] = heroPicks(wolf, 2, 'all', query)
+  const [hit] = heroPicks(wolf, 2, 'all', query, middle)
   assert.equal(hit.tier, middle)
   assert.equal(hit.mode, -1)
   assert.equal(hit.stage, 'rating-moc')
   assert.equal(hit.samples, 4)
-  assert.deepEqual(heroPicks(wolf, 1, 'all', query), [])
-  const [single] = heroPicks(wolf, 2, 'all', { ...query, mode: 2 })
+  assert.deepEqual(heroPicks(wolf, 1, 'all', query, middle), [])
+  const [single] = heroPicks(wolf, 2, 'all', { ...query, mode: 2 }, 1)
   assert.equal(single.tier, 1)
   assert.equal(single.stage, 'rating-as')
   grades[middle].tested = 0
-  assert.equal(heroPicks(wolf, 2, 'all', query)[0].tier, 1)
+  assert.deepEqual(heroPicks(wolf, 2, 'all', query, middle), [])
+  assert.equal(heroPicks(wolf, 2, 'all', query, 1)[0].tier, 1)
   data.stamp = 'expired'
-  assert.deepEqual(heroPicks(wolf, 2, 'all', query), [])
+  assert.deepEqual(heroPicks(wolf, 2, 'all', query, 1), [])
 })

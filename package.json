@@ -36,6 +36,7 @@
     "boards:publish": "node --import tsx scripts/board-publish.ts",
     "boards:watch": "node --import tsx scripts/board-watch.ts",
     "test:live": "node tests/live-board-web.cjs",
+    "test:recommend": "node tests/hero-load-web.cjs && node tests/hero-picks-web.cjs",
     "teams:update": "tsx scripts/team-scores.ts",
     "season:update": "tsx scripts/season-scores.ts && tsx scripts/season-index.ts",
     "season:check": "tsx scripts/season-scores.ts --check && tsx scripts/season-index.ts --check",

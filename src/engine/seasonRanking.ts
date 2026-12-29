@@ -62,7 +62,19 @@ export function seasonOrder(target: SeasonTarget, a: StageRecord, b: StageRecord
 }
 
 // 每节点只缓存最新请求。旧请求失败时不能误删刚开始下载的新一批。
-const pending = new Map<string, { stamp: string; revision: string; request: Promise<SeasonSnapshot> }>()
+const pending = new Map<
+  string,
+  {
+    stamp: string
+    revision: string
+    request: Promise<SeasonSnapshot>
+    ready?: SeasonSnapshot
+  }
+>()
+export function cachedSeason(target: SeasonTarget, revision = getRevision()) {
+  const entry = pending.get(target.id)
+  if (entry?.revision === revision && entry.stamp === seasonStamp(target.id)) return entry.ready
+}
 export function loadSeason(target: SeasonTarget, revision = getRevision()): Promise<SeasonSnapshot> {
   const stamp = seasonStamp(target.id)
   if (!stamp) return Promise.reject(Error('本节点等待首批成绩'))
@@ -134,6 +146,8 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
         })
       )
         throw Error('本期成绩与当前快照不匹配')
+      const entry = pending.get(target.id)
+      if (entry?.request === request) entry.ready = d
       return d
     })
     .catch((e) => {

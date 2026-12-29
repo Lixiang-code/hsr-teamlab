@@ -1,5 +1,6 @@
 import { teamOutfits, type Outfit } from './benchKits'
 import { picks, seasonLife, seasonStamp } from './benchWinners'
+import { starGroup } from './gradeStars'
 import { lineupById, type Lineup } from './lineups'
 import { comparePriority, styleOf, type StyleFilter } from './rush'
 import { seasonOrder, type SeasonRow, type SeasonSnapshot } from './seasonRanking'
@@ -8,7 +9,6 @@ import { modes } from './stages'
 import {
   benchGrades,
   benchModes,
-  boardTiers,
   outputMark,
   sprintModes,
   type BenchData,
@@ -45,7 +45,7 @@ function benchRoles(line: Lineup, tier: number, slot: number) {
   return cache.get(tier)![index]
 }
 
-type Candidate = { pick: HeroPick; priority: number[]; cost: number; order: number }
+type Candidate = { pick: HeroPick; priority: number[]; cost: number }
 function compare(a: Candidate, b: Candidate) {
   const x = a.pick
   const y = b.pick
@@ -53,12 +53,7 @@ function compare(a: Candidate, b: Candidate) {
     x.target && x.row && y.row
       ? seasonOrder(x.target, x.row, y.row)
       : comparePriority(a.priority, b.priority)
-  return (
-    performance ||
-    (a.cost === b.cost ? 0 : a.cost - b.cost) ||
-    a.order - b.order ||
-    x.line.id.localeCompare(y.line.id)
-  )
+  return performance || (a.cost === b.cost ? 0 : a.cost - b.cost) || x.line.id.localeCompare(y.line.id)
 }
 
 export function heroPicks(
@@ -66,21 +61,23 @@ export function heroPicks(
   stars: number,
   style: StyleFilter,
   query: HeroQuery,
+  tier: number,
 ): HeroPick[] {
-  const wanted = stars >= 3 && stars <= 5 ? 2 : stars
+  const grade = benchGrades[tier]
+  if (!grade) return []
+  const limit = starGroup(hero) === '开拓者及四星' ? 6 : stars
+  if (!budgetCap(grade) && outfitStars(hero, grade) > limit) return []
   const best = new Map<string, Candidate>()
   function eligible(id: string) {
     const line = lineupById.get(id)
     if (line?.team.includes(hero) && (style === 'all' || styleOf(line) === style)) return line
   }
   function offer(pick: HeroPick, priority: number[] = []) {
-    const { line, tier, roles } = pick
-    const grade = benchGrades[tier]
-    if (pick.samples < 1 || outfitStars(hero, grade, roles) !== wanted) return
-    // 低中配优先少花金，用金相同再按档位从低到高。高配和顶配没有整队预算。
-    const order = boardTiers.findIndex((g) => g === tier)
+    const { line, roles } = pick
+    // 先按本分路的实装筛选，再在同档合并分路，避免高星纪录挤掉可用搭配。
+    if (pick.samples < 1 || outfitStars(hero, grade, roles) > limit) return
     const cost = budgetCap(grade) ? outfitCost(line.team, grade, roles) : Infinity
-    const entry = { pick, priority, cost, order }
+    const entry = { pick, priority, cost }
     const old = best.get(line.id)
     if (!old || compare(entry, old) < 0) best.set(line.id, entry)
   }
@@ -95,23 +92,20 @@ export function heroPicks(
     for (const { target, data } of query.nodes) {
       if (data.id !== target.id || (data.stamp && data.stamp !== seasonStamp(target.id))) continue
       const mode = modes.indexOf(target.mode)
-      for (const tier of boardTiers) {
-        for (const row of data.rows[tier] ?? []) {
-          const line = eligible(row.id)
-          if (!line || retired.has([target.mode, tier, line.id].join('/'))) continue
-          if (row.pending || row.optimisticSample != null || (row.tested ?? row.candidates) < 1)
-            continue
-          offer({
-            line,
-            tier,
-            stage: target.id,
-            target,
-            roles: row.roles,
-            row,
-            samples: row.samples ?? data.samples,
-            mode,
-          })
-        }
+      for (const row of data.rows[tier] ?? []) {
+        const line = eligible(row.id)
+        if (!line || retired.has([target.mode, tier, line.id].join('/'))) continue
+        if (row.pending || row.optimisticSample != null || (row.tested ?? row.candidates) < 1) continue
+        offer({
+          line,
+          tier,
+          stage: target.id,
+          target,
+          roles: row.roles,
+          row,
+          samples: row.samples ?? data.samples,
+          mode,
+        })
       }
     }
   } else {
@@ -121,34 +115,30 @@ export function heroPicks(
     for (const score of data.rows) {
       const line = eligible(score.id)
       if (!line) continue
-      for (const tier of boardTiers) {
-        const mark = score.tiers[tier]
-        if (!mark || mark.tested === 0) continue
-        const grade = benchGrades[tier]
-        if (!budgetCap(grade) && outfitStars(hero, grade) !== wanted) continue
-        // 输出综合沿用四靶的原始分，实际载入混沌靶。速通必须逐靶筛星魂后才可取最快。
-        for (const [i, stage] of (sprint ? sprintModes : benchModes).entries()) {
-          if (mode !== i && !(mode === -1 && (sprint || i === 0))) continue
-          const m = mark.modes[i]
-          if (!m) continue
-          const roles = benchRoles(line, tier, i + (sprint ? benchModes.length : 0))
-          if (!roles) continue
-          const samples = (sprint ? m.sprint.samples : m.samples) ?? data.samples
-          let priority = [m.front]
-          if (sprint) {
-            // 通关永远优先。都未通关时按本靶标尺对照输出，不能把其他靶的分数挪过来。
-            const time = m.sprint.bestAV
-            priority =
-              m.sprint.clear && time != null ? [1, -time] : [0, outputMark(m.front, data.anchors[i])]
-          } else if (mode === -1) {
-            if (mark.modes.length !== benchModes.length) continue
-            priority = [
-              mark.modes.reduce((n, item, k) => n + outputMark(item.front, data.anchors[k]), 0) /
-                benchModes.length,
-            ]
-          }
-          offer({ line, tier, stage, roles, score, samples, mode: sprint ? i : mode }, priority)
+      const mark = score.tiers[tier]
+      if (!mark || mark.tested === 0) continue
+      // 输出综合沿用四靶的原始分，实际载入混沌靶。速通必须逐靶筛星魂后才可取最快。
+      for (const [i, stage] of (sprint ? sprintModes : benchModes).entries()) {
+        if (mode !== i && !(mode === -1 && (sprint || i === 0))) continue
+        const m = mark.modes[i]
+        if (!m) continue
+        const roles = benchRoles(line, tier, i + (sprint ? benchModes.length : 0))
+        if (!roles) continue
+        const samples = (sprint ? m.sprint.samples : m.samples) ?? data.samples
+        let priority = [m.front]
+        if (sprint) {
+          // 通关永远优先。都未通关时按本靶标尺对照输出，不能把其他靶的分数挪过来。
+          const time = m.sprint.bestAV
+          priority =
+            m.sprint.clear && time != null ? [1, -time] : [0, outputMark(m.front, data.anchors[i])]
+        } else if (mode === -1) {
+          if (mark.modes.length !== benchModes.length) continue
+          priority = [
+            mark.modes.reduce((n, item, k) => n + outputMark(item.front, data.anchors[k]), 0) /
+              benchModes.length,
+          ]
         }
+        offer({ line, tier, stage, roles, score, samples, mode: sprint ? i : mode }, priority)
       }
     }
   }

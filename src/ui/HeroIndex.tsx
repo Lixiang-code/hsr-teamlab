@@ -1,7 +1,7 @@
 import { referenceFor, trialStage, type SortKind } from '../engine/rush'
-import { Recommendations } from './HeroRecommendations'
+import { Recommendations, warmRecommendations } from './HeroRecommendations'
 import { RacePanel, TeamStyle, RaceSummary } from './RacePanel'
-import { currentScores, requestScores, useBoardRevision } from './LiveBoard'
+import { useBoardRevision } from './LiveBoard'
 import { benchOutfit, lockedKit, type LockedBench } from './RankGear'
 import {
   BudgetRules,
@@ -30,34 +30,12 @@ import {
 } from 'lucide-react'
 import { type Config, character, chars, identity } from '../engine/model'
 import { lineups, type Lineup } from '../engine/lineups'
-import { type BenchData, type BenchRow, benchNames, benchGrades, boardTiers } from '../engine/teamBench'
+import { type BenchRow, benchNames, benchGrades, boardTiers } from '../engine/teamBench'
 import { Avatar, ElementIcon, PathIcon, Hint, paths, elements, elementTone } from './Symbols'
 import { matchesMember, normalizeSearch } from './RankingFilters'
 import './hero.css'
 
-export function useScores(need: boolean) {
-  const revision = useBoardRevision()
-  const [scores, set] = useState<BenchData | undefined>(currentScores)
-  const [error, fail] = useState(false)
-  const [again, retry] = useState(0)
-  useEffect(() => {
-    if (!need) return
-    let alive = true
-    fail(false)
-    requestScores().then(
-      (data) => {
-        if (alive) set(data)
-      },
-      () => {
-        if (alive) fail(true)
-      },
-    )
-    return () => {
-      alive = false
-    }
-  }, [need, revision, again])
-  return { scores: currentScores() ?? scores, error, retry: () => retry((n) => n + 1) }
-}
+export { useScores } from './LiveBoard'
 export function TeamFaces({
   ids,
   size = 34,
@@ -319,7 +297,20 @@ export function HeroIndex({
     const id = new URLSearchParams(location.search).get('hero')
     return id && character(id) && !replace ? id : ''
   })
-  const board = useScores(!!target && !!apply)
+  const warm = !replace && !!apply && !target
+  useEffect(() => {
+    if (!warm || document.hidden) return
+    const network = (
+      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    ).connection
+    if (network?.saveData || ['slow-2g', '2g', '3g'].includes(network?.effectiveType ?? '')) return
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(warmRecommendations)
+      return () => window.cancelIdleCallback(idle)
+    }
+    const timer = window.setTimeout(warmRecommendations, 400)
+    return () => window.clearTimeout(timer)
+  }, [warm])
   const [fav, star] = useState(initialFav),
     [only, limit] = useState(() => memory?.current?.only ?? false)
   const [keyword, search] = useState(() => memory?.current?.keyword ?? ''),
@@ -615,13 +606,7 @@ export function HeroIndex({
         )
       )}
       {target && apply && (
-        <Recommendations
-          key={target}
-          board={board}
-          id={target}
-          apply={apply}
-          close={() => select('')}
-        />
+        <Recommendations key={target} id={target} apply={apply} close={() => select('')} />
       )}
     </div>
   )

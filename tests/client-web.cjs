@@ -93,6 +93,10 @@ async function check(browser, width) {
     assert.equal(await preview.locator('.party-tabs button').count(), 4)
     await p.keyboard.press('Escape')
     await preview.waitFor({ state: 'detached' })
+    await p
+      .getByRole('group', { name: '队伍档位' })
+      .getByRole('button', { name: '低配', exact: true })
+      .click()
     await output(0)
     await p.getByLabel('队伍类型').selectOption('safe')
     await line.locator('.show-mark').click()
@@ -163,6 +167,10 @@ async function check(browser, width) {
     await btn('仅看收藏').click()
     await p.getByLabel('搜索角色').fill('大黑塔')
     await btn('大黑塔').click()
+    await p
+      .getByRole('group', { name: '队伍档位' })
+      .getByRole('button', { name: '顶配', exact: true })
+      .click()
     await output(6)
     const selected = await roster()
     assert.ok(selected.some(([id, code]) => id === '1401' && code.startsWith('6+')))

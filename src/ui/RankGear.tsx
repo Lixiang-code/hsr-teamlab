@@ -5,6 +5,8 @@ import { character, type Config } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
 import { teamOutfits, type Outfit } from '../engine/benchKits'
 import { picks, fitStages, kitIndex } from '../engine/benchWinners'
+import { chooseStars } from '../engine/gearChoices'
+import { recordMember } from './manualChanges'
 import { memberCode } from './investment'
 import { BudgetTag, BudgetNote } from './TeamBudget'
 import { isPaidCone } from '../engine/teamBudget'
@@ -122,12 +124,23 @@ export function PreviewButton({ open }: { open: () => void }) {
   )
 }
 
+// 榜单保留实测成绩。个人预览和载入只改登记角色，不重算其他三人的预算或配装。
+export function registeredParty(party: Config, hero: string, stars: number) {
+  if (!party.team.some((m) => m.id === hero && (m.eidolon ?? 0) !== stars)) return party
+  return {
+    ...party,
+    team: party.team.map((m) =>
+      m.id === hero ? recordMember(m, chooseStars(m, stars), ['eidolon']) : m,
+    ),
+  }
+}
 export function RankGear({
   line,
   tier,
   initial,
   pages,
   start = 0,
+  registeredStars,
   close,
   use,
 }: {
@@ -136,6 +149,7 @@ export function RankGear({
   initial: string
   pages: Page[]
   start?: number
+  registeredStars?: number
   close: () => void
   use?: (stage: string, cfg: Config) => void
 }) {
@@ -145,7 +159,12 @@ export function RankGear({
   const [stage, selectStage] = useState(initial)
   const [index, select] = useState(start)
   const current = frozen.find((x) => x.id === stage) ?? frozen[0]
-  const party = useMemo(() => current.build(), [current])
+  const original = useMemo(() => current.build(), [current])
+  const hero = original.team[start]
+  const party = useMemo(
+    () => (registeredStars == null ? original : registeredParty(original, hero.id, registeredStars)),
+    [original, hero.id, registeredStars],
+  )
   const grade = benchGrades[tier]
   const member = party.team[index]
   useEffect(() => {
@@ -211,9 +230,14 @@ export function RankGear({
             <b>{current.label}</b>
           )}
           <span>{current.result}</span>
+          {party !== original && (
+            <b>
+              {character(hero.id).name} · 实测 {hero.eidolon ?? 0} 魂 · 当前配装 {registeredStars} 魂
+            </b>
+          )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
-        {(grade === '低' || grade === '中') && (
+        {party === original && (grade === '低' || grade === '中') && (
           <div className="tb-strip">
             <BudgetTag line={line} tier={tier} roles={current.roles} details />
             <BudgetNote tier={tier} />

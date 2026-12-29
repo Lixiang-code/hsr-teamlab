@@ -23,7 +23,7 @@ const refreshMs = 180000
 const number = (n: number) => n.toLocaleString('zh-CN')
 
 async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const r = await fetch(url, { signal, cache: 'no-store' })
+  const r = await fetch(url, { signal, cache: url === '/api/boards' ? 'no-store' : 'default' })
   if (!r.ok) throw Error('未能读取本期成绩')
   return r.json()
 }
@@ -57,10 +57,25 @@ export function currentScores() {
   return loaded
 }
 let lastCheck = 0
-export function requestScores() {
-  // 从角色入口或队伍页直接查看分数时也检查公告，不重复触发同一轮请求。
-  if (Date.now() - lastCheck >= refreshMs) void update().catch(() => undefined)
-  if (loaded) return Promise.resolve(loaded)
+// 首次先确定可用批次，避免动态榜和安装包快照同时下载。更新时仍可立即使用旧批次。
+export function prepareBoards() {
+  const check = updating ?? (Date.now() - lastCheck >= refreshMs ? update() : undefined)
+  if (!check) return Promise.resolve()
+  const ready = check.catch(() => undefined)
+  if (getRevision()) return Promise.resolve()
+  // 公告或动态数据长时间无响应时允许回退到随包快照。迟到的合法版本仍可整体接管。
+  return new Promise<void>((resolve) => {
+    const timeout = window.setTimeout(resolve, 2500)
+    void ready.then(() => {
+      window.clearTimeout(timeout)
+      resolve()
+    })
+  })
+}
+export async function requestScores() {
+  const ready = prepareBoards()
+  if (!loaded) await ready
+  if (loaded) return loaded
   const revision = getRevision()
   const stamp = picks.stamp
   return (fetching ??= json<BenchData>(boardUrl('/team-scores.json', revision) + '?v=' + stamp)
@@ -186,6 +201,30 @@ function update() {
     updating = undefined
   })
   return updating
+}
+
+export function useScores(need: boolean) {
+  const revision = useBoardRevision()
+  const [scores, set] = useState<BenchData | undefined>(currentScores)
+  const [error, fail] = useState(false)
+  const [again, retry] = useState(0)
+  useEffect(() => {
+    if (!need) return
+    let alive = true
+    fail(false)
+    requestScores().then(
+      (data) => {
+        if (alive) set(data)
+      },
+      () => {
+        if (alive) fail(true)
+      },
+    )
+    return () => {
+      alive = false
+    }
+  }, [need, revision, again])
+  return { scores: currentScores() ?? scores, error, retry: () => retry((n) => n + 1) }
 }
 
 export function LiveBoard() {

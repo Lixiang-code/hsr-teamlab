@@ -21,7 +21,8 @@ import './race.css'
 export function TeamStyle({ line }: { line: Lineup }) {
   return (
     <span className={'race-tag ' + (line.style ?? 'safe')}>
-      {line.id.startsWith('scout-')?'探索 · ':''}{line.style ? styleNames[line.style] : '带生存'}
+      {line.id.startsWith('scout-') ? '探索 · ' : ''}
+      {line.style ? styleNames[line.style] : '带生存'}
     </span>
   )
 }
@@ -66,6 +67,7 @@ export function RacePanel({
   action,
   locked,
   hero,
+  registeredStars,
   kind = 'output',
   initialMode = -1,
   rival,
@@ -81,6 +83,7 @@ export function RacePanel({
   action?: (id: string, cfg?: Config) => void
   locked?: LockedBench
   hero?: string
+  registeredStars?: number
   rival?: BenchRow
   reference?: Lineup
   line?: Lineup
@@ -164,6 +167,7 @@ export function RacePanel({
           tier={tier}
           pages={preview}
           initial={stageIds[rowIndex]}
+          registeredStars={registeredStars}
           start={Math.max(0, line.team.indexOf(hero ?? ''))}
           close={() => showPreview(undefined)}
           use={action}

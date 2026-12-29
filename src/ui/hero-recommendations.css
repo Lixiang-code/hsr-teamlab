@@ -20,6 +20,18 @@ dialog.wide.hr-modal {
   padding: 0 8px;
   font-size: 13px;
 }
+.hr-filters {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.hr-tiers {
+  flex: 4;
+}
+.hr-levels {
+  flex: 6;
+}
+.hr-tiers,
 .hr-levels,
 .hr-controls .rec-sort {
   display: flex;
@@ -30,6 +42,7 @@ dialog.wide.hr-modal {
   padding: 3px;
   gap: 2px;
 }
+.hr-tiers button,
 .hr-levels button,
 .hr-controls .rec-sort button {
   flex: 1;
@@ -46,6 +59,7 @@ dialog.wide.hr-modal {
   margin-left: 3px;
   font-size: 11px;
 }
+.hr-tiers [aria-pressed='true'],
 .hr-levels [aria-pressed='true'] {
   background: var(--brand);
   color: var(--onbrand);
@@ -230,6 +244,21 @@ dialog.wide.hr-modal {
     grid-template-columns: minmax(0, 1fr) 118px;
     gap: 6px;
   }
+  .hr-filters {
+    display: contents;
+  }
+  .hr-style {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hr-levels {
+    grid-column: 1 / -1;
+  }
+  .hr-tiers button {
+    font-size: 12px;
+    padding-inline: 0;
+    white-space: nowrap;
+  }
   .hr-controls select {
     font-size: 12px;
     padding-inline: 4px;
@@ -338,10 +367,22 @@ dialog.wide.hr-modal {
     font-size: 12px;
   }
   .hr-summary {
+    gap: 3px;
     margin-block: 6px;
+  }
+  .hr-modal .hr-summary .hr-flat {
+    padding-inline: 4px 0;
+  }
+  .hr-summary .hsr-hint {
+    width: 20px;
+    min-width: 20px;
   }
 }
 @media (max-width: 355px) {
+  .hr-summary {
+    font-size: 10px;
+    letter-spacing: -0.15px;
+  }
   .hr-controls {
     grid-template-columns: minmax(0, 1fr) 100px;
     gap: 4px;

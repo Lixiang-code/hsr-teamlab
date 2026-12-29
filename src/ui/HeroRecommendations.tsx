@@ -3,26 +3,25 @@ import { ChevronDown, ArrowRight, Shirt } from 'lucide-react'
 import { heroPicks, type HeroPick, type HeroQuery } from '../engine/heroRecommendations'
 import { type Config, character } from '../engine/model'
 import { type Lineup } from '../engine/lineups'
-import { loadSeason } from '../engine/seasonRanking'
+import { getRevision } from '../engine/liveBoard'
+import { cachedSeason, loadSeason } from '../engine/seasonRanking'
 import { type SeasonTarget } from '../engine/seasonTargets'
 import { getStage } from '../engine/stages'
-import { gradeStars } from '../engine/gradeStars'
-import { chooseStars } from '../engine/gearChoices'
-import { type BenchData, benchNames, groupTeams } from '../engine/teamBench'
+import { gradeStars, starGroup } from '../engine/gradeStars'
+import { outfitStars } from '../engine/teamBudget'
+import { benchGrades, boardTiers, benchNames, groupTeams } from '../engine/teamBench'
 import { styleNames, referenceFor, type StyleFilter } from '../engine/rush'
 import { Avatar, Hint } from './Symbols'
 import { Modal, fmt, stat } from './common'
-import { useBoardRevision } from './LiveBoard'
+import { prepareBoards, useBoardRevision, useScores } from './LiveBoard'
 import { activeList, activeSeasons } from './seasonOrder'
 import { MemberMark, BudgetRules } from './TeamBudget'
-import { RankGear, gearPage, lockBench, lockedParty, presetParty } from './RankGear'
-import { recordMember } from './manualChanges'
+import { RankGear, gearPage, lockBench, lockedParty, presetParty, registeredParty } from './RankGear'
 import { RacePanel, TeamStyle } from './RacePanel'
 import './hero-recommendations.css'
 
 type Props = {
   id: string
-  board: { scores?: BenchData; error: boolean; retry: () => void }
   apply: (
     line: Lineup,
     tier: number,
@@ -37,7 +36,17 @@ type Nodes = Extract<HeroQuery, { kind: 'season' }>['nodes']
 const tierName = ['低配', '高配', '顶配', '中配']
 const modeName = { moc: '混沌', pf: '虚构', as: '末日', king: '仲裁' }
 const storageKey = (id: string) => 'hsr:recommend:stars:' + id
+const tierKey = (id: string) => 'hsr:recommend:tier:' + id
+function initialTier(id: string, stars: number) {
+  try {
+    const value = localStorage.getItem(tierKey(id))
+    if (value && boardTiers.some((t) => String(t) === value)) return Number(value)
+  } catch {}
+  if (stars >= gradeStars(id, '高')) return 1
+  return stars >= gradeStars(id, '中') ? 3 : 0
+}
 function initialStars(id: string) {
+  if (starGroup(id) === '开拓者及四星') return 6
   try {
     const value = localStorage.getItem(storageKey(id))
     if (value && /^[0-6]$/.test(value)) return Number(value)
@@ -47,28 +56,56 @@ function initialStars(id: string) {
   return gradeStars(id, '高')
 }
 
+// 只预取当前默认玩法的动态快照，和点击共用同一请求，不启动推演。
+export async function warmRecommendations() {
+  await prepareBoards()
+  const revision = getRevision()
+  if (!revision || document.hidden) return
+  const latest = activeSeasons()[0]
+  await Promise.allSettled(
+    activeList()
+      .filter((t) => t.mode === latest.mode)
+      .map((t) => loadSeason(t, revision)),
+  )
+}
+
 // 和攻略共用同一批发布数据。未加载完的其他期、其他节点不能混到新结果中。
 function useRoutes(nodes: SeasonTarget[], revision: string, enabled: boolean) {
   const [result, put] = useState<{ nodes: SeasonTarget[]; revision: string; rows: Nodes }>()
   const [attempt, retry] = useState(0)
+  const cached = useMemo(() => {
+    if (!enabled) return
+    const warm: Nodes = []
+    for (const target of nodes) {
+      const data = cachedSeason(target, revision)
+      if (!data) return
+      warm.push({ target, data })
+    }
+    return warm
+  }, [nodes, revision, enabled])
   useEffect(() => {
     if (!enabled) return
     let ignore = false
-    Promise.allSettled(
-      nodes.map(async (target) => ({ target, data: await loadSeason(target, revision) })),
-    ).then((batch) => {
-      if (!ignore)
+    const load = async () => {
+      await prepareBoards()
+      if (ignore || cached || getRevision() !== revision) return
+      const batch = await Promise.allSettled(
+        nodes.map(async (target) => ({ target, data: await loadSeason(target, revision) })),
+      )
+      if (!ignore && getRevision() === revision)
         put({
           nodes,
           revision,
           rows: batch.flatMap((b) => (b.status === 'fulfilled' ? [b.value] : [])),
         })
-    })
+    }
+    void load()
     return () => {
       ignore = true
     }
-  }, [nodes, revision, enabled, attempt])
-  const rows = result?.nodes === nodes && result.revision === revision ? result.rows : undefined
+  }, [nodes, revision, enabled, attempt, cached])
+  const rows =
+    cached ?? (result?.nodes === nodes && result.revision === revision ? result.rows : undefined)
   return {
     rows,
     retry: () => {
@@ -118,14 +155,13 @@ function Entry({
   hero: string
   stars: number
   apply: Props['apply']
-  board: Props['board']
+  board: ReturnType<typeof useScores>
   children?: React.ReactNode
 }) {
   const [details, show] = useState(false)
   const { line, tier, stage, roles, row, target, score } = pick
   const locked = useMemo(() => (score ? lockBench(line, tier) : undefined), [score, line, tier])
   const { main, sub } = metric(pick, kind)
-  const proxy = stars >= 3 && stars <= 5
   const title = line.team.map((id) => character(id).name).join(' / ')
   function load(which = stage, cfg?: Config, compare = false) {
     const party =
@@ -133,15 +169,7 @@ function Entry({
       (locked
         ? lockedParty(line, tier, which, locked)
         : presetParty({ ...line, roles }, tier, stage, row?.choice))
-    const chosen = proxy
-      ? {
-          ...party,
-          team: party.team.map((m) =>
-            m.id === hero ? recordMember(m, chooseStars(m, stars), ['eidolon']) : m,
-          ),
-        }
-      : party
-    apply(line, tier, which, hero, compare, chosen)
+    apply(line, tier, which, hero, compare, registeredParty(party, hero, stars))
   }
   const choice = row?.choice && getStage(stage)?.choices?.find((x) => x.key === row.choice)?.name
   return (
@@ -205,6 +233,7 @@ function Entry({
           line={line}
           tier={tier}
           start={line.team.indexOf(hero)}
+          registeredStars={stars}
           initial={stage}
           pages={[
             gearPage(
@@ -215,7 +244,6 @@ function Entry({
               <>
                 {main} · 通关 {row.clear}/{pick.samples}
                 {choice ? ' · ' + choice : ''}
-                {proxy ? ' · 参考 2 魂，载入 ' + stars + ' 魂' : ''}
                 <br />
                 {title}
               </>,
@@ -239,6 +267,7 @@ function Entry({
             initialMode={pick.mode}
             locked={locked}
             hero={hero}
+            registeredStars={stars}
             line={line}
             reference={referenceFor(line)}
             rival={line.vs ? board.scores?.rows.find((s) => s.id === line.vs) : undefined}
@@ -251,10 +280,12 @@ function Entry({
   )
 }
 
-export function Recommendations({ id, board, apply, close }: Props) {
+export function Recommendations({ id, apply, close }: Props) {
   const revision = useBoardRevision()
   const seasons = activeSeasons()
   const [stars, register] = useState(() => initialStars(id))
+  const fixed = starGroup(id) === '开拓者及四星'
+  const [tier, setTier] = useState(() => initialTier(id, stars))
   const [kind, priority] = useState<HeroQuery['kind']>('season')
   const [route, selectRoute] = useState('')
   const [mode, selectMode] = useState<number>()
@@ -273,43 +304,75 @@ export function Recommendations({ id, board, apply, close }: Props) {
   )
   const { rows, retry } = useRoutes(nodes, revision, kind === 'season')
   const selectedMode = mode ?? seasons[0].index
+  const board = useScores(kind !== 'season')
   const scores = board.scores
   const picks = useMemo(() => {
-    if (kind === 'season') return rows && heroPicks(id, stars, style, { kind, nodes: rows })
-    return scores && heroPicks(id, stars, style, { kind, data: scores, mode: selectedMode })
-  }, [id, stars, style, kind, rows, scores, selectedMode])
+    if (kind === 'season') return rows && heroPicks(id, stars, style, { kind, nodes: rows }, tier)
+    return scores && heroPicks(id, stars, style, { kind, data: scores, mode: selectedMode }, tier)
+  }, [id, stars, tier, style, kind, rows, scores, selectedMode])
   const byId = new Map(picks?.map((p) => [p.line.id, p]))
   const families = groupTeams(id, picks?.map((p) => p.line) ?? [])
   const ordered = flat ? (picks?.map(({ line }) => ({ options: [line] })) ?? []) : families
   const partial = kind === 'season' && rows && rows.length < nodes.length
   const failed = kind === 'season' ? partial : board.error
-  const proxy = stars >= 3 && stars <= 5
+  const measured = (picks ?? []).map((p) => outfitStars(id, benchGrades[tier], p.roles))
+  const minStars = Math.min(...measured)
+  const maxStars = Math.max(...measured)
+  const adjusted = !fixed && minStars < stars
   const selected = kind === 'season' ? scope : String(selectedMode)
-  const key = [revision, kind, selected, stars, style, flat].join('/')
+  const key = [revision, kind, selected, tier, stars, style, flat].join('/')
   return (
     <Modal title={character(id).name + ' · 推荐队伍'} wide className="hr-modal" close={close}>
       <div className="hr-controls">
-        <div className="hr-levels" role="group" aria-label="登记星魂">
-          {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-            <button
-              type="button"
-              key={n}
-              aria-pressed={stars === n}
-              aria-label={n + '魂'}
-              onClick={() => {
-                register(n)
-                expand([])
-                try {
-                  localStorage.setItem(storageKey(id), String(n))
-                } catch {}
-              }}
+        <div className="hr-filters">
+          <div className="hr-tiers" role="group" aria-label="队伍档位">
+            {boardTiers.map((g) => (
+              <button
+                type="button"
+                key={g}
+                aria-pressed={tier === g}
+                onClick={() => {
+                  setTier(g)
+                  expand([])
+                  try {
+                    localStorage.setItem(tierKey(id), String(g))
+                  } catch {}
+                }}
+              >
+                {tierName[g]}
+              </button>
+            ))}
+          </div>
+          {!fixed && (
+            <div
+              className="hr-levels"
+              role="group"
+              aria-label="登记星魂"
+              title="仅匹配该角色星魂不高于所选值的队伍"
             >
-              {n}
-              <small>魂</small>
-            </button>
-          ))}
+              {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={stars === n}
+                  aria-label={n + '魂'}
+                  onClick={() => {
+                    register(n)
+                    expand([])
+                    try {
+                      localStorage.setItem(storageKey(id), String(n))
+                    } catch {}
+                  }}
+                >
+                  {n}
+                  <small>魂</small>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <select
+          className="hr-style"
           aria-label="队伍类型"
           value={style}
           onChange={(e) => {
@@ -387,8 +450,12 @@ export function Recommendations({ id, board, apply, close }: Props) {
               : '读取榜单中…'}
         </span>
         <span>
-          {proxy
-            ? '参考 2 魂 · 载入 ' + stars + ' 魂'
+          {adjusted
+            ? '实测 ' +
+              (minStars === maxStars ? minStars : minStars + '–' + maxStars) +
+              ' 魂 · 载入 ' +
+              stars +
+              ' 魂'
             : kind === 'season'
               ? current.first.season
               : kind === 'output'
@@ -400,11 +467,12 @@ export function Recommendations({ id, board, apply, close }: Props) {
         </button>
         <Hint title="推荐依据">
           <p>
-            登记的星魂保存在本机。3 至 5 魂按 2 魂搜索，展示 2
-            魂实测，载入时换回登记星魂。其余星魂只展示本人星魂匹配的队伍。
+            {fixed
+              ? '开拓者和四星固定按 6 魂，只需选队伍档位。'
+              : '选择队伍档位和持有星魂。只看该档中本人星魂不高于所选值的队伍，选择按角色保存在本机。头像和成绩来自实测，查看配装和载入时只把本人换成登记星魂，队友照搬榜单。更换星魂后的成绩需重新推演。'}
           </p>
           <p>
-            从最新发布的四档正式成绩中筛选，包含本期发现。同队只留成绩最好的一套。虚构、末日看最高分，混沌看最少耗轮和行动值，仲裁看最快通关。可按分路单独查看。
+            从所选档位最新发布的正式成绩中筛选，包含本期发现。同队只留成绩最好的一套。虚构、末日看最高分，混沌看最少耗轮和行动值，仲裁看最快通关。可按分路单独查看。
           </p>
           <p>
             输出比较前 300
@@ -424,7 +492,8 @@ export function Recommendations({ id, board, apply, close }: Props) {
       <div className="recommend-list hr-list" key={key}>
         {picks?.length === 0 && !failed && (
           <p className="hr-empty">
-            该条件下暂无{proxy ? 2 : stars}魂实测阵容，可换星魂、玩法或队伍类型。
+            {tierName[tier]}暂无{!fixed && (stars === 0 ? '0 魂' : stars + ' 魂及以下')}
+            实测阵容，可换档位、玩法或队伍类型。
           </p>
         )}
         {ordered.map(({ options }) => {
