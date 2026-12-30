@@ -6,7 +6,7 @@
 
 ## 0.30.0 已实现
 
-**[#1 个人 BOX 与整套推荐](https://github.com/Lixiang-code/hsr-teamlab/issues/1) 首版已交付。** 玩家可以在本机保存角色、星魂、奇缘和光锥库存，导出备份并在下期继续使用。「我的攻略」按当前持有量分配角色和光锥，给出单关或多队推荐。遗器使用四档期望面板。[试用演示 BOX](docs/box-inventory.md#用演示库存试一次三队分配)
+**[#1 个人 BOX 与整套推荐](https://github.com/Lixiang-code/hsr-teamlab/issues/1) 首版已交付。** 玩家可以在本机保存角色、星魂、奇缘和光锥库存，导出备份并在下期继续使用。「我的攻略」按当前持有量分配角色和光锥，给出单关或多队推荐。遗器使用四档期望面板。[刷取清单](docs/box-inventory.md#遗器推荐)按四种玩法合并需求，点套装可查看各部位和角色明细。[试用演示 BOX](docs/box-inventory.md#用演示库存试一次三队分配)
 
 后续可把[六选四与加金比较](docs/joint.md)接到个人库存，比较新增一金或两金后，哪些队伍和穿戴值得一起调整。当前个人试算只使用已有资源。
 
@@ -22,11 +22,11 @@
 | [#4 后台阵容推演](https://github.com/Lixiang-code/hsr-teamlab/issues/4) | [轮询、断点、四档复核和发布](docs/board-maintenance.md) | 持续评估新队的独立分队价值 |
 | [#2 退役和复测](https://github.com/Lixiang-code/hsr-teamlab/issues/2) | [连续两期玩法退役、四玩法综合退役、低档联动与复查](docs/board-maintenance.md#赛期结算和回归) | 跨期跟踪误退和实际节约的计算量 |
 
-## 怎样跟着战报看懂每一步？
+## 已实现的战报改版
 
-[提案 #9 · 优化战报播放 UI](https://github.com/Lixiang-code/hsr-teamlab/issues/9) · [设计备忘与复现截图](docs/replay-ui.md)
+[提案 #9 · 优化战报播放 UI](https://github.com/Lixiang-code/hsr-teamlab/issues/9) · [回放示例与设计备忘](docs/replay-ui.md#演示场次)
 
-让当前行动和播放键在首屏同时可见。同一行动值发生多次出手时，按实际顺序展开，区分逐条事件与回合时点。查完战技点、能量和伤害分段后，能回到同一场的同一步。
+攻略和个人 BOX 可直接打开对应场次。战斗播放显示出手目标和附伤，行动轴按回合展开同刻事件并标出抉择点。切换视图保留当前事件。后续可用更多实战样本核对场地机制穿插时的附伤归属。
 
 ## 愿意重开 30 次，能凹到目标分吗？
 
