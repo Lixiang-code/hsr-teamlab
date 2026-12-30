@@ -141,6 +141,15 @@
 .bx-farm-modes small {
   font-size: 12px;
 }
+.bx-farm-run[data-pending] {
+  background: var(--bx-farm-inset);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.bx-farm-run .bx-farm-missing {
+  color: var(--ink);
+  margin: 2px 0;
+}
 .bx-farm-run > div {
   flex: 1;
   min-width: min(240px, 100%);
@@ -650,7 +659,7 @@
   .bx-farm-run:has(.bx-farm-refresh) > div {
     min-width: 0;
   }
-  .bx-farm-run:has(.bx-farm-refresh) > div p {
+  .bx-farm-run:not([data-pending]):has(.bx-farm-refresh) > div p {
     display: none;
   }
   .bx-farm-top p[role='status'] {

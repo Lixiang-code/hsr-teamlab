@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { guideSources, quickBudget, scopes, type GuideGrade } from '../engine/boxGuide'
 import { getRevision } from '../engine/liveBoard'
 import type { PersonalBox } from '../engine/personalBox'
@@ -81,7 +81,8 @@ export function useBoxFarm(
     task?.worker.terminate()
   }
 
-  useEffect(() => {
+  // 换库存、档位或分组时，先清掉旧成绩再绘制，避免短暂显示上一份刷取清单。
+  useLayoutEffect(() => {
     let disposed = false
     setRecords({})
     setLoading(true)

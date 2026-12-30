@@ -196,20 +196,24 @@ export function BoxFarm({
   const [detail, inspect] = useState<BoxTeamSnapshot>()
   const [selectedSet, showSet] = useState<Demand>()
   const modes = [...new Set(groups.map((g) => g.nodes[0].mode))]
-  const active = groups.filter((g) => !exclude.includes(g.nodes[0].mode))
-  const sets = useMemo(
-    () =>
-      relicDemand(
-        groups.flatMap(({ id, nodes }) =>
-          exclude.includes(nodes[0].mode)
-            ? []
-            : (records[id]?.plan?.rows.flatMap((row) =>
-                row.config.team.map((member) => ({ member, group: id, mode: nodes[0].mode })),
-              ) ?? []),
+  const active = useMemo(
+    () => groups.filter((g) => !exclude.includes(g.nodes[0].mode)),
+    [groups, exclude],
+  )
+  const missing = active.filter((g) => !records[g.id]?.plan)
+  const known = active.length - missing.length
+  // 每组都要有能同时上场的方案。只缺一路时也不能把部分需求当成完整清单。
+  const ready = !loading && !progress && active.length > 0 && missing.length === 0
+  const sets = useMemo(() => {
+    if (!ready) return []
+    return relicDemand(
+      active.flatMap(({ id, nodes }) =>
+        records[id].plan!.rows.flatMap((row) =>
+          row.config.team.map((member) => ({ member, group: id, mode: nodes[0].mode })),
         ),
       ),
-    [groups, records, exclude],
-  )
+    )
+  }, [ready, active, records])
   if (!visible) return null
   const term = normalizeSearch(query)
   const shown = sets.filter(
@@ -220,8 +224,13 @@ export function BoxFarm({
         s.heroes.some((id) => matchesMember(id, term)) ||
         s.needs.some((n) => normalizeSearch(slots[n.slot] + n.label).includes(term))),
   )
-  const missing = active.filter((g) => !records[g.id]?.plan)
-  const known = active.length - missing.length
+  const selectedModes = modes.filter((mode) => !exclude.includes(mode))
+  const pending = selectedModes.flatMap((mode) => {
+    const parts = missing.filter((g) => g.nodes[0].mode === mode)
+    if (!parts.length) return []
+    const labels = parts.map((g) => g.title).join('、')
+    return [farmNames[mode] + (mode === 'king' || scope === 'solo' ? '（' + labels + '）' : '')]
+  })
   const available = missing.filter((g) => g.nodes.length * 4 <= size)
   const people = new Set(shown.flatMap((s) => s.heroes)).size
   const upper = available.reduce((sum, g) => sum + g.nodes.length * quickBudget(scopes.quick.teams), 0)
@@ -342,7 +351,7 @@ export function BoxFarm({
             )
           })}
         </div>
-        <div className="bx-farm-run">
+        <div className="bx-farm-run" data-pending={(!loading && missing.length > 0) || undefined}>
           <div>
             <b>
               {loading
@@ -365,19 +374,26 @@ export function BoxFarm({
                 max={progress.total || 1}
               />
             )}
-            {!loading && (
-              <p>
-                {progress
-                  ? '站内切页继续计算，每组完成后保存。'
-                  : upper
-                    ? '优先复用已有成绩，勾选的挑战最多补算 ' + upper + ' 场。'
-                    : ''}
-                {scope === 'solo'
-                  ? '各节点独立选队，不代表可同时上场。'
-                  : !exclude.includes('king')
-                    ? '仲裁分三骑士、王棋、绝境三组。'
-                    : ''}
+            {!loading && missing.length > 0 && (
+              <p className="bx-farm-missing">
+                还缺 {missing.length} 组 · {pending.join('、')}
               </p>
+            )}
+            {progress ? (
+              <p>站内切页可继续补算，所选挑战全部有成绩后自动显示刷取清单。</p>
+            ) : !loading && missing.length > 0 ? (
+              <p>
+                补齐所选挑战后显示刷取清单。
+                {upper > 0 && '已有成绩会复用，最多补算 ' + upper + ' 场。'}
+              </p>
+            ) : (
+              ready && (
+                <p>
+                  {scope === 'solo'
+                    ? '各节点独立选队，不代表可同时上场。'
+                    : !exclude.includes('king') && '仲裁分三骑士、王棋、绝境三组。'}
+                </p>
+              )
             )}
           </div>
           {progress ? (
@@ -409,7 +425,7 @@ export function BoxFarm({
         )}
         {notice && <p role="status">{notice}</p>}
         {volatile && <p className="bx-farm-warning">本机存储不可用，新成绩可能只在当前页面保留。</p>}
-        {known > 0 && (
+        {ready && (
           <details className="bx-farm-sources">
             <summary>
               <Users size={16} />
@@ -460,6 +476,10 @@ export function BoxFarm({
             <h2>
               刷取清单{' '}
               <small>
+                {selectedModes.length === 1
+                  ? farmNames[selectedModes[0]]
+                  : selectedModes.length + ' 种玩法'}
+                {' · '}
                 {shown.length} 套 · {people} 个角色形态
               </small>
             </h2>
@@ -523,18 +543,11 @@ export function BoxFarm({
             </p>
           )}
         </section>
-      ) : (
-        !loading &&
-        !progress && (
-          <div className="bx-farm-empty">
-            <Gem size={26} />
-            <b>{known ? '所选玩法还没有可用的整套成绩' : '有了挑战成绩，就能整理刷取清单'}</b>
-            <p>按套装查看谁能用、哪些部位值得留、优先看哪些副属性。无需录入已有遗器。</p>
-          </div>
-        )
-      )}
-      {selectedSet && <SetDetail set={selectedSet} close={() => showSet(undefined)} />}
-      {detail && <Detail team={detail} close={() => inspect(undefined)} apply={apply} />}
+      ) : ready ? (
+        <div className="bx-farm-empty">所选队伍没有可汇总的遗器配装。</div>
+      ) : null}
+      {ready && selectedSet && <SetDetail set={selectedSet} close={() => showSet(undefined)} />}
+      {ready && detail && <Detail team={detail} close={() => inspect(undefined)} apply={apply} />}
     </div>
   )
 }
