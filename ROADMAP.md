@@ -22,6 +22,12 @@
 | [#4 后台阵容推演](https://github.com/Lixiang-code/hsr-teamlab/issues/4) | [轮询、断点、四档复核和发布](docs/board-maintenance.md) | 持续评估新队的独立分队价值 |
 | [#2 退役和复测](https://github.com/Lixiang-code/hsr-teamlab/issues/2) | [连续两期玩法退役、四玩法综合退役、低档联动与复查](docs/board-maintenance.md#赛期结算和回归) | 跨期跟踪误退和实际节约的计算量 |
 
+## 怎样跟着战报看懂每一步？
+
+[提案 #9 · 优化战报播放 UI](https://github.com/Lixiang-code/hsr-teamlab/issues/9) · [设计备忘与复现截图](docs/replay-ui.md)
+
+让当前行动和播放键在首屏同时可见。同一行动值发生多次出手时，按实际顺序展开，区分逐条事件与回合时点。查完战技点、能量和伤害分段后，能回到同一场的同一步。
+
 ## 愿意重开 30 次，能凹到目标分吗？
 
 [提案 #3 · 极端凹分求解器](https://github.com/Lixiang-code/hsr-teamlab/issues/3)
