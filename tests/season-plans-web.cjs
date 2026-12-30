@@ -8,6 +8,76 @@ const { identity } = require('../src/engine/model.ts')
 const { boardTiers } = require('../src/engine/teamBench.ts')
 const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
 const folder = process.env.SCREENSHOTS
+
+// 随包成绩不一定有调速或操作优化。临时副本保留真实的四档队伍、金数和列宽。
+async function soloLayout(page, width) {
+  const errors = await page.locator('.sp-cols-1').evaluate((sheet) => {
+    const copy = sheet.cloneNode(true)
+    sheet.replaceWith(copy)
+    try {
+      const errors = []
+      const teams = [...copy.querySelectorAll('.sp-team')]
+      const orders = ['藿藿 -0.9 速', '瓦尔特 +1.2 速', '开拓者·记忆 +0.3 速']
+      for (const [i, team] of teams.entries()) {
+        team.querySelectorAll('.board-order,.board-tactic').forEach((tag) => tag.remove())
+        const tags = team.querySelector('.tb-tag').parentElement
+        if (orders[i])
+          tags.insertAdjacentHTML(
+            'beforeend',
+            '<span class="board-order"><svg width="13" height="13"></svg>' + orders[i] + '</span>',
+          )
+        if (i === 2)
+          tags.insertAdjacentHTML(
+            'beforeend',
+            '<span class="board-tactic"><svg width="13" height="13"></svg>操作优化</span>',
+          )
+      }
+      const rect = (el) => el.getBoundingClientRect()
+      const first = [...teams[0].querySelectorAll('.hsr-face')].map(rect)
+      for (const team of teams) {
+        const label = team.getAttribute('aria-label')
+        const slots = team.querySelectorAll('.sp-faces > span')
+        if (team.scrollWidth > team.clientWidth + 1) errors.push([label, '横向溢出'])
+        if (slots.length !== 4) errors.push([label, '头像数', slots.length])
+        for (const [i, slot] of slots.entries()) {
+          const face = rect(slot.querySelector('.hsr-face'))
+          const mark = rect(slot.querySelector('.tb-member'))
+          if (Math.abs(face.x - first[i].x) > 1) errors.push([label, '头像错列', i, face.x, first[i].x])
+          if (mark.top < face.bottom || Math.abs(mark.left + mark.right - face.left - face.right) > 2)
+            errors.push([label, '星魂光锥错位', i])
+        }
+        const cells = [
+          ...team.querySelectorAll(
+            '.hsr-face,.tb-member,.sp-points,.tb-tag strong,.board-order,.board-tactic',
+          ),
+        ]
+        const bounds = rect(team)
+        for (const [i, el] of cells.entries()) {
+          const a = rect(el)
+          if (
+            !a.width ||
+            !a.height ||
+            a.left < bounds.left - 1 ||
+            a.right > bounds.right + 1 ||
+            a.top < bounds.top - 1 ||
+            a.bottom > bounds.bottom + 1
+          )
+            errors.push([label, '标签越界', el.className])
+          for (const other of cells.slice(i + 1)) {
+            const b = rect(other)
+            if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+              errors.push([label, '重叠', el.className, other.className])
+          }
+        }
+      }
+      return errors
+    } finally {
+      copy.replaceWith(sheet)
+    }
+  })
+  assert.deepEqual(errors, [], '单队头像或标签布局异常 ' + width + 'px')
+}
+
 async function check(browser, width) {
   const page = await browser.newPage({
     viewport: { width, height: 1080 },
@@ -133,12 +203,20 @@ async function check(browser, width) {
         await ready(2)
       }
     }
-    for (const name of ['王棋', '绝境']) {
-      await btn(name).click()
-      await ready(1)
-    }
-    await snap('king')
+  } else {
+    await btn('异相仲裁').click()
+    await ready(3)
   }
+  for (const name of ['王棋', '绝境']) {
+    await btn(name).click()
+    await page
+      .locator('.sp-team[aria-label*=" ' + name + ' "]')
+      .first()
+      .waitFor()
+    await ready(1)
+    await soloLayout(page, width)
+  }
+  await snap('king')
   assert.deepEqual(workers, [])
   if (width === 1360 && process.env.UI_ONLY !== '1') {
     await btn('末日幻影').click()

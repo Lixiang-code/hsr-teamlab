@@ -14,10 +14,6 @@
   font-size: 11px;
   font-weight: 650;
 }
-.sp-team > .board-tactic {
-  grid-column: 1/-1;
-  justify-self: center;
-}
 .hr-copy .hr-tags:has(.board-tactic) {
   flex-wrap: wrap;
   row-gap: 2px;

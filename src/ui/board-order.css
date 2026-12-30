@@ -15,10 +15,6 @@
   background: var(--light);
   white-space: nowrap;
 }
-.sp-team > .board-order {
-  grid-column: 1/-1;
-  justify-self: center;
-}
 .hr-copy .hr-tags:has(.board-order) {
   flex-shrink: 1;
   flex-wrap: wrap;

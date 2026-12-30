@@ -63,8 +63,13 @@ function total(nodes: SeasonTarget[], s: Observed) {
     { best: b } = s
   if (mode === 'pf' || mode === 'as') return fmt(b.score) + ' 分'
   if (!b.won) return '未通关'
-  if (mode === 'moc') return b.turns + 'T · ' + stat(b.av) + ' 行动值'
-  return (nodes[0].maxScore === 1 ? '' : b.score + ' 星 · ') + stat(b.av) + ' 行动值'
+  const label = mode === 'moc' ? b.turns + 'T' : nodes[0].maxScore === 1 ? '' : b.score + ' 星'
+  return (
+    <>
+      {label && label + ' · '}
+      <span>{stat(b.av)} 行动值</span>
+    </>
+  )
 }
 function part(p: PlanEntry, trial?: SeasonTrial) {
   const { row: r, target: t } = p
@@ -361,7 +366,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
           {targets.map((t) => (
             <span key={t.id}>{title(t)}</span>
           ))}
-          <span>最佳组 · 达标次数</span>
+          <span>{solo ? '最佳成绩' : '最佳组'} · 达标次数</span>
         </div>
         {plans.map((plan, idx) => {
           const g = boardTiers[idx]
@@ -412,16 +417,24 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
                           ))}
                         </span>
                         <span className="sp-points">
+                          {solo && <b>{l.name}</b>}
                           <span>
                             {!free && locks[g][t.id] === l.id && <Pin size={12} />}
-                            {p.alternate ? '备选光锥 · ' : ''}
-                            {skill ?? l.name}
+                            {p.alternate && (solo ? '备选光锥' : '备选光锥 · ')}
+                            {solo && skill && <Sparkles size={13} />}
+                            {skill ?? (solo ? '' : l.name)}
                           </span>
-                          <b>{part(p, trial)}</b>
+                          {(!solo || !plan.summary) && <b>{part(p, trial)}</b>}
                         </span>
-                        <BudgetTag line={l} tier={g} roles={r.roles} compact />
-                        <OrderTag roles={r.roles} />
-                        <TacticTag tactic={r.tactic} />
+                        <span className="sp-tags">
+                          <BudgetTag line={l} tier={g} roles={r.roles} compact />
+                          {(r.roles.$order || r.tactic) && (
+                            <span className="sp-tuning">
+                              <OrderTag roles={r.roles} />
+                              <TacticTag tactic={r.tactic} />
+                            </span>
+                          )}
+                        </span>
                         {!plan.summary && (
                           <small>
                             {t.mode === 'pf' ? '单关最高' : '通关 ' + r.clear + '/' + p.samples}
@@ -447,7 +460,9 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
         <div className="sp-caption">
           <span>
             {selected?.summary
-              ? '分项取同一组，点队伍查看单关最佳场。'
+              ? solo
+                ? '点队伍查看关卡增益和四人配装。'
+                : '分项取同一组，点队伍查看单关最佳场。'
               : '单关各取最佳场，建议复核整套。'}
           </span>
           {selected && (
@@ -455,7 +470,10 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
               {selected.summary &&
                 selected.summary.prism > 0 &&
                 '棱彩 ' + selected.summary.prism + '/' + selected.summary.count + ' · '}
-              {selected.summary && '本档最佳组第 ' + (selected.summary.best.sample + 1) + ' 场 · '}
+              {selected.summary &&
+                (solo ? '本档最佳第 ' : '本档最佳组第 ') +
+                  (selected.summary.best.sample + 1) +
+                  ' 场 · '}
               {selected.picks.some((p) => p.row.pending)
                 ? '旧成绩待更新'
                 : selected.picks.some((p) => p.row.budgetPending)
