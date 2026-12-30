@@ -155,7 +155,7 @@ export function useBoxGuide(
     busy(false)
     tell('已停止。再次开始将跳过已完成的场次。')
   }
-  function run(depth: Depth, solo?: Source, verify?: TestRow) {
+  function run(depth: Depth | 'review', solo?: Source, verify?: TestRow) {
     if (!ready || worker.current) return
     const rows = new Map(results)
     let w: Worker
@@ -177,6 +177,31 @@ export function useBoxGuide(
       busy(false)
       tell(text)
     }
+    const scores = ready.scores
+    const completed = () => Object.fromEntries([...rows].map(([key, r]) => [key, r.trials.length]))
+    let review = !solo && !verify && depth !== 'quick' && nodes.length > 1
+    function checkCones(previous?: GuideProgress) {
+      review = false
+      // 手动复核直接用当前显示的整套。搜索结束后则在全部六场数据（含旧记录）中选出整套。
+      const finalists =
+        !previous && plan
+          ? plan.keys.map((k) => rows.get(k)!)
+          : [...rows.values()].filter((r) => r.trials.length === scopes.full.samples)
+      const lists = nodes.map((t) => finalists.filter((r) => r.stage === t.id))
+      show({ done: 0, total: 0, reused: 0, phase: '核对跨队光锥占用' })
+      w.postMessage({
+        type: 'review',
+        input: {
+          box,
+          grade,
+          scores,
+          targets: nodes,
+          lists,
+          known: completed(),
+          previous,
+        },
+      })
+    }
     w.onerror = () => finish('计算线程中断，已保留完成的场次。')
     w.onmessage = ({ data }: MessageEvent<GuideMessage>) => {
       if (worker.current !== w) return
@@ -197,15 +222,21 @@ export function useBoxGuide(
       for (const h of data.hints) ready.hints[h.key] = h.retry
       if (batch.size) setResults(new Map(rows))
       if (batch.size || data.hints.length)
-        void saveGuide(ready.space, [...batch.values()], data.hints).catch(() => warn(storageWarning))
-      show(data.progress)
-      if (data.finished)
-        finish(
-          solo || verify
-            ? (verify?.name ?? solo!.line.name) + ' · 6 场完成'
-            : scopes[depth].name + '完成',
+        void saveGuide(ready.space, grade, [...batch.values()], data.hints).catch(() =>
+          warn(storageWarning),
         )
+      if (data.finished && review) return checkCones(data.progress)
+      show(data.progress.total ? data.progress : undefined)
+      if (!data.finished) return
+      if (depth === 'review')
+        return finish(data.progress.total ? '整套光锥复核完成' : '已复核光锥，无需重复试算。')
+      finish(
+        solo || verify
+          ? (verify?.name ?? solo!.line.name) + ' · 6 场完成'
+          : scopes[depth].name + '完成',
+      )
     }
+    if (depth === 'review') return checkCones()
     const adaptive = !solo && !verify && (depth === 'deep' || depth === 'wide')
     w.postMessage({
       type: 'run',
@@ -216,8 +247,8 @@ export function useBoxGuide(
         lists: verify ? [] : solo ? [[solo]] : ready.lists,
         verify,
         solo: !!solo,
-        scores: ready.scores,
-        known: adaptive ? {} : Object.fromEntries([...rows].map(([key, r]) => [key, r.trials.length])),
+        scores,
+        known: adaptive ? {} : completed(),
         history: adaptive
           ? Object.fromEntries([...rows].map(([k, { trials, damage }]) => [k, { trials, damage }]))
           : undefined,

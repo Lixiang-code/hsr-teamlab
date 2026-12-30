@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { autoVersion } from '../src/engine/auto'
+import { makeQueue, type GuideGrade, type TestRow } from '../src/engine/boxGuide'
+import { lineupById } from '../src/engine/lineups'
+import { version } from '../src/engine/model'
+import { setHero, setConeCount } from '../src/engine/personalBox'
+import type { SeasonTrial } from '../src/engine/seasonRanking'
+import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
+import { gearRevision, guideRevision } from '../src/ui/boxGuideCache'
+import { inspectGuideBackup, packGuideRow, unpackGuideRow } from '../src/ui/boxGuideBackup'
+import { exportBox, readBox, readBoxBackup } from '../src/ui/boxSession'
+
+const session = readBox(readFileSync('examples/demo-box.json', 'utf8'))!
+const { box } = session
+const sample: Record<SeasonTarget['mode'], SeasonTrial> = {
+  moc: [null, 2, 370.03, 1],
+  pf: [25120, null, null, 1],
+  as: [3600, null, 400, 1],
+  king: [1, 5, 699.8, 1],
+}
+function fixture(target: SeasonTarget, grade: GuideGrade, n: number, id = 'luna-concert'): TestRow {
+  const line = lineupById.get(id)!
+  const [draft] = makeQueue({ box, grade, known: {}, depth: 'quick', lists: [[{ line, target }]] })[0]
+  return {
+    ...draft,
+    trials: Array.from({ length: n }, () => sample[target.mode]),
+    damage: Array.from({ length: n }, (_, i) => 1250000.75 + i),
+  }
+}
+
+test('四种玩法的单场预筛和正式实测可以按原编号还原，保留奇缘、定位和否定的乐观建议', () => {
+  const grades = ['低', '中', '高', '极高'] as const
+  for (const [i, target] of seasonTargets.entries()) {
+    const grade = grades[i % grades.length]
+    const original = fixture(target, grade, (i % 6) + 1, i % 2 ? 'sparxie-aha' : 'luna-concert')
+    const packed = JSON.parse(JSON.stringify(packGuideRow(original, false)))
+    assert(!('config' in packed))
+    const { row, retry } = unpackGuideRow(packed, box, grade)
+    assert.equal(retry, false)
+    assert.deepEqual(row, original)
+  }
+})
+
+const node = seasonTargets.find((t) => t.mode === 'as')!
+const source = fixture(node, '中', 2)
+test('尚未加载动态榜时仍能恢复探索阵容，无建议和建议补测分别保留', () => {
+  const found = { ...source, line: 'discovery-local-demo', name: '演示探索队' }
+  assert(!lineupById.has(found.line))
+  for (const flag of [undefined, true]) {
+    const { row, retry } = unpackGuideRow(packGuideRow(found, flag), box, '中')
+    assert.deepEqual(row, found)
+    assert.equal(retry, flag)
+  }
+})
+
+test('恢复逐套检查库存，拒绝缺失角色、缺失光锥和非法关卡或配装', () => {
+  const packed = packGuideRow(source)
+  const hero = source.config.team[0]
+  const held = source.config.team.find((m) => box.cones[m.cone])!
+  assert.throws(() => unpackGuideRow(packed, setHero(box, hero.id, null), '中'))
+  assert.throws(() => unpackGuideRow(packed, setConeCount(box, held.cone, held.rank, 0), '中'))
+  const [stage, choice, team] = JSON.parse(source.key)
+  for (const key of [
+    'not-json',
+    JSON.stringify(['unknown', choice, team]),
+    JSON.stringify([stage, 'unknown', team]),
+    JSON.stringify([stage, choice, team.slice(1)]),
+    JSON.stringify([stage, choice, [team[1], ...team.slice(1)]]),
+    JSON.stringify([stage, choice, [[hero.id, 'unknown', hero.cone, hero.rank], ...team.slice(1)]]),
+  ])
+    assert.throws(() => unpackGuideRow({ ...packed, key }, box, '中'))
+})
+
+test('拒绝空样本、超出六场、伤害错位和损坏的统计', () => {
+  const packed = packGuideRow(source)
+  for (const patch of [
+    { trials: [], damage: [] },
+    { trials: Array(7).fill(sample.as), damage: Array(7).fill(1) },
+    { damage: [1] },
+    { damage: [-1, 2] },
+    { trials: [sample.as, [3300, null, 700, 2]] },
+    { retry: 'false' },
+  ])
+    assert.throws(() => unpackGuideRow({ ...packed, ...patch }, box, '中'))
+})
+
+test('库存备份维持旧格式，含试算的文件仍能由只读库存的工具载入', () => {
+  const plain = exportBox(session)
+  assert(!Object.hasOwn(JSON.parse(plain), 'guide'))
+  assert.deepEqual(readBoxBackup(plain)?.session, session)
+  const attachment = { rows: [packGuideRow(source, false)] }
+  const full = exportBox(session, attachment)
+  assert.deepEqual(readBox(full), session)
+  assert.deepEqual(readBoxBackup(full)?.guide, attachment)
+})
+
+test('预览按档位统计场次，拒绝另一份库存、旧规则与同档重复记录', () => {
+  const group = { grade: '中', rows: [packGuideRow(source, false)] }
+  const guide = {
+    schema: 1,
+    rules: [guideRevision, version, autoVersion, gearRevision].join('/'),
+    inventory: JSON.stringify(box),
+    settings: { mode: 'as', scope: node.id, grade: '中' },
+    groups: [group, { grade: '高', rows: [packGuideRow(fixture(node, '高', 6))] }],
+  }
+  const { count, runs } = inspectGuideBackup(guide, box)
+  assert.deepEqual([count, runs], [2, 8])
+  assert.throws(() => inspectGuideBackup(guide, setHero(box, '1213', 1)))
+  assert.throws(() => inspectGuideBackup({ ...guide, rules: 'old' }, box))
+  assert.throws(() => inspectGuideBackup({ ...guide, groups: [group, group] }, box))
+  const duplicate = { ...group, rows: [...group.rows, ...group.rows] }
+  assert.throws(() => inspectGuideBackup({ ...guide, groups: [duplicate] }, box))
+})

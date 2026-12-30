@@ -145,6 +145,7 @@ export function boxOutfits(
   box: PersonalBox,
   scores: BoxConeTable | undefined,
   limit: number,
+  reserved?: readonly Pick<Member, 'cone' | 'rank'>[],
 ): Config[] {
   if (!Number.isInteger(limit) || limit < 1) return []
   const clean = configSchema.safeParse(config).data
@@ -160,6 +161,19 @@ export function boxOutfits(
     conePinned: true,
   }))
   const pools = members.map((m) => choices(m, box, table, mode ? 'rating-' + mode : ''))
+  const unrestricted = reserved && assign(pools)
+  // 整套入围后，按另外几路实际穿戴扣库存。任务锥不在 box.cones 中，也必须扣除。
+  if (reserved) {
+    const used = new Map<string, number>()
+    for (const { cone, rank } of reserved) {
+      const key = singleCopy(cone) ? cone : cone + '/' + rank
+      used.set(key, (used.get(key) ?? 0) + 1)
+    }
+    for (const [i, pool] of pools.entries()) {
+      for (const o of pool) o.count -= used.get(o.stock) ?? 0
+      pools[i] = pool.filter((o) => o.count > 0)
+    }
+  }
   const best = assign(pools)
   if (!best) return []
   const seen = new Set<string>(),
@@ -182,6 +196,19 @@ export function boxOutfits(
     result.push({ ...base, team, sp: Math.min(base.sp, pointLimit(team)) })
   }
   add(best)
+  if (reserved) {
+    // 参考分来自不同队伍。同命途多人互换专锥时，另保留一套优先使用本人高配推荐的方案。
+    // 原配匹配度每人至多 2。先比较高配推荐的件数，再比较与原配接近程度、参考分。
+    const bonus = members.length * 2 + 1
+    const preferred = pools.map((pool, i) => {
+      const m = members[i]
+      const high = conesFor(m.id, m.relicRole).high
+      return pool.map((o) => ({ ...o, original: (o.cone === high ? bonus : 0) + o.original }))
+    })
+    add(assign(preferred, true))
+    // 别路用锥不影响首选时只需核对首选和高配推荐，避免为每路重复扩展换锥。
+    if (unrestricted?.every((o, i) => o === best[i])) return result
+  }
   if (result.length >= limit) return result
   const drake = members.findIndex((m) => m.id === '1414')
   // 同一道具被队友占用时，固定试穿者，再为其余位置重新分配。
@@ -206,7 +233,7 @@ export function boxOutfits(
     if (shield) force(drake, shield)
   }
   // 一份不占其他队稀有库存的备选。原锥未持有对应叠影时尽量用实际持有的等级。
-  add(pools.map((p) => p.find((o) => o.count === Infinity)!))
+  if (!reserved) add(pools.map((p) => p.find((o) => o.count === Infinity)!))
   if (result.length < limit) add(assign(pools, true))
   if (off) force(drake, off)
   // 优先验证多件菇菇的易伤叠加，保留主输出和阿哈本人的专锥。

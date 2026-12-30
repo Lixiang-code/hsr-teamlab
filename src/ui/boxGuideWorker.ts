@@ -3,6 +3,9 @@ import type { BoxPart } from '../engine/boxJoint'
 import {
   guidePlan,
   runGuide,
+  reviewGuideCones,
+  type ConeReview,
+  type Update,
   type GuideHint,
   type GuideProgress,
   type SearchInput,
@@ -22,10 +25,11 @@ export type GuideMessage =
   | { type: 'error'; message: string }
 type Request =
   | { type: 'run'; input: SearchInput }
+  | { type: 'review'; input: ConeReview }
   | { type: 'joint'; box: SearchInput['box']; targets: SeasonTarget[]; lists: BoxPart[][] }
 const send = (msg: GuideMessage) => self.postMessage(msg)
 
-function calculate(input: SearchInput) {
+function calculate(request: Exclude<Request, { type: 'joint' }>) {
   let last = -Infinity
   let rows: TestRow[] = [],
     hints: GuideHint[] = []
@@ -35,18 +39,22 @@ function calculate(input: SearchInput) {
     rows = []
     hints = []
   }
-  const result = runGuide(input, (progress, row, hint) => {
+  const update: Update = (progress, row, hint) => {
     if (row) rows.push(row)
     if (hint) hints.push(hint)
     if (performance.now() - last >= 340) publish(progress)
-  })
+  }
+  const result =
+    request.type === 'review'
+      ? reviewGuideCones(request.input, update)
+      : runGuide(request.input, update)
   publish(result, true)
 }
 self.onmessage = ({ data }: MessageEvent<Request>) => {
   try {
     if (data.type === 'joint')
       send({ type: 'joint', plan: guidePlan(data.targets, data.lists, data.box) })
-    else calculate(data.input)
+    else calculate(data)
   } catch (e) {
     send({ type: 'error', message: e instanceof Error ? e.message : '本机试算失败，请重试。' })
   }

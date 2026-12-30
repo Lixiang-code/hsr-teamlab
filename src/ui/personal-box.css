@@ -1013,6 +1013,43 @@ button.bx-extra:is(:hover, :focus-visible) {
 .bx-backup {
   flex-wrap: wrap;
 }
+.bx-modal .bx-archive-option {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 14px 0;
+  padding: 14px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.bx-archive-option:has(:checked) {
+  border-color: var(--brand);
+  background: var(--light);
+}
+.bx-archive-option input[type='checkbox'] {
+  margin: 2px 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--brand);
+}
+.bx-archive-option strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.bx-archive-option small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.bx-modal .bx-backup + p[role] {
+  margin-top: 12px;
+}
 .bx-modal .bx-restore p {
   margin-bottom: 10px;
 }

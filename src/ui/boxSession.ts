@@ -45,8 +45,8 @@ export function startBox(box: PersonalBox, tab: BoxKind, mode: BoxMode): BoxSess
 }
 
 // 放在备份顶层，旧客户端仍能读取严格校验的 v1 box 对象。
-export function exportBox(session: BoxSession) {
-  return JSON.stringify({ ...session, coneDefaults })
+export function exportBox(session: BoxSession, guide?: unknown) {
+  return JSON.stringify({ ...session, coneDefaults, guide })
 }
 
 const defaultRules = z.strictObject({
@@ -60,16 +60,19 @@ const defaultRules = z.strictObject({
   }),
 })
 
-export function readBox(text: string) {
+export function readBoxBackup(text: string) {
   try {
     const data = JSON.parse(text)
     if (data?.coneDefaults !== undefined && !defaultRules.safeParse(data.coneDefaults).success) return
     const box = parseBox(data?.box)
     const state = progress.safeParse(data)
-    if (box && state.success) return { ...state.data, box }
+    if (box && state.success) return { session: { ...state.data, box }, guide: data.guide as unknown }
   } catch {
     // 无效导入不会触碰当前登记。
   }
+}
+export function readBox(text: string) {
+  return readBoxBackup(text)?.session
 }
 export function countBox(box: PersonalBox) {
   const ids = Object.keys(box.cones)

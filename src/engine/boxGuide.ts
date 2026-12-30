@@ -151,25 +151,30 @@ export function guideBuilds(
     const m = newMember(id, grade, line.roles?.[id], box.heroes[id].eidolon)
     return { ...m, ...box.heroes[id] }
   })
+  return boxOutfits(guideConfig(team, target.id, buffs(s)[0]), box, scores, limit)
+}
+// 备份按相同的关卡、增益与队伍还原试算，沿用正式试算的秘技、样本数和种子。
+export function guideConfig(team: Config['team'], stage: string, choice?: string) {
   const raw: Config = {
     ...defaultConfig(),
     team,
     seed: benchSeed,
     strategy: 'auto',
     samples: 6,
-    encounter: { ...defaultEncounter(), techniques: startingSkills(line.team) },
+    encounter: { ...defaultEncounter(), techniques: startingSkills(team.map((m) => m.id)) },
   }
-  const start = stageSetup(raw, target.id, buffs(s)[0])
-  return boxOutfits(start, box, scores, limit)
+  return stageSetup(raw, stage, choice)
 }
-function draft(source: Source, config: Config): Draft {
-  const stage = source.target.id
-  const key = JSON.stringify([
+export function guideKey(stage: string, config: Config) {
+  return JSON.stringify([
     stage,
     config.encounter?.challengeChoice,
     config.team.map((m) => [m.id, m.relicRole, m.cone, m.rank]),
   ])
-  return { key, line: source.line.id, name: source.line.name, stage, config }
+}
+function draft(source: Source, config: Config): Draft {
+  const stage = source.target.id
+  return { key: guideKey(stage, config), line: source.line.id, name: source.line.name, stage, config }
 }
 
 // 各路单独选前排会反复争用同一名辅助。先按榜单顺序留一套角色不撞车的起点，

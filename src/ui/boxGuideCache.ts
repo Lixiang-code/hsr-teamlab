@@ -1,3 +1,4 @@
+import { benchGrades } from '../engine/teamBench'
 import { autoVersion } from '../engine/auto'
 import { adjustBoxCrit } from '../engine/boxCrit'
 import { version } from '../engine/model'
@@ -7,9 +8,11 @@ import type { GuideHint } from '../engine/boxSearch'
 import type { PersonalBox } from '../engine/personalBox'
 import type { SeasonTarget } from '../engine/seasonTargets'
 
+export const guideRevision = 'guide-1'
+export const gearRevision = 2
 // 每套实际库存、遗器档与引擎规则独立。切换试算范围不影响试过的编号。
 export async function guideSpace(box: PersonalBox, grade: GuideGrade) {
-  const data = JSON.stringify(['guide-1', version, autoVersion, grade, box])
+  const data = JSON.stringify([guideRevision, version, autoVersion, grade, box])
   if (!globalThis.crypto?.subtle) return data
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))
   return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('')
@@ -30,7 +33,7 @@ export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
   const bodies = new Map<string, string>()
   const unchanged = new Map<string, boolean>()
   return rows.filter((row) => {
-    if (row.gearRevision !== undefined) return row.gearRevision === 2
+    if (row.gearRevision !== undefined) return row.gearRevision === gearRevision
     const { team } = row.config
     const party = team.map((m) => m.id).join('/')
     return team.every((m) => {
@@ -44,7 +47,8 @@ export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
     })
   })
 }
-const hintSpace = (space: string) => space + '/review-1'
+// 换锥后暴击重分也会改变乐观试探。旧提示只影响剪枝，不应为此清空正式成绩。
+const hintSpace = (space: string) => space + '/review-' + gearRevision
 export async function guideHistory(space: string, nodes: SeasonTarget[], grade: GuideGrade) {
   const db = await open()
   const store = db.transaction('results').objectStore('results')
@@ -62,19 +66,74 @@ export async function guideHistory(space: string, nodes: SeasonTarget[], grade: 
     return groups.flat()
   }
   const [rows, hints] = await Promise.all([read<Stored>(space), read<GuideHint>(hintSpace(space))])
+  const valid = currentGuideRows(rows, grade)
+  const keys = new Set(valid.map((r) => r.key))
   return {
-    rows: currentGuideRows(rows, grade),
-    hints: Object.fromEntries(hints.map((h) => [h.key, h.retry])),
+    rows: valid,
+    hints: Object.fromEntries(hints.filter((h) => keys.has(h.key)).map((h) => [h.key, h.retry])),
   }
 }
-export async function saveGuide(space: string, rows: TestRow[], hints: GuideHint[]) {
+// 读写在同一事务内，避免另一个标签页用旧进度覆盖已恢复或已补满的记录。
+function keepLonger(
+  store: IDBObjectStore,
+  space: string,
+  grade: GuideGrade,
+  row: TestRow,
+  next?: () => void,
+) {
+  const key = [space, row.stage, row.key]
+  const read = store.get(key)
+  read.onsuccess = () => {
+    const old = read.result as Stored | undefined
+    if (!old || old.trials.length < row.trials.length || !currentGuideRows([old], grade).length)
+      store.put({ ...row, gearRevision }, key)
+    next?.()
+  }
+}
+export async function saveGuide(space: string, grade: GuideGrade, rows: TestRow[], hints: GuideHint[]) {
   const db = await open()
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction('results', 'readwrite')
     const store = tx.objectStore('results')
-    for (const row of rows) store.put({ ...row, gearRevision: 2 }, [space, row.stage, row.key])
+    for (const row of rows) keepLonger(store, space, grade, row)
     for (const hint of hints) store.put(hint, [hintSpace(space), hint.stage, hint.key])
     tx.oncomplete = () => resolve()
     tx.onabort = () => reject(tx.error)
+  })
+}
+
+// 同号样本从第 1 场起连续保存。合并时整行择长，不能拼接两台设备的相同编号。
+// 整份备份共用一个事务。按小批次还原配装，避免一次展开所有关卡的波次和遗器。
+type Incoming = { grade: GuideGrade; row: TestRow; retry?: boolean }
+export async function mergeGuide(box: PersonalBox, entries: Iterator<Incoming>) {
+  const db = await open()
+  const spaces = new Map(
+    await Promise.all(benchGrades.map(async (grade) => [grade, await guideSpace(box, grade)] as const)),
+  )
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('results', 'readwrite')
+    const store = tx.objectStore('results')
+    let failed = false
+    function next() {
+      if (failed) return
+      try {
+        const item = entries.next()
+        if (item.done) return
+        const { grade, row, retry } = item.value
+        const space = spaces.get(grade)!
+        keepLonger(store, space, grade, row, next)
+        if (retry !== undefined) {
+          const { stage, key } = row
+          store.put({ stage, key, retry }, [hintSpace(space), stage, key])
+        }
+      } catch (error) {
+        failed = true
+        tx.abort()
+        reject(error)
+      }
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    for (let i = 0; i < 32; i++) next()
   })
 }

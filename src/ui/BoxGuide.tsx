@@ -1,7 +1,15 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, FileDown, FileUp, Sparkles, UserRoundPen } from 'lucide-react'
 import { Modal, download } from './common'
-import { boxGroups, countBox, exportBox, readBox, type BoxKind, type BoxSession } from './boxSession'
+import { collectGuideBackup, inspectGuideBackup, restoreGuideBackup } from './boxGuideBackup'
+import {
+  boxGroups,
+  countBox,
+  exportBox,
+  readBoxBackup,
+  type BoxKind,
+  type BoxSession,
+} from './boxSession'
 
 export function BoxConeRules({ close }: { close: () => void }) {
   return (
@@ -195,45 +203,185 @@ export function BoxGuide({ kind, group, close }: { kind: BoxKind; group: string;
   )
 }
 
+// 带试算的多赛期文件可能超过原来仅库存的 1 MiB 限制。
+const maxBackupBytes = 192 * 1024 * 1024
+type Preview = {
+  session: BoxSession
+  guide?: ReturnType<typeof inspectGuideBackup>
+  incompatible: boolean
+}
+
 export function BoxBackup({
   session,
+  running,
   close,
   restore,
 }: {
   session?: BoxSession
+  running: boolean
   close: () => void
   restore: (next: BoxSession) => void
 }) {
   const file = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState<BoxSession>()
+  const [pending, setPending] = useState<Preview>()
+  const [include, setInclude] = useState(false)
+  const [merge, setMerge] = useState(true)
+  const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const counts = pending && countBox(pending.box)
+  const [message, tell] = useState('')
+  const counts = pending && countBox(pending.session.box)
+  async function save() {
+    if (!session || busy) return
+    tell('')
+    setError('')
+    if (!include) {
+      download('星轨推演室-BOX.json', exportBox(session))
+      return
+    }
+    setBusy('正在整理各档试算数据…')
+    try {
+      const guide = await collectGuideBackup(session.box)
+      const { count, runs } = inspectGuideBackup(guide, session.box)
+      const text = exportBox(session, guide)
+      if (new Blob([text]).size > maxBackupBytes) {
+        setError('试算备份超过 192 MB，请先取消勾选，单独备份 BOX。')
+        return
+      }
+      download('星轨推演室-BOX与试算.json', text)
+      tell(
+        count
+          ? `已导出 ${count} 套方案，共 ${runs} 场试算。`
+          : '已导出 BOX，当前库存没有已保存的试算。',
+      )
+    } catch {
+      setError('无法导出本机试算。请检查浏览器存储权限，或取消勾选后单独导出 BOX。')
+    } finally {
+      setBusy('')
+    }
+  }
   async function load(input: HTMLInputElement) {
     const f = input.files?.[0]
     input.value = ''
-    if (!f) return
+    if (!f || busy) return
     setPending(undefined)
+    tell('')
+    setError('')
+    setBusy('正在读取备份…')
     try {
-      const parsed = f.size <= 1024 * 1024 && readBox(await f.text())
+      if (f.size > maxBackupBytes) {
+        setError('备份文件超过 192 MB，无法读取。')
+        return
+      }
+      const parsed = readBoxBackup(await f.text())
       if (!parsed) throw new Error()
-      setPending(parsed)
-      setError('')
+      const preview: Preview = { session: parsed.session, incompatible: false }
+      if (parsed.guide !== undefined) {
+        try {
+          preview.guide = inspectGuideBackup(parsed.guide, parsed.session.box)
+        } catch {
+          preview.incompatible = true
+        }
+      }
+      setMerge(!!preview.guide?.count)
+      setPending(preview)
     } catch {
       setError('无法读取此备份。请选择从「我的 BOX」导出的 JSON 文件。')
+    } finally {
+      setBusy('')
     }
   }
+  async function confirm() {
+    if (!pending || running || busy) return
+    if (merge && pending.guide) {
+      const { count } = pending.guide
+      setBusy('正在合并试算数据…')
+      setError('')
+      try {
+        await restoreGuideBackup(pending.guide.data, pending.session.box, (n) =>
+          setBusy(`正在合并试算数据 · ${n} / ${count} 套`),
+        )
+      } catch {
+        setError('试算未恢复，当前 BOX 未替换。请检查文件和浏览器可用空间，或取消勾选只恢复 BOX。')
+        return
+      } finally {
+        setBusy('')
+      }
+    }
+    restore(pending.session)
+  }
   return (
-    <Modal title="BOX 备份与恢复" close={close} className="bx-modal">
-      <p>记录只保存在当前浏览器。清理网站数据或更换设备前，可以导出一份备份。</p>
-      <p className="bx-muted">
-        普通四星光锥按叠 5 不限量，任务光锥各 1 份叠 5。恢复后这些默认规则仍然生效。
-      </p>
+    <Modal
+      title="BOX 备份与恢复"
+      close={() => {
+        if (!busy) close()
+      }}
+      className="bx-modal"
+    >
+      {!pending && (
+        <>
+          <p>记录只保存在当前浏览器。清理网站数据或更换设备前，可以导出一份备份。</p>
+          {session && (
+            <label className="bx-archive-option">
+              <input
+                type="checkbox"
+                aria-label="包含我的攻略试算数据"
+                disabled={!!busy}
+                checked={include}
+                onChange={(e) => {
+                  setInclude(e.currentTarget.checked)
+                  tell('')
+                  setError('')
+                }}
+              />
+              <span>
+                <strong>包含我的攻略试算数据</strong>
+                <small>带上当前 BOX 各档、各关已保存的场次和复测建议，换设备后可继续试算。</small>
+              </span>
+            </label>
+          )}
+          {running && include && <p>试算进行中，想带走全部进度请先停止或等试算结束。</p>}
+        </>
+      )}
+      {pending && counts && (
+        <div className="bx-restore">
+          <p>
+            备份内有 {counts.hero} 个角色形态、{counts.kinds} 种光锥，共 {counts.cone} 份。
+            {session && '恢复将替换当前 BOX。'}
+          </p>
+          {pending.incompatible && (
+            <p role="alert">试算数据损坏或与当前版本、库存不兼容。仅可恢复 BOX。</p>
+          )}
+          {pending.guide && pending.guide.count > 0 && (
+            <label className="bx-archive-option">
+              <input
+                type="checkbox"
+                aria-label="同时恢复试算数据"
+                checked={merge}
+                disabled={!!busy}
+                onChange={(e) => {
+                  setMerge(e.currentTarget.checked)
+                  setError('')
+                }}
+              />
+              <span>
+                <strong>同时恢复试算数据</strong>
+                <small>
+                  {pending.guide.count} 套方案 · {pending.guide.runs} 场 ·{' '}
+                  {pending.guide.data.groups
+                    .map(({ grade }) => (grade === '极高' ? '顶配' : grade + '配'))
+                    .join('、')}
+                </small>
+                <small>同一方案保留场次更多的一份，不会清空其他试算。</small>
+              </span>
+            </label>
+          )}
+          {!pending.incompatible && !pending.guide?.count && <p>此备份仅含 BOX 和录入进度。</p>}
+          {running && <p role="alert">请先停止「我的攻略」试算，再恢复备份。</p>}
+        </div>
+      )}
       <div className="bx-backup">
-        {session && (
-          <button
-            className="secondary"
-            onClick={() => download('星轨推演室-BOX.json', exportBox(session))}
-          >
+        {session && !pending && (
+          <button className="secondary" disabled={!!busy} onClick={save}>
             <FileDown size={17} />
             导出备份
           </button>
@@ -245,23 +393,21 @@ export function BoxBackup({
           accept=".json,application/json"
           onChange={(e) => load(e.target as HTMLInputElement)}
         />
-        <button className="secondary" onClick={() => file.current?.click()}>
+        <button className="secondary" disabled={!!busy} onClick={() => file.current?.click()}>
           <FileUp size={17} />
-          选择备份文件
+          {pending ? '重新选择' : '选择备份文件'}
         </button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {pending && counts && (
-        <div className="bx-restore">
-          <p>
-            备份内有 {counts.hero} 个角色形态、{counts.kinds} 种光锥，共 {counts.cone} 份。
-            {session && '恢复将替换当前记录。'}
-          </p>
-          <button className="primary" onClick={() => restore(pending)}>
+        {pending && (
+          <button className="primary" disabled={!!busy || running} onClick={confirm}>
             确认恢复
           </button>
-        </div>
-      )}
+        )}
+      </div>
+      {(busy || message) && <p role="status">{busy || message}</p>}
+      {error && <p role="alert">{error}</p>}
+      <p className="bx-muted">
+        普通四星光锥按叠 5 不限量，任务光锥各 1 份叠 5。恢复后这些默认规则仍然生效。
+      </p>
     </Modal>
   )
 }

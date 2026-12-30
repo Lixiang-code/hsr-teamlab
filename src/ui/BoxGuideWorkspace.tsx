@@ -9,6 +9,7 @@ import {
   Search,
   Square,
   ShieldCheck,
+  RefreshCw,
 } from 'lucide-react'
 import {
   bestRecord,
@@ -34,6 +35,7 @@ import { baseOnlyCone, drakePanel } from '../engine/boxOutfits'
 import { memberCode } from './investment'
 import { activeSeasons, activeList } from './seasonOrder'
 import { useBoxGuide } from './useBoxGuide'
+import { guideSettings, saveGuideSettings } from './boxGuideSettings'
 import './box-guide-workspace.css'
 
 type Props = {
@@ -41,9 +43,9 @@ type Props = {
   active: boolean
   hero?: string
   closeHero: () => void
+  onRunning: (running: boolean) => void
   apply: (config: Config) => void
 }
-const storage = 'hsr.box.guide.settings.1'
 const tiers = ['低配', '高配', '顶配', '中配']
 const labels = { ...modeNames, king: '异相仲裁' }
 const paths = new Map(cones.map((c) => [c.id, c.name]))
@@ -66,25 +68,6 @@ const scopeNotes: Record<Depth, { brief: string; detail: string }> = {
   },
 }
 const verified = (row: TestRow) => row.trials.length >= scopes.full.samples
-function initial() {
-  const modes = activeSeasons()
-  let prev: Record<string, string> = {}
-  try {
-    prev = JSON.parse(localStorage.getItem(storage) ?? '{}') ?? {}
-  } catch {}
-  const mode = modes.find((s) => s.mode === prev.mode)?.mode ?? modes[0].mode
-  const scope = [
-    'pair',
-    'trio',
-    ...activeList()
-      .filter((t) => t.mode === mode)
-      .map((t) => t.id),
-  ].includes(prev.scope)
-    ? prev.scope
-    : 'trio'
-  const grade = benchGrades.find((x) => x === prev.grade) ?? '中'
-  return { mode, scope: mode === 'king' && scope === 'pair' ? 'trio' : scope, grade }
-}
 function points(t: SeasonTarget, record: StageRecord | SeasonTrial) {
   const [score, turns, av] = Array.isArray(record)
     ? record
@@ -402,6 +385,8 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
     [ready],
   )
   const max = (depth === 'full' || depth === 'wide' ? total : teams) * spec.builds * spec.samples
+  const extra =
+    nodes.length > 1 && depth !== 'quick' ? nodes.length * scopes.full.samples * scopes.full.builds : 0
   const pct = progress?.total ? Math.floor((100 * progress.done) / progress.total) : 0
   const skipped = progress?.skipped ?? 0
   const optimistic = progress?.optimistic ?? 0
@@ -424,13 +409,14 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
                 ? fmt(teams) +
                   ' 个分路候选 · ' +
                   (adaptive ? '筛选前最多 ' : '最多 ') +
-                  fmt(max) +
+                  fmt(max + extra) +
                   ' 场'
                 : '正在核对候选'}
           </b>
           <small>
             {scopeNotes[depth].detail}
             {adaptive && '乐观成绩仅用于筛选。'}
+            {!!extra && '整套光锥复核最多另试 ' + extra + ' 场，已计入上限。'}
           </small>
         </div>
         {running ? (
@@ -490,6 +476,8 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
           {nodes.length > 1
             ? '整套方案同时核对角色和光锥占用，按相同编号比较，优先达标率、通关率和最高成绩。'
             : ''}
+          {nodes.length > 1 &&
+            '除快速试算外，获得六场整套后会再复核光锥。逐路固定其余队伍的装备，用剩余库存重配当前队，每路最多试六套，沿用已完成的场次。'}
           离开 BOX 会中止当前计算，换回同一份 BOX 和遗器档可继续。已记录 {fmt(results.size)}{' '}
           套配置，含预筛。
         </p>
@@ -535,6 +523,16 @@ function Combined({
           {count >= scopes.full.samples ? '实测' : '初测'} · 同号通关 {wins}/{count} · 达标 {hits}/
           {count}
         </span>
+        {count === scopes.full.samples && (
+          <button
+            className="secondary"
+            onClick={() => guide.run('review')}
+            title="固定这组队伍和增益，用各路剩余光锥补测未完成的场次"
+          >
+            <RefreshCw size={14} />
+            复核光锥
+          </button>
+        )}
       </div>
       {plan.keys.map((k, i) => {
         const row = results.get(k)
@@ -556,8 +554,8 @@ function Combined({
   )
 }
 
-export function BoxGuideWorkspace({ box, active, hero, closeHero, apply }: Props) {
-  const [prefs, change] = useState(initial)
+export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunning }: Props) {
+  const [prefs, change] = useState(guideSettings)
   const { mode, scope, grade } = prefs
   const [asked, open] = useState(false)
   const visible = active || !!hero
@@ -572,14 +570,16 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply }: Props
   }, [source, mode, scope])
   const guide = useBoxGuide(box, nodes, grade, asked || visible, active)
   const { ready, running, warning, message } = guide
+  useEffect(() => {
+    onRunning(running)
+    return () => onRunning(false)
+  }, [running, onRunning])
   const available = new Set(Object.keys(box.heroes).map(identity)).size
   const required = nodes.length * 4
   const short = nodes.length > 1 && available < required
   function set(next: typeof prefs) {
     change(next)
-    try {
-      localStorage.setItem(storage, JSON.stringify(next))
-    } catch {}
+    saveGuideSettings(next)
   }
   if (!visible) return null
   function load(c: Config) {

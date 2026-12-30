@@ -1,6 +1,16 @@
-import { type Draft, type Input, type TestRow, makeQueue, scopes } from './boxGuide'
+import {
+  type Draft,
+  type Input,
+  type TestRow,
+  guideConfig,
+  guideKey,
+  makeQueue,
+  scopes,
+} from './boxGuide'
 import { trialStatus, type GuideEvidence } from './boxGuideEvidence'
 import { boxJoint, type BoxPart } from './boxJoint'
+import { boxOutfits } from './boxOutfits'
+import { newMember } from './relics'
 import { kingRounds } from './challengeKing'
 import { optimisticConfig } from './optimistic'
 import { boxConeCount, type PersonalBox } from './personalBox'
@@ -426,4 +436,46 @@ export function runGuide(input: SearchInput, update: Update, simulate = simulate
   p.total = baseline + p.optimistic - p.skipped
   if (p.done !== p.total) throw Error('试算场次不一致，请刷新后续算。')
   return { ...p, phase: '试算完成' }
+}
+
+// 只复核已入围的整套。每次锁定其他路的实装，重分本队的剩余库存，不展开跨队光锥组合。
+export type ConeReview = Pick<Input, 'box' | 'grade' | 'scores' | 'known'> & {
+  targets: SeasonTarget[]
+  lists: TestRow[][]
+  previous?: GuideProgress
+}
+export function reviewGuideCones(input: ConeReview, update: Update, simulate = simulateGuide) {
+  const { targets, lists, box, grade, scores, known, previous } = input
+  const p: GuideProgress = { done: 0, total: 0, reused: 0, ...previous, phase: '整套光锥复核' }
+  const plan = boxJoint(
+    targets,
+    lists.map((list) => list.filter((r) => r.trials.length === scopes.full.samples)),
+    box,
+  )
+  if (!plan) return p
+  const winners = plan.keys.map((key, i) => lists[i].find((r) => r.key === key)!)
+  const extras: { task: Draft; start: number }[] = []
+  for (const [i, row] of winners.entries()) {
+    const reserved = winners.flatMap((other, j) => (i === j ? [] : other.config.team))
+    // 按原先定位重建白板，避免把上一张光锥换来的暴击副词条带到下一张。
+    const team = row.config.team.map(({ id, relicRole }) => ({
+      ...newMember(id, grade, relicRole, box.heroes[id].eidolon),
+      ...box.heroes[id],
+    }))
+    const base = guideConfig(team, row.stage, row.config.encounter?.challengeChoice)
+    for (const config of boxOutfits(base, box, scores, scopes.full.builds, reserved)) {
+      const key = guideKey(row.stage, config)
+      const start = known[key] ?? 0
+      if (start >= scopes.full.samples) continue
+      const task = { key, stage: row.stage, line: row.line, name: row.name, config }
+      extras.push({ task, start })
+      p.total += scopes.full.samples - start
+    }
+  }
+  for (const { task, start } of extras) {
+    const sample = simulate(task, start, scopes.full.samples - start)
+    p.done += sample.trials.length
+    update({ ...p }, { ...task, ...sample })
+  }
+  return p
 }

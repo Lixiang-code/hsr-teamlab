@@ -291,6 +291,8 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
   const [guide, showGuide] = useState(false)
   const [coneRules, showConeRules] = useState(false)
   const [backup, showBackup] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [restored, remount] = useState(0)
   const [dial, openDial] = useState<Dial>()
   const [undo, history] = useState<Inventory[]>([])
   const [mobileList, showList] = useState(false)
@@ -490,6 +492,8 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
       )}
       {browsing && box && (
         <BoxGuideWorkspace
+          key={restored}
+          onRunning={setRunning}
           box={box}
           active={guideActive}
           hero={heroId}
@@ -571,9 +575,11 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
       {coneRules && <BoxConeRules close={() => showConeRules(false)} />}
       {backup && (
         <BoxBackup
+          running={running}
           session={session}
           close={() => showBackup(false)}
           restore={(next) => {
+            remount((n) => n + 1)
             history([])
             reveal(undefined)
             showList(false)
