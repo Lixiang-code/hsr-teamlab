@@ -151,8 +151,12 @@ export function registeredParty(party: Config, hero: string, stars: number) {
     ),
   }
 }
+type GearSource =
+  { line: Lineup; personal?: never } | { line?: never; personal: { name: string; direct: boolean } }
+
 export function RankGear({
   line,
+  personal,
   tier,
   initial,
   pages,
@@ -160,8 +164,7 @@ export function RankGear({
   registeredStars,
   close,
   use,
-}: {
-  line: Lineup
+}: GearSource & {
   tier: number
   initial: string
   pages: Page[]
@@ -193,7 +196,7 @@ export function RankGear({
     <dialog
       ref={box}
       className="rank-gear-view"
-      aria-label="上榜配装"
+      aria-label={personal ? '我的 BOX 配装' : '上榜配装'}
       onCancel={(e) => {
         e.preventDefault()
         e.stopPropagation()
@@ -208,10 +211,13 @@ export function RankGear({
         <div className="rg-heading">
           <button type="button" className="rg-back" onClick={close}>
             <ArrowLeft size={16} />
-            返回成绩
+            {personal?.direct ? '返回列表' : '返回成绩'}
           </button>
-          <h2>{line.name}</h2>
-          <span className="rg-grade">{grade === '低' ? '低配' : gradeLabel(grade)}</span>
+          <h2>{personal ? personal.name : line.name}</h2>
+          <span className="rg-grade">
+            {personal && '遗器 · '}
+            {grade === '低' ? '低配' : gradeLabel(grade)}
+          </span>
           <small>
             <LockKeyhole size={12} />
             只读
@@ -254,16 +260,16 @@ export function RankGear({
           )}
           {frozen.length > 1 && <small>各环境分别选装</small>}
         </div>
-        <WarehouseGuide choice={party.warehouse} fielded={line.team.includes('1511')} />
+        <WarehouseGuide choice={party.warehouse} fielded={party.team.some((m) => m.id === '1511')} />
         {party.tactic && (
           <TacticGuide tactic={party.tactic}>
             {party !== original && <small>已按登记星魂调整配装，实际出手时机可能改变。</small>}
           </TacticGuide>
         )}
-        {current.roles?.$order && (
+        {line && current.roles?.$order && (
           <OrderDetail line={line} tier={tier} party={original} roles={current.roles} select={select} />
         )}
-        {party === original && grade && (
+        {line && party === original && grade && (
           <div className="tb-strip">
             <BudgetTag line={line} tier={tier} roles={current.roles} details />
             <BudgetNote tier={tier} />
@@ -278,14 +284,14 @@ export function RankGear({
                 <small>
                   {memberCode(m)}
                   {m.exRank ? ' · 奇缘' : ''}
-                  {coneSuffix(m.cone, m.rank)}
+                  {personal ? ' · 叠影 ' + m.rank : coneSuffix(m.cone, m.rank)}
                   {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
                 </small>
               </span>
             </button>
           ))}
         </div>
-        <GearPreview key={current.id + '-' + member.id} member={member} />
+        <GearPreview key={current.id + '-' + member.id} member={member} personal={!!personal} />
       </div>
     </dialog>,
     document.body,

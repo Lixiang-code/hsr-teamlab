@@ -49,11 +49,11 @@ import { getStage } from '../engine/stages'
 import { activeList, activeSeasons } from './seasonOrder'
 import { keepFilterPosition } from './RankingFilters'
 import { SeasonTabs } from './SeasonTabs'
-import { coneSuffix } from './investment'
+import { StageEffect, StageAttempts, InspectMember } from './SeasonDetailParts'
 import { benchGrades, benchSamples, boardTiers } from '../engine/teamBench'
 import { GradePicker, TeamFaces } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
-import { Avatar, ConeIcon, Hint } from './Symbols'
+import { Hint } from './Symbols'
 import { fmt, Modal, stat } from './common'
 import './leaderboard.css'
 import './season-board.css'
@@ -703,13 +703,7 @@ function Explanation({
                 <TacticReplay build={page.build} best={official} />
               </TacticGuide>
             )}
-            <div className="sb-effect">
-              <b>
-                <Sparkles size={15} />
-                {choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}
-              </b>
-              <p>{choice?.note || getStage(target.id)?.note}</p>
-            </div>
+            <StageEffect target={target} choice={choice} />
             {entry.formal ? (
               <small>
                 沿用正式成绩的配装、增益和样本编号。载入后按正式规则挑战，无法回放乐观结果。
@@ -726,33 +720,7 @@ function Explanation({
                 <details>
                   <summary>{row.trials?.length ? '逐场成绩与回放方法' : '如何回放最佳场'}</summary>
                   {!!row.trials?.length && (
-                    <div className="sb-attempts">
-                      {row.trials.map(([score, turn, av, intact], index) => (
-                        <div key={index} data-best={index === row.sample || undefined}>
-                          <span>第 {index + 1} 场</span>
-                          <b>
-                            {points(target) && score != null
-                              ? fmt(score, 1) + ' 分'
-                              : av == null
-                                ? '未通关'
-                                : target.mode === 'moc' && turn != null
-                                  ? turn + 'T'
-                                  : score != null && target.maxScore === 3
-                                    ? score + ' 星'
-                                    : '通关'}
-                          </b>
-                          <span>
-                            {av != null
-                              ? stat(av) + ' 行动值'
-                              : points(target)
-                                ? '未通关'
-                                : intact
-                                  ? '无减员'
-                                  : '有减员'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    <StageAttempts target={target} trials={row.trials} sample={row.sample} />
                   )}
                   <p>
                     载入后按当前预算重跑。批量推演至少 {row.sample + 1} 场，再到战报回放第{' '}
@@ -773,34 +741,16 @@ function Explanation({
               {line.team.map((id, index) => {
                 const { cone, rank } = selectedGear[index]
                 return (
-                  <button
-                    type="button"
-                    className="sb-inspect"
+                  <InspectMember
                     key={id}
-                    aria-label={'查看' + character(id).name + '的配装'}
-                    onClick={() => preview(index)}
-                  >
-                    <Avatar id={id} size={40} />
-                    <span className="sb-character">
-                      <b>
-                        {character(id).name}
-                        <MemberMark line={line} tier={tier} roles={row.roles} i={index} />
-                        {line.ex?.includes(id) && <em>奇缘</em>}
-                      </b>
-                      <span>{roleFor(id, row.roles[id]).title}</span>
-                    </span>
-                    <span className="sb-cone">
-                      <ConeIcon id={cone} size={30} />
-                      <span>
-                        {coneName(cone)}
-                        <small>
-                          叠影 {rank}
-                          {coneSuffix(cone, rank)}
-                        </small>
-                      </span>
-                    </span>
-                    <ChevronRight size={16} />
-                  </button>
+                    id={id}
+                    mark={<MemberMark line={line} tier={tier} roles={row.roles} i={index} />}
+                    extra={line.ex?.includes(id)}
+                    role={roleFor(id, row.roles[id]).title}
+                    cone={cone}
+                    rank={rank}
+                    open={() => preview(index)}
+                  />
                 )
               })}
             </div>

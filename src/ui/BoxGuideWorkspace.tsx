@@ -2,6 +2,8 @@ import { useEffect, useState, useMemo } from 'react'
 import {
   ArrowRight,
   ChevronDown,
+  ChevronRight,
+  Shirt,
   CheckCheck,
   Cpu,
   Info,
@@ -23,15 +25,16 @@ import {
   type TestRow,
   type Source,
 } from '../engine/boxGuide'
-import { character, cones, identity, type Config } from '../engine/model'
+import { character, identity, type Config } from '../engine/model'
 import type { PersonalBox } from '../engine/personalBox'
 import { type SeasonTrial, type StageRecord } from '../engine/seasonRanking'
 import { seasonChoices, type SeasonTarget } from '../engine/seasonTargets'
 import { getStage, modeNames } from '../engine/stages'
 import { benchGrades, boardTiers } from '../engine/teamBench'
-import { Avatar, ConeIcon } from './Symbols'
+import { Avatar } from './Symbols'
 import { Modal, fmt, stat } from './common'
-import { baseOnlyCone, drakePanel } from '../engine/boxOutfits'
+import type { BoxTeamSnapshot } from './BoxTeamDetail'
+import { deferred } from './Deferred'
 import { memberCode } from './investment'
 import { activeSeasons, activeList } from './seasonOrder'
 import { useBoxGuide } from './useBoxGuide'
@@ -48,7 +51,8 @@ type Props = {
 }
 const tiers = ['低配', '高配', '顶配', '中配']
 const labels = { ...modeNames, king: '异相仲裁' }
-const paths = new Map(cones.map((c) => [c.id, c.name]))
+const BoxTeamDetail = deferred(() => import('./BoxTeamDetail').then((m) => m.BoxTeamDetail))
+type Inspect = (team: BoxTeamSnapshot) => void
 const scopeNotes: Record<Depth, { brief: string; detail: string }> = {
   quick: {
     brief: '每路 8 队 · 各 2 场',
@@ -97,7 +101,9 @@ function TeamCard({
   row,
   source,
   hero,
-  trial,
+  joint,
+  grade,
+  inspect,
   test,
   apply,
 }: {
@@ -107,16 +113,46 @@ function TeamCard({
   row?: TestRow
   source?: Source
   hero?: string
-  trial?: SeasonTrial
+  joint?: { sample: number; count: number }
+  grade: GuideGrade
+  inspect: Inspect
   test?: () => void
   apply: Props['apply']
 }) {
-  const [open, toggle] = useState(false)
   const ref = source?.reference
-  const record = trial ?? (row ? bestRecord(row, node) : ref)
-  const buff = getStage(node.id)?.choices?.find(
-    (c) => c.key === config.encounter?.challengeChoice,
-  )?.name
+  const best = row && !joint ? bestRecord(row, node) : undefined
+  const sample = joint?.sample ?? best?.sample
+  const record = row && sample != null ? row.trials[sample] : ref
+  const metric = record ? points(node, record) : '待试算'
+  const origin = ref ? tiers[ref.tier] + '榜参考' : '本地预设'
+  const choice = getStage(node.id)?.choices?.find((c) => c.key === config.encounter?.challengeChoice)
+  function show(direct: boolean) {
+    const tier = benchGrades.indexOf(grade)
+    inspect({
+      config,
+      name,
+      node,
+      choice,
+      tier,
+      grade: tiers[tier],
+      metric,
+      origin,
+      direct,
+      start: Math.max(
+        0,
+        config.team.findIndex((m) => m.id === hero),
+      ),
+      local:
+        row && sample != null
+          ? {
+              sample,
+              trials: row.trials.slice(0, joint?.count),
+              damage: row.damage[sample],
+              joint: !!joint,
+            }
+          : undefined,
+    })
+  }
   return (
     <article className="bpg-team" data-source={row ? 'local' : ref ? 'rank' : 'preset'}>
       <div className="bpg-row">
@@ -128,17 +164,26 @@ function TeamCard({
             </span>
           ))}
         </div>
-        <div className="bpg-info">
-          <strong>{name}</strong>
+        <button
+          type="button"
+          className="bpg-info"
+          aria-haspopup="dialog"
+          aria-label={'查看' + name + '的队伍详情'}
+          onClick={() => show(false)}
+        >
+          <strong>
+            {name}
+            <ChevronRight size={14} />
+          </strong>
           <small>
             {node.label}
-            {buff ? ' · ' + buff : ''}
+            {choice ? ' · ' + choice.name : ''}
           </small>
-        </div>
+        </button>
         <div className="bpg-score">
-          <strong>{record ? points(node, record) : '待试算'}</strong>
+          <strong>{metric}</strong>
           <small>
-            {trial
+            {joint
               ? '整套同场'
               : row
                 ? (verified(row) ? '实测' : '初测') +
@@ -146,22 +191,20 @@ function TeamCard({
                   cleared(row) +
                   '/' +
                   row.trials.length
-                : ref
-                  ? tiers[ref.tier] + '榜参考'
-                  : '本地预设'}
+                : origin}
           </small>
         </div>
         <div className="bpg-ops">
-          <button aria-expanded={open} onClick={() => toggle(!open)}>
+          <button type="button" aria-haspopup="dialog" onClick={() => show(true)}>
+            <Shirt size={14} />
             配装
-            <ChevronDown size={14} />
           </button>
           {source && (
             <button disabled={!test} onClick={test} title="用我的配装试算这支队伍 6 场">
               试 6 场
             </button>
           )}
-          {row && !trial && !verified(row) && (
+          {row && !joint && !verified(row) && (
             <button disabled={!test} onClick={test} title="沿用这套配装和增益，只补剩余场次">
               补满 6 场
             </button>
@@ -172,25 +215,6 @@ function TeamCard({
           </button>
         </div>
       </div>
-      {open && (
-        <div className="bpg-gear">
-          {config.team.map((m) => (
-            <div key={m.id}>
-              <ConeIcon id={m.cone} size={36} />
-              <div>
-                <b>
-                  {character(m.id).name} · {m.eidolon ?? 0} 魂{m.exRank ? ' · 奇缘' : ''}
-                </b>
-                <small>
-                  {paths.get(m.cone)} · 叠 {m.rank}
-                  {baseOnlyCone(m.id, m.cone) && ' · 仅基础属性'}
-                  {m.id === '1414' && ' · 单人盾 ' + fmt(drakePanel(m).shield!)}
-                </small>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </article>
   )
 }
@@ -233,7 +257,9 @@ function GuideRows({
   nodes,
   hero,
   apply,
+  inspect,
 }: {
+  inspect: Inspect
   guide: ReturnType<typeof useBoxGuide>
   nodes: SeasonTarget[]
   hero?: string
@@ -329,6 +355,8 @@ function GuideRows({
           {owned.slice(0, take).map((r) => (
             <TeamCard
               key={r.key}
+              inspect={inspect}
+              grade={ready.grade}
               row={r}
               name={r.name}
               config={r.config}
@@ -350,6 +378,8 @@ function GuideRows({
                   c && (
                     <TeamCard
                       key={s.target.id + s.line.id}
+                      inspect={inspect}
+                      grade={ready.grade}
                       name={s.line.name}
                       node={s.target}
                       config={c}
@@ -490,13 +520,15 @@ function Combined({
   guide,
   nodes,
   apply,
+  inspect,
 }: {
+  inspect: Inspect
   guide: ReturnType<typeof useBoxGuide>
   nodes: SeasonTarget[]
   apply: Props['apply']
 }) {
-  const { matching, results, plan, running } = guide
-  if (nodes.length < 2 || !results.size || running) return null
+  const { matching, results, plan, running, ready } = guide
+  if (!ready || nodes.length < 2 || !results.size || running) return null
   if (!plan)
     return (
       <p className="bpg-note">
@@ -544,7 +576,9 @@ function Combined({
               node={nodes[i]}
               config={row.config}
               row={row}
-              trial={best.parts[i]}
+              joint={{ sample: best.sample, count }}
+              grade={ready.grade}
+              inspect={inspect}
               apply={apply}
             />
           )
@@ -555,6 +589,7 @@ function Combined({
 }
 
 export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunning }: Props) {
+  const [detail, inspect] = useState<BoxTeamSnapshot>()
   const [prefs, change] = useState(guideSettings)
   const { mode, scope, grade } = prefs
   const [asked, open] = useState(false)
@@ -665,7 +700,9 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
         nodes={nodes}
         hero={hero}
         apply={load}
+        inspect={inspect}
       />
+      {detail && <BoxTeamDetail team={detail} close={() => inspect(undefined)} apply={load} />}
     </>
   )
   if (hero)
@@ -709,7 +746,7 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
         )}
         <Research guide={guide} nodes={nodes} />
       </section>
-      {ready && !short && <Combined guide={guide} nodes={nodes} apply={load} />}
+      {ready && !short && <Combined guide={guide} nodes={nodes} apply={load} inspect={inspect} />}
       {body}
     </div>
   )

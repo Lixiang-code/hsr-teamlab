@@ -49,8 +49,7 @@
 .bpg-tabs,
 .bpg-select,
 .bpg-ops,
-.bpg-faces,
-.bpg-gear > div {
+.bpg-faces {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -246,6 +245,7 @@
   border-top: var(--bpg-stroke);
 }
 .bpg-row {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(140px, 1fr) auto auto;
   align-items: center;
@@ -292,27 +292,38 @@
   background: var(--light);
   border-color: transparent;
 }
-.bpg-ops [aria-expanded='true'] svg {
-  transform: rotate(180deg);
+/* 队名按钮覆盖头像和成绩，右侧操作保持独立。 */
+.bpg button.bpg-info {
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  white-space: normal;
+  gap: 0;
+  padding: 0;
+  min-width: 0;
 }
-.bpg-gear {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--subtle);
-  gap: 12px;
-  padding: 12px;
-  border-radius: 9px;
-  margin-bottom: 10px;
-  font-size: 13px;
+.bpg button.bpg-info::after {
+  content: '';
+  position: absolute;
+  inset: 3px 0;
+  border-radius: 10px;
 }
-.bpg-gear > div {
-  overflow-wrap: anywhere;
+.bpg button.bpg-info:hover:not(:disabled, .primary) {
+  background: transparent;
 }
-.bpg-gear small {
-  font-size: 12px;
+.bpg button.bpg-info:hover::after {
+  background: color-mix(in srgb, var(--brand) 5%, transparent);
 }
-.bpg-gear .hsr-cone {
-  flex-shrink: 0;
+.bpg-info small {
+  font-weight: 400;
+}
+.bpg-info svg {
+  margin-left: 4px;
+  vertical-align: -1px;
+  color: var(--brand);
+}
+.bpg-ops {
+  position: relative;
 }
 .bpg button.bpg-more {
   margin: 10px auto 0;
@@ -326,9 +337,6 @@
   .bpg-results,
   .bpg-combined {
     padding: 14px;
-  }
-  .bpg-gear {
-    grid-template-columns: 1fr 1fr;
   }
   .bpg-row {
     gap: 10px;
@@ -445,18 +453,6 @@
   .bpg-ops button svg,
   .bpg-ops button.bpg-load span {
     display: none;
-  }
-  .bpg-gear {
-    padding: 9px;
-    gap: 10px;
-  }
-  .bpg-gear .hsr-cone {
-    width: 27px;
-    height: 27px;
-  }
-  .bpg-gear b,
-  .bpg-gear small {
-    font-size: 11px;
   }
   .bpg-tabs {
     gap: 1px;

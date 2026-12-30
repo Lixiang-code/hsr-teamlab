@@ -856,16 +856,16 @@ function EquippedItems({ member: m }: { member: Member }) {
   )
 }
 
-// 只展示已生成的上榜快照。切换队员时重置局部展开状态，避免把两人的面板显示成一次调装。
-export function GearPreview({ member: m }: { member: Member }) {
-  const grade = buildGrade(m) ?? m.relicFit?.grade
+// 只展示已生成的配装快照。切换队员时重置局部展开状态，避免把两人的面板显示成一次调装。
+export function GearPreview({ member: m, personal }: { member: Member; personal?: boolean }) {
+  const grade = personal ? m.relicFit?.grade : (buildGrade(m) ?? m.relicFit?.grade)
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? m.relicFit?.grade)
   const rank = m.eidolon ?? 0
   return (
     <section
       key={[m.id, plan.key, grade, rank, m.cone, m.rank].join('/')}
       className="gp-root gp-preview"
-      aria-label={character(m.id).name + ' · 上榜配装'}
+      aria-label={character(m.id).name + (personal ? ' · 我的 BOX 配装' : ' · 上榜配装')}
       data-member={m.id}
       data-role={plan.key}
       data-grade={grade}
@@ -880,9 +880,9 @@ export function GearPreview({ member: m }: { member: Member }) {
           <b>{plan.title}</b>
         </div>
         <div className="gp-labeled">
-          <GradeLabel />
+          {personal ? <span>遗器期望</span> : <GradeLabel />}
           <b>
-            {grade ? gradeLabel(grade) : '手填'} · {memberCode(m)}
+            {personal && grade === '低' ? '低配' : grade ? gradeLabel(grade) : '手填'} · {memberCode(m)}
             {m.exRank && ' · 奇缘'}
             {m.relicFit && m.relicFit.grade !== grade && ' · 遗器' + gradeLabel(m.relicFit.grade)}
           </b>
