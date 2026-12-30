@@ -36,8 +36,8 @@
 .rd-squad > .board-warehouse {
   margin-bottom: 14px;
 }
-.sb-overview > .board-warehouse,
-.sb-overview > .sb-warehouse-extras {
+.sb-record > .board-warehouse,
+.sb-record > .sb-warehouse-extras {
   padding-top: 9px;
   border-top: 1px solid var(--line);
 }

@@ -47,11 +47,15 @@ export function progressSummary(status: BoardManifest) {
               : status.kind === 'incremental'
                 ? '增量更新'
                 : '全量更新'
-  const published = new Date(status.publishedAt).toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+  const time = new Date(status.publishedAt)
+  const today = time.toDateString() === new Date().toDateString()
+  const published =
+    (today ? '' : time.getMonth() + 1 + ' 月 ' + time.getDate() + ' 日 ') +
+    time.toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
   return { status, published, budget, tuning, shown, target, label, percent: percent(shown, target) }
 }
 
@@ -126,8 +130,8 @@ function ProgressHelp({ summary }: { summary?: Summary }) {
     <div className="hsr-help bp-help">
       <h3>正式仿真与发布</h3>
       <p>
-        服务器先给每队每档跑出第一条记录，再轮流补充配装和样本。每 3
-        分钟检查更新，浏览、刷新或切换档位都不会启动推演。
+        进度对应上次发布的榜单。重建期间保留原榜，新榜通过校验后才会替换。服务器先给每队每档跑出第一条记录，再轮流补充配装和样本。每
+        3 分钟检查更新，浏览、刷新或切换档位都不会启动推演。
       </p>
       <p>
         正式仿真按有效场次统计。一个队伍档位在所有节点都有成绩才算覆盖。「待更新」表示还在补样本，期间保留旧成绩。配装和分数同时发布。

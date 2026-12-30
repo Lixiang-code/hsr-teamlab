@@ -53,7 +53,7 @@ async function scenario(browser, profile) {
     await p
       .context()
       .route('**/assets/battleWorker*.js', (r) => (++requests > 1 ? r.abort() : r.continue()))
-  const start = p.locator('.battle-start .primary')
+  const start = p.locator('.ch-original')
   const count = p.getByLabel('推演预算', { exact: true })
   const state = async () =>
     p.evaluate(() => ({ progress: window.statusLog, log: window.__battleProbe.jobs }))
@@ -70,6 +70,7 @@ async function scenario(browser, profile) {
   }
   try {
     await p.goto(url)
+    await p.locator('.ch-advanced summary').first().click()
     await start.waitFor()
     const fixed = desktop && thousand
     assert.equal(await count.inputValue(), '2')
@@ -169,6 +170,7 @@ async function scenario(browser, profile) {
       await p.clock.fastForward(61000)
       assert.equal((await snapshot()).stopped, 1)
       await p.getByRole('button', { name: '调整挑战' }).first().click()
+      await p.locator('.ch-advanced summary').first().click()
       await count.selectOption('10')
       await p.evaluate(() => (window.statusLog.length = 0))
       await start.click()
@@ -177,8 +179,7 @@ async function scenario(browser, profile) {
       assert.equal((await snapshot()).stopped, 2)
       assert.deepEqual((await snapshot()).last.budget, { seconds: 10 })
       await start.waitFor()
-      await count.selectOption('single')
-      await start.click()
+      await p.locator('.battle-start .primary').click()
       const last = await complete()
       assert.equal(last.count, 5)
       assert.equal(last.created, 3)

@@ -41,7 +41,7 @@ const gearEdits = new Set<string>([
 ])
 
 // 已改星魂、光锥和初始能量不妨碍试穿遗器，换装始终保留这些字段。
-function protectedGear(m: Member) {
+export function protectedGear(m: Member) {
   const fit = m.relicFit
   if (m.mode === 'panel') return '手填面板'
   if (!fit) return '手填属性'
@@ -144,7 +144,7 @@ export function outfitDifference(a: OutfitStats, b: OutfitStats, goal: OutfitGoa
 }
 
 // 每块只保留累计指标及最佳样本编号。0T 与通关比例均不参与最佳成绩排序。
-function addSamples(stats: OutfitStats, rows: StudySample[]) {
+export function addSamples(stats: OutfitStats, rows: (RecordSample & { alive: number })[]) {
   for (const row of rows) {
     const win = row.clear !== null
     const zero =

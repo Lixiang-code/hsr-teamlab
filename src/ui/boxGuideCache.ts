@@ -3,8 +3,8 @@ import { autoVersion } from '../engine/auto'
 import { adjustBoxCrit } from '../engine/boxCrit'
 import { version } from '../engine/model'
 import { newMember } from '../engine/relics'
-import type { GuideGrade, TestRow } from '../engine/boxGuide'
-import type { GuideHint } from '../engine/boxSearch'
+import type { Depth, GuideGrade, TestRow } from '../engine/boxGuide'
+import type { GuideHint, GuideProgress } from '../engine/boxSearch'
 import type { PersonalBox } from '../engine/personalBox'
 import type { SeasonTarget } from '../engine/seasonTargets'
 
@@ -49,6 +49,17 @@ export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
 }
 // 换锥后暴击重分也会改变乐观试探。旧提示只影响剪枝，不应为此清空正式成绩。
 const hintSpace = (space: string) => space + '/review-' + gearRevision
+// 范围只影响进度，成绩仍可跨范围共用。同一次事务提交任务进度与同号样本。
+export type GuideCheckpoint = {
+  depth: Depth
+  quickFinalists?: number
+  finished: boolean
+  started: number
+  progress?: GuideProgress
+}
+function jobKey(space: string, nodes: SeasonTarget[]) {
+  return [space + '/task-' + gearRevision, ...nodes.map((t) => t.id)]
+}
 export async function guideHistory(space: string, nodes: SeasonTarget[], grade: GuideGrade) {
   const db = await open()
   const store = db.transaction('results').objectStore('results')
@@ -65,11 +76,21 @@ export async function guideHistory(space: string, nodes: SeasonTarget[], grade: 
     )
     return groups.flat()
   }
-  const [rows, hints] = await Promise.all([read<Stored>(space), read<GuideHint>(hintSpace(space))])
+  const job = new Promise<GuideCheckpoint | undefined>((resolve, reject) => {
+    const req = store.get(jobKey(space, nodes))
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error)
+  })
+  const [rows, hints, checkpoint] = await Promise.all([
+    read<Stored>(space),
+    read<GuideHint>(hintSpace(space)),
+    job,
+  ])
   const valid = currentGuideRows(rows, grade)
   const keys = new Set(valid.map((r) => r.key))
   return {
     rows: valid,
+    checkpoint,
     hints: Object.fromEntries(hints.filter((h) => keys.has(h.key)).map((h) => [h.key, h.retry])),
   }
 }
@@ -90,11 +111,25 @@ function keepLonger(
     next?.()
   }
 }
-export async function saveGuide(space: string, grade: GuideGrade, rows: TestRow[], hints: GuideHint[]) {
+export async function saveGuide(
+  space: string,
+  grade: GuideGrade,
+  rows: TestRow[],
+  hints: GuideHint[],
+  job?: { nodes: SeasonTarget[]; checkpoint: GuideCheckpoint },
+) {
   const db = await open()
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction('results', 'readwrite')
     const store = tx.objectStore('results')
+    if (job) {
+      const key = jobKey(space, job.nodes)
+      const prev = store.get(key)
+      prev.onsuccess = () => {
+        if (!prev.result || prev.result.started <= job.checkpoint.started)
+          store.put(job.checkpoint, key)
+      }
+    }
     for (const row of rows) keepLonger(store, space, grade, row)
     for (const hint of hints) store.put(hint, [hintSpace(space), hint.stage, hint.key])
     tx.oncomplete = () => resolve()

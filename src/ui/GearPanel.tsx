@@ -857,7 +857,15 @@ function EquippedItems({ member: m }: { member: Member }) {
 }
 
 // 只展示已生成的配装快照。切换队员时重置局部展开状态，避免把两人的面板显示成一次调装。
-export function GearPreview({ member: m, personal }: { member: Member; personal?: boolean }) {
+export function GearPreview({
+  member: m,
+  personal,
+  label,
+}: {
+  member: Member
+  personal?: boolean
+  label?: string
+}) {
   const grade = personal ? m.relicFit?.grade : (buildGrade(m) ?? m.relicFit?.grade)
   const plan = planFor(m.id, m.relicRole, m.relicFit?.profileGrade ?? m.relicFit?.grade)
   const rank = m.eidolon ?? 0
@@ -865,7 +873,7 @@ export function GearPreview({ member: m, personal }: { member: Member; personal?
     <section
       key={[m.id, plan.key, grade, rank, m.cone, m.rank].join('/')}
       className="gp-root gp-preview"
-      aria-label={character(m.id).name + (personal ? ' · 我的 BOX 配装' : ' · 上榜配装')}
+      aria-label={character(m.id).name + ' · ' + (label ?? (personal ? '我的 BOX 配装' : '上榜配装'))}
       data-member={m.id}
       data-role={plan.key}
       data-grade={grade}

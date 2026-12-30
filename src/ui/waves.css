@@ -117,13 +117,6 @@
   color: var(--tool-active-text, white);
   background: var(--tool-active, #176e59);
 }
-.wave-divider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--tool-warning-line, #bd8241);
-  pointer-events: none;
-}
 .foe-monitor .row b {
   font-size: 11px;
   overflow-wrap: anywhere;

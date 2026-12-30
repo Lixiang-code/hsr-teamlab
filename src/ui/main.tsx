@@ -5,7 +5,10 @@ import { withSustain } from '../engine/rush'
 import './theme'
 import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
 import { ClientHeader, clientViews, clientPage, boxPage } from './Navigation'
-import { Party, Equipment, Challenge, type PartyActions } from './Party'
+import { Party, Equipment, type PartyActions } from './Party'
+import { Challenge, ChallengeSummary, useChallengeSession, type ChallengeRun } from './Challenge'
+import { activeSeasons } from './seasonOrder'
+import { stageConfig } from '../engine/hall'
 import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
 import { prepareBoards } from './LiveBoard'
@@ -158,6 +161,8 @@ function initial(): Config {
     const stage = getStage(query.get('target') ?? undefined)
     const choice = stage?.choices?.find((o) => o.key === query.get('choice'))?.key
     const party = rankedParty(directLineup, directTier < 0 ? 1 : directTier, stage?.id ?? benchModes[0])
+    if (!stage && initialPage() === 10 && query.get('compare') !== 'sustain')
+      return stageSetup(party, activeSeasons()[0].first.id)
     return stage && choice && choice !== party.encounter?.challengeChoice
       ? currentTactic(stageSetup(party, stage.id, choice))
       : party
@@ -166,12 +171,21 @@ function initial(): Config {
   if (demo) return demo.config
   if (openPair) return { ...newLineup(), encounter: defaultEncounter() }
   try {
-    return currentTactic(
+    const restored = currentTactic(
       recoverConfig(configSchema.parse(JSON.parse(localStorage.getItem(storage) || 'null'))),
     )
+    if (
+      initialPage() === 10 &&
+      !query.has('target') &&
+      restored.encounter?.challenge === benchModes[0] &&
+      !restored.manualSettings?.length &&
+      !restored.tactic
+    )
+      return stageSetup(restored, activeSeasons()[0].first.id)
+    return restored
   } catch {
     return initialPage() >= 7 || initialPage() === 1
-      ? buildParty(lineups[0])
+      ? buildParty(lineups[0], initialPage() === 10 ? activeSeasons()[0].first.id : benchModes[0])
       : { ...newLineup(), encounter: defaultEncounter() }
   }
 }
@@ -185,6 +199,7 @@ function App() {
     !!(studyMode || demo || openPair || evidenceMode || query.has('moc') || directLineup),
   )
   const numberMode = useSyncExternalStore(subscribeNumbers, numberSnapshot)
+  const [guideBusy, setGuideBusy] = useState(false)
   const [page, tab] = useState(initialPage),
     [cfg, configure] = useState(initial),
     [modal, open] = useState(studyMode && query.get('tab') === 'gold' ? 'gold' : ''),
@@ -213,6 +228,8 @@ function App() {
   const budget = useBudget(single && !precision)
   const sharedBudget = useBudget()
   const previousBudget = useRef(sharedBudget)
+  const [challengeRun, finishChallenge] = useState<ChallengeRun>()
+  const firstVisit = useRef(page !== 10 && !query.has('target'))
   const [reportBudget, setReportBudget] = useState('')
   // 单次只属于普通推演。切换到取舍或其他工具时恢复最近一次批量偏好。
   useEffect(() => {
@@ -224,6 +241,14 @@ function App() {
   const [verification, saveTrace] = useState<Analysis | null>(null)
   const [outdated, markOutdated] = useState(false)
   const { busy, error, fail, cancel, start, progress } = useManualTask()
+  const session = useChallengeSession(cfg, page === 10, (value, openReport) => {
+    finishChallenge(value)
+    set(null)
+    reportEstimate(null)
+    markOutdated(false)
+    increment((n) => n + 1)
+    if (openReport) navigate(11)
+  })
   useEffect(() => {
     if (previousBudget.current !== sharedBudget) {
       previousBudget.current = sharedBudget
@@ -377,6 +402,11 @@ function App() {
       )
       return
     }
+    if (session.job.busy) {
+      fail('挑战推演正在运行，请先返回挑战页结算或取消。')
+      return
+    }
+    finishChallenge(undefined)
     if (kind === 'estimate') {
       void start(
         (signal, report) => requestRun<Estimate>(q.data, precision, signal, report, selected),
@@ -447,6 +477,7 @@ function App() {
       b = null
       toast('目标类型不同，已结束跨模式对照')
     }
+    session.job.cancel()
     configure(c)
     pin(b)
     close()
@@ -459,7 +490,8 @@ function App() {
   }
   function invalidateReport() {
     cancel()
-    if (result || forecast) markOutdated(true)
+    finishChallenge(undefined)
+    if (result || forecast || challengeRun) markOutdated(true)
     set(null)
     reportEstimate(null)
   }
@@ -474,6 +506,7 @@ function App() {
   }
   // 显式导航才入历史记录。装备和筛选留在当前页，返回不会重新发起旧的计算。
   function navigate(next: number) {
+    if (next === 10) firstVisit.current = false
     const url = new URL(location.href)
     if ([5, 6, 12, 13, 14].includes(page)) sectionSearch.set(page, url.search)
     const saved = sectionSearch.get(next)
@@ -518,6 +551,18 @@ function App() {
     if (page === p) return
     cancel()
     close()
+    if (
+      p === 10 &&
+      firstVisit.current &&
+      cfg.encounter?.challenge === benchModes[0] &&
+      !baseline &&
+      !cfg.manualSettings?.length &&
+      !challengeRun
+    ) {
+      firstVisit.current = false
+      changeChallenge(stageSetup(cfg, activeSeasons()[0].first.id), null, 10)
+      return
+    }
     navigate(p)
   }
   function replace(i: number, id: string) {
@@ -614,6 +659,18 @@ function App() {
       ),
     ranked: (l, tier, key, preview) =>
       loadPlan('载入本关上榜配装', preview ?? rankedParty(l, tier, key), null, 10),
+    hall: (season, floor, side) => {
+      const change = (c: Config) =>
+        stageConfig({ ...withoutWarehouse(c), tactic: undefined }, side, {
+          season,
+          floor,
+          enabled: true,
+        })
+      changeChallenge(
+        change(cfg),
+        baseline ? { name: baseline.name, config: change(baseline.config) } : null,
+      )
+    },
     stage: (key, choice) => {
       const changeStage = (c: Config) => ({
         ...stageSetup(c, key, choice),
@@ -642,6 +699,8 @@ function App() {
   return (
     <SwitchProvider value={review}>
       <ClientHeader
+        challengeBusy={session.job.busy}
+        guideBusy={guideBusy}
         page={page}
         go={route}
         team={cfg.team.map((m) => m.id)}
@@ -676,7 +735,25 @@ function App() {
             )}
           </div>
         )}
-        {page === 1 ? (
+        {/* 保留正在计算的 BOX 与其 Worker。跳转到任一页面都不会打断任务。 */}
+        {(page === boxPage || guideBusy) && (
+          <div className="client-content" style={{ display: page === boxPage ? undefined : 'none' }}>
+            <PersonalBox
+              visible={page === boxPage}
+              onRunning={setGuideBusy}
+              apply={(party) => {
+                review('载入我的 BOX 推荐队伍', [cfg], [party], ([selected]) => {
+                  ephemeral.current = false
+                  editor(0)
+                  setPrecision(0)
+                  update(selected, null, 8)
+                  window.scrollTo(0, 0)
+                })
+              }}
+            />
+          </div>
+        )}
+        {page === boxPage ? null : page === 1 ? (
           <SpeedDesk
             key={JSON.stringify(cfg)}
             cfg={cfg}
@@ -706,19 +783,7 @@ function App() {
                 {error}
               </div>
             )}
-            {page === boxPage ? (
-              <PersonalBox
-                apply={(party) => {
-                  review('载入我的 BOX 推荐队伍', [cfg], [party], ([selected]) => {
-                    ephemeral.current = false
-                    editor(0)
-                    setPrecision(0)
-                    update(selected, null, 8)
-                    window.scrollTo(0, 0)
-                  })
-                }}
-              />
-            ) : page === 13 ? (
+            {page === 13 ? (
               <SeasonBoard apply={applySeason} />
             ) : page === 12 || page === 14 ? (
               <Leaderboard key={page} apply={applyLineup} />
@@ -731,6 +796,9 @@ function App() {
             ) : page === 10 ? (
               <Challenge
                 a={actions}
+                latest={challengeRun}
+                session={session}
+                openReport={() => navigate(11)}
                 control={{
                   precision,
                   set: calculationMode,
@@ -747,7 +815,15 @@ function App() {
                 <div className="party-heading">
                   <div className="row wrap">
                     <h1>战斗报告</h1>
-                    <TacticTag tactic={cfg.tactic} />
+                    <TacticTag tactic={challengeRun ? challengeRun.config.tactic : cfg.tactic} />
+                    {challengeRun && (
+                      <small className="calc-elapsed">
+                        {challengeRun.batch
+                          ? '批量推演 · 复测 ' + fmt(challengeRun.analysis.report.n) + ' 场'
+                          : '立即挑战 · 1 场'}{' '}
+                        · {fmt(challengeRun.ms / 1000, 2)} 秒
+                      </small>
+                    )}
                     {result && !busy && !forecast && (
                       <small className="calc-elapsed">
                         本机推演 {fmt(result.report.n)} 次 · {reportBudget} · {fmt(elapsed / 1000, 2)}{' '}
@@ -764,7 +840,14 @@ function App() {
                     </button>
                   </div>
                 </div>
-                {busy ? (
+                {session.job.busy ? (
+                  <div className="card placeholder manual-busy">
+                    <LoaderCircle className="spin" />
+                    <button className="link" onClick={() => route(10)}>
+                      推演中 · 查看进度
+                    </button>
+                  </div>
+                ) : busy ? (
                   <div className="card placeholder manual-busy">
                     <LoaderCircle className="spin" />
                     <OperationStatus budget={budget} active progress={progress} />
@@ -772,6 +855,26 @@ function App() {
                       取消计算
                     </button>
                   </div>
+                ) : challengeRun ? (
+                  <>
+                    {challengeRun.batch && (
+                      <details className="ch-advanced">
+                        <summary>
+                          推演结果与配装 · 第 {challengeRun.batch.winner.sample + 1} 场最佳
+                        </summary>
+                        <div className="ch-tools">
+                          <ChallengeSummary cfg={cfg} batch={challengeRun.batch} />
+                        </div>
+                      </details>
+                    )}
+                    <Results
+                      key={serial}
+                      data={challengeRun.analysis}
+                      cfg={challengeRun.config}
+                      compact
+                      best={challengeRun.batch?.winner.sample}
+                    />
+                  </>
                 ) : forecast ? (
                   <EstimateResult data={forecast} elapsed={elapsed} budget={budget} full={runFull} />
                 ) : result ? (

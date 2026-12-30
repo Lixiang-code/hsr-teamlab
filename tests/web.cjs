@@ -60,6 +60,9 @@ async function checkWeb() {
     await p.getByRole('button', { name: '收尾前', exact: true }).click()
     await p.getByText('战斗即将结束', { exact: true }).waitFor()
     await p.locator('.phase-root summary').click()
+    await p.getByRole('button', { name: '行动轴分析', exact: true }).click()
+    await p.getByRole('button', { name: '行动值视图', exact: true }).click()
+    await p.locator('.rp-snapshot summary').click()
     await p.locator('.lane').last().locator('button').first().click()
     await p.getByText('敌方攻击', { exact: true }).first().waitFor()
     if (!(await p.locator('.enc-frame').count())) throw Error('未显示结算后生命')
@@ -85,7 +88,7 @@ async function checkWeb() {
       await p.locator('.sample-replay').getByRole('button', { name: label, exact: true }).click()
       await quiet('选择' + label)
       if (await p.locator('.sample-run').isEnabled()) await replay(sampled, index)
-      const picked = p.locator('.replayPick small')
+      const picked = p.locator('.rp-summary > span')
       await picked.waitFor()
       const text = await picked.innerText()
       assert.ok(text.includes('样本 ' + (index + 1)), label + ' 展示样本与分位不符')
@@ -132,7 +135,7 @@ async function checkWeb() {
     await p.setViewportSize({ width: 1320, height: 900 })
     await p.locator('.pair-chart button[data-cell="0"]').click()
     await p.getByRole('button', { name: '带回批量对照' }).click()
-    const paired = await launch('.battle-start .primary')
+    const paired = await launch('.ch-original')
     const compared = await paired.json()
     assert.ok(paired.query.baseline, '带回配速后未按扫描前方案做批量复核')
     assert.deepEqual(paired.budget, { seconds: 2 })
@@ -147,7 +150,7 @@ async function checkWeb() {
     await p.waitForSelector('.pace-curve')
     await p.locator('.pace-data summary').click()
     await p.locator('.pace-data button:enabled').nth(4).click()
-    const lastPair = await (await launch('.battle-start .primary')).json()
+    const lastPair = await (await launch('.ch-original')).json()
     assertSummary(lastPair.report)
     assertSummary(lastPair.reference)
     await p.getByText('基准均值').waitFor()
@@ -275,6 +278,8 @@ async function checkWeb() {
       if (name === 'mei-e2' && (await p.locator('.hits-list').getByText('阮·梅 E2').count()) !== 4)
         throw Error('段中击破没有逐段应用阮·梅二魂')
       if (['bounce', 'volley', 'storms', 'chains', 'harmony'].includes(name)) {
+        await p.getByRole('button', { name: '行动轴分析', exact: true }).click()
+        await p.getByRole('button', { name: '行动值视图', exact: true }).click()
         const n = name === 'volley' ? 5 : name === 'harmony' ? 2 : 3
         if (
           (await p.locator('.foe-monitor section').count()) !== n ||

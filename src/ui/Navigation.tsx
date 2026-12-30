@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Compass,
+  LoaderCircle,
   ChevronRight,
   Coins,
   Orbit,
@@ -77,6 +78,8 @@ const tools = [
   [0, '完整推演台', '自定义实验、基准与详细回放', PanelTop],
 ] as const
 export function ClientHeader({
+  guideBusy,
+  challengeBusy,
   page,
   go,
   numberSelect,
@@ -86,6 +89,8 @@ export function ClientHeader({
   count,
 }: {
   page: number
+  guideBusy?: boolean
+  challengeBusy?: boolean
   go: (v: number) => void
   numberSelect: ReactNode
   team: string[]
@@ -123,11 +128,16 @@ export function ClientHeader({
             {sections.map(([id, name, Icon]) => (
               <button
                 key={id}
+                title={id === boxPage && guideBusy ? '我的攻略正在计算' : undefined}
                 type="button"
                 aria-current={(id === 7 ? heroes : page === id) ? 'page' : undefined}
                 onClick={() => go(id === 7 ? lastHero.current : id)}
               >
-                <Icon size={19} strokeWidth={1.9} />
+                {id === boxPage && guideBusy ? (
+                  <LoaderCircle size={19} className="spin" aria-hidden="true" />
+                ) : (
+                  <Icon size={19} strokeWidth={1.9} />
+                )}
                 {name}
               </button>
             ))}
@@ -172,7 +182,11 @@ export function ClientHeader({
                   aria-current={page === 7 + i ? 'page' : undefined}
                   onClick={() => go(7 + i)}
                 >
-                  <Icon size={16} />
+                  {i === 3 && challengeBusy ? (
+                    <LoaderCircle size={16} className="spin" aria-hidden="true" />
+                  ) : (
+                    <Icon size={16} />
+                  )}
                   {name}
                 </button>
               ))}

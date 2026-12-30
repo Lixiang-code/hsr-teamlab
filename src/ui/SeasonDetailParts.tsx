@@ -1,28 +1,46 @@
 import type { ReactNode } from 'react'
-import { ChevronRight, Sparkles } from 'lucide-react'
-import { character } from '../engine/model'
+import { Sparkles, Trophy, Lightbulb } from 'lucide-react'
 import type { SeasonTrial } from '../engine/seasonRanking'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { getStage } from '../engine/stages'
 import { fmt, stat } from './common'
-import { coneName } from './ConeFit'
-import { coneSuffix } from './investment'
-import { Avatar, ConeIcon } from './Symbols'
 
-export function StageEffect({
+export function StageSummary({
   target,
   choice,
+  why,
+  heading = '配队思路',
+  children,
 }: {
   target: SeasonTarget
   choice?: { name: string; note?: string }
+  why: string
+  heading?: string
+  children: ReactNode
 }) {
   return (
-    <div className="sb-effect">
-      <b>
-        <Sparkles size={15} />
-        {choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}
-      </b>
-      <p>{choice?.note || getStage(target.id)?.note}</p>
+    <div className="sb-summary">
+      <div className="sb-overview">
+        <b>
+          <Trophy size={16} />
+          {target.season} · {target.label}
+        </b>
+        {children}
+      </div>
+      <section className="sb-rationale">
+        <b>
+          <Lightbulb size={16} />
+          {heading}
+        </b>
+        <p>{why}</p>
+      </section>
+      <div className="sb-effect">
+        <b>
+          <Sparkles size={15} />
+          {choice?.name ?? (target.mode === 'moc' ? '记忆紊流' : '本关规则')}
+        </b>
+        <p>{choice?.note || getStage(target.id)?.note}</p>
+      </div>
     </div>
   )
 }
@@ -59,55 +77,5 @@ export function StageAttempts({
         </div>
       ))}
     </div>
-  )
-}
-
-export function InspectMember({
-  id,
-  mark,
-  extra,
-  role,
-  cone,
-  rank,
-  note = coneSuffix(cone, rank),
-  open,
-}: {
-  id: string
-  mark: ReactNode
-  extra?: boolean
-  role: ReactNode
-  cone: string
-  rank: number
-  note?: string
-  open: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className="sb-inspect"
-      aria-label={'查看' + character(id).name + '的配装'}
-      onClick={open}
-    >
-      <Avatar id={id} size={40} />
-      <span className="sb-character">
-        <b>
-          {character(id).name}
-          {mark}
-          {extra && <em>奇缘</em>}
-        </b>
-        <span>{role}</span>
-      </span>
-      <span className="sb-cone">
-        <ConeIcon id={cone} size={30} />
-        <span>
-          {coneName(cone)}
-          <small>
-            叠影 {rank}
-            {note}
-          </small>
-        </span>
-      </span>
-      <ChevronRight size={16} />
-    </button>
   )
 }

@@ -15,7 +15,7 @@ import { loadSeason } from '../engine/seasonRanking'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { getRevision } from '../engine/liveBoard'
 import { prepareBoards } from './LiveBoard'
-import { guideHistory, guideSpace, saveGuide } from './boxGuideCache'
+import { guideHistory, guideSpace, saveGuide, type GuideCheckpoint } from './boxGuideCache'
 import type { GuideMessage, GuideProgress } from './boxGuideWorker'
 
 type Ready = {
@@ -29,7 +29,7 @@ type Ready = {
   offline: boolean
 }
 let table: Promise<BoxConeTable> | undefined
-function scores() {
+export function boxGuideScores() {
   return (table ??= fetch('/box-cone-scores.json?v=' + version, { cache: 'no-cache' })
     .then(async (r) => {
       if (!r.ok) throw Error()
@@ -42,7 +42,7 @@ function scores() {
       throw e
     }))
 }
-function makeWorker() {
+export function makeGuideWorker() {
   return new Worker(new URL('./boxGuideWorker.ts', import.meta.url), { type: 'module' })
 }
 const storageWarning = '未能保存到本机，本次仍可查看和载入结果。'
@@ -59,6 +59,8 @@ export function useBoxGuide(
     [progress, show] = useState<GuideProgress>()
   const [message, tell] = useState(''),
     [warning, warn] = useState('')
+  const [depth, setDepth] = useState<Depth>('wide')
+  const [checkpoint, remember] = useState<GuideCheckpoint>()
   const [retry, reload] = useState(0)
   const worker = useRef<Worker | undefined>(undefined)
   const ready = data?.nodes === nodes && data.box === box && data.grade === grade ? data : undefined
@@ -70,6 +72,7 @@ export function useBoxGuide(
     warn('')
     tell('')
     show(undefined)
+    remember(undefined)
     setData(undefined)
     busy(false)
     setResults(new Map())
@@ -78,9 +81,9 @@ export function useBoxGuide(
       const space = await guideSpace(box, grade)
       const cache = guideHistory(space, nodes, grade).catch(() => {
         if (!cancelled) warn(storageWarning)
-        return { rows: [], hints: {} }
+        return { rows: [], hints: {}, checkpoint: undefined }
       })
-      const rating = scores().catch(() => undefined)
+      const rating = boxGuideScores().catch(() => undefined)
       await prepareBoards()
       const revision = getRevision()
       const snaps = await Promise.all(
@@ -93,6 +96,22 @@ export function useBoxGuide(
         return
       }
       const lists = nodes.map((t, i) => guideSources(box, t, snaps[i]))
+      const saved = history.checkpoint
+      setDepth(saved && !(saved.depth === 'deep' && saved.finished) ? saved.depth : 'wide')
+      if (saved) {
+        remember(saved)
+        // 旧快算只做两场初测。保留真实成绩，但不能把旧分母当作新版补测进度。
+        if (saved.depth === 'quick' && saved.quickFinalists !== scopes.quick.finalists) {
+          tell(
+            saved.finished
+              ? '已保留旧版快算成绩。点「重算」可为入围队伍补到 6 场。'
+              : '已恢复旧版快算进度，可续跑并补测入围队伍。',
+          )
+        } else {
+          show(saved.progress)
+          tell(saved.finished ? scopes[saved.depth].name + '完成' : '已恢复上次进度，可续跑。')
+        }
+      }
       setResults(new Map(history.rows.map((row) => [row.key, row])))
       setData({
         box,
@@ -127,7 +146,7 @@ export function useBoxGuide(
     if (lists.some((list) => !list.length)) return
     let joint: Worker
     try {
-      joint = makeWorker()
+      joint = makeGuideWorker()
     } catch {
       tell('本机不支持分队计算。')
       return
@@ -157,15 +176,48 @@ export function useBoxGuide(
   }
   function run(depth: Depth | 'review', solo?: Source, verify?: TestRow) {
     if (!ready || worker.current) return
+    const { space } = ready
     const rows = new Map(results)
     let w: Worker
     try {
-      w = makeWorker()
+      w = makeGuideWorker()
     } catch {
       tell('此浏览器暂时无法使用本机计算线程。')
       return
     }
     worker.current = w
+    const task =
+      !solo && !verify && depth !== 'review'
+        ? {
+            depth,
+            started: Date.now(),
+            quickFinalists: depth === 'quick' ? scopes.quick.finalists : undefined,
+          }
+        : undefined
+    function persist(
+      batch: TestRow[],
+      hints: Extract<GuideMessage, { type: 'results' }>['hints'],
+      progress?: GuideProgress,
+      finished = false,
+    ) {
+      const checkpoint = task && { ...task, progress, finished }
+      if (checkpoint) remember(checkpoint)
+      if (checkpoint || batch.length || hints.length)
+        void saveGuide(space, grade, batch, hints, checkpoint && { nodes, checkpoint }).catch(() =>
+          warn(storageWarning),
+        )
+    }
+    // 启动即记录任务。续跑重新对齐当前候选队列，只复用编号连续的实测。
+    if (task)
+      persist(
+        [],
+        [],
+        checkpoint?.depth === depth &&
+          !checkpoint.finished &&
+          checkpoint.quickFinalists === task.quickFinalists
+          ? checkpoint.progress
+          : undefined,
+      )
     busy(true)
     tell('')
     show(undefined)
@@ -221,15 +273,13 @@ export function useBoxGuide(
       }
       for (const h of data.hints) ready.hints[h.key] = h.retry
       if (batch.size) setResults(new Map(rows))
-      if (batch.size || data.hints.length)
-        void saveGuide(ready.space, grade, [...batch.values()], data.hints).catch(() =>
-          warn(storageWarning),
-        )
+      persist([...batch.values()], data.hints, data.progress, !!data.finished && !review)
       if (data.finished && review) return checkCones(data.progress)
       show(data.progress.total ? data.progress : undefined)
       if (!data.finished) return
       if (depth === 'review')
         return finish(data.progress.total ? '整套光锥复核完成' : '已复核光锥，无需重复试算。')
+      if (depth === 'deep') setDepth('wide')
       finish(
         solo || verify
           ? (verify?.name ?? solo!.line.name) + ' · 6 场完成'
@@ -237,7 +287,7 @@ export function useBoxGuide(
       )
     }
     if (depth === 'review') return checkCones()
-    const adaptive = !solo && !verify && (depth === 'deep' || depth === 'wide')
+    const adaptive = !solo && !verify && depth !== 'full'
     w.postMessage({
       type: 'run',
       input: {
@@ -258,11 +308,14 @@ export function useBoxGuide(
   }
   return {
     ready,
+    depth,
+    setDepth,
+    checkpoint,
     results,
     progress,
     running,
     run,
-    verify: (row: TestRow) => run('deep', undefined, row),
+    verify: (row: TestRow) => run('wide', undefined, row),
     stop,
     plan,
     matching,

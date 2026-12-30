@@ -31,6 +31,8 @@ async function check(browser, touch) {
   const timeline = page.locator('.timeline')
   const slider = timeline.getByLabel('回放进度', { exact: true })
   await slider.waitFor()
+  await click(timeline.getByRole('button', { name: '行动轴分析', exact: true }))
+  await click(timeline.getByRole('button', { name: '行动值视图', exact: true }))
 
   // 同刻可以穿插其他人的行动。按真实序号选取，不能只比较显示文案或相邻两项。
   const groups = new Map()

@@ -1,3 +1,4 @@
+import { farmJob, type FarmRequest } from './boxFarmJob'
 import type { TestRow } from '../engine/boxGuide'
 import type { BoxPart } from '../engine/boxJoint'
 import {
@@ -50,9 +51,10 @@ function calculate(request: Exclude<Request, { type: 'joint' }>) {
       : runGuide(request.input, update)
   publish(result, true)
 }
-self.onmessage = ({ data }: MessageEvent<Request>) => {
+self.onmessage = async ({ data }: MessageEvent<Request | { type: 'farm'; input: FarmRequest }>) => {
   try {
-    if (data.type === 'joint')
+    if (data.type === 'farm') await farmJob(data.input, (m) => self.postMessage(m))
+    else if (data.type === 'joint')
       send({ type: 'joint', plan: guidePlan(data.targets, data.lists, data.box) })
     else calculate(data)
   } catch (e) {

@@ -235,8 +235,7 @@ html[data-theme='dark'] .season-new {
   text-wrap: balance;
 }
 .sb-name em,
-.sb-tags em,
-.sb-character em {
+.sb-tags em {
   font-size: 11px;
   font-style: normal;
   color: var(--accent);
@@ -631,102 +630,6 @@ html[data-theme='dark'] .season-new {
   color: var(--accent);
 }
 
-/* 单关详情。左侧核对成绩和场地，右侧按站位打开对应成员的实装。 */
-dialog.wide.sb-detail {
-  width: min(1000px, 94vw);
-}
-.sb-detail > .modalInner > .modalTop {
-  padding-bottom: 15px;
-  gap: 12px;
-}
-.sb-detail > .modalInner > .modalTop h2 {
-  line-height: 1.4;
-}
-.sb-modal {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.sb-panels {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: start;
-  gap: 24px;
-}
-.sb-record,
-.sb-build,
-.sb-overview,
-.sb-inspect .sb-character,
-.sb-inspect .sb-cone > span,
-.sb-samples {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.sb-modal p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.sb-record > small,
-.sb-samples small,
-.sb-overview small {
-  color: var(--muted);
-  line-height: 1.6;
-}
-.sb-overview {
-  background: linear-gradient(135deg, var(--light), var(--subtle));
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
-  border-radius: 14px;
-}
-.sb-overview > b,
-.sb-effect b,
-.sb-build-title,
-.sb-character > b,
-.sb-inspect .sb-cone {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sb-overview > b svg,
-.sb-effect b svg {
-  color: var(--brand);
-  flex-shrink: 0;
-}
-.sb-overview .sb-score {
-  min-width: 0;
-  grid-area: auto;
-  text-align: left;
-  gap: 3px;
-}
-.sb-overview .sb-score strong {
-  font-size: clamp(20px, 2.2vw, 27px);
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-}
-.sb-overview > small,
-.sb-overview > .so-label {
-  padding-top: 9px;
-  border-top: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
-  font-size: 12px;
-}
-.sb-effect,
-.sb-samples {
-  padding-inline: 2px;
-}
-.sb-samples {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.sb-record summary,
-.sb-build summary {
-  width: fit-content;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--brand);
-}
 .sb-attempts {
   display: grid;
   margin-block: 8px;
@@ -751,163 +654,309 @@ dialog.wide.sb-detail {
   text-align: center;
   font-weight: 600;
 }
+/* 攻略与个人 BOX 共用成绩、配队思路与队员卡，逐场记录独立展开。 */
+dialog.wide.sb-detail {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  scroll-padding-bottom: 66px;
+}
+.sb-detail > .modalInner {
+  padding: 14px 18px 10px;
+}
+.sb-detail > .modalInner > .modalTop {
+  padding-bottom: 11px;
+  gap: 12px;
+}
+.sb-detail > .modalInner > .modalTop h2 {
+  line-height: 1.4;
+  font-size: 18px;
+}
+.sb-modal {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sb-modal p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.sb-panels,
+.sb-record,
+.sb-build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.sb-record:empty {
+  display: none;
+}
+.sb-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  border-radius: 12px;
+  background: var(--subtle);
+  overflow: hidden;
+}
+.sb-summary > * {
+  padding: 11px 15px;
+}
+.sb-summary > * > b,
+.sb-build-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.5;
+}
+.sb-summary > * > b svg {
+  color: var(--brand);
+  flex: none;
+}
+.sb-summary p {
+  margin-top: 4px;
+}
+.sb-overview {
+  background: linear-gradient(115deg, var(--light), var(--subtle));
+}
+.sb-effect {
+  border-left: 1px solid var(--line);
+  margin-block: 11px;
+  padding-block: 0;
+}
+.sb-overview .sb-score {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 12px;
+  text-align: left;
+  grid-area: auto;
+  margin: 3px 0;
+}
+.sb-overview .sb-score strong {
+  grid-row: 1 / span 2;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.sb-overview .sb-score small,
+.sb-overview > small,
+.sb-record > small,
+.sb-samples small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
 .sb-build-title {
   flex-wrap: wrap;
+  gap: 5px 9px;
 }
 .sb-build-title > b {
   font-size: 15px;
 }
 .sb-build-title .tb-tag {
+  font-size: 12px;
+  gap: 4px 8px;
   margin-left: auto;
 }
-.sb-detail .sb-gear {
+.sb-gear {
   display: grid;
-  gap: 7px;
-  min-width: 0;
-}
-.sb-detail .sb-gear .sb-inspect {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  min-width: 0;
-  gap: 12px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  text-align: left;
-}
-.sb-detail .sb-gear .sb-inspect:hover {
-  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
-  background: var(--subtle);
-}
-.sb-inspect .sb-character,
-.sb-inspect .sb-cone > span {
-  gap: 4px;
-  line-height: 1.45;
-}
-.sb-character > b {
-  font-size: 14px;
-  flex-wrap: wrap;
-  gap: 3px 7px;
-}
-.sb-character > span {
-  color: var(--brand);
-  font-size: 12px;
-}
-.sb-inspect .sb-cone {
-  min-width: 0;
-  font-size: 13px;
-}
-.sb-cone > img,
-.sb-cone > svg {
-  flex: none;
-}
-.sb-cone > span {
-  overflow-wrap: anywhere;
-}
-.sb-cone small {
-  color: var(--muted);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
 }
 .sb-defense {
-  background: var(--subtle);
-  border-radius: 8px;
-  padding: 9px;
-  font-size: 13px;
+  border-left: 3px solid var(--brand);
+  padding-inline-start: 10px;
 }
-.sb-rationale .tb-strip {
-  margin-bottom: 0;
+.sb-allocation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.sb-allocation p {
+  font-size: 12px;
+}
+.sb-record summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.sb-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  align-items: center;
+}
+.sb-samples details[open] {
+  flex-basis: 100%;
 }
 .sb-modal .sb-preview-actions {
   position: sticky;
   bottom: 0;
+  z-index: 1;
   background: var(--card);
-  margin-top: 16px;
-  padding: 14px 0 4px;
+  margin-top: 10px;
+  padding: 9px 0 3px;
   border-top: 1px solid var(--line);
   box-shadow: 0 12px 0 var(--card);
-  grid-template-columns: 140px 190px;
+  grid-template-columns: 135px 178px;
   justify-content: end;
 }
 .sb-modal .sb-preview-actions button {
   justify-content: center;
+  min-height: 39px;
+  padding-block: 6px;
 }
-@media (max-width: 880px) {
-  .sb-detail > .modalInner {
-    padding: 16px;
+@media (max-width: 1100px) {
+  .sb-overview .sb-score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 7px;
   }
-  .sb-panels {
-    gap: 14px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  .sb-summary > * {
+    padding-inline: 10px;
   }
-  .sb-detail .sb-gear .sb-inspect {
+  .sb-gear {
     gap: 8px;
-    padding: 9px;
   }
-  .sb-cone > img,
-  .sb-cone > svg {
-    display: none;
+  .sb-detail > .modalInner {
+    padding: 12px;
+  }
+}
+@media (max-width: 910px) {
+  .sb-gear {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sb-summary {
+    grid-template-columns: 1fr 1fr;
   }
   .sb-overview {
-    padding: 12px;
-    gap: 9px;
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding-block: 7px;
   }
 }
 @media (max-width: 760px) {
-  .sb-panels {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-  .sb-record,
-  .sb-build,
-  .sb-samples {
-    gap: 10px;
-  }
   .sb-row .sb-tested .pending-kit {
     display: none;
   }
   .sb-row .sb-tested {
     text-wrap: balance;
   }
-  .sb-record .sb-score strong {
-    font-size: 21px;
+  .sb-detail > .modalInner {
+    padding: 9px;
+  }
+  .sb-detail > .modalInner > .modalTop {
+    padding-bottom: 7px;
+    gap: 5px;
+  }
+  .sb-detail > .modalInner > .modalTop h2 {
+    font-size: 15px;
+  }
+  .sb-modal,
+  .sb-build-title > b {
+    font-size: 13px;
+  }
+  .sb-summary {
+    display: block;
+  }
+  .sb-summary > * {
+    padding: 6px 9px;
+  }
+  .sb-summary p,
+  .sb-summary > :not(.sb-overview) > b {
+    display: inline;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .sb-summary > :not(.sb-overview) > b {
+    margin-right: 6px;
+  }
+  .sb-summary b svg {
+    vertical-align: middle;
+    margin-right: 3px;
+  }
+  .sb-effect {
+    border: 0;
+    margin: 0;
+    padding-top: 0;
+  }
+  .sb-overview {
+    gap: 0 8px;
+  }
+  .sb-overview .sb-score {
+    display: contents;
+  }
+  .sb-overview .sb-score strong {
+    font-size: 18px;
+  }
+  .sb-overview .sb-score small,
+  .sb-overview > small {
+    font-size: 11px;
+  }
+  .sb-build-title {
+    gap: 4px;
+  }
+  .sb-gear,
+  .sb-panels,
+  .sb-build {
+    gap: 7px;
   }
   .sb-modal .sb-preview-actions {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: 6px;
-  }
-  .sb-detail .sb-preview-actions button {
-    min-width: 0;
-    padding-inline: 4px;
-  }
-  .sb-overview > small {
-    padding-top: 6px;
+    grid-template-columns: 1fr 1.2fr;
+    margin-top: 8px;
+    padding: 7px 0 1px;
   }
 }
-@media (max-width: 490px) {
-  .sb-detail > .modalInner {
-    padding: 13px;
+
+/* 正式攻略的主操作直接看这一场，只有带入挑战才改动草稿。 */
+.sb-modal .sb-official-actions {
+  grid-template-columns: minmax(0, 1fr) 135px 178px;
+  align-items: center;
+}
+.sb-modal .sb-official-actions:not(:has(.board-tactic-replay)) .rank-preview-button {
+  grid-column: 3;
+}
+.sb-modal .sb-official-actions .sb-enter {
+  justify-self: start;
+  color: var(--muted);
+  padding-inline: 3px;
+  font-size: 13px;
+}
+.sb-modal .sb-official-actions .sb-enter:hover {
+  color: var(--brand);
+}
+.sb-replay-error {
+  grid-column: 1 / -1;
+  order: -1;
+  font-size: 13px;
+  color: var(--risk, var(--accent));
+}
+@media (max-width: 600px) {
+  .sb-modal .sb-official-actions {
+    grid-template-columns: 1fr 0.92fr 1.16fr;
+    gap: 5px;
   }
-  .sb-detail .sb-gear .sb-inspect {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 2px 9px;
-  }
-  .sb-inspect .hsr-face {
-    grid-row: 1/3;
-  }
-  .sb-inspect .sb-cone {
-    grid-area: 2/2;
+  .sb-modal .sb-official-actions .sb-enter {
     font-size: 12px;
+    padding-inline: 0;
   }
-  .sb-inspect .sb-cone > span {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1px 7px;
-    align-items: baseline;
+  .sb-modal .sb-official-actions button {
+    white-space: nowrap;
+    font-size: 12px;
+    gap: 4px;
   }
-  .sb-inspect > svg {
-    grid-area: 1/3/3/4;
-  }
-  .sb-inspect .sb-character {
-    gap: 1px;
+}
+@media (max-width: 390px) {
+  .sb-official-actions .sb-enter svg,
+  .sb-official-actions .rank-preview-button svg {
+    display: none;
   }
 }

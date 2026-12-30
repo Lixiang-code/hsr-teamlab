@@ -151,31 +151,6 @@ body:has(.rank-gear-view[open]) {
 .sb-preview-actions .primary {
   margin: 0;
 }
-.sb-modal .sb-gear {
-  gap: 4px;
-}
-.sb-modal .sb-inspect {
-  width: 100%;
-  align-items: center;
-  padding: 6px;
-  text-align: left;
-  background: transparent;
-  color: var(--ink);
-  border-radius: 9px;
-  font-size: 13px;
-}
-.sb-modal .sb-inspect:hover {
-  background: var(--subtle);
-}
-.sb-inspect > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.sb-inspect > svg {
-  margin-left: auto;
-  color: var(--brand);
-  flex: none;
-}
 @media (max-width: 760px) {
   .rank-gear-view {
     width: 100%;
@@ -239,9 +214,6 @@ body:has(.rank-gear-view[open]) {
     padding: 5px 4px;
     font-size: 12px;
     gap: 4px;
-  }
-  .sb-modal .sb-inspect {
-    padding-inline: 1px;
   }
   .rank-fit-actions .rank-preview-button {
     flex: 1;

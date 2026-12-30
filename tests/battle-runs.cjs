@@ -161,7 +161,8 @@ function manualRuns(page) {
     return trace
   }
   const single = async (selector) => {
-    await page.getByLabel('推演预算', { exact: true }).selectOption('single')
+    if (selector !== '.battle-start .primary')
+      await page.getByLabel('推演预算', { exact: true }).selectOption('single')
     const response = await launch(selector)
     assert.deepEqual(response.budget, { samples: 1 })
     return response

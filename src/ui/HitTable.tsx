@@ -8,7 +8,7 @@ const reading = (n: number) => (n !== 0 && Math.abs(n) < 0.05 ? fmt(n, 3) : stat
 const pct = (n: number) => reading(n) + '%'
 const gauge = (n: number | null) => (n === null ? '—' : reading(n))
 
-export function HitTable({ event }: { event: Event }) {
+export function HitTable({ event, expanded = false }: { event: Event; expanded?: boolean }) {
   const [open, toggle] = useState(() =>
     [
       'field-saber',
@@ -47,15 +47,25 @@ export function HitTable({ event }: { event: Event }) {
   if (!hits?.length) return null
   const critical = hits.reduce((n, s) => n + Number(!!s.crit), 0)
   const brokenAt = hits.findIndex((s) => s.before != null && s.before > 0 && s.after === 0)
+  const stats = (
+    <span>
+      {event.split === 'unknown' ? '合并判定' : hits.length + ' 段'} · {critical} 段暴击
+      {brokenAt >= 0 ? ' · 第 ' + (brokenAt + 1) + ' 段击破' : ''}
+    </span>
+  )
+  if (expanded)
+    return (
+      <div className="hits-root">
+        <div className="rd-hit-stats">{stats}</div>
+        <HitDetails event={event} hits={hits} />
+      </div>
+    )
   return (
     <details className="hits-root" open={open} onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary>
         <ChartColumn size={16} aria-hidden />
         <strong>分段结算</strong>
-        <span>
-          {event.split === 'unknown' ? '合并判定' : hits.length + ' 段'} · {critical} 段暴击
-          {brokenAt >= 0 ? ' · 第 ' + (brokenAt + 1) + ' 段击破' : ''}
-        </span>
+        {stats}
         <ChevronDown size={16} aria-hidden className="hits-arrow" />
       </summary>
       {open && <HitDetails event={event} hits={hits} />}

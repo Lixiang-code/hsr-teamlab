@@ -101,9 +101,12 @@ async function check(browser, width) {
     }
     await open(root + '/?' + params, start)
     await page.getByLabel('数值显示').selectOption('han')
-    await page.getByLabel('推演预算', { exact: true }).selectOption(batch ? '1' : 'single')
+    if (batch) {
+      await page.locator('.ch-advanced summary').first().click()
+      await page.getByLabel('推演预算', { exact: true }).selectOption('1')
+    }
     await quiet('调整显示与预算')
-    const response = await launch(start)
+    const response = await launch(batch ? '.ch-original' : start)
     const { encounter, team } = response.query.config
     const selectedStage = encounter.moc
       ? 'hall-' + encounter.moc.season + '-' + encounter.moc.side
@@ -117,6 +120,7 @@ async function check(browser, width) {
     const { report } = await response.json()
     assert.ok(batch ? report.n > 1 : report.n === 1)
     await overview.getByRole('button', { name: '总览', exact: true }).waitFor()
+    if (!batch) await tab('总览').click()
     return report
   }
 

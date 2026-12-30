@@ -10,6 +10,7 @@ import {
   CircleHelp,
   Compass,
   HardDrive,
+  Gem,
   Layers,
   ListChecks,
   MousePointer2,
@@ -46,6 +47,7 @@ import {
   type PickItem,
 } from './BoxInventory'
 import { BoxSetup, BoxGuide, BoxBackup, BoxConeRules } from './BoxGuide'
+import { deferred } from './Deferred'
 import { BoxGuideWorkspace } from './BoxGuideWorkspace'
 import {
   boxGroups,
@@ -282,24 +284,56 @@ function Candidates({
   )
 }
 
-export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
+const BoxFarm = deferred(() => import('./BoxFarm').then((m) => m.BoxFarm))
+const lastGuide = 'hsr.box.guide.open.1'
+export function PersonalBox({
+  apply,
+  visible,
+  onRunning,
+}: {
+  apply: (config: Config) => void
+  visible: boolean
+  onRunning: (v: boolean) => void
+}) {
   const [{ session, warning }, store] = useState(load)
   // 浏览页与录入进度分离，刷新或重新进入时不会自动进入编辑。
-  const [page, setPage] = useState<BoxKind | 'edit' | 'guide'>(session?.tab ?? 'hero')
+  const [page, setPage] = useState<BoxKind | 'edit' | 'guide' | 'farm'>(() => {
+    try {
+      const last = localStorage.getItem(lastGuide)
+      if (
+        session &&
+        (last === '1' || last === 'farm') &&
+        (Object.keys(session.box.heroes).length || Object.keys(session.box.cones).length)
+      )
+        return last === 'farm' ? 'farm' : 'guide'
+    } catch {}
+    return session?.tab ?? 'hero'
+  })
+  useLayoutEffect(() => {
+    try {
+      localStorage.setItem(lastGuide, page === 'guide' ? '1' : page === 'farm' ? 'farm' : '0')
+    } catch {}
+  }, [page])
   const [heroId, setHeroId] = useState<string>()
   const [setup, setSetup] = useState<BoxMode>()
   const [guide, showGuide] = useState(false)
   const [coneRules, showConeRules] = useState(false)
   const [backup, showBackup] = useState(false)
-  const [running, setRunning] = useState(false)
+  const [guideRunning, setRunning] = useState(false)
+  const [farmRunning, setFarmRunning] = useState(false)
+  const running = guideRunning || farmRunning
+  useLayoutEffect(() => {
+    onRunning(running)
+  }, [running, onRunning])
   const [restored, remount] = useState(0)
   const [dial, openDial] = useState<Dial>()
   const [undo, history] = useState<Inventory[]>([])
   const [mobileList, showList] = useState(false)
   const [recent, reveal] = useState<{ id: string; rank?: number }>()
   const editMode = page === 'edit',
-    guideActive = page === 'guide'
-  const tab = editMode || guideActive ? (session?.tab ?? 'hero') : page,
+    guideActive = page === 'guide',
+    farmActive = page === 'farm'
+  const tab = editMode || guideActive || farmActive ? (session?.tab ?? 'hero') : page,
     hero = tab === 'hero'
   const state = session?.[tab],
     groups = boxGroups[tab],
@@ -307,7 +341,7 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
   const box = session?.box
   const counts = box && countBox(box)
   const browsing = !editMode && !!(counts?.hero || counts?.kinds)
-  const summary = browsing && !guideActive
+  const summary = browsing && !guideActive && !farmActive
   const editing = editMode && !!state?.mode
 
   function save(next: BoxSession) {
@@ -416,7 +450,7 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
           {(['hero', 'cone'] as const).map((k) => (
             <button
               key={k}
-              aria-pressed={!guideActive && tab === k}
+              aria-pressed={!guideActive && !farmActive && tab === k}
               aria-label={labels[k]}
               onClick={() => selectTab(k)}
             >
@@ -429,6 +463,12 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
             <button aria-pressed={guideActive} onClick={() => setPage('guide')}>
               <Compass size={16} />
               我的攻略
+            </button>
+          )}
+          {browsing && (
+            <button aria-pressed={farmActive} onClick={() => setPage('farm')}>
+              <Gem size={16} />
+              遗器推荐
             </button>
           )}
         </div>
@@ -473,6 +513,8 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
           {browsing && session && (
             <button
               className="bx-finish"
+              disabled={running}
+              title={running ? '请先停止计算，再编辑库存' : undefined}
               onClick={() => {
                 setHeroId(undefined)
                 setPage('edit')
@@ -490,13 +532,44 @@ export function PersonalBox({ apply }: { apply: (config: Config) => void }) {
           {warning}
         </p>
       )}
-      {browsing && box && (
+      {browsing && box && !guideRunning && (farmActive || farmRunning) && (
+        <BoxFarm
+          key={'farm-' + restored}
+          box={box}
+          onRunning={setFarmRunning}
+          visible={visible && farmActive}
+          apply={apply}
+        />
+      )}
+      {farmActive && guideRunning && (
+        <p className="bpg-note">
+          我的攻略正在试算。完成后会自动整理成绩。{' '}
+          <button className="link" onClick={() => setPage('guide')}>
+            查看进度
+          </button>
+        </p>
+      )}
+      {farmRunning && (guideActive || heroId) && (
+        <p className="bpg-note">
+          正在补算遗器推荐用到的挑战。{' '}
+          <button
+            className="link"
+            onClick={() => {
+              setHeroId(undefined)
+              setPage('farm')
+            }}
+          >
+            查看进度
+          </button>
+        </p>
+      )}
+      {browsing && box && !farmRunning && (
         <BoxGuideWorkspace
           key={restored}
           onRunning={setRunning}
           box={box}
-          active={guideActive}
-          hero={heroId}
+          active={visible && guideActive}
+          hero={visible ? heroId : undefined}
           closeHero={() => setHeroId(undefined)}
           apply={apply}
         />

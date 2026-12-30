@@ -5,6 +5,7 @@ import {
   guideConfig,
   guideKey,
   makeQueue,
+  quickBudget,
   scopes,
 } from './boxGuide'
 import { trialStatus, type GuideEvidence } from './boxGuideEvidence'
@@ -192,6 +193,20 @@ function search(input: Input, tasks: TestRow[], { real, review, narrow }: Rounds
     real(r, n, phase)
     pilots.add(r)
   }
+  // 快算只试首选。先按同号成绩保住两组能同时上场的整套，再用每路的达标、通关和成绩补足名额。
+  // 每次重算只用前两场选人，避免续跑或从广搜切回时偷看后面的成绩。
+  if (input.depth === 'quick') {
+    const { samples, finalists } = scopes.quick
+    alternate(lanes, (f) => real(f.base, samples, '首选阵容初测'))
+    const ranked = lanes.map((l) => l.map((f) => evaluate(f.base, f, samples)).sort(rank))
+    const joint = protect(ranked, input.box, samples, finalists - 1)
+    const selected = ranked.map((l) =>
+      l.sort((a, b) => Number(joint.has(b.row)) - Number(joint.has(a.row))).slice(0, finalists),
+    )
+    alternate(selected, (e) => real(e.row, scopes.full.samples, '入围方案补满六场'))
+    return
+  }
+
   // 保留快算的两场起点，方便中途停止。深入模式逐套预跑，广搜先逐队试首选。
   alternate(
     lanes.map((l) => l.slice(0, scopes.quick.teams)),
@@ -349,7 +364,8 @@ function search(input: Input, tasks: TestRow[], { real, review, narrow }: Rounds
 
 // 固定档与分轮搜索共用同一套真实采样。向主线程只发送新增编号，单场预筛也能断点续算。
 export function runGuide(input: SearchInput, update: Update, simulate = simulateGuide) {
-  const adaptive = !input.solo && !input.verify && (input.depth === 'deep' || input.depth === 'wide')
+  const adaptive = !input.solo && !input.verify && input.depth !== 'full'
+  const quick = adaptive && input.depth === 'quick'
   const n = input.verify || input.solo ? 6 : scopes[input.depth].samples
   const phases = input.verify
     ? [[input.verify]]
@@ -367,17 +383,28 @@ export function runGuide(input: SearchInput, update: Update, simulate = simulate
     0,
   )
   // 最多为每个阵容预留一场乐观核对。每次筛选只缩小分母，不倒扣完成数。
-  const baseline = tasks.length * n
+  const baseline = quick
+    ? input.lists.reduce(
+        (sum, list) => sum + quickBudget(tasks.filter((t) => t.stage === list[0]?.target.id).length),
+        0,
+      )
+    : tasks.length * n
   const p = {
     phase: '准备预跑',
     done: reused,
-    total: baseline + (adaptive ? phases[0].length : 0),
+    total: baseline + (adaptive && !quick ? phases[0].length : 0),
     reused,
     optimistic: 0,
     skipped: 0,
   }
   function real(row: TestRow, to: number, phase: string) {
     const start = adaptive ? row.trials.length : (input.known[row.key] ?? 0)
+    // 初始只统计每支快算队前两场的复用量，入围后才计入该队已跑过的后四场。
+    if (quick && to > n) {
+      const extra = Math.max(0, Math.min(to, start) - n)
+      p.reused += extra
+      p.done += extra
+    }
     if (start >= to) return
     const sample = simulate(row, start, to - start)
     if (adaptive) {

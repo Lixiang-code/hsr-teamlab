@@ -44,7 +44,7 @@ const root = (process.env.TEST_URL || 'http://127.0.0.1:8953').replace(/\/$/, ''
     const values = () => pick.locator('option').evaluateAll((els) => els.map((e) => e.value))
     await open(
       root + '/?view=challenge&lineup=rush-luna-fox&tier=1&target=hall-1037-upper&compare=sustain',
-      '.battle-start',
+      '.ch-original',
     )
     assert.equal(await pick.inputValue(), '2')
     assert.deepEqual(await values(), [...options, 'single'])
@@ -55,7 +55,7 @@ const root = (process.env.TEST_URL || 'http://127.0.0.1:8953').replace(/\/$/, ''
     await p.keyboard.press('Escape')
     for (const n of ['1000', '10', '1']) await pick.selectOption(n)
     await quiet('浏览预算和切换')
-    const pair = await launch('.battle-start .primary')
+    const pair = await launch('.ch-original')
     const elapsed = await p.evaluate(() => window.elapsed)
     const v = await pair.json()
     assert.deepEqual(pair.budget, { seconds: 1 })

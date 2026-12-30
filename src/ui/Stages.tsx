@@ -293,12 +293,14 @@ function StageBenefit({
   select,
   label = '关卡增益',
   disabled,
+  tiles,
 }: {
   stage: Stage
   choice?: string
   select?: (key: string) => void
   label?: string
   disabled?: boolean
+  tiles?: boolean
 }) {
   const [open, show] = useState(false)
   const noteId = useId()
@@ -310,22 +312,38 @@ function StageBenefit({
     <div className="stage-benefit">
       {select ? (
         <div className="stage-benefit-head">
-          <label>
-            <span>{caption}</span>
-            <select
-              value={pick.key}
-              aria-label={label}
-              aria-describedby={noteId}
-              disabled={disabled}
-              onChange={(e) => select(e.target.value)}
-            >
-              {choices.map((x) => (
-                <option key={x.key} value={x.key}>
-                  {x.name}
-                </option>
+          {tiles ? (
+            <div className="ch-buffs" role="group" aria-label={label}>
+              <span>{caption}</span>
+              {choices.map((o) => (
+                <button
+                  key={o.key}
+                  data-choice={o.key}
+                  aria-pressed={o.key === pick.key}
+                  onClick={() => select(o.key)}
+                >
+                  {o.name}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          ) : (
+            <label>
+              <span>{caption}</span>
+              <select
+                value={pick.key}
+                aria-label={label}
+                aria-describedby={noteId}
+                disabled={disabled}
+                onChange={(e) => select(e.target.value)}
+              >
+                {choices.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {choices.length > 1 && (
             <button
               type="button"
@@ -458,6 +476,7 @@ export function StageInfo({
   select,
   label,
   disabled,
+  challenge,
 }: {
   stage: Stage
   choice?: string
@@ -466,6 +485,7 @@ export function StageInfo({
   select?: (key: string) => void
   label?: string
   disabled?: boolean
+  challenge?: boolean
 }) {
   const counts = stage.waves.map((w, i) => w.length + (stage.reserves?.[i]?.length ?? 0))
   return (
@@ -486,8 +506,22 @@ export function StageInfo({
           {stage.mode === 'moc' && !stage.neutral ? ' 起始预算' : ''} · {stage.waves.length} 波
         </span>
       </div>
-      <RuleText stage={stage} sharedGoal={sharedGoal} />
-      <StageBenefit stage={stage} choice={choice} select={select} label={label} disabled={disabled} />
+      {challenge ? (
+        <details className="ch-rules">
+          <summary>目标与关卡机制</summary>
+          <RuleText stage={stage} sharedGoal={sharedGoal} />
+        </details>
+      ) : (
+        <RuleText stage={stage} sharedGoal={sharedGoal} />
+      )}
+      <StageBenefit
+        tiles={challenge}
+        stage={stage}
+        choice={choice}
+        select={select}
+        label={label}
+        disabled={disabled}
+      />
       <details>
         <summary>敌人面板 · {counts.join(' / ')} 名 · 适用范围</summary>
         {stage.neutral && (

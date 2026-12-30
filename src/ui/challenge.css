@@ -1,0 +1,575 @@
+.challenge-page .party-heading {
+  margin-bottom: 14px;
+}
+.challenge-page .battle-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.challenge-page .battle-card {
+  padding: 15px 20px;
+  gap: 12px;
+  min-width: 0;
+}
+.ch-toolbar,
+.ch-tabs,
+.ch-period,
+.ch-custom,
+.ch-buffs,
+.ch-action,
+.ch-split,
+.ch-batch,
+.ch-slot,
+.ch-weak,
+.ch-steps,
+.ch-now,
+.ch-scores,
+.ch-batch button,
+.ch-action b,
+.ch-changes .link,
+.ch-action .battle-start,
+.ch-setup .link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ch-toolbar,
+.ch-action,
+.ch-split,
+.ch-slot,
+.ch-steps {
+  justify-content: space-between;
+}
+.ch-toolbar {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 11px;
+}
+.ch-tabs button,
+.ch-custom button,
+.ch-buffs button {
+  min-height: 34px;
+  border-radius: 8px;
+  padding: 6px 13px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ch-tabs button:hover,
+.ch-custom button:hover,
+.ch-buffs button:hover {
+  background: var(--light);
+}
+.ch-tabs button[aria-pressed='true'] {
+  color: var(--onbrand);
+  background: var(--brand);
+}
+.ch-period {
+  font-size: 14px;
+  gap: 12px;
+}
+.ch-period select,
+.challenge-page .ch-batch select {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+  min-height: 34px;
+  padding-block: 4px;
+}
+.ch-period > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ch-stage {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ch-stage .season-tabs {
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ch-nodes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ch-nodes button {
+  text-align: left;
+  border-radius: 11px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 5px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.ch-nodes button:hover,
+.ch-nodes button[aria-pressed='true'] {
+  border-color: var(--brand);
+}
+.ch-nodes button[aria-pressed='true'] {
+  background: linear-gradient(120deg, var(--light), var(--subtle));
+  box-shadow: inset 0 0 0 0.5px var(--brand);
+}
+.ch-slot {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.ch-nodes button[aria-pressed='true'] .ch-slot {
+  color: var(--brand);
+}
+.ch-nodes strong {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ch-weak {
+  gap: 4px;
+}
+.ch-custom button[aria-pressed='true'],
+.ch-buffs button[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--light);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.ch-pick .stage-profile {
+  display: flex;
+  align-items: center;
+  gap: 5px 18px;
+  flex-wrap: wrap;
+}
+.ch-pick .stage-profile > :is(.stage-benefit, .stage-rules, details[open]) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.ch-pick .stage-profile .stage-benefit {
+  order: -1;
+  padding: 8px 12px;
+}
+.ch-pick .stage-benefit-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ch-buffs > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ch-buffs button {
+  padding: 4px 10px;
+  font-size: 12px;
+  min-height: 30px;
+  background: var(--card);
+}
+.ch-pick .stage-top,
+.ch-pick .stage-profile > details {
+  margin: 0;
+}
+.ch-pick .stage-profile summary {
+  font-size: 12px;
+}
+.ch-pick .stage-effect-text {
+  margin-top: 5px;
+}
+.ch-setup {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.ch-setup .tactic-bar {
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.ch-setup .link {
+  font-size: 12px;
+}
+.challenge-page .ch-launch {
+  gap: 0;
+  padding-block: 2px;
+}
+.ch-action {
+  padding: 13px 0;
+}
+.ch-action + .ch-action {
+  border-top: 1px solid var(--line);
+}
+.ch-action b {
+  font-size: 15px;
+  gap: 4px;
+}
+.ch-action small,
+.ch-scores small,
+.ch-changes > small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.ch-action .battle-start {
+  margin: 0;
+}
+.ch-batch,
+.ch-action .battle-start {
+  width: 218px;
+}
+.ch-batch {
+  gap: 0;
+  flex-wrap: nowrap;
+  border-radius: 10px;
+  background: var(--light);
+  border: 1px solid var(--line);
+}
+.ch-batch button {
+  min-height: 42px;
+  flex: 1;
+  color: var(--brand);
+  justify-content: center;
+  font-weight: 650;
+  font-size: 14px;
+}
+.ch-batch button:hover {
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+}
+.challenge-page .ch-batch select {
+  background-color: transparent;
+  color: var(--brand);
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  border-left: 1px solid var(--line);
+  font-weight: 600;
+  min-height: 42px;
+}
+.ch-batch select option {
+  color: var(--ink);
+  background: var(--card);
+}
+.ch-action .primary {
+  min-height: 44px;
+}
+.ch-advanced {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ch-advanced summary {
+  width: fit-content;
+  cursor: pointer;
+  padding: 6px 3px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.ch-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.ch-tools .battle-options {
+  align-items: end;
+}
+.ch-tools .seg {
+  width: 100%;
+}
+.ch-tools .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ch-panel,
+.ch-running,
+.ch-scores {
+  font-variant-numeric: tabular-nums;
+}
+.ch-brief {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  min-height: 45px;
+}
+.ch-brief b {
+  font-size: 15px;
+}
+.ch-panel .primary {
+  flex: none;
+  min-width: 155px;
+}
+.ch-running {
+  display: grid;
+  gap: 13px;
+  padding-block: 8px;
+}
+.ch-running progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  accent-color: var(--brand);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ch-running progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.ch-running progress::-webkit-progress-value {
+  background: var(--brand);
+}
+.ch-running .ch-split > span,
+.ch-steps {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ch-steps [aria-current] {
+  font-weight: 700;
+  color: var(--brand);
+}
+.ch-now,
+.ch-scores {
+  margin-block: 5px;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.ch-now b,
+.ch-scores b {
+  display: block;
+  font-size: 23px;
+  color: var(--brand);
+  overflow-wrap: anywhere;
+}
+.ch-now small {
+  margin-left: auto;
+}
+.ch-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr);
+  gap: 20px;
+}
+.ch-scores > div:first-child b,
+.ch-scores > svg {
+  color: var(--muted);
+}
+.ch-scores em {
+  font-size: 14px;
+  font-style: normal;
+  color: var(--good, var(--brand));
+  margin-left: 8px;
+}
+.ch-changes {
+  display: grid;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ch-changes p > b {
+  color: var(--ink);
+  margin-right: 10px;
+}
+dialog.wide.ch-gear {
+  width: min(1180px, 96vw);
+}
+.ch-replay {
+  align-self: flex-start;
+  justify-self: start;
+}
+@media (max-width: 820px) {
+  .ch-nodes[data-count='5'] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ch-nodes[data-count='5'] button {
+    grid-column: span 2;
+  }
+  .ch-nodes[data-count='5'] button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .ch-nodes button {
+    padding: 9px;
+  }
+  .ch-batch,
+  .ch-action .battle-start {
+    width: 192px;
+  }
+}
+@media (max-width: 640px) {
+  .challenge-page .battle-card {
+    padding: 11px;
+    gap: 9px;
+    border-radius: 13px;
+  }
+  .challenge-page .ch-launch {
+    padding-block: 2px;
+    gap: 0;
+  }
+  .ch-tabs,
+  .ch-stage .season-tabs,
+  .ch-custom {
+    width: 100%;
+    gap: 2px;
+  }
+  .ch-tabs button,
+  .ch-stage .season-tabs button,
+  .ch-custom button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: 12px;
+    min-height: 37px;
+  }
+  .ch-stage {
+    gap: 9px;
+  }
+  .ch-period {
+    gap: 6px;
+    width: 100%;
+    font-size: 13px;
+  }
+  .ch-period .season-link {
+    margin-left: auto;
+  }
+  .ch-period select {
+    max-width: 61%;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .ch-nodes {
+    gap: 6px;
+  }
+  .ch-nodes button {
+    padding: 7px;
+    gap: 4px;
+  }
+  .ch-nodes strong {
+    font-size: 12px;
+  }
+  .ch-slot {
+    gap: 1px;
+    font-size: 11px;
+  }
+  .ch-slot svg {
+    width: 12px;
+  }
+  .ch-weak {
+    gap: 1px;
+  }
+  .ch-weak img {
+    width: 14px;
+    height: 14px;
+  }
+  .ch-pick .stage-profile {
+    gap: 5px 10px;
+  }
+  .ch-pick .stage-profile .stage-benefit {
+    padding: 7px;
+  }
+  .ch-buffs {
+    gap: 5px;
+  }
+  .ch-buffs button {
+    padding: 4px 7px;
+    min-height: 32px;
+  }
+  .ch-setup .tactic-bar {
+    font-size: 12px;
+    gap: 4px;
+    width: 100%;
+  }
+  .ch-setup .tactic-bar > div {
+    gap: 4px;
+  }
+  .ch-setup .tactic-bar .hsr-face {
+    height: 25px !important;
+    width: 25px !important;
+  }
+  .ch-action {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .ch-action b {
+    font-size: 14px;
+  }
+  .ch-batch,
+  .ch-action .battle-start {
+    width: 100%;
+  }
+  .ch-action > div:first-child {
+    width: 100%;
+  }
+  .ch-scores {
+    padding: 12px;
+    gap: 7px;
+  }
+  .ch-scores b,
+  .ch-now b {
+    font-size: 17px;
+  }
+  .ch-scores em {
+    display: block;
+    margin-left: 0;
+  }
+  .ch-steps {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .ch-running .ch-split > span {
+    font-size: 12px;
+  }
+  .ch-now {
+    gap: 6px;
+    padding: 10px;
+  }
+  .ch-brief b {
+    font-size: 13px;
+  }
+  .ch-tools {
+    padding: 10px;
+  }
+  .ch-panel .primary {
+    min-width: 114px;
+  }
+  .ch-toolbar {
+    padding-bottom: 7px;
+  }
+}
+@media (max-width: 640px) {
+  .ch-pick .stage-benefit-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .ch-pick .ch-buffs {
+    display: contents;
+  }
+  .ch-pick .ch-buffs button {
+    grid-row: auto;
+  }
+  .ch-pick .stage-benefit-head .stage-compare {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ch-pick .stage-benefit-head .ch-buffs > span {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ch-pick .stage-benefit-head {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+}
+.ch-gear .party-tabs {
+  margin: 0 0 14px;
+}
+.ch-gear .party-tabs button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-rules:not([open]) .stage-rules {
+  display: none;
+}

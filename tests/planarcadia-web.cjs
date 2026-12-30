@@ -135,7 +135,9 @@ const normalize = (s) => s.replace(/\s+/g, ' ').trim()
             const header = normalize(await show.locator('.aha-heading').innerText())
             assert.ok(header.includes((m.up ? '爽点 ' : '笑点 ') + attribute(m.punch)))
             assert.ok(header.includes('阿哈 ' + attribute(m.speed) + ' 速'))
-            assert.ok(header.includes(m.wait == null ? '等待笑点' : '剩余 ' + fmt(m.wait, 2) + ' 行动值'))
+            assert.ok(
+              header.includes(m.wait == null ? '等待笑点' : '剩余 ' + fmt(m.wait, 2) + ' 行动值'),
+            )
             const actors = show.locator('.aha-billing>span')
             assert.equal(await actors.count(), m.actors.length)
             assert.equal(m.actors.length, 4)
@@ -212,6 +214,7 @@ const normalize = (s) => s.replace(/\s+/g, ' ').trim()
             assert.ok(count >= 100)
             const details = page.locator('.hits-root')
             if (!(await details.evaluate((e) => e.open))) await details.locator('summary').click()
+            await details.locator('tbody tr').first().waitFor({ state: 'attached' })
             assert.equal(await details.locator('tbody tr').count(), count)
             await fit('银狼LV.999 多段明细')
           }

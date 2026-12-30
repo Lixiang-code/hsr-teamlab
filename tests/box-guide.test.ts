@@ -1,7 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { guideSources, makeQueue, type Input, type Source } from '../src/engine/boxGuide'
+import {
+  compareSources,
+  guideSources,
+  makeQueue,
+  type Input,
+  type Source,
+} from '../src/engine/boxGuide'
 import { createBox, setHero, setConeCount } from '../src/engine/personalBox'
 import { matchBoxLoadout } from '../src/engine/boxMatch'
 import { configSchema } from '../src/engine/model'
@@ -96,4 +102,27 @@ test('四种玩法都使用真实关卡，补号结果等于同配装一次跑�
   assert.notEqual(a, await guideSpace(setHero(box, '1506', 1), '中'))
   assert.notEqual(a, await guideSpace(setConeCount(box, '23015', 1, 0), '中'))
   assert.equal(a, await guideSpace(structuredClone(box), '中'))
+})
+
+test('快算先选星魂和奇缘够用的参考，再为每路留不同主力组成的替代整套', () => {
+  const ref = (gap: number, score: number) => ({
+    ...lists[0][0],
+    reference: { gap, score, bestAV: 4000 - score, sample: 0, bestTurn: null, tier: 0, damage300: 1 },
+  })
+  const sorted = [ref(150, 4000), ref(32, 3950), ref(24, 3230), ref(1, 3500)].sort(compareSources)
+  assert.deepEqual(
+    sorted.map((s) => s.reference.gap),
+    [1, 24, 32, 150],
+  )
+  const lanes = nodes.map((target) => roster.map((line) => ({ target, line })))
+  const picks = makeQueue({ ...input, lists: lanes })[0]
+  for (let i = 0; i < 3; i++) {
+    const row = picks.slice(i * 3, i * 3 + 3)
+    const members = row.flatMap((t) => t.config.team).map((m) => ({ ...m, eidolon: m.eidolon ?? 0 }))
+    assert(matchBoxLoadout(box, members).exact)
+    assert.equal(
+      new Set(picks.filter((r) => r.stage === nodes[i].id).map((r) => r.config.team[0].id)).size,
+      3,
+    )
+  }
 })

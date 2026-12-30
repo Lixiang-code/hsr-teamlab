@@ -160,3 +160,30 @@ test('旧版缓存只淘汰换衣或换锥后需要重分暴击的配置，公�
   assert.equal(board.relicFit?.mains[0], 'cd')
   assert.deepEqual(currentGuideRows([before, previous, row(board)], '中'), [before])
 })
+
+test('快速试算给整套及单路入围成员补到六场，严格按剩余编号续算', () => {
+  const cfg: SearchInput = { ...input, depth: 'quick' }
+  const initial = trial(cfg)
+  const rows = [...initial.rows.values()]
+  assert.equal(initial.p.optimistic, 0)
+  assert.equal(initial.p.total, rows.length * 2 + nodes.length * 12)
+  assert(initial.p.total <= 84)
+  const lists = nodes.map((t) => rows.filter((r) => r.stage === t.id))
+  for (const lane of lists) {
+    assert.equal(lane.filter((r) => r.trials.length === 6).length, 3)
+    assert(lane.every((r) => [2, 6].includes(r.trials.length)))
+  }
+  const plan = guidePlan(nodes, lists, box)
+  assert.equal(plan?.summary.count, 6)
+  assert.equal(plan?.summary.wins, 5)
+  const history = Object.fromEntries(
+    rows.map((r) => [r.key, { trials: r.trials.slice(0, 2), damage: r.damage.slice(0, 2) }]),
+  )
+  const resumed = trial({ ...cfg, history })
+  assert.equal(resumed.p.reused, rows.length * 2)
+  assert.equal(resumed.p.total, initial.p.total)
+  for (const r of rows) assert.equal(resumed.rows.get(r.key)?.trials.length ?? 0, r.trials.length - 2)
+  const cached = trial({ ...cfg, history: Object.fromEntries(initial.rows) })
+  assert.equal(cached.p.reused, initial.p.total)
+  assert.equal(cached.rows.size, 0)
+})

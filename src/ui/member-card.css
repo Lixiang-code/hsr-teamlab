@@ -1,0 +1,380 @@
+/* 同排共享角色信息、装备和属性的行高，长光锥名只扩展本排。 */
+.member-card {
+  --mc-pad: 10px;
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: linear-gradient(150deg, var(--sky), transparent 38%), var(--card);
+  overflow: hidden;
+}
+.squad-member {
+  grid-row: span 3;
+  box-shadow: var(--shadow);
+}
+.member-card:has(.squad-top:hover),
+.member-card.moving,
+.member-card:has(.squad-top:focus-visible) {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.squad-top {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  row-gap: 0;
+  text-align: left;
+  padding: var(--mc-pad);
+  min-width: 0;
+  width: 100%;
+}
+/* 整张卡可打开详情，装备图标保留悬停提示，编辑页底部按钮单独响应。 */
+.squad-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.mc-identity,
+.mc-gear {
+  position: relative;
+  align-self: center;
+  min-width: 0;
+}
+.mc-identity,
+.mc-name,
+.mc-traits,
+.mc-sets {
+  display: flex;
+  align-items: center;
+}
+.mc-identity {
+  gap: 11px;
+  padding-bottom: 10px;
+}
+.mc-portrait {
+  position: relative;
+  flex: none;
+}
+.mc-portrait .hsr-face {
+  box-shadow: 0 0 0 2px var(--card);
+}
+.mc-slot {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  font-size: 10px;
+  line-height: 16px;
+  padding: 0 4px;
+  background: var(--card);
+  border-radius: 5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.mc-person {
+  min-width: 0;
+  flex: 1;
+}
+.mc-name {
+  flex-wrap: wrap;
+  gap: 3px 7px;
+  line-height: 1.4;
+}
+.mc-name strong {
+  font-size: 16px;
+  font-weight: 670;
+  overflow-wrap: anywhere;
+}
+.mc-name .tier-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mc-traits {
+  position: absolute;
+  inset: auto -3px -3px;
+  justify-content: space-between;
+}
+.mc-traits > * {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.mc-traits > span > * {
+  margin: 0;
+}
+.mc-name em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.mc-arrow {
+  flex: none;
+  color: var(--brand);
+}
+.mc-role {
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 4px;
+  display: block;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.mc-gear {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.mc-cover {
+  display: grid;
+  place-items: center;
+}
+.mc-cone {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mc-cone b {
+  font-weight: 590;
+  font-size: 12px;
+  text-wrap: balance;
+}
+.mc-cone small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mc-sets {
+  gap: 1px;
+  justify-self: end;
+}
+.mc-set {
+  display: grid;
+  position: relative;
+}
+.mc-set small {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: var(--ink);
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-weight: 680;
+  line-height: 1.2;
+  font-size: 10px;
+  min-width: 15px;
+  text-align: center;
+}
+.mc-gear[data-mixed] .mc-set > :first-child {
+  width: 33px;
+  height: 33px;
+}
+/* 速度始终在第一行，同一排队员的光锥、套装和换位操作保持对齐。 */
+.stat-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 30px;
+  grid-auto-rows: minmax(25px, 1fr);
+  margin: 0 var(--mc-pad) var(--mc-pad);
+  padding: 4px 4px 6px;
+  border-radius: 11px;
+  background: var(--subtle);
+}
+.stat-pairs > div,
+.stat-pairs dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stat-pairs > div {
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.stat-pairs dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stat-pairs > div[data-stat='spd'] {
+  background: var(--light);
+  border-radius: 8px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.stat-pairs > div[data-stat='spd'],
+.stat-pairs > div[data-stat='spd'] dd,
+.stat-pairs > div[data-core] {
+  color: var(--brand);
+}
+.stat-pairs > div[data-stat='spd'] dd {
+  font-size: 16px;
+}
+/* 尺寸查询放在卡片内部。卡片自身开启尺寸隔离会让 subgrid 失效。 */
+.squad-top,
+.stat-pairs {
+  container-type: inline-size;
+}
+@media (max-width: 560px), (min-width: 911px) and (max-width: 1120px) {
+  .member-card {
+    --mc-pad: 7px;
+  }
+  .stat-pairs {
+    grid-template-rows: 27px;
+    grid-auto-rows: minmax(23px, 1fr);
+    padding: 3px;
+    border-radius: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .member-card {
+    --mc-pad: 6px;
+  }
+}
+@container (max-width:229px) {
+  .mc-identity {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .mc-name strong {
+    font-size: 14px;
+  }
+  .mc-portrait .hsr-face {
+    width: 45px !important;
+    height: 45px !important;
+  }
+  .mc-gear {
+    grid-template-columns: auto 1fr;
+    grid-template-rows: max-content 1fr;
+    gap: 3px;
+    padding-top: 4px;
+  }
+  .mc-cone {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    justify-content: space-between;
+  }
+  .mc-cone small {
+    font-size: 10px;
+  }
+  .mc-cone b {
+    font-size: 11px;
+  }
+  .mc-cover > * {
+    width: 42px;
+    height: 42px;
+  }
+  .mc-traits > span > * {
+    width: 15px;
+    height: 15px;
+  }
+  .stat-pairs > div {
+    padding: 0 5px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .stat-pairs dt {
+    gap: 2px;
+  }
+  .stat-pairs dt :is(img, svg) {
+    width: 13px;
+    height: 13px;
+    margin: 0;
+  }
+  .stat-pairs dd {
+    font-size: 12px;
+  }
+  .stat-pairs > div[data-stat='spd'] dd {
+    font-size: 14px;
+  }
+}
+@container (max-width:189px) {
+  .mc-portrait .hsr-face {
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .mc-slot {
+    font-size: 9px;
+    line-height: 13px;
+    top: -3px;
+    left: -3px;
+  }
+  .mc-name {
+    gap: 2px 5px;
+  }
+  .mc-name strong {
+    font-size: 13px;
+  }
+  .mc-traits > span {
+    padding: 1px;
+  }
+  .mc-traits > span > * {
+    width: 14px;
+    height: 14px;
+  }
+  .mc-cone {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+  .mc-cone b {
+    text-wrap: pretty;
+  }
+  .mc-identity {
+    gap: 7px;
+  }
+  .mc-arrow {
+    display: none;
+  }
+  .mc-role {
+    font-size: 11px;
+  }
+  .mc-set > :first-child {
+    width: 35px;
+    height: 35px;
+  }
+  .mc-gear[data-mixed] .mc-set > :first-child {
+    width: 27px;
+    height: 27px;
+  }
+  .mc-cover > * {
+    width: 38px;
+    height: 38px;
+  }
+}
+@container (max-width:141px) {
+  .mc-cover > * {
+    width: 32px;
+    height: 32px;
+  }
+  .mc-gear[data-mixed] .mc-set > :first-child {
+    width: 24px;
+    height: 24px;
+  }
+  .stat-pairs > div {
+    padding-inline: 3px;
+  }
+  .stat-pairs dt :is(img, svg) {
+    display: none;
+  }
+}

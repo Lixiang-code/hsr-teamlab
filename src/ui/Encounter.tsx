@@ -1,6 +1,6 @@
 import { DamageComposition } from './DamageComposition'
 import { getStage } from '../engine/stages'
-import { resourceName } from '../engine/capacity'
+import { resourceLimit, resourceName } from '../engine/capacity'
 import { bossCatalog } from '../engine/bossCatalog'
 import { EnemyOptions } from './EnemyOptions'
 import { EnemyPicker, WavePlan, templateWave, AssumptionEditor } from './Waves'
@@ -16,7 +16,7 @@ import {
   type Encounter,
   type EnemySpec,
 } from '../engine/model'
-import type { Event } from '../engine/rotation'
+import type { PlaybackEvent } from './replayPlayback'
 import { colors, fmt, Num, stat } from './common'
 import './encounter.css'
 
@@ -692,7 +692,17 @@ function Gauge({
   )
 }
 
-export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event; team: Unit[] }) {
+export function EncounterFrame({
+  cfg,
+  event,
+  team,
+  focus,
+}: {
+  cfg: Config
+  event: PlaybackEvent
+  team: Unit[]
+  focus?: number
+}) {
   const target = cfg.encounter
   const frame = event.frame
   if (!frame || !target) return null
@@ -708,7 +718,7 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
   ]
   return (
     <section className="enc-frame" aria-label="行动结算后状态">
-      {frame.navigator && (
+      {focus == null && frame.navigator && (
         <div className="nav-report" aria-label="拓星者助战状态">
           <div className="aha-heading">
             <b>拓星者 · {frame.navigator.active ? (frame.navigator.mode ?? '待启动协议') : '暂离'}</b>
@@ -743,7 +753,7 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
           </div>
         </div>
       )}
-      {frame.elation && (
+      {focus == null && frame.elation && (
         <div className="aha-report" aria-label="阿哈时刻与笑点">
           <div className="aha-heading">
             <b>
@@ -778,7 +788,7 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
           )}
         </div>
       )}
-      {frame.enemies ? (
+      {focus != null && focus < 4 ? null : frame.enemies ? (
         <div className="foe-monitor">
           {frame.enemies
             .filter((x, i, ls) => x.shared && ls.findIndex((y) => y.shared === x.shared) === i)
@@ -788,17 +798,21 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
               </div>
             ))}
           {frame.enemies.map((x) => {
+            if (focus != null && focus !== x.number + 3) return null
+            const bonus = event.playbackBonus?.get(x.number)
             const hit = event.targets?.find((t) => t.index === x.number - 1)
-            const dmg = hit
-              ? hit.damage +
-                hit.instant +
-                hit.bonus +
-                (frame.targetNumber === x.number ? event.extra : 0)
-              : frame.targetNumber === x.number && !event.targets
-                ? event.damage
-                : 0
+            const dmg = event.playbackDamage
+              ? (event.playbackDamage.get(x.number) ?? 0)
+              : hit
+                ? hit.damage +
+                  hit.instant +
+                  hit.bonus +
+                  (frame.targetNumber === x.number ? event.extra : 0)
+                : frame.targetNumber === x.number && !event.targets
+                  ? event.damage
+                  : 0
             return (
-              <section key={x.number} className={x.hp <= 0 ? 'gone' : dmg ? 'touched' : ''}>
+              <section key={x.number} className={x.hp <= 0 ? 'gone' : dmg || bonus ? 'touched' : ''}>
                 <div className="row between">
                   <b>
                     {x.enemyId
@@ -808,19 +822,26 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
                       : '敌方 ' + x.number}
                   </b>
                   <small>
-                    {dmg > 0
-                      ? '−' + fmt(dmg)
-                      : x.hp <= 0
-                        ? x.retired
-                          ? '退场'
-                          : x.phases && x.phase! < x.phases
-                            ? '转阶段'
-                            : '已击杀'
-                        : x.broken
-                          ? '已击破'
-                          : x.dots
-                            ? x.dots + ' 种持续伤害'
-                            : '存活'}
+                    {dmg || bonus ? (
+                      <>
+                        {dmg > 0 && '−' + fmt(dmg)}
+                        {bonus != null && <span className="ra-bonus">　附 {fmt(bonus)}</span>}
+                      </>
+                    ) : x.hp <= 0 ? (
+                      x.retired ? (
+                        '退场'
+                      ) : x.phases && x.phase! < x.phases ? (
+                        '转阶段'
+                      ) : (
+                        '已击杀'
+                      )
+                    ) : x.broken ? (
+                      '已击破'
+                    ) : x.dots ? (
+                      x.dots + ' 种持续伤害'
+                    ) : (
+                      '存活'
+                    )}
                   </small>
                 </div>
                 {!!x.phases && x.phases > 1 && (
@@ -868,6 +889,7 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
       )}
       <div className="enc-team">
         {cfg.team.map((m, i) => {
+          if (focus != null && focus !== i) return null
           const u = team[i]
           const down = frame.hp[i] <= 0
           const spirit = frame.memos?.find((x) => x.owner === i)
@@ -897,7 +919,7 @@ export function EncounterFrame({ cfg, event, team }: { cfg: Config; event: Event
                       : resourceName(u.id)
                 }
                 current={event.energyTeam[i]}
-                cap={u.id === '1415' && spirit ? 12 : u.cap}
+                cap={u.id === '1415' && spirit ? 12 : resourceLimit(u)}
                 kind="energy"
               />
               {victim && (

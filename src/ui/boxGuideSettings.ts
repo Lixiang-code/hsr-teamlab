@@ -28,8 +28,21 @@ export function normalizeGuideSettings(prev: Record<string, unknown>) {
   return { mode, scope: mode === 'king' && scope === 'pair' ? 'trio' : scope, grade }
 }
 
+// 每种玩法记住自己的分路与遗器档。换期后失效的单节点回到默认范围，其他玩法保留。
+export function modeSettings(
+  mode: ReturnType<typeof guideSettings>['mode'],
+  grade: ReturnType<typeof guideSettings>['grade'],
+) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storage + '.' + mode) ?? 'null')
+    if (saved?.mode === mode) return normalizeGuideSettings(saved)
+  } catch {}
+  return normalizeGuideSettings({ mode, grade })
+}
+
 export function saveGuideSettings(next: ReturnType<typeof guideSettings>) {
   try {
     localStorage.setItem(storage, JSON.stringify(next))
+    localStorage.setItem(storage + '.' + next.mode, JSON.stringify(next))
   } catch {}
 }

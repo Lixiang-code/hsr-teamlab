@@ -146,8 +146,11 @@ async function check(browser, width) {
   }
   async function inspect(card, config, start = 0) {
     const name = await card.locator('.bpg-info strong').innerText()
+    const measured = Number(config === shared || config === solo)
+    assert.equal(await button(card, '战斗回放').count(), measured)
     await card.locator('.bpg-info').click()
     await details.waitFor()
+    assert.equal(await button(details, '战斗回放').count(), measured)
     assert.ok((await details.locator('h2').first().innerText()).includes(name))
     const overview = await details.locator('.sb-overview').innerText()
     if (config === shared) {
@@ -162,6 +165,7 @@ async function check(browser, width) {
       assert.match(overview, /(?:榜参考|本地预设) · 我的配装待试算/)
       assert.equal(await details.locator('.sb-attempts').count(), 0)
     }
+    assert.ok(await details.locator('.sb-rationale p').isVisible())
     const people = details.locator('.sb-inspect')
     assert.equal(await people.count(), 4)
     for (const [i, m] of config.team.entries()) {
@@ -169,6 +173,19 @@ async function check(browser, width) {
       assert.ok(text.includes(character(m.id).name))
       assert.ok(text.includes(itemName(m.cone)))
       assert.ok(text.includes('叠影 ' + m.rank))
+      const sets = await people
+        .nth(i)
+        .locator('.mc-set')
+        .evaluateAll((els) => els.map((el) => el.dataset.set))
+      assert.deepEqual(sets, [...new Set([m.set1, m.set2, m.planar])])
+      const stats = await people
+        .nth(i)
+        .locator('.stat-pairs > div')
+        .evaluateAll((els) => els.map((el) => [el.dataset.stat, Number(el.querySelector('dd').title)]))
+      const unit = resolve(m)
+      assert.ok(stats.length >= 4)
+      assert.equal(stats[0][0], 'spd')
+      for (const [key, value] of stats) assert.equal(value, unit[key] ?? 0, m.id + ' / ' + key)
     }
     await layout()
     await button(details, '查看配装').click()

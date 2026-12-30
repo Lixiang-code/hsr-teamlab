@@ -150,8 +150,11 @@ async function check(browser, width) {
     }
     await open(root + '/?' + params, start)
     await display.selectOption('detail')
-    await page.getByLabel('推演预算', { exact: true }).selectOption(batch ? '1' : 'single')
-    const { report } = await (await launch(start)).json()
+    if (batch) {
+      await page.locator('.ch-advanced summary').first().click()
+      await page.getByLabel('推演预算', { exact: true }).selectOption('1')
+    }
+    const { report } = await (await launch(batch ? '.ch-original' : start)).json()
     assert.ok(batch ? report.n > 1 : report.n === 1)
     const c = report.combat
     const tags = c.damageTags

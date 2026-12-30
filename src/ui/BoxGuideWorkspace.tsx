@@ -19,12 +19,14 @@ import {
   compareLocal,
   compareSources,
   guideBuilds,
+  quickBudget,
   scopes,
   type Depth,
   type GuideGrade,
   type TestRow,
   type Source,
 } from '../engine/boxGuide'
+import { lineupById } from '../engine/lineups'
 import { character, identity, type Config } from '../engine/model'
 import type { PersonalBox } from '../engine/personalBox'
 import { type SeasonTrial, type StageRecord } from '../engine/seasonRanking'
@@ -33,12 +35,13 @@ import { getStage, modeNames } from '../engine/stages'
 import { benchGrades, boardTiers } from '../engine/teamBench'
 import { Avatar } from './Symbols'
 import { Modal, fmt, stat } from './common'
+import { BoxReplay } from './BoxReplay'
 import type { BoxTeamSnapshot } from './BoxTeamDetail'
 import { deferred } from './Deferred'
 import { memberCode } from './investment'
 import { activeSeasons, activeList } from './seasonOrder'
 import { useBoxGuide } from './useBoxGuide'
-import { guideSettings, saveGuideSettings } from './boxGuideSettings'
+import { guideSettings, modeSettings, saveGuideSettings } from './boxGuideSettings'
 import './box-guide-workspace.css'
 
 type Props = {
@@ -55,8 +58,9 @@ const BoxTeamDetail = deferred(() => import('./BoxTeamDetail').then((m) => m.Box
 type Inspect = (team: BoxTeamSnapshot) => void
 const scopeNotes: Record<Depth, { brief: string; detail: string }> = {
   quick: {
-    brief: '每路 8 队 · 各 2 场',
-    detail: '每路最多 8 队，用首选光锥和增益。多路优先安排无冲突组合，再试不同主力。',
+    brief: '每路 8 队 · 择优补测',
+    detail:
+      '每路最多 8 队，各用首选光锥和增益试 2 场。优先保留能一起上场的组合，每路最多 3 队补到 6 场。',
   },
   deep: {
     brief: '每路 24 队 · 按需补测',
@@ -67,8 +71,8 @@ const scopeNotes: Record<Depth, { brief: string; detail: string }> = {
     detail: '与全量硬算使用同一候选池。先试各队首选，再按需换光锥、换增益，重点方案补到 6 场。',
   },
   full: {
-    brief: '全部方案 · 各 6 场',
-    detail: '所有能组出的预设与本期发现队，每队最多 6 套光锥，遍历各正式增益。耗时较长。',
+    brief: '耗时长',
+    detail: '逐一验证全部候选，每队最多 6 套光锥，每种正式增益各打 6 场。耗时长，日常建议用智能广搜。',
   },
 }
 const verified = (row: TestRow) => row.trials.length >= scopes.full.samples
@@ -126,31 +130,37 @@ function TeamCard({
   const metric = record ? points(node, record) : '待试算'
   const origin = ref ? tiers[ref.tier] + '榜参考' : '本地预设'
   const choice = getStage(node.id)?.choices?.find((c) => c.key === config.encounter?.challengeChoice)
+  // 列表、详情和回放只读取当前行。整套先锁定共同样本号，不能取各路自己的最高分。
+  const snapshot = {
+    config,
+    name,
+    node,
+    choice,
+    metric,
+    origin,
+    local:
+      row && sample != null
+        ? {
+            sample,
+            trials: joint ? row.trials.slice(0, joint.count) : row.trials,
+            damage: row.damage[sample],
+            joint: !!joint,
+          }
+        : undefined,
+  }
   function show(direct: boolean) {
     const tier = benchGrades.indexOf(grade)
+    const line = source?.line ?? (row && lineupById.get(row.line))
     inspect({
-      config,
-      name,
-      node,
-      choice,
+      ...snapshot,
+      why: line?.team.every((id, i) => config.team[i]?.id === id) ? line.why : undefined,
       tier,
       grade: tiers[tier],
-      metric,
-      origin,
       direct,
       start: Math.max(
         0,
         config.team.findIndex((m) => m.id === hero),
       ),
-      local:
-        row && sample != null
-          ? {
-              sample,
-              trials: row.trials.slice(0, joint?.count),
-              damage: row.damage[sample],
-              joint: !!joint,
-            }
-          : undefined,
     })
   }
   return (
@@ -195,6 +205,16 @@ function TeamCard({
           </small>
         </div>
         <div className="bpg-ops">
+          <button
+            type="button"
+            aria-label="载入队伍"
+            title="载入队伍"
+            className="bpg-load"
+            onClick={() => apply(config)}
+          >
+            载入
+            <ArrowRight size={13} aria-hidden />
+          </button>
           <button type="button" aria-haspopup="dialog" onClick={() => show(true)}>
             <Shirt size={14} />
             配装
@@ -209,10 +229,7 @@ function TeamCard({
               补满 6 场
             </button>
           )}
-          <button aria-label="载入队伍" className="bpg-load" onClick={() => apply(config)}>
-            载入<span>队伍</span>
-            <ArrowRight size={14} />
-          </button>
+          {snapshot.local && <BoxReplay team={snapshot} compact />}
         </div>
       </div>
     </article>
@@ -238,7 +255,9 @@ function visibleRows(
       best.set(k, r)
     used.add(k)
   }
-  const local = [...best.values()].sort((a, b) => compareLocal(byId.get(a.stage)!, a, b))
+  const local = [...best.values()].sort(
+    (a, b) => Number(verified(b)) - Number(verified(a)) || compareLocal(byId.get(a.stage)!, a, b),
+  )
   const fitted = lists
     .flat()
     .filter((s) => byId.has(s.target.id) && (!hero || s.line.team.includes(hero)))
@@ -349,7 +368,7 @@ function GuideRows({
           {!!owned.length && (
             <div className="bpg-label">
               <CheckCheck size={16} />
-              本机成绩 · {owned.length} 队 <small>同阵容优先展示 6 场实测</small>
+              本机成绩 · {owned.length} 队 <small>优先展示 6 场实测</small>
             </div>
           )}
           {owned.slice(0, take).map((r) => (
@@ -384,7 +403,7 @@ function GuideRows({
                       node={s.target}
                       config={c}
                       source={s}
-                      test={guide.running ? undefined : () => guide.run('deep', s)}
+                      test={guide.running ? undefined : () => guide.run('wide', s)}
                       hero={hero}
                       apply={apply}
                     />
@@ -405,7 +424,8 @@ function GuideRows({
 }
 
 function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nodes: SeasonTarget[] }) {
-  const [depth, set] = useState<Depth>('quick')
+  const { depth, setDepth: set, checkpoint } = guide
+  const resume = checkpoint && !checkpoint.finished && checkpoint.depth === depth
   const { ready, run, stop, running, progress, message, results } = guide
   const spec = scopes[depth]
   const adaptive = depth === 'deep' || depth === 'wide'
@@ -414,7 +434,10 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
     () => ready?.lists.flat().reduce((n, s) => n + seasonChoices(s.target, s.line).length, 0) ?? 0,
     [ready],
   )
-  const max = (depth === 'full' || depth === 'wide' ? total : teams) * spec.builds * spec.samples
+  const max =
+    depth === 'quick'
+      ? (ready?.lists.reduce((n, l) => n + quickBudget(Math.min(l.length, spec.teams)), 0) ?? 0)
+      : (depth === 'full' || depth === 'wide' ? total : teams) * spec.builds * spec.samples
   const extra =
     nodes.length > 1 && depth !== 'quick' ? nodes.length * scopes.full.samples * scopes.full.builds : 0
   const pct = progress?.total ? Math.floor((100 * progress.done) / progress.total) : 0
@@ -423,9 +446,18 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
   return (
     <div className="bpg-research">
       <div className="bpg-choices">
-        {(Object.keys(scopes) as Depth[]).map((k) => (
-          <button key={k} disabled={running} aria-pressed={depth === k} onClick={() => set(k)}>
-            <strong>{scopes[k].name}</strong>
+        {(['wide', 'quick', 'full'] as const).map((k) => (
+          <button
+            key={k}
+            data-depth={k}
+            disabled={running}
+            aria-pressed={depth === k}
+            onClick={() => set(k)}
+          >
+            <strong>
+              {scopes[k].name}
+              {k === 'wide' && <span>推荐</span>}
+            </strong>
             <small>{scopeNotes[k].brief}</small>
           </button>
         ))}
@@ -444,6 +476,14 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
                 : '正在核对候选'}
           </b>
           <small>
+            {running
+              ? '切到其他页面会继续计算。关页后可从已保存的批次续跑。'
+              : resume
+                ? '复用已完成的场次，接着上次的范围计算。'
+                : results.size
+                  ? '重算会重新筛选候选，复用同配置已完成的场次。'
+                  : ''}
+            {depth === 'deep' && '上次的深入探索可按原范围续跑。'}
             {scopeNotes[depth].detail}
             {adaptive && '乐观成绩仅用于筛选。'}
             {!!extra && '整套光锥复核最多另试 ' + extra + ' 场，已计入上限。'}
@@ -457,7 +497,13 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
         ) : (
           <button className="primary" disabled={!ready || !teams} onClick={() => run(depth)}>
             <Play size={16} />
-            {depth === 'full' ? '开始全量硬算' : '开始试算'}
+            {resume
+              ? '续跑'
+              : results.size || checkpoint?.finished
+                ? '重算'
+                : depth === 'full'
+                  ? '开始全量硬算'
+                  : '开始试算'}
           </button>
         )}
       </div>
@@ -499,7 +545,7 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
           的星魂、奇缘、光锥份数与叠影配队。遗器按所选档位的期望属性生成，不假设仓库技。先用榜单中接近你星魂的搭配和增益，按四靶光锥评分选装，再用本机自动战斗。全量覆盖上述候选池，未穷举任意四人和光锥组合。
         </p>
         <p>
-          深入探索和智能广搜会根据预跑成绩调整后续试算，总场次随筛选更新，包含复用场次和乐观筛选。净省场次已扣除乐观筛选的开销。想逐一验证暂缓的方案，可选全量硬算。
+          快速试算优先复测能组成整套的队伍，再按达标、通关和成绩补足名额。智能广搜根据预跑成绩调整后续试算，总场次随筛选更新，包含复用场次和乐观筛选。净省场次已扣除乐观筛选的开销。想逐一验证暂缓的方案，可选全量硬算。
         </p>
         <p>
           单场预筛不参与推荐。初测展示 2 场结果，实测展示 6 场结果，各路取该方案的最佳场次。
@@ -508,7 +554,7 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
             : ''}
           {nodes.length > 1 &&
             '除快速试算外，获得六场整套后会再复核光锥。逐路固定其余队伍的装备，用剩余库存重配当前队，每路最多试六套，沿用已完成的场次。'}
-          离开 BOX 会中止当前计算，换回同一份 BOX 和遗器档可继续。已记录 {fmt(results.size)}{' '}
+          站内切页会继续计算。关闭网页后，回到相同 BOX、关卡与遗器档可续跑。已记录 {fmt(results.size)}{' '}
           套配置，含预筛。
         </p>
       </details>
@@ -534,7 +580,7 @@ function Combined({
       <p className="bpg-note">
         {matching
           ? '正在核对跨队占用…'
-          : '当前实测结果还凑不出整套方案。可尝试深入探索，增加可用队伍和替代光锥。'}
+          : '当前实测结果还凑不出整套方案。可尝试智能广搜，增加可用队伍和替代光锥。'}
       </p>
     )
   const { best, wins, hits, count } = plan.summary
@@ -606,13 +652,15 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
   const guide = useBoxGuide(box, nodes, grade, asked || visible, active)
   const { ready, running, warning, message } = guide
   useEffect(() => {
+    if (running) saveGuideSettings(prefs)
     onRunning(running)
     return () => onRunning(false)
-  }, [running, onRunning])
+  }, [running, onRunning, prefs])
   const available = new Set(Object.keys(box.heroes).map(identity)).size
   const required = nodes.length * 4
   const short = nodes.length > 1 && available < required
   function set(next: typeof prefs) {
+    if (prefs.mode !== next.mode) saveGuideSettings(prefs)
     change(next)
     saveGuideSettings(next)
   }
@@ -629,7 +677,9 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
             disabled={running}
             key={m}
             aria-pressed={mode === m}
-            onClick={() => set({ ...prefs, mode: m, scope: 'trio' })}
+            onClick={() => {
+              if (m !== mode) set(modeSettings(m, grade))
+            }}
           >
             {labels[m]}
           </button>

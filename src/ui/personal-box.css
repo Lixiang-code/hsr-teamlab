@@ -1556,3 +1556,12 @@ button.bx-extra:is(:hover, :focus-visible) {
     display: none;
   }
 }
+@media (max-width: 480px) {
+  .bx-switch:has(button:nth-child(4)) button svg {
+    display: none;
+  }
+  .bx-switch:has(button:nth-child(4)) button {
+    font-size: 12px;
+    gap: 3px;
+  }
+}

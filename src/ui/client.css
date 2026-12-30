@@ -590,3 +590,15 @@ dialog::backdrop {
     display: none;
   }
 }
+
+@media (max-width: 419px) {
+  .client-primary button svg.spin {
+    display: block;
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    color: var(--brand);
+  }
+}

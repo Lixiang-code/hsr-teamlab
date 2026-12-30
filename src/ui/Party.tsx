@@ -1,20 +1,14 @@
-import { memberCode, coneSuffix } from './investment'
-import { BudgetSelect, useBudget } from './Budget'
-import { OperationStatus } from './OperationStatus'
-import type { BattleProgress } from './manual'
+import { memberCode } from './investment'
 import { useSwitchGuard, useGearSwitch } from './ProtectSwitch'
-import { OutfitStudy } from './OutfitStudy'
 import { winningLine } from '../engine/benchWinners'
 import { BudgetTag } from './TeamBudget'
 import { OrderTag } from './BoardOrder'
-import { TacticTag, TacticGuide } from './BoardTactic'
-import { WarehouseGuide } from './BoardWarehouse'
+import { TacticTag } from './BoardTactic'
 import { withoutWarehouse } from './warehouseDisplay'
 import { RacePanel, TeamStyle } from './RacePanel'
 import { referenceFor } from '../engine/rush'
 import type { Grade } from '../engine/relicTypes'
 import type { Lineup } from '../engine/lineups'
-import { KingHP } from './KingHealth'
 import { gradeLabel, buildGrade } from '../engine/gradeStars'
 import { useState, useMemo } from 'react'
 import {
@@ -22,38 +16,24 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   ChevronRight,
-  Settings2,
-  Swords,
-  SlidersHorizontal,
   Save,
   GitCompareArrows,
   Users,
   Layers,
-  LoaderCircle,
-  Shield,
-  BookOpen,
   ChartNoAxesCombined,
-  Landmark,
-  Flame,
-  Boxes,
   Coins,
-  Target,
-  SquarePen,
 } from 'lucide-react'
-import { type Config, type Member, defaultEncounter, character, resolve } from '../engine/model'
+import { type Config, type Member, character, resolve } from '../engine/model'
 import { allocateCones, updateMemberCones } from '../engine/coneAllocation'
-import { singleCopy } from '../engine/coneTypes'
 import { newMember } from '../engine/relics'
 import { lineups } from '../engine/lineups'
-import { benchModes, benchGrades, startingSkills, buildParty } from '../engine/teamBench'
-import { modes, allStages, ratingStages, sprintStages, stageTag } from '../engine/stages'
+import { benchModes, benchGrades, buildParty } from '../engine/teamBench'
 import { pointLimit } from '../engine/capacity'
-import { GearPanel, panelAttributes } from './GearPanel'
-import { CalculationSwitch, ErrorSelect } from './Estimate'
-import { StageInfo, StageSelect, initialStage, activeStage } from './Stages'
-import { Modal, fmt, stat } from './common'
-import { coneName } from './ConeFit'
-import { Avatar, Traits, StatIcon, ConeIcon, SetIcon, Hint } from './Symbols'
+import { GearPanel } from './GearPanel'
+import { activeStage } from './Stages'
+import { Modal } from './common'
+import { MemberCard } from './MemberCard'
+import { Avatar } from './Symbols'
 import {
   GradePicker,
   Scores,
@@ -74,6 +54,11 @@ export type PartyActions = {
   open: (name: string) => void
   autoEquip: (c: Config) => void
   ranked: (l: Lineup, tier: number, key: string, preview?: Config) => void
+  hall: (
+    season: import('../engine/moc').MocSeasonId,
+    floor: number,
+    side: import('../engine/moc').MocSide,
+  ) => void
   stage: (name: string, choice?: string) => void
   edit: number
   select: (i: number) => void
@@ -152,7 +137,6 @@ export function Party({ a }: { a: PartyActions }) {
       return winner
   }, [cfg, lineup, tier, scores])
   const pristine = !!preset
-  const panels = useMemo(() => cfg.team.map(panelAttributes), [cfg.team])
   const review = useSwitchGuard()
   function exchange(i: number) {
     if (swap === i || swap === -1) {
@@ -234,70 +218,20 @@ export function Party({ a }: { a: PartyActions }) {
       )}
       <div className="four-cards">
         {cfg.team.map((m, i) => {
-          const { u, plan, focus, rows } = panels[i]
-          const name = u.c.name
-          const priority = focus.partyRows(rows)
+          const name = character(m.id).name
           const gear = () => {
             select(i)
             go(9)
           }
           return (
-            <section
+            <MemberCard
+              member={m}
+              index={i}
               key={m.id}
-              data-member={m.id}
-              data-grade={buildGrade(m)}
-              data-relic-grade={m.relicFit?.grade}
-              className={'squad-member' + (swap === i ? ' moving' : '')}
+              swap={swap}
+              mark={<Tier m={m} />}
+              open={() => (swap >= 0 ? exchange(i) : gear())}
             >
-              <button
-                type="button"
-                className="squad-top"
-                aria-label={swap >= 0 ? '与' + name + '交换' : name + '的配装'}
-                onClick={() => (swap >= 0 ? exchange(i) : gear())}
-              >
-                <span className="slot-no">0{i + 1}</span>
-                <Avatar id={m.id} size={91} />
-                <strong>{name}</strong>
-                <Traits id={m.id} />
-                <Tier m={m} />
-              </button>
-              <div className="squad-body">
-                <span className="squad-role">{m.mode === 'panel' ? '最终面板' : plan.title}</span>
-                <dl className="stat-pairs" aria-label={name + '的重点属性'}>
-                  {priority.map(({ key, label, icon, value, unit, emphasis }) => (
-                    <div key={key} data-stat={key} {...emphasis}>
-                      <dt>
-                        <StatIcon name={icon} size={16} />
-                        {label}
-                      </dt>
-                      <dd title={String(value)}>
-                        {stat(value)}
-                        {unit}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <button className="squad-cone" onClick={gear}>
-                  <ConeIcon id={m.cone} size={31} />
-                  <span>{m.cone ? coneName(m.cone) : '未装备光锥'}</span>
-                  {m.cone && (
-                    <small>
-                      叠 {m.rank}
-                      {coneSuffix(m.cone, m.rank)}
-                      {singleCopy(m.cone) ? ' · 限一' : ''}
-                    </small>
-                  )}
-                </button>
-                <div className="squad-sets">
-                  {[...new Set([m.set1, m.set2, m.planar].filter(Boolean))].map((id) => (
-                    <SetIcon key={id} size={27} id={id} />
-                  ))}
-                  <button className="link" onClick={gear}>
-                    调整配装
-                    <ChevronRight size={13} />
-                  </button>
-                </div>
-              </div>
               <div className="squad-foot">
                 <button onClick={() => choose(i)} aria-label={'更换' + name}>
                   <Users size={14} />
@@ -307,8 +241,12 @@ export function Party({ a }: { a: PartyActions }) {
                   <ArrowLeftRight size={14} />
                   {swap === i ? '取消' : swap >= 0 ? '换至此处' : '换位'}
                 </button>
+                <button onClick={gear} aria-label={'调整' + name + '配装'}>
+                  配装
+                  <ChevronRight size={13} />
+                </button>
               </div>
-            </section>
+            </MemberCard>
           )
         })}
       </div>
@@ -406,280 +344,6 @@ export function Equipment({ a }: { a: PartyActions }) {
         <button className="primary" onClick={() => go(10)}>
           选择挑战 <ArrowRight size={16} />
         </button>
-      </div>
-    </div>
-  )
-}
-type RunActions = {
-  single: boolean
-  selectBudget: (v: boolean) => void
-  precision: number
-  set: (n: number) => void
-  run: () => void
-  busy: boolean
-  progress: BattleProgress | null
-  cancel: () => void
-}
-const challengeStages = [...ratingStages, ...sprintStages, ...allStages]
-const sceneOptions = new Map(
-  ['avg', ...modes].map((key) => [
-    key,
-    challengeStages.filter((x) => (key === 'avg' ? x.neutral : x.mode === key && !x.neutral)),
-  ]),
-)
-export function Challenge({ a, control }: { a: PartyActions; control: RunActions }) {
-  const { cfg, go, replaceConfig, stage, open } = a,
-    { precision, set, run, busy, cancel, progress, single, selectBudget } = control
-  const budget = useBudget(single && !precision)
-  const env = activeStage(cfg)
-  const mode = env?.neutral ? 'avg' : (env?.mode ?? 'custom')
-  const scenes = (key: string) => sceneOptions.get(key) ?? []
-  const skills = cfg.encounter?.techniques ?? []
-  function custom(fixed: boolean) {
-    replaceConfig({
-      ...withoutWarehouse(cfg),
-      enemyLevel: 95,
-      cycles: 3,
-      encounter: fixed ? undefined : { ...defaultEncounter(), techniques: skills },
-    })
-  }
-  const icon = [Boxes, Landmark, BookOpen, Flame, Shield, SlidersHorizontal]
-  return (
-    <div className="battle-area">
-      <div className="party-heading">
-        <h1>选择挑战</h1>
-        <button className="return-team" onClick={() => go(8)}>
-          <TeamFaces ids={cfg.team.map((m) => m.id)} size={31} /> 编辑队伍
-          <ChevronRight size={14} />
-        </button>
-      </div>
-      <div className="battle-layout">
-        <section className="battle-card">
-          <h2>
-            <Target size={18} />
-            挑战环境
-            <Hint title="关卡和通用假想敌">
-              <p>
-                通用靶用固定参考队按当期关卡校准，移除赛期增益。普通王棋参与评分，绝境可单独试跑。正式节点保留原关卡规则。
-              </p>
-              <p>在取舍求解中可比较多个环境，或为虚构叙事、末日幻影和仲裁骑士分配队伍。</p>
-            </Hint>
-          </h2>
-          <div className="mode-tiles">
-            {['avg', ...modes, 'custom'].map((k, i) => {
-              const Icon = icon[i]
-              return (
-                <button
-                  key={k}
-                  aria-pressed={k === mode}
-                  onClick={() => {
-                    if (mode !== k) k === 'custom' ? custom(false) : stage(initialStage(scenes(k)).id)
-                  }}
-                >
-                  <Icon size={18} />
-                  {['通用假想敌', '混沌回忆', '虚构叙事', '末日幻影', '异相仲裁', '自定义'][i]}
-                </button>
-              )
-            })}
-          </div>
-          {env ? (
-            <>
-              <StageSelect
-                stage={env}
-                options={scenes(mode)}
-                label="挑战关卡"
-                change={(id) => stage(id)}
-              />
-              <KingHP id={env.id} />
-              <StageInfo
-                stage={env}
-                choice={cfg.encounter?.challengeChoice}
-                select={(key) => stage(env.id, key)}
-              />
-            </>
-          ) : (
-            <>
-              <div className="seg">
-                <button className={cfg.encounter ? 'active' : ''} onClick={() => custom(false)}>
-                  自定义实战
-                </button>
-                <button className={!cfg.encounter ? 'active' : ''} onClick={() => custom(true)}>
-                  固定单靶
-                </button>
-              </div>
-              <div className="battle-preview">
-                <b>{stageName(cfg)}</b>
-                <span>Lv.{cfg.enemyLevel}</span>
-                <span>{stageTag(cfg)}</span>
-              </div>
-              {!cfg.encounter && <p className="hint">单靶只估算直伤，不触发神君和奇缘追击。</p>}
-            </>
-          )}
-          {cfg.encounter && (
-            <div className="tactic-bar">
-              <b>战前秘技</b>
-              <div>
-                {cfg.team.map((m) => (
-                  <span
-                    key={m.id}
-                    title={
-                      character(m.id).name + (skills.includes(m.id) ? ' · 秘技已启用' : ' · 秘技未启用')
-                    }
-                    role="img"
-                    aria-label={
-                      character(m.id).name + (skills.includes(m.id) ? '秘技已启用' : '秘技未启用')
-                    }
-                    className={skills.includes(m.id) ? '' : 'rest'}
-                  >
-                    <Avatar id={m.id} size={28} />
-                  </span>
-                ))}
-              </div>
-              <button
-                className="link"
-                onClick={() =>
-                  replaceConfig({
-                    ...cfg,
-                    encounter: {
-                      ...cfg.encounter!,
-                      techniques: skills.length ? [] : startingSkills(cfg.team.map((m) => m.id)),
-                    },
-                  })
-                }
-              >
-                {skills.length ? '全部关闭' : '推荐开启'}
-              </button>
-            </div>
-          )}
-          <div className="row between wrap">
-            <button className="link" onClick={() => open('settings')}>
-              <SlidersHorizontal size={15} />
-              敌人、秘技与起始资源
-            </button>
-            {env?.peak ? (
-              <button className="link" onClick={a.toKnights}>
-                三骑士分队 <ChevronRight size={14} />
-              </button>
-            ) : (
-              <button className="link" onClick={() => go(4)}>
-                多队混沌回忆 <ChevronRight size={14} />
-              </button>
-            )}
-          </div>
-        </section>
-        <section className="battle-card">
-          <h2>
-            <Settings2 size={18} />
-            战斗设置
-            <Hint title="推演与策略">
-              <p>拟合自动按已录入的自动决策规则选择行动。智能寻优会先比较多组操作策略，耗时更长。</p>
-              <p>单次直接显示回放，批量可按编号重放。快速预估不提供回放，解析期望只需一条序列。</p>
-            </Hint>
-          </h2>
-          <div className="seg">
-            {(['auto', 'smart'] as const).map((x) => (
-              <button
-                key={x}
-                className={cfg.strategy === x ? 'active' : ''}
-                onClick={() => replaceConfig({ ...cfg, strategy: x })}
-              >
-                {x === 'auto' ? '官方自动拟合' : '智能寻优'}
-              </button>
-            ))}
-          </div>
-          <WarehouseGuide
-            choice={cfg.warehouse}
-            fielded={cfg.team.some((m) => m.id === '1511')}
-            remove={() => replaceConfig(withoutWarehouse(cfg))}
-          />
-          {cfg.tactic && (
-            <TacticGuide
-              tactic={cfg.tactic}
-              remove={() => replaceConfig({ ...cfg, tactic: undefined })}
-            >
-              <small>仅对当前队伍、站位、关卡和增益生效。其余操作沿用上方策略。</small>
-            </TacticGuide>
-          )}
-          <CalculationSwitch precision={precision} set={set} />
-          <div className="battle-options">
-            <BudgetSelect
-              kind={precision ? 'estimate' : 'battle'}
-              single={precision ? undefined : single}
-              onChange={selectBudget}
-            />
-            {!!precision && <ErrorSelect precision={precision} set={set} />}
-            <label>
-              轮数
-              <select
-                disabled={!!env}
-                value={cfg.cycles}
-                onChange={(e) => replaceConfig({ ...cfg, cycles: +e.target.value })}
-              >
-                {env ? (
-                  <option value={cfg.cycles}>{env.limit} 行动值</option>
-                ) : (
-                  Array.from({ length: Math.max(cfg.cycles, 10) }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {i + 1} 轮
-                    </option>
-                  ))
-                )}
-              </select>
-            </label>
-          </div>
-          <div className="battle-resources">
-            <span>种子 {cfg.seed}</span>
-            <span>
-              战技点 {cfg.sp} / {pointLimit(cfg.team)}
-            </span>
-            <button className="link" onClick={() => open('settings')}>
-              <SquarePen size={15} />
-              编辑
-            </button>
-          </div>
-          {a.baseline && (
-            <div className="row between">
-              <small>对照 · {a.baseline}</small>
-              <button className="link" onClick={a.compare}>
-                取消对照
-              </button>
-            </div>
-          )}
-          <OutfitStudy cfg={cfg} disabled={busy} apply={a.autoEquip} />
-          <div className="battle-start">
-            <OperationStatus budget={budget} active={busy} progress={progress}>
-              {'seconds' in budget
-                ? a.baseline
-                  ? '两套方案共用时间预算'
-                  : precision
-                    ? '误差足够小时可提前结束'
-                    : '可提前结束，样本不足时可补时'
-                : budget.samples === 1
-                  ? '保留完整回放'
-                  : a.baseline
-                    ? '每套方案各 1,000 场'
-                    : '请保持页面打开'}
-            </OperationStatus>
-            <button className="primary" disabled={busy} onClick={run}>
-              {busy ? (
-                <>
-                  <LoaderCircle size={17} className="spin" />
-                  正在推演…
-                </>
-              ) : (
-                <>
-                  <Swords size={17} />
-                  {precision ? '开始预估' : single ? '开始单次推演' : '开始批量推演'}
-                </>
-              )}
-            </button>
-            {busy && (
-              <button className="link" onClick={cancel}>
-                取消计算
-              </button>
-            )}
-          </div>
-        </section>
       </div>
     </div>
   )

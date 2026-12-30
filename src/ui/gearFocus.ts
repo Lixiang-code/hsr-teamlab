@@ -3,7 +3,10 @@ import { subKeys, type RelicPlan, type SubKey } from '../engine/relicTypes'
 // 仅控制显示。角色面板合并固定值和百分比，遗器词条保持独立，避免固定攻击跟随攻击百分比一起点亮。
 const fixed = new Set(['atk', 'hp', 'def'])
 const panelKey = (key: string) => (fixed.has(key) ? key + 'Pct' : key)
-export function gearFocus(plan: RelicPlan, subsOnly = false) {
+export function gearFocus(
+  plan: { weights: RelicPlan['weights']; mains: readonly string[] },
+  subsOnly = false,
+) {
   const weight = (key: string) => plan.weights[key as SubKey] ?? 0
   const rated = subKeys
     .filter((k) => !fixed.has(k) && weight(k) > 0)

@@ -191,7 +191,7 @@ async function check(browser, width) {
     assert.match(await guide.innerText(), /阿哈专锥叠影 5/)
     await checkWidth()
     if (width > 760) {
-      await guide.getByRole('button', { name: /回放正式最佳场/ }).click()
+      await button('回放最佳场').click()
       await page.locator('.tactic-replay-modal .timeline').waitFor()
       await page
         .locator('.tactic-replay-modal')
@@ -209,7 +209,7 @@ async function check(browser, width) {
     await open(2)
     await button('带入本关挑战').click()
     await page.locator('.battle-card .board-warehouse').waitFor()
-    await page.locator('.mode-tiles').getByRole('button', { name: '混沌回忆' }).click()
+    await page.locator('.ch-stage .season-tabs').getByRole('button', { name: '混沌回忆' }).click()
     await page.locator('.battle-card .board-warehouse').waitFor({ state: 'hidden' })
     assert.equal((await read()).warehouse, undefined)
     await checkProgress(page)

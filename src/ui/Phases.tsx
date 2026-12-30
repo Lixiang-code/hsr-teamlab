@@ -16,6 +16,7 @@ import './phases.css'
 type Props = {
   timeline: TurnRecord[]
   events: Event[]
+  expanded?: boolean
   selected: number
   jump: (eventIndex: number) => void
 }
@@ -38,8 +39,8 @@ function titleOf(turn: TurnRecord) {
   return turn.owner ? turn.owner + '回合' : kinds[turn.kind]
 }
 
-export function Phases({ timeline, events, selected, jump }: Props) {
-  const [open, toggle] = useState(() => new URLSearchParams(location.search).has('case'))
+export function Phases({ timeline, events, selected, jump, expanded = false }: Props) {
+  const [open, toggle] = useState(() => expanded || new URLSearchParams(location.search).has('case'))
   const [preview, view] = useState<number | null>(null)
   const list = useRef<HTMLOListElement>(null)
   const findCurrent = useMemo(() => turnIndex(timeline), [timeline])

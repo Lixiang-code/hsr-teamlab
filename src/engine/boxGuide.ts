@@ -18,10 +18,16 @@ import { outfitStars } from './teamBudget'
 
 export type GuideGrade = (typeof benchGrades)[number]
 export const scopes = {
-  quick: { name: '快速试算', teams: 8, builds: 1, samples: 2 },
+  quick: { name: '快速试算', teams: 8, builds: 1, samples: 2, finalists: 3 },
+  // 仅供旧版中途退出的任务按原预算续跑。
   deep: { name: '深入探索', teams: 24, builds: 3, samples: 6 },
   wide: { name: '智能广搜', teams: Infinity, builds: 6, samples: 6 },
   full: { name: '全量硬算', teams: Infinity, builds: 6, samples: 6 },
+}
+// 初筛只用前两场，入围后补剩余编号。按实际可选的队伍数计算上限。
+export function quickBudget(teams: number) {
+  const { samples, finalists } = scopes.quick
+  return teams * samples + Math.min(teams, finalists) * (scopes.full.samples - samples)
 }
 export type Depth = keyof typeof scopes
 export type Source = {
@@ -42,11 +48,14 @@ export type Input = {
   known: Record<string, number>
 }
 export type Draft = Omit<TestRow, 'trials' | 'damage'>
+// 四人的星魂余量合计最多 24。只要有一人缺星魂或奇缘，就与整队都能满足的参考分开。
+const missingRank = 32
+const shortfall = (s: Source) => Math.floor((s.reference?.gap ?? 0) / missingRank)
 export function compareSources(x: Source, y: Source) {
   const a = x.reference,
     b = y.reference
   if (!a || !b) return Number(!!b) - Number(!!a)
-  return seasonOrder(x.target, a, b) || a.gap - b.gap
+  return shortfall(x) - shortfall(y) || seasonOrder(x.target, a, b) || a.gap - b.gap
 }
 
 // 同一阵容优先选取星魂接近且能覆盖的正式榜记录。只借站位、定位与首选增益。
@@ -95,8 +104,8 @@ export function guideSources(box: PersonalBox, target: SeasonTarget, data?: Seas
         let gap = 0
         for (const id of line.team) {
           const diff = outfitStars(id, benchGrades[tier], row.roles) - box.heroes[id].eidolon
-          gap += diff > 0 ? 32 + diff : -diff
-          if (line.ex?.includes(id) && !box.heroes[id].exRank) gap += 32
+          gap += diff > 0 ? missingRank + diff : -diff
+          if (line.ex?.includes(id) && !box.heroes[id].exRank) gap += missingRank
         }
         const { score, bestTurn, bestAV, damage300, sample } = row
         const picked = offer(
@@ -214,13 +223,21 @@ function opening(lists: Source[][]) {
 export function makeQueue(input: Input, onPlan?: (done: number, total: number) => void) {
   const { box, scores, grade, depth, lists } = input
   const cap = input.solo ? { teams: 1, builds: 1 } : scopes[depth]
-  const starters = opening(lists)
-  const reserved: Config['team'] = []
+  // 数量受限时，一个候选若失手可能让整套都不可用。快算每次换一批主力找能同时上场的组合。
+  const starters: Source[][] = []
+  let remaining = lists
+  for (let k = 0; k < (depth === 'quick' ? scopes.quick.finalists : 1); k++) {
+    const group = opening(remaining)
+    if (!group.length) break
+    starters.push(group)
+    remaining = remaining.map((lane, i) => lane.filter((s) => s.line.team[0] !== group[i].line.team[0]))
+  }
+  const reserved = starters.map((): Config['team'] => [])
   const picks = lists.map((pool, i) => {
-    const ordered = preferDiversity(pool, Infinity)
-    const first = starters[i]
-    if (first) ordered.unshift(...ordered.splice(ordered.indexOf(first), 1))
-    return ordered.slice(0, cap.teams)
+    const first = starters.map((group) => group[i])
+    const ordered = preferDiversity(pool, Infinity).filter((s) => !first.includes(s))
+    if (depth === 'quick') ordered.sort((a, b) => shortfall(a) - shortfall(b))
+    return first.concat(ordered).slice(0, cap.teams)
   })
   const total = picks.reduce((n, p) => n + p.length, 0)
   const seen = new Set<string>(),
@@ -231,7 +248,7 @@ export function makeQueue(input: Input, onPlan?: (done: number, total: number) =
       const s = list[i]
       if (!s) continue
       const choices = buffs(s)
-      const reserve = i === 0 && starters.length > 0
+      const reserve = reserved[i]
       const builds = guideBuilds(s, box, grade, scores, reserve ? Math.max(3, cap.builds) : cap.builds)
       if (reserve) {
         // 首选有占用冲突时尝试防护或低争用方案；只调换先后，不替换实测中的装备。
@@ -239,12 +256,12 @@ export function makeQueue(input: Input, onPlan?: (done: number, total: number) =
           (c) =>
             matchBoxLoadout(
               box,
-              [...reserved, ...c.team].map((m) => ({ ...m, eidolon: m.eidolon ?? 0 })),
+              [...reserve, ...c.team].map((m) => ({ ...m, eidolon: m.eidolon ?? 0 })),
             ).exact,
         )
         if (k >= 0) {
           builds.unshift(...builds.splice(k, 1))
-          reserved.push(...builds[0].team)
+          reserve.push(...builds[0].team)
         }
         builds.splice(cap.builds)
       }

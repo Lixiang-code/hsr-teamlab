@@ -1,0 +1,419 @@
+/* 只有战场决定播放行高度。分析窗独立滚动，拖动范围止于播放控制条。 */
+.rp .rd {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--left, 0px) minmax(0, 1fr) var(--right, 0px);
+  row-gap: 12px;
+  --win-w: min(420px, 100%);
+  --safe-bottom: 88px;
+  --win-h: min(422px, 100% - var(--safe-bottom));
+}
+.rd[data-left] {
+  --left: clamp(234px, 21%, 340px);
+}
+.rd[data-right] {
+  --right: clamp(282px, 25%, 390px);
+}
+.rd .rp-deck {
+  grid-area: 1/2;
+}
+.rd[data-left] .rp-deck {
+  margin-left: 12px;
+}
+.rd[data-right] .rp-deck {
+  margin-right: 12px;
+}
+.rp .rd:not([data-size='small']) .rp-board {
+  height: clamp(284px, calc(100svh - 488px), 550px);
+}
+.rd-window {
+  display: grid;
+  grid-template-rows: 39px minmax(0, 1fr);
+  contain: size;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--stroke);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--card) 90%, var(--subtle));
+}
+.rd-window[data-place='left'] {
+  grid-area: 1/1;
+}
+.rd-window[data-place='right'] {
+  grid-area: 1/3;
+}
+.rd-window[data-place='float'] {
+  grid-area: 1/1/2/-1;
+  align-self: start;
+  justify-self: start;
+  position: absolute;
+  width: var(--win-w);
+  height: var(--win-h);
+  background: color-mix(in srgb, var(--card) 91%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 10px 32px #111c4436,
+    0 1px 5px #111c441a;
+}
+.rp .rd-handle,
+.rp .rd-handle button,
+.rp .rd-tools,
+.rp .rd-tools button,
+.rp .rd-full {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.rp .rd-handle {
+  color: var(--brand);
+  background: var(--subtle);
+  border-bottom: var(--stroke);
+  padding: 0 6px;
+  gap: 3px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.rp .rd-handle:active {
+  cursor: grabbing;
+}
+.rd-handle > svg:first-child {
+  color: var(--muted);
+}
+.rd-handle strong {
+  margin-right: auto;
+  font-size: 13px;
+}
+.rp .rd-handle button,
+.rp .rd-tools button,
+.rp .rd-full {
+  justify-content: center;
+  background: none;
+  color: var(--muted);
+  border-radius: 8px;
+  min-width: 28px;
+  padding: 0 5px;
+  height: 29px;
+  font-size: 12px;
+}
+.rp .rd-handle button:hover {
+  color: var(--brand);
+  background: var(--card);
+}
+.rp .rd-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.rd-window[data-panel='order'] .rd-body {
+  padding: 0;
+  overflow: hidden;
+}
+.rp .rd-body .rp-side {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  grid-template-rows: 33px minmax(0, 1fr) auto;
+}
+.rd-body .rp-turn {
+  background: none;
+  border-bottom: var(--stroke);
+  font-size: 12px;
+}
+.rp .rd-body :is(.rp-notes, .rp-summary, .hits-root, .phase-root, .enc-frame) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rd-window :is(.enc-team, .foe-monitor, .aha-billing, .enc-target) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rd-window :is(.enc-team, .foe-monitor) > * {
+  min-width: 0;
+}
+.rd-window .phase-root > summary {
+  display: none;
+}
+.rd-hit-stats {
+  margin-bottom: 8px;
+  font-weight: 640;
+  color: var(--ink);
+}
+.rd-meters {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.rd-meters > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 6px;
+}
+.rd-meters > div > span:first-child {
+  text-align: center;
+  font-size: 11px;
+  color: var(--effect);
+  background: color-mix(in srgb, var(--effect) 12%, transparent);
+  border-radius: 4px;
+  font-weight: 650;
+}
+.rd-meters > div > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.rd-meters strong {
+  font-size: 12px;
+  color: var(--effect);
+}
+.rd-meters > div > div {
+  grid-column: 2/-1;
+  background: var(--subtle);
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rd-meters i {
+  display: block;
+  height: 100%;
+  background: var(--effect);
+  border-radius: inherit;
+}
+.rp .rd-empty,
+.rp .rd-state {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.rp .rd-empty {
+  text-align: center;
+  display: grid;
+  height: 100%;
+  place-items: center;
+}
+.rd-body .rp-note-title b {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.rd-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin: 8px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: var(--stroke);
+  color: var(--muted);
+  font-size: 11px;
+}
+.rd-metric strong {
+  color: var(--brand);
+  font-size: 19px;
+  line-height: 1.4;
+}
+.rd-body .rp-notes {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rd-body .rp-notes b {
+  color: var(--ink);
+}
+.rd-body .rp-parts summary {
+  line-height: 1.7;
+}
+.rd-body .rp-deltas {
+  display: grid;
+  gap: 5px;
+}
+.rd-body .rp-deltas:not(:empty) {
+  margin: 12px 0;
+}
+.rd-body .rp-deltas > span {
+  display: grid;
+  gap: 4px;
+  background: var(--subtle);
+  padding: 7px 9px;
+  border-radius: 7px;
+}
+.rp .rd-body .rp-notes .rd-reason {
+  font-weight: 560;
+  color: var(--ink);
+  margin: 10px 0;
+}
+.rd-body .rp-summary {
+  display: grid;
+  gap: 12px;
+  line-height: 1.7;
+}
+.rd-body .rp-summary > span {
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--ink);
+}
+.rp .rd-tools {
+  grid-column: 1/-1;
+  grid-row: 2;
+  padding-top: 10px;
+  border-top: var(--stroke);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.rp .rd-tools button,
+.rp .rd-full,
+.rp .rd-tools select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.rp .rd-tools button:hover,
+.rp .rd-full:hover {
+  background: var(--subtle);
+  color: var(--brand);
+}
+.rp .rd-tools button[aria-pressed='true'] {
+  background: var(--light);
+  color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
+}
+.rp .rd-tools .rd-reset {
+  margin-left: auto;
+}
+.rp .rd-full,
+.rp .rd-tools select {
+  color: var(--brand);
+  border: var(--stroke);
+  font-weight: 600;
+  font-size: 12px;
+  background-color: var(--card);
+}
+.rp .rd-full {
+  height: 38px;
+  font-size: 13px;
+}
+.rp .rd-tools select {
+  width: 98px;
+  padding: 0 6px;
+}
+.rp .rd[data-size='small'] {
+  display: flex;
+  flex-direction: column;
+}
+.rd[data-size='small'] .rp-deck {
+  margin: 0;
+}
+.rd[data-size='small'] .rd-window {
+  height: clamp(312px, 42svh, 380px);
+}
+.rp .rd[data-size='small'] .rd-handle {
+  padding: 0 10px;
+  cursor: auto;
+  touch-action: auto;
+}
+.rp .rd[data-size='small'] .rd-handle button {
+  width: 36px;
+  height: 36px;
+}
+.rp .rd[data-size='small'] .rd-handle > svg:first-child {
+  color: var(--brand);
+}
+@container (max-width:1210px) {
+  .rp .rd:not([data-size='small']) .rp-board {
+    padding-inline: 4px;
+  }
+  .rp .rd:not([data-size='small']) .rp-unit {
+    width: calc(100% - 5px);
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .rp .rd:not([data-size='small']) .rp-unit small {
+    font-size: 10px;
+  }
+  .rp .rd-tools button {
+    padding: 0 7px;
+  }
+}
+@container (max-width:990px) {
+  .rp .rd-tools button {
+    padding: 0 5px;
+    gap: 3px;
+  }
+  .rp .rd-full span {
+    display: none;
+  }
+}
+@container (max-width:850px) {
+  .rp .rd-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rp .rd-tools .rd-reset {
+    margin: 0;
+  }
+  .rp .rd-tools select {
+    width: 100%;
+    max-width: 140px;
+    justify-self: center;
+  }
+  .rp .rd-tools button {
+    height: 36px;
+  }
+  .rp .rd-full {
+    padding: 0 7px;
+  }
+}
+@container (min-width:356px) and (max-width:620px) {
+  .rp .rp-jump select {
+    padding-left: 5px;
+  }
+  .rp .rp-jump svg {
+    display: none;
+  }
+}
+@container (max-width:355px) {
+  .rp .rp-top:has(.rd-full) {
+    gap: 3px;
+  }
+  .rp .rp-top:has(.rd-full) .rp-modes button {
+    padding: 2px 4px;
+  }
+  .rp .rp-top:has(.rd-full) .rp-modes svg,
+  .rp .rd-tools button:not(.rd-reset) svg {
+    display: none;
+  }
+  .rp .rd-tools select {
+    padding: 0 2px;
+  }
+}
+body:has(.timeline.rp[data-full]) {
+  overflow: hidden;
+}
+.timeline.rp[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: auto;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+  border: 0;
+  background: var(--card);
+  padding: 12px;
+}
+.rp[data-full] .rd:not([data-size='small']) .rp-board {
+  height: max(284px, calc(100dvh - 302px));
+}

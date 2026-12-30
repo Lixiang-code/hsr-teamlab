@@ -23,17 +23,18 @@ async function run() {
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
   })
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 390, height: 860 },
       locale: 'zh-CN',
       colorScheme: 'dark',
     })
-    page.setDefaultTimeout(16000)
+    context.setDefaultTimeout(18000)
     const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    page.on('request', (r) => {
+    context.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)))
+    context.on('request', (r) => {
       if (r.method() !== 'GET' && r.method() !== 'HEAD') errors.push(r.method() + ' ' + r.url())
     })
+    let page = await context.newPage()
     await page.addInitScript(
       (s) => localStorage.setItem('hsr.teamlab.personal-box.v1', JSON.stringify(s)),
       session,
@@ -60,44 +61,84 @@ async function run() {
     assert.equal(await shortage.count(), 0)
     await ready()
     assert.equal(await page.locator('[data-source="local"]').count(), 0)
+    const choices = page.locator('.bpg-choices button')
+    assert.equal(await choices.count(), 3)
+    assert.match(await page.locator('.bpg-choices button[aria-pressed=true]').innerText(), /智能广搜/)
+    await choices.filter({ hasText: '快速试算' }).click()
     await page.locator('.bpg-research .primary').click()
-    assert.equal(await done('快速试算'), 2)
-    assert.match(await page.locator('.bpg-team').first().innerText(), /初测/)
-    await button('补满 6 场').click()
-    await page.getByText(/· 6 场完成/).waitFor()
-    assert.match(await page.locator('.bpg-track').innerText(), /复用 2 场/)
+    const quick = await done('快速试算')
+    assert.equal(quick, 6)
+    assert.match(await page.locator('.bpg-team').first().innerText(), /实测/)
     assert.equal(await button('补满 6 场').count(), 0)
-    await page.locator('.bpg-choices button').nth(1).click()
-    await button('开始试算').click()
-    const deep = await done('深入探索')
-    assert(deep >= 6)
-    assert.match(await page.locator('.bpg-track').innerText(), /复用 6 场/)
-    await page.locator('.bpg-choices button').nth(2).click()
-    await button('开始试算').click()
+    await choices.filter({ hasText: '智能广搜' }).click()
+    await button('重算').click()
     const wide = await done('智能广搜')
     assert.match(await page.locator('.bpg-track').innerText(), /净省/)
     await page.reload()
-    await button('我的攻略').click()
     await ready()
-    await page.locator('.bpg-choices button').nth(2).click()
+    assert.equal(await page.locator('.bpg-choices button').first().getAttribute('aria-pressed'), 'true')
+    assert.equal(await done('智能广搜'), wide)
+    await button('异相仲裁').click()
+    await scope.selectOption({ label: '绝境' })
+    await ready()
+    await choices.filter({ hasText: '快速试算' }).click()
     await button('开始试算').click()
+    await done('快速试算')
+    await page.reload()
+    await ready()
+    assert.equal(await scope.locator('option:checked').innerText(), '绝境')
+    assert.ok(await page.locator('[data-source="local"]').count())
+    await done('快速试算')
+    await button('末日幻影').click()
+    await ready()
+    assert.equal(await scope.locator('option:checked').innerText(), '节点一')
+    assert.equal(await done('智能广搜'), wide)
+    await button('重算').click()
     assert.equal(await done('智能广搜'), wide)
     assert.ok((await page.locator('.bpg-track').innerText()).includes('复用 ' + wide + ' 场'))
     await page.locator('.bpg-choices button').last().click()
-    await button('开始全量硬算').click()
-    await page.locator('.bpg-team[data-source="local"]').first().waitFor()
+    await button('重算').click()
+    const active = page.locator('.client-primary .spin')
+    await active.waitFor()
+    await page.locator('.client-primary').getByText('英雄').click()
+    await page.locator('.hero-index').waitFor()
+    await page.waitForTimeout(500)
+    assert.ok(await active.isVisible())
+    await page.locator('.client-primary').getByText('我的 BOX').click()
+    await button('停止计算').waitFor()
+    await page.locator('.bpg-track progress[value]').waitFor()
+    // 真正关闭标签页，在同一浏览器创建新页。此时没有初始化脚本，库存和进度都靠本机恢复。
+    await page.close()
+    page = await context.newPage()
+    await page.goto(url + '/?view=box')
+    await ready()
+    await button('续跑').waitFor()
+    assert.equal(await page.locator('.client-primary .spin').count(), 0)
+    assert.equal(await page.locator('.bpg-choices button').last().getAttribute('aria-pressed'), 'true')
+    const checkpoint = await page.locator('.bpg-track progress').evaluate((e) => e.value)
+    assert.ok(checkpoint > 0)
+    await button('续跑').click()
     await button('停止计算').click()
     await page.getByText(/已停止/).waitFor()
     await page.reload()
+    await button('续跑').waitFor()
+    await button('角色').click()
     await page.locator('[data-owned="1506"] .bx-view-hero').click()
     await page.locator('.bpg-team[data-source="local"]').first().waitFor()
     await page.keyboard.press('Escape')
     await button('我的攻略').click()
     await ready()
     await page.locator('.bpg-choices button').last().click()
-    await button('开始全量硬算').click()
+    await button('续跑').click()
     const full = await done('全量硬算')
-    assert(full > deep && full > wide)
+    assert.ok(
+      Number(
+        (await page.locator('.bpg-track').innerText())
+          .match(/复用 ([\d,]+) 场/)?.[1]
+          .replaceAll(',', ''),
+      ) >= checkpoint,
+    )
+    assert(full > quick && full > wide)
     await page.getByLabel('遗器期望').selectOption('低')
     await ready()
     assert.equal(await page.locator('[data-source="local"]').count(), 0)
@@ -109,8 +150,8 @@ async function run() {
     await button('载入队伍').click()
     await page.locator('.party-heading').waitFor()
     assert.deepEqual(errors, [])
-    console.log('BOX 快算、深入、广搜、全量、停止与续算、角色单队复测、切档及载入通过', {
-      deep,
+    console.log('BOX 快算、广搜、全量、停止与续算、角色单队复测、切档及载入通过', {
+      quick,
       wide,
       full,
     })

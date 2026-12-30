@@ -9,6 +9,7 @@ async function test(b, width) {
     colorScheme: width < 500 ? 'dark' : 'light',
     locale: 'zh-CN',
   })
+  await page.route('**/api/boards', (r) => r.abort())
   page.setDefaultTimeout(45000)
   const issues = []
   page.on('pageerror', (e) => issues.push(String(e)))
@@ -40,7 +41,7 @@ async function test(b, width) {
     assert.match(await loc('.pace-limits').innerText(), /195.5.*215.5/)
     await snap('before')
     await button('真珠').click()
-    assert.match(await loc('.pace-limits').innerText(), /168.4.*188.4/)
+    assert.match(await loc('.pace-limits').innerText(), /162.4.*182.4/)
     await button('银狼LV.999').click()
     if (width <= 870) await button('展开行动轴').click()
     const slider = page.getByRole('slider', { name: '预览银狼LV.999速度' })
@@ -83,7 +84,7 @@ async function test(b, width) {
     await button('带去对照').click()
     await loc('.battle-start').waitFor()
     assert.match(await loc('.battle-area').innerText(), /调速前/)
-    const result = await launch('.battle-start .primary')
+    const result = await launch('.ch-original')
     const q = result.request().postDataJSON()
     assert.equal(q.baseline.team[0].spd, v.scanCurrent.raw)
     assert.equal(q.config.team[0].spd, v.points[0].raw)
@@ -110,7 +111,7 @@ async function test(b, width) {
     await quiet('双人热力图切指标与选中')
     await button('带回批量对照').click()
     await loc('.battle-start').waitFor()
-    const dq = (await launch('.battle-start .primary')).request().postDataJSON()
+    const dq = (await launch('.ch-original')).request().postDataJSON()
     assert.ok(
       dq.baseline &&
         dq.config.team[0].spd !== dq.baseline.team[0].spd &&

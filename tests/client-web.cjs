@@ -47,7 +47,7 @@ async function check(browser, width) {
     const bad = await p.evaluate(() =>
       [
         ...document.querySelectorAll(
-          'html,dialog[open],.recommend-row,.tb-member,.choose-line,.bench-details,.client-inner,.squad-member,.gp-root,.mode-tiles,.hero-index',
+          'html,dialog[open],.recommend-row,.tb-member,.choose-line,.bench-details,.client-inner,.squad-member,.gp-root,.ch-nodes,.hero-index',
         ),
       ]
         .filter((e) => e.scrollWidth > e.clientWidth + 2)
@@ -137,18 +137,22 @@ async function check(browser, width) {
       await p.keyboard.press('Escape')
     }
     await btn('挑战').click()
-    for (const n of ['末日幻影', '异相仲裁', '混沌回忆', '虚构叙事', '通用假想敌']) {
-      await p.locator('.mode-tiles').getByRole('button', { name: n }).click()
+    await btn('本期挑战').click()
+    for (const n of ['末日幻影', '异相仲裁', '混沌回忆', '虚构叙事']) {
+      await p.locator('.ch-stage .season-tabs').getByRole('button', { name: n }).click()
       await shot('stage' + n)
     }
-    await p.getByLabel('挑战关卡').selectOption('rating-moc')
-    await p.getByLabel('推演预算', { exact: true }).selectOption('single')
+    await btn('自定义').click()
+    await p.getByLabel('通用假想敌', { exact: true }).selectOption('rating-moc')
+    await shot('stage通用假想敌')
     await shot('start')
     await quiet('浏览、换装与选择关卡')
     assert.deepEqual(workers, [])
-    const reply = await launch(btn('开始单次推演'))
+    const reply = await launch(btn('立即挑战'))
     assert.equal(reply.query.config.samples, 1)
     const result = await reply.json()
+    await p.locator('.timeline.rp').waitFor()
+    await btn('总览').click()
     await p.locator('.dmg-row').first().waitFor()
     assert.equal((await quiet('生成战报')).count, 1)
     assert.ok(result.report.damage300.mean > 0)

@@ -64,47 +64,91 @@
 .rank-gear > .board-tactic-guide {
   margin-bottom: 14px;
 }
+
 dialog.wide.tactic-replay-modal {
-  width: min(1140px, 96vw);
+  width: min(1450px, 97vw);
+  max-width: 97vw;
+  max-height: 97dvh;
+}
+.tactic-replay-modal > .modalInner {
+  padding: 12px 16px 16px;
+}
+.tactic-replay-modal .modalTop {
+  gap: 10px;
+  padding-bottom: 3px;
+}
+.tactic-replay-modal .modalTop h2 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.tactic-replay-modal .sb-replay-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.sb-replay-caption strong {
+  font-size: 16px;
+  color: var(--brand);
+}
+.sb-replay-caption span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--positive, var(--brand));
+}
+.tactic-replay-modal .timeline.rp:not([data-full]) {
+  margin: 0;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+.tactic-replay-modal .timeline.rp > .wave-jumps {
+  align-items: center;
+  margin: 8px 0;
+  color: var(--brand);
+}
+.tactic-replay-modal .timeline.rp > .wave-jumps button {
+  padding: 4px 8px;
 }
 @media (max-width: 760px) {
-  .tactic-replay-modal > .modalInner,
-  .tactic-replay-modal .timeline {
-    padding: 10px;
+  dialog.wide.tactic-replay-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 12px;
+  }
+  .tactic-replay-modal > .modalInner {
+    padding: 8px;
+  }
+  .tactic-replay-modal .timeline.rp:not([data-full]) {
+    padding: 6px;
+    border: 0;
+  }
+  .tactic-replay-modal .modalTop h2 {
+    font-size: 14px;
+  }
+  .tactic-replay-modal .sb-replay-caption {
+    font-size: 12px;
+    gap: 3px 9px;
+    margin-bottom: 5px;
+  }
+  .sb-replay-caption strong {
+    font-size: 13px;
   }
 }
 
-/* 宽屏把场地和场次并列放到下方，预留连续的操作区。窄屏按文档顺序阅读。 */
-@media (min-width: 761px) {
-  .sb-detail .sb-panels[data-tactic] {
-    grid-template-areas:
-      'record gear'
-      'guide gear'
-      'effect trials';
-    row-gap: 12px;
-  }
-  .sb-panels[data-tactic] > .sb-record {
-    display: contents;
-  }
-  .sb-panels[data-tactic] .sb-overview {
-    grid-area: record;
-  }
-  .sb-panels[data-tactic] .board-tactic-guide {
-    grid-area: guide;
-  }
-  .sb-panels[data-tactic] .sb-effect {
-    grid-area: effect;
-  }
-  .sb-panels[data-tactic] .sb-build {
-    grid-area: gear;
-  }
-  .sb-panels[data-tactic] .sb-samples,
-  .sb-panels[data-tactic] .sb-record > small {
-    grid-area: trials;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    padding-top: 0;
-    border-top: none;
-  }
+.tactic-replay-modal .sb-replay-tactics {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.tactic-replay-modal .sb-replay-tactics summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 650;
+}
+.sb-replay-tactics .board-tactic-guide {
+  margin-top: 6px;
 }

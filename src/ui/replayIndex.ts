@@ -3,23 +3,23 @@ import type { TurnRecord } from '../engine/turns'
 
 export type Marker = { index: number; kind: string; position: number }
 
-// 同刻共用标记，靠近的时刻优先上下错开。两层都放不下才合并到最近的标记。
+// 同刻共用标记，靠近的时刻优先左右错开。两层都放不下才合并到最近的标记。
 // 以组首为锚点，防止连续近邻连锁合并。分组不改变真实行动值或事件顺序。
-export function groupPins(pins: Marker[], width: number) {
+export function groupPins(pins: Marker[], length: number, stagger = true) {
   const groups: { position: number; items: Marker[]; level: -1 | 0 | 1 }[] = []
   const ordered = pins.some((p, i) => i > 0 && p.position < pins[i - 1].position)
     ? [...pins].sort((a, b) => a.position - b.position)
     : pins
   for (const pin of ordered) {
     const last = groups.at(-1)
-    const prior = groups.at(-2)
-    // 28px 点击宽度，另留 1px 消化浏览器坐标舍入。
+    const prior = stagger ? groups.at(-2) : last
+    // 28px 点击高度，另留 1px 消化浏览器坐标舍入。
     if (
       last &&
-      (pin.position === last.position || (prior && (pin.position - prior.position) * width < 29))
+      (pin.position === last.position || (prior && (pin.position - prior.position) * length < 29))
     ) {
       last.items.push(pin)
-    } else if (last && (pin.position - last.position) * width < 29) {
+    } else if (last && (pin.position - last.position) * length < 29) {
       if (!last.level) last.level = -1
       groups.push({ position: pin.position, items: [pin], level: last.level === -1 ? 1 : -1 })
     } else {

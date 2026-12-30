@@ -53,7 +53,8 @@ async function lastSelection(page) {
 }
 
 async function quick(page) {
-  await button(page, '开始试算').click()
+  await page.locator('.bpg-choices [data-depth=quick]').click()
+  await page.locator('.bpg-run .primary').click()
   await page.getByText('快速试算完成', { exact: true }).waitFor({ timeout: 75000 })
   return page.locator('.bpg-track progress').evaluate((e) => e.max)
 }
@@ -157,11 +158,13 @@ async function run() {
     assert.ok((await dest.locator('.bpg-track').innerText()).includes('复用 ' + total + ' 场'))
     console.log('原有 ' + total + ' 场完整保留，新增候选 ' + added + ' 场，同候选复用 ' + total + ' 场')
 
-    await button(local(dest).first(), '补满 6 场').click()
+    const verified = (await scores(dest)).filter(([, score]) => score.includes('实测')).length
+    assert(verified >= 3)
+    await button(local(dest).filter({ hasText: '初测' }).first(), '补满 6 场').click()
     await dest.getByText(/· 6 场完成/).waitFor()
     assert.match(await dest.locator('.bpg-track').innerText(), /复用 2 场/)
     const updated = await scores(dest)
-    assert.equal(updated.filter(([, score]) => score.includes('实测')).length, 1)
+    assert.equal(updated.filter(([, score]) => score.includes('实测')).length, verified + 1)
     await quick(stale)
     await backup(stale, true) // 等候该标签页已提交的写事务结束。
     await stale.close()
