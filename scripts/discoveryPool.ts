@@ -24,7 +24,7 @@ const sustain = (id: string) => profiles[id].role === '生存'
 const groups = [
   ['1310', '1315', '1317', '8005', '1321', '1225', '1301', '1303'], // 击破和延迟
   ['1005', '1307', '1410', '1218', '1109', '1111', '1208'], // 持续伤害
-  ['1504', '1507', '1513', '1220', '1305', '1112', '1224', '1304'], // 高频追击
+  ['1504', '1507', '1513', '1220', '1223', '1305', '1112', '1224', '1304'], // 高频追击
   ['1407', '1413', '1404', '1409', '1415', '1205'], // 扣血和忆灵
   ['1213', '1015', '1501', '1306', '1515'], // 耗点和普攻
   ['1408', '1405', '1412', '1313', '1415', '1101'], // 战技复制和主动拉条
@@ -40,6 +40,36 @@ function linked(a: string, b: string) {
     groups.some((group) => group.includes(a) && group.includes(b)) ||
     (character(a).path === '欢愉' && character(b).path === '欢愉')
   )
+}
+
+// 两支队共用主输出和一名队友时，尝试把各自的辅助和低成本搭档交叉组合。
+// 只在少见搭配轮调换六选四的起点，保留原班底、经济组和第八个探索位。
+function crossOpening(home: Lineup[], pool: string[], round: number) {
+  const frequency = (id: string) => home.filter((l) => l.team.includes(id)).length
+  const core = pool
+    .slice(1)
+    .filter((id) => !sustain(id))
+    .sort((a, b) => frequency(b) - frequency(a))
+  const pairs = new Map<string, Lineup['team']>()
+  for (const mate of core) {
+    const partners = new Set(home.filter((l) => l.team.includes(mate)).flatMap((l) => l.team.slice(1)))
+    partners.delete(mate)
+    const assists = [...partners]
+      .filter((id) => profiles[id].role === '辅助')
+      .sort((a, b) => frequency(a) - frequency(b))
+    for (const support of assists) {
+      for (const other of partners) {
+        if (sustain(other) || profiles[other].role === '辅助' || starGroup(other) === '其他限定五星')
+          continue
+        if (home.some((l) => l.team.includes(support) && l.team.includes(other))) continue
+        const team: Lineup['team'] = [pool[0], other, mate, support]
+        const union = new Set([...pool, ...team])
+        if (union.size <= 7 && new Set([...union].map(identity)).size === union.size)
+          pairs.set(rosterKey(team), team)
+      }
+    }
+  }
+  if (pairs.size) return [...pairs.values()][round % pairs.size]
 }
 
 export function discoveryPool({ lines, history, target, tier, cycle, seen }: Input) {
@@ -114,6 +144,8 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
   const starred = outfitStars(lead, grade, featured?.roles)
   // 二魂会给队友额外回合。留一席给巡猎三月七检验歼破和师父追击的联动。
   if (lead === '1510' && (starred >= 2 || cap !== undefined)) add('1224')
+  const opening = turn === 2 && best ? crossOpening(home, pool, Math.floor(cycle / 5)) : undefined
+  opening?.forEach(add)
   const peers = scored.filter(
     (l) =>
       l !== best &&
@@ -221,5 +253,5 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
     best ? '参考 ' + best.name : '暂无主输出阵容',
     '探索位 ' + character(pool.at(-1)!).name,
   ].join(' · ')
-  return { pool, required, why }
+  return { pool, required, why, opening }
 }

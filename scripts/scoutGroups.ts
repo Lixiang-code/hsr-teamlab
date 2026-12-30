@@ -28,7 +28,10 @@ export function propose(team: Quartet): Lineup {
   const ex = team.filter((id) => Object.hasOwn(exRanks, id))
   const roles = team.map((id) => profiles[id].role)
   const sustain = roles.includes('生存')
-  const multi = roles.filter((role) => role === '输出').length >= 2
+  // 飞霄带队时貊泽靠猎物追击供飞黄。貊泽自己带队、或另有输出时仍按原定位。
+  const multi =
+    roles.filter((role, i) => role === '输出' && !(team[0] === '1220' && team[i] === '1223')).length >=
+    2
   const names = team.map((id) => character(id).name)
   return {
     id: 'scout-' + team.join('-'),
@@ -43,7 +46,7 @@ export function propose(team: Quartet): Lineup {
 // 每条关联只排试跑顺序。得分、命中及淘汰均来自后续模拟。
 const linked = [
   ['1510', '1224', '1004', '1003'], // 歼破协议
-  ['1504', '1513', '1507', '1220'], // 高频追击
+  ['1504', '1513', '1507', '1220', '1223'], // 高频追击
   ['1317', '1315', '1321', '1225', '8005', '1310'], // 击破
   ['1005', '1307', '1410', '1218'], // 持续伤害
   ['1407', '1413', '1409', '1415'], // 生命与忆灵
@@ -146,6 +149,7 @@ export class Groups {
     tier: number,
     seed: number,
     private readonly method: Exclude<SearchMethod, 'enumerate'>,
+    private readonly opening?: Quartet,
   ) {
     this.randomState = seed
     this.members = new Map(pool.map((id) => [id, template(id)]))
@@ -177,6 +181,13 @@ export class Groups {
         (l) => l.team.every((id) => pool.includes(id)) && required.every((id) => l.team.includes(id)),
       )
       .map((l) => l.team)
+    if (
+      method === 'directed' &&
+      opening &&
+      opening.every((id) => pool.includes(id)) &&
+      required.every((id) => opening.includes(id))
+    )
+      this.visible.unshift(opening)
   }
 
   private restart() {
@@ -274,7 +285,7 @@ export class Groups {
             : 0)
         const scores = new Map(teams.map((t) => [t, value(t)]))
         teams.sort((a, b) => scores.get(b)! - scores.get(a)!)
-        if (seed === this.economy) {
+        if (seed === this.economy || seed === this.opening) {
           const i = teams.findIndex((t) => rosterKey(t) === rosterKey(seed))
           if (i > 0) teams.unshift(...teams.splice(i, 1))
         }

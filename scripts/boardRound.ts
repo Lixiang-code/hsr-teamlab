@@ -12,7 +12,7 @@ import {
   buildParty,
   prepareParty,
 } from '../src/engine/teamBench'
-import { teamOutfits, type Outfit } from '../src/engine/benchKits'
+import { invested, teamOutfits, type Outfit } from '../src/engine/benchKits'
 import type { KitResult } from '../src/engine/benchWinners'
 import {
   publishedTargets,
@@ -388,6 +388,18 @@ export function runRound(
       if (records.length === round) {
         records.push(shot(line, g, options[selected], target.id, round, choices[option]))
         work++
+      }
+      // 分金胜出时原配也会进入配速和操作比较。用同一组首两场确定原配，
+      // 仅补齐这套原配的后四场，不借用分金胜者的增益试验。
+      if (invested(options[selected])) {
+        const base = node.sets.map((set, i) => (invested(options[i]) ? [] : set))
+        if (base.some((set) => set?.length)) {
+          const index = pick(target, base)
+          if (base[index].length === round) {
+            base[index].push(shot(line, g, options[index], target.id, round, choices[0]))
+            work++
+          }
+        }
       }
     }
   }

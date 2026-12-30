@@ -1,5 +1,5 @@
 import { conesFor, recommendedCone } from './conePlans'
-import type { Grade } from './relicTypes'
+import { gearCritCap, type Grade } from './relicTypes'
 import { duplicateCones, singleCopy, shardCones } from './coneTypes'
 import { buildGrade } from './gradeStars'
 import { character, cones, type Member } from './model'
@@ -94,7 +94,11 @@ export function coneLoadout(team: Slot[], overrides: ConeOverrides) {
   })
 }
 
-export function allocateCones(team: Member[], overrides: ConeOverrides = {}): Member[] {
+export function allocateCones(
+  team: Member[],
+  overrides: ConeOverrides = {},
+  critCap: number = gearCritCap,
+): Member[] {
   if (!Object.keys(overrides).length && !duplicateCones(team).length) return team
   const applied = assign(team, overrides)
   return team.map((m) => {
@@ -112,7 +116,7 @@ export function allocateCones(team: Member[], overrides: ConeOverrides = {}): Me
       !fit.packed &&
       !m.manualFields?.length
     ) {
-      return equipGrade(selected, fit.grade, true)
+      return equipGrade(selected, fit.grade, true, critCap)
     }
     return selected
   })

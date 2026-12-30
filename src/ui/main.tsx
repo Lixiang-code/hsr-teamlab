@@ -4,7 +4,7 @@ import { OperationStatus } from './OperationStatus'
 import { withSustain } from '../engine/rush'
 import './theme'
 import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
-import { ClientHeader, clientViews, clientPage } from './Navigation'
+import { ClientHeader, clientViews, clientPage, boxPage } from './Navigation'
 import { Party, Equipment, Challenge, type PartyActions } from './Party'
 import { HeroIndex, type HeroFilters } from './HeroIndex'
 import { SeasonBoard } from './SeasonBoard'
@@ -98,6 +98,7 @@ const MemberEditor = deferred(() => import('./Editors').then((m) => m.MemberEdit
 const Settings = deferred(() => import('./Editors').then((m) => m.Settings))
 const Library = deferred(() => import('./Library').then((m) => m.default))
 const ScenarioList = deferred(() => import('./ScenarioList').then((m) => m.ScenarioList))
+const PersonalBox = deferred(() => import('./PersonalBox').then((m) => m.PersonalBox))
 
 const nav = [
   ['推演台', PanelTop],
@@ -127,6 +128,10 @@ function loadSaved(): Preset[] {
 }
 const storage = 'hsr:last:1'
 const query = new URLSearchParams(window.location.search)
+// BOX 独立于推演台。外部链接残留的配队、关卡和示例参数不应触发载入。
+if (clientPage(query) === boxPage) {
+  for (const key of [...query.keys()]) if (key !== 'view') query.delete(key)
+}
 let demo: (typeof import('../engine/presets').scenarios)[number] | undefined
 const evidenceMode = query.get('view') === 'evidence'
 const studyMode = query.get('view') === 'lab'
@@ -495,7 +500,7 @@ function App() {
       close()
       const view = clientPage(new URL(location.href).searchParams)
       const current =
-        view === 12 || view === 14
+        view === 12 || view === 14 || view === boxPage
           ? view
           : (history.state?.section ?? (view >= 0 ? view : initialPage()))
       if (current === 6) {
@@ -701,7 +706,19 @@ function App() {
                 {error}
               </div>
             )}
-            {page === 13 ? (
+            {page === boxPage ? (
+              <PersonalBox
+                apply={(party) => {
+                  review('载入我的 BOX 推荐队伍', [cfg], [party], ([selected]) => {
+                    ephemeral.current = false
+                    editor(0)
+                    setPrecision(0)
+                    update(selected, null, 8)
+                    window.scrollTo(0, 0)
+                  })
+                }}
+              />
+            ) : page === 13 ? (
               <SeasonBoard apply={applySeason} />
             ) : page === 12 || page === 14 ? (
               <Leaderboard key={page} apply={applyLineup} />

@@ -23,3 +23,8 @@ dist/
 # Keep site-specific Nginx configuration out of the repository
 /ops/*.conf
 !/ops/*.example.conf
+
+# BOX 公开光锥评测的临时进度，正式样本按命途单独提交。
+/scripts/data/box-cones/.running/
+/scripts/data/box-cones/score.lock
+/scripts/data/box-cones/*.tmp

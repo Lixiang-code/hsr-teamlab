@@ -12,7 +12,8 @@ import { saveTacticPlan, getTacticCache } from './boardTactic'
 import { saveOrderPlan, getOrderCache } from './boardOrder'
 import { sameOutfit } from '../src/engine/benchKits'
 import { version } from '../src/engine/model'
-import { readOutlook } from './board-outlook'
+import { outlookKey, readOutlook } from './board-outlook'
+import { guardRules } from './boardRuleCache'
 import { collectRoles, readRoleFeed, type RoleSample } from './boardRoleFeed'
 import { outlookRanking } from './outlookRanking'
 import { readRegistry } from './boardRoster'
@@ -64,6 +65,7 @@ if (!dir || !destination || resolve(dir) === resolve(destination))
   throw Error('设置独立的 BOARD_CACHE 和 HSR_BOARD_DIR 目录')
 if (existsSync(join(dir, 'offline.json'))) throw Error('离线复核不能直接发布')
 const root = resolve(destination)
+const rules = guardRules(dir)
 const read = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8'))
 const optional = <T>(p: string): T | undefined => (existsSync(p) ? read<T>(p) : undefined)
 const write = (p: string, data: unknown) => writeFileSync(p, JSON.stringify(data) + '\n')
@@ -72,7 +74,7 @@ const digest = (data: unknown) =>
 const id = Date.now() + '-' + randomUUID().slice(0, 8)
 const stage = join(root, '.prepare-' + id)
 const manifestPath = join(root, 'manifest.json')
-const old = optional<BoardManifest>(manifestPath)
+const old = optional<BoardManifest & { rules?: string }>(manifestPath)
 const previous =
   old &&
   old.budgetRule === highBudgetRule &&
@@ -98,6 +100,8 @@ const status = optional<{
   total?: number
 }>(join(dir, 'status.json'))
 if (pair && status) Object.assign(status, pair.status)
+if (rules && (rules.jobId !== status?.jobId || (old && old.rules !== rules.snapshot.hash)))
+  throw Error('发布目录或任务与战斗规则不符，请在独立目录构建并验收')
 if (
   status?.schema &&
   status.schema !== rollSchema &&
@@ -455,11 +459,34 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
 }
 // 只在索引选装和正式资格确定后叠加。关卡和发现共用正式行时只归档一次。
 const normalOutlook = readOutlook(dir)
+const forecastKeys: { id: string; stage: string; key: string }[] = []
 const outlook = outlookRanking({
-  ...normalOutlook,
+  season(line, tier, t, row) {
+    const item = normalOutlook.season(line, tier, t, row)
+    if (rules && item && !row.tactic && !row.warehouse)
+      forecastKeys.push({
+        id: line.id,
+        stage: t.id,
+        key: outlookKey({
+          line,
+          g: tier,
+          stage: t.id,
+          roles: row.roles,
+          choice: row.choice,
+          sample: row.sample,
+        }),
+      })
+    return item
+  },
   bench(line, tier, stage, roles, sample) {
     const r = tier === topTier && passives?.forecasts.get(line.id + '/' + stage)
     if (r) return [r]
+    if (rules)
+      forecastKeys.push({
+        id: line.id,
+        stage,
+        key: outlookKey({ line, g: tier, stage, roles, sample: sample ?? 0 }),
+      })
     return normalOutlook.bench(line, tier, stage, roles, sample)
   },
 })
@@ -506,6 +533,7 @@ if (passives) {
   }
 }
 const manifest: BoardManifest = {
+  ...(rules ? { rules: rules.snapshot.hash } : {}),
   ...passives?.progress(),
   active: true,
   ...tuning?.progress,
@@ -592,6 +620,12 @@ try {
   if (tuning) saveOrderPlan(dir, tuning.plan)
   if (passives) saveWarehousePlan(dir, passives.plan())
   if (tactics) saveTacticPlan(dir, tactics.plan)
+  if (rules) {
+    if (guardRules(dir, true)?.jobId !== manifest.jobId) throw Error('发布期间规则或任务变更')
+    const path = join(dir, 'outlook-keys.json')
+    write(path + '.' + id, { tasks: forecastKeys })
+    renameSync(path + '.' + id, path)
+  }
   renameSync(manifestPath + '.' + id, manifestPath)
   console.log(JSON.stringify(manifest))
 } catch (e) {

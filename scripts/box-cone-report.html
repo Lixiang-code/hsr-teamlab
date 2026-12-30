@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+  />
+  <title>四靶光锥评分 · 星轨推演室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --bg: #0d101c;
+      --card: #171c2d;
+      --line: #323b55;
+      --text: #eef1ff;
+      --muted: #a5afc9;
+      --accent: #b1bfff;
+      --tint: #262f50;
+      --gold: #ffda95;
+      --green: #82e6c9;
+    }
+    body {
+      margin: auto;
+      padding: 28px 24px;
+      color: var(--text);
+      background: var(--bg);
+      font:
+        15px/1.5 system-ui,
+        'Microsoft YaHei',
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      max-width: 1210px;
+    }
+    header,
+    .row,
+    nav,
+    .item,
+    .face,
+    .row label,
+    .team {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 27px;
+    }
+    h2 {
+      font-size: 20px;
+    }
+    small,
+    footer,
+    p,
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    small {
+      display: block;
+      margin: 4px 0 0;
+    }
+    header small {
+      letter-spacing: 2px;
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    .pad {
+      padding: 20px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #485371;
+      background: #101524;
+      border-radius: 9px;
+      padding: 9px 14px;
+      min-height: 40px;
+      max-width: 100%;
+    }
+    button,
+    select,
+    summary,
+    label {
+      cursor: pointer;
+    }
+    select {
+      min-width: 160px;
+    }
+    input[type='search'] {
+      width: 185px;
+    }
+    input[type='checkbox'] {
+      min-height: 0;
+      accent-color: var(--accent);
+      margin: 0;
+      width: 16px;
+      height: 16px;
+    }
+    button:hover,
+    select:hover,
+    input:hover {
+      border-color: var(--accent);
+    }
+    button[aria-pressed='true'] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #101524;
+      font-weight: 700;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 3px solid var(--gold);
+    }
+    .row label {
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    nav {
+      margin-top: 14px;
+      gap: 7px;
+    }
+    img,
+    .pic {
+      object-fit: contain;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #2a3351;
+      flex-shrink: 0;
+    }
+    .pic {
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+    .face img,
+    .face .pic {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+    }
+    .team {
+      gap: 8px;
+      margin-left: auto;
+    }
+    .team img,
+    .team .pic {
+      height: 34px;
+      width: 34px;
+      border-radius: 50%;
+    }
+    .team > span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .team > span b {
+      color: var(--accent);
+    }
+    #context {
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+      margin-top: 18px;
+      gap: 18px;
+    }
+    #anchor {
+      color: var(--gold);
+      font-weight: 600;
+    }
+    #caption {
+      margin-top: 12px;
+    }
+    .push {
+      margin-left: auto;
+    }
+    #count {
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 14px;
+    }
+    .bar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .grid {
+      overflow: auto;
+      max-height: 72vh;
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th,
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      background: #1f263a;
+      z-index: 2;
+    }
+    td {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    td:first-child {
+      white-space: normal;
+      min-width: 270px;
+    }
+    td:first-child,
+    td:nth-child(2) {
+      font-size: 15px;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .hot {
+      background: var(--tint);
+      color: var(--accent);
+    }
+    .more {
+      color: var(--green);
+    }
+    .dim {
+      color: var(--muted);
+      font-weight: 400;
+    }
+    tr:hover td {
+      background: #242c46;
+    }
+    .tag {
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--tint);
+      display: inline-block;
+      margin-left: 6px;
+    }
+    .gold {
+      color: var(--gold);
+      background: #393126;
+    }
+    .item {
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+    .item small {
+      font-weight: 400;
+      margin-top: 3px;
+    }
+    summary {
+      color: var(--accent);
+      font-size: 14px;
+    }
+    details {
+      font-weight: 400;
+      font-size: 13px;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+    details p {
+      margin: 8px 0;
+    }
+    footer {
+      margin: 18px 0;
+    }
+    @media (max-width: 800px) {
+      body {
+        padding: 15px 10px;
+        font-size: 14px;
+      }
+      h1 {
+        font-size: 23px;
+      }
+      .pad {
+        padding: 14px;
+      }
+      .bar {
+        padding: 10px 12px;
+      }
+      .row {
+        gap: 9px;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav button {
+        flex: 1;
+        font-size: 13px;
+        min-width: 0;
+        white-space: nowrap;
+      }
+      nav button span {
+        display: none;
+      }
+      nav button:after {
+        content: attr(data-short);
+      }
+      button,
+      select,
+      input {
+        padding: 7px 10px;
+        min-height: 38px;
+      }
+      select {
+        min-width: 0;
+      }
+      #hero,
+      #role {
+        flex: 1 1 40%;
+        min-width: 130px;
+      }
+      #find {
+        flex: 1 1 100%;
+        width: auto;
+      }
+      .team {
+        margin-left: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+      }
+      .team img,
+      .team .pic {
+        width: 28px;
+        height: 28px;
+      }
+      .push {
+        margin-left: 0;
+      }
+      #filter {
+        flex: 1;
+        min-width: 110px;
+      }
+      td,
+      th {
+        padding: 9px 10px;
+      }
+      td,
+      td:first-child,
+      td:nth-child(2) {
+        font-size: 14px;
+      }
+      td:first-child,
+      th:first-child {
+        position: sticky;
+        left: 0;
+        background: var(--card);
+        border-right: 1px solid var(--line);
+        z-index: 1;
+        min-width: 178px;
+        width: 178px;
+        max-width: 190px;
+      }
+      th:first-child {
+        z-index: 3;
+        background: #1f263a;
+      }
+      .item {
+        gap: 6px;
+      }
+      .item img,
+      .item .pic {
+        width: 31px;
+        height: 31px;
+      }
+      .item small,
+      .tag {
+        font-size: 11px;
+      }
+      .grid {
+        max-height: 66vh;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>星轨推演室　/　离线评测</small>
+      <h1>四靶光锥评分</h1>
+    </div>
+    <p id="stats"></p>
+  </header>
+  <section class="pad">
+    <div class="row">
+      <input id="find" type="search" aria-label="搜索角色" placeholder="搜索角色名称" />
+      <select id="hero" aria-label="角色"></select>
+      <select id="role" aria-label="定位"></select>
+      <p class="push">中配参考队 · 每项 24 场</p>
+    </div>
+    <div id="context" class="row"></div>
+    <nav id="modes" aria-label="排序依据"></nav>
+    <p id="caption"></p>
+  </section>
+  <section>
+    <div class="bar row">
+      <span id="count" aria-live="polite"></span>
+      <input type="search" id="filter" placeholder="搜索光锥" aria-label="搜索光锥" class="push" />
+      <label><input type="checkbox" id="revisit" />优先复测</label>
+      <label id="stackLabel"><input type="checkbox" id="stack" checked />合并同面板异命途</label>
+    </div>
+    <div class="grid" tabindex="0" aria-label="光锥评分对照">
+      <table>
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+  <details>
+    <summary>评分怎么算？</summary>
+    <p>
+      固定中档队友和遗器，每次只换当前角色的光锥。用同编号前 12 场确定全队前 300
+      行动值均伤最高的不限量叠 5 普通四星作为基准，按完整 24 场均伤折算分数。每个靶单独计算，105
+      分表示在该靶上比基准高 5%。排名不等于实战通关率。
+    </p>
+    <p>
+      优先复测保留整组达线、初筛领先、接近基准、原配和菇菇嘎嘎历险记。腾荒另保留全部存护光锥与最厚的异命途盾。该标记只帮助安排试穿顺序。表内未扣个人库存，实战仍要核对真实叠影、队友占用及其他队伍。
+    </p>
+    <p>
+      腾荒的单人盾按战前攻击和施盾加成估算一次战技新增的盾量，不含旧盾、临时加攻或后续刷新。异命途五星仅考虑基础攻击至少
+      582.12 的光锥，只取基础三围，被动和叠影加成不生效。
+    </p>
+  </details>
+  <footer>
+    星轨推演室 · 非官方数值分析工具　<span id="version"></span>　游戏名称和美术归相应权利人所有。
+  </footer>
+  <script id="data" type="application/x-teamlab">
+    <!--DATA-->
+  </script>
+  <script>
+    const { scores, heroes, items, stages } = JSON.parse(document.getElementById('data').textContent)
+    const $ = (id) => document.getElementById(id)
+    const names = {
+      'rating-moc': '混沌回忆',
+      'rating-pf': '虚构叙事',
+      'rating-as': '末日幻影',
+      'rating-king': '异相仲裁',
+    }
+    const esc = (s) =>
+      String(s)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+    const img = (x) =>
+      x.icon
+        ? '<img src="' + x.icon + '" alt="">'
+        : '<span class="pic">' + esc(x.name.slice(0, 1)) + '</span>'
+    const tag = (s, t = '') => '<span class="tag ' + t + '">' + esc(s) + '</span>'
+    const norm = (s) => s.replace(/[\s·！]/g, '').toLowerCase()
+    const byId = new Map(heroes.map((h) => [h.id, h]))
+    const ids = [...heroes].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+    matchMedia('(max-width:800px)').addEventListener('change', () => render())
+    let id = '1414',
+      mode = 'shield',
+      target = 'rating-as'
+    $('stats').textContent =
+      heroes.length +
+      ' 个角色形态　/　' +
+      heroes.reduce((n, h) => n + h.roles.length, 0) +
+      ' 套定位　/　' +
+      Object.keys(items).length +
+      ' 种光锥'
+    $('version').textContent = 'v' + scores.version
+    function heroOptions() {
+      const pool = ids.filter((x) => norm(x.name + x.id).includes(norm($('find').value)))
+      $('hero').replaceChildren(...pool.map((h) => new Option(h.name, h.id)))
+      document
+        .querySelectorAll('#context,#modes,#caption,#role,section:not(.pad)')
+        .forEach((el) => (el.style.display = pool.length ? '' : 'none'))
+      if (!pool.length) {
+        $('hero').add(new Option('未找到角色', ''))
+        return
+      }
+      if (pool.some((h) => h.id === id)) $('hero').value = id
+      else selectHero()
+    }
+    function selectHero() {
+      id = $('hero').value || id
+      $('role').replaceChildren(...byId.get(id).roles.map((r) => new Option(r.title, r.key)))
+      $('filter').value = ''
+      if (id !== '1414') mode = target
+      render()
+    }
+    function render() {
+      const hero = byId.get(id),
+        role = hero.roles.find((r) => r.key === $('role').value),
+        dan = id === '1414'
+      const group = (k) => scores.groups[[id, role.key, k].join('/')]
+      const team = role.teams[stages.indexOf(target)]
+      const [, , , , anchor, options] = group(target)
+      $('context').innerHTML =
+        '<div class="face">' +
+        img(hero) +
+        '<div><h2>' +
+        esc(hero.name) +
+        '</h2><small>' +
+        esc(hero.element + ' · ' + hero.path + '　' + role.title) +
+        '</small></div></div><div class="team">' +
+        team
+          .map(
+            ([i, e, c, r]) =>
+              '<span title="' +
+              esc((items[c]?.name ?? '') + ' 叠 ' + r) +
+              '">' +
+              img(byId.get(i)) +
+              '<span>' +
+              esc(byId.get(i).name) +
+              ' <b>' +
+              e +
+              '魂</b></span></span>',
+          )
+          .join('') +
+        '</div>'
+      const short = {
+        'rating-moc': '混沌',
+        'rating-pf': '虚构',
+        'rating-as': '末日',
+        'rating-king': '仲裁',
+        shield: '盾量',
+      }
+      const sorts = dan ? ['shield', ...stages] : stages
+      $('modes').innerHTML = sorts
+        .map(
+          (k) =>
+            '<button data-short="' +
+            short[k] +
+            '" data-key="' +
+            esc(k) +
+            '" aria-pressed="' +
+            (mode === k) +
+            '"><span>' +
+            esc(names[k] ?? '单人战技盾量') +
+            '</span></button>',
+        )
+        .join('')
+      $('stackLabel').style.display = dan ? '' : 'none'
+      $('caption').innerHTML =
+        (mode === 'shield' ? '按单人战技盾量排列，异命途被动关闭。' : '按全队前 300 行动值均伤排列。') +
+        ' <span id="anchor">' +
+        names[target] +
+        '基准 · ' +
+        esc(items[anchor].name) +
+        ' 叠 5 = 100</span>'
+      const byCone = stages.map((k) => new Map(group(k)[5].map((r) => [r[0] + '/' + r[1], r[2]])))
+      const rows = [],
+        seen = new Map()
+      let count = 0
+      for (const [code, rank, score, flags, atk, shield] of options) {
+        const it = items[code],
+          off = !!(flags & 8)
+        if (
+          !norm(it.name + code).includes(norm($('filter').value)) ||
+          ($('revisit').checked && !(flags & 4) && (score ?? 0) < 10000)
+        )
+          continue
+        count++
+        const key = it.stats.join('/')
+        if (off && $('stack').checked && seen.has(key)) {
+          seen.get(key).push(it.name)
+          continue
+        }
+        const same = []
+        if (off) seen.set(key, same)
+        rows.push({ code, rank, flags, atk, shield, it, off, same })
+      }
+      if (mode === 'shield') rows.sort((a, b) => b.shield - a.shield)
+      $('count').textContent =
+        count + ' 项' + (count !== rows.length ? ' · 合并后 ' + rows.length + ' 行' : '')
+      const cols = dan ? ['shield', 'attack', ...stages] : [...stages]
+      if (mode !== 'shield' && matchMedia('(max-width:800px)').matches) {
+        cols.splice(cols.indexOf(mode), 1)
+        cols.unshift(mode)
+      }
+      document.querySelector('thead').innerHTML =
+        '<tr><th>光锥与叠影</th>' +
+        cols
+          .map(
+            (k) =>
+              '<th class="' +
+              (k === mode ? 'hot' : '') +
+              '">' +
+              ({ shield: '单人盾', attack: '攻击' }[k] || names[k]) +
+              (k === mode ? ' ↓' : '') +
+              '</th>',
+          )
+          .join('') +
+        '</tr>'
+      document.querySelector('tbody').innerHTML =
+        rows
+          .map(({ it, code, rank, flags, atk, shield, off, same }) => {
+            const meta =
+              (off ? '异命途 · 仅基础属性' : it.category + ' · 叠 ' + rank) +
+              (flags & 1 ? tag('原配') : '') +
+              (code === anchor && rank === 5 ? tag('基准', 'gold') : '')
+            const more = same.length
+              ? '<details><summary>另有 ' +
+                same.length +
+                ' 把同面板光锥</summary>' +
+                same.map(esc).join('、') +
+                '</details>'
+              : ''
+            return (
+              '<tr><td><div class="item">' +
+              img(it) +
+              '<div>' +
+              esc(it.name) +
+              '<small>' +
+              meta +
+              '</small>' +
+              more +
+              '</div></div></td>' +
+              cols
+                .map((k) => {
+                  const stat = k === 'attack' ? atk : k === 'shield' ? shield : undefined
+                  const value = stat ?? byCone[stages.indexOf(k)].get(code + '/' + rank)
+                  const tone = k === mode ? 'hot ' : ''
+                  return (
+                    '<td class="' +
+                    tone +
+                    (stat ? '' : value > 10000 ? 'more' : value < 10000 ? 'dim' : '') +
+                    '">' +
+                    (stat
+                      ? stat.toLocaleString('zh-CN')
+                      : value == null
+                        ? '—'
+                        : (value / 100).toFixed(2)) +
+                    '</td>'
+                  )
+                })
+                .join('') +
+              '</tr>'
+            )
+          })
+          .join('') || '<tr><td>没有匹配项，请更改筛选。</td></tr>'
+      document.querySelector('.grid').scrollTo(0, 0)
+    }
+    $('find').oninput = heroOptions
+    $('hero').onchange = selectHero
+    $('modes').onclick = (e) => {
+      if (!e.target.dataset.key) return
+      mode = e.target.dataset.key
+      if (mode !== 'shield') target = mode
+      render()
+    }
+    for (const k of ['filter', 'revisit', 'stack', 'role']) $(k).oninput = render
+    heroOptions()
+    selectHero()
+  </script>
+</html>

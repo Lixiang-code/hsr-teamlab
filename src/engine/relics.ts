@@ -2,6 +2,8 @@ import { defaultConfig, resolve, template, type Member, type Config } from './mo
 import { withGradeCone } from './conePlans'
 import { pct } from './starNotes'
 import {
+  gearCritCap,
+  boardCritCap,
   presets,
   grades,
   blankSpend,
@@ -140,7 +142,7 @@ function perfectSubs(m: Member, mains: Mains, speedCrit = 0): Values[] {
     'hp',
     'def',
   ]
-  const cap = Math.max(0, (100 - crit) / maxRoll('crit'))
+  const cap = Math.max(0, (gearCritCap - crit) / maxRoll('crit'))
   type State = { points: number; cd: number; rows: Values[] }
   let dp = new Map<number, State>([[0, { points: 0, cd: 0, rows: [] }]])
   for (const main of mainKeyList(mains)) {
@@ -249,18 +251,28 @@ export function savedKit(m: Member) {
   return kit
 }
 // 显式选择养成档位才套用光锥；查询、导入、战斗和单独调整遗器不会调用此分支。
-export function equipGrade(base: Member, grade: Grade, keepCone = false) {
+export function equipGrade(
+  base: Member,
+  grade: Grade,
+  keepCone = false,
+  critCap: number = gearCritCap,
+) {
   const prepared = withGradeCone(base, grade, keepCone)
   const { mains } = planFor(base.id, base.relicRole, grade)
   const next = relicKit(prepared, grade, mains).member
-  if (mains[0] === 'crit' && resolve(next).crit > 100 + 1e-8) {
+  if (mains[0] === 'crit' && resolve(next).crit > critCap + 1e-8) {
     return relicKit(prepared, grade, ['cd', mains[1], mains[2], mains[3]]).member
   }
   return next
 }
-export function equipRecommended(base: Member, grade: Grade = defaultGrade, keepCone = false) {
+export function equipRecommended(
+  base: Member,
+  grade: Grade = defaultGrade,
+  keepCone = false,
+  critCap: number = gearCritCap,
+) {
   const [set1, set2, planar] = roleFor(base.id, base.relicRole).sets
-  return equipGrade({ ...base, set1, set2, planar }, grade, keepCone)
+  return equipGrade({ ...base, set1, set2, planar }, grade, keepCone, critCap)
 }
 // 旧对照显式传入普通星魂，避免重建历史样本时自动抬高基准。
 export function newMember(
@@ -279,7 +291,7 @@ export function newMember(
   // 榜单先按整队档位选光锥，再以实装星魂和光锥判断是否换暴伤衣，只取一次遗器期望。
   const equipped = outfit.paid ? { ...base, cone: outfit.paid, rank: 1 } : withGradeCone(base, grade)
   if (outfit.relicGrade !== grade) equipped.buildGrade = grade
-  return equipRecommended(equipped, outfit.relicGrade, true)
+  return equipRecommended(equipped, outfit.relicGrade, true, boardCritCap)
 }
 // 手选角色定位时换用对应的整套配置，已固定的光锥由 withGradeCone 保留。
 export function changeRole(base: Member, key: string): Member {

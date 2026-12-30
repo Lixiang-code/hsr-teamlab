@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { identity } from '../src/engine/model'
 import { profiles } from '../src/engine/profiles'
+import { builtInLineups } from '../src/engine/lineups'
 import { seasonTargets } from '../src/engine/seasonTargets'
 import type { SeasonRow, SeasonSnapshot } from '../src/engine/seasonRanking'
 import { discoveryPool } from '../scripts/discoveryPool'
@@ -67,6 +68,36 @@ test('轮换覆盖冷门核心，名单不重复、不堆双生存且不锁纯�
   assert.ok(new Set(seen).size > 2)
   const blank = discoveryPool({ ...input, lines: [], history: { ...history, rows: [[], [], [], []] } })
   assert.equal(profiles[blank.pool[0]].role, '输出')
+})
+
+test('隐藏缇宝连追后，少见搭配轮从两支带生存队交叉出新队并送入初筛', () => {
+  const source = builtInLineups.filter((l) => ['moze-ash', 'fei-ash-tribbie'].includes(l.id))
+  const hidden = rosterKey(['1220', '1223', '1504', '1403'])
+  const rows = source.map((l, i) => row(l.id, 80 + i))
+  const seed = { ...input, lines: source, history: { ...history, rows: [[], rows, [], []] } }
+  assert.equal(discoveryPool(seed).opening, undefined)
+  const pool = discoveryPool({ ...seed, cycle: 2 })
+  assert.equal(pool.pool.length, 8)
+  assert.deepEqual(pool.required, ['1220'])
+  const checked = new Set<string>()
+  const result = scout(
+    { ...pool, node: target.id, tier: 1, source, history: seed.history, budget: 60, skipKnown: true },
+    (l, _g, _roles, _stage, sample) => {
+      checked.add(rosterKey(l.team))
+      return { ...row(l.id, 100), sample, intact: true, wipe: false, kills: 1 }
+    },
+  )
+  assert.equal([...checked][0], hidden)
+  assert.ok(result.stats.runs <= 60)
+  const team = propose(pool.opening!)
+  assert.equal(team.style, 'rush')
+  assert.equal(propose(['1220', '1223', '1513', '1403']).style, 'duo')
+  assert.equal(propose(['1223', '1220', '1504', '1403']).style, 'duo')
+  assert.equal(propose(['1220', '1223', '1504', '1414']).style, undefined)
+  assert.notEqual(
+    discoveryPool({ ...seed, cycle: 2, lines: [...source, team] }).opening?.join('-'),
+    team.team.join('-'),
+  )
 })
 
 test('已登记的种子和历史换位组合不会消耗普通、预筛、救援或换装预算', () => {

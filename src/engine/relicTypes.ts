@@ -1,5 +1,10 @@
 import { mainStats5Max } from './traces'
 
+// 自动选装允许小幅溢出，暴击判定本身仍封顶 100%。
+export const gearCritCap = 100.8
+// 已发布的榜单只记录定位、光锥和配速档差，重建时必须沿用当时的选装阈值。
+export const boardCritCap = 100
+
 export const subKeys = [
   'hp',
   'atk',

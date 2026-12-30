@@ -1,7 +1,7 @@
 import type { Config, Member } from './model'
 import { planFor } from './relicPlans'
 
-// 只在后端构造。分波时随对象展开传递，JSON、输入校验和跨线程复制都只保留真实配置。
+// 只在后台或个人攻略的计算线程中构造。分波时随对象展开传递，JSON、输入校验和跨线程复制都只保留真实配置。
 const screening = Symbol('optimistic')
 export const optimisticCritTarget = 95
 

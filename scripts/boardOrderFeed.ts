@@ -316,7 +316,7 @@ export function tuneBoard(
           continue
         }
         const paired = update(raw.paired, true)
-        if (seasonOrder(t, paired, top) <= 0) {
+        if ((paired.samples ?? benchSamples) === benchSamples && seasonOrder(t, paired, top) <= 0) {
           const { variant, ...base } = paired
           bucket[i] = { ...base, candidates: raw.candidates, alternatives: raw.alternatives }
         } else bucket[i] = { ...top, paired }

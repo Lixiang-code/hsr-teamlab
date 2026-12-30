@@ -1,11 +1,23 @@
 // 本机 Unix 管理命令。发布器只读原始记录和 status.json，本进程不写站点目录。
 import { fork, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
 import { rollSchema, specs, type Spec } from './boardRound'
 import { parseSelector, selectSpecs, waves, type Job, type Reply, type Control } from './boardPlan'
+import { applyAutoPlan, autoPlan, trustedPrevious } from './boardAuto'
+import { guardRules, ruleRecord, saveRules } from './boardRuleCache'
+import { readRuleSnapshot } from './boardRuleScope'
 
 type Issue = { id: string; tier: number; round: number; kit: number; message: string }
 type Status = Control & {
@@ -156,6 +168,7 @@ async function execute(dir: string, control: Control, selected: Spec[], count: n
       console.log('完成', round, kit, status.completed + '/' + status.total, '本次推演', status.runs)
     }
     if (failed.size) throw Error(failed.size + ' 份队伍档位未完成，详见 status.json，可用 resume 续算')
+    guardRules(dir)
     status.state = 'done'
   } catch (e) {
     status.state = 'failed'
@@ -189,6 +202,7 @@ async function main() {
       [
         'BOARD_CACHE=/path/to/boards node --import tsx scripts/board-control.ts <命令> [--workers 3]',
         'full         在仓库外的新目录或空目录全量计算',
+        'plan / auto  只读规划 / 在空目录中按规则变化重建，BOARD_PREVIOUS_CACHE 指向旧日志',
         'incremental  指定 --teams、--heroes、--tiers、--nodes 中至少一项',
         'resume       恢复该目录最近任务，仅复用同一战斗规则的逐队原始记录',
         'status       打印 status.json，不启动模拟',
@@ -202,8 +216,11 @@ async function main() {
     )
     return
   }
-  if (positionals.length !== 1 || !['full', 'incremental', 'resume', 'status'].includes(command))
-    throw Error('命令为 full、incremental、resume 或 status')
+  if (
+    positionals.length !== 1 ||
+    !['full', 'incremental', 'resume', 'status', 'auto', 'plan'].includes(command)
+  )
+    throw Error('命令为 full、auto、plan、incremental、resume 或 status')
   const dir = cacheDirectory()
   if (existsSync(join(dir, 'offline.json'))) throw Error('不能在离线复核目录启动正式榜单')
   if (command === 'status') {
@@ -215,10 +232,36 @@ async function main() {
   if (command === 'resume' && values.screen) throw Error('resume 自动沿用原任务的初筛设置')
   if (command !== 'incremental' && Object.keys(values).some((k) => k !== 'workers' && k !== 'screen'))
     throw Error('仅 incremental 接受范围参数')
-  if (command === 'full') mkdirSync(dir, { recursive: true })
+  const automatic = command === 'auto' || command === 'plan'
+  if (automatic && values.screen) throw Error('自动重建的正式榜不允许初筛')
+  const source =
+    automatic && process.env.BOARD_PREVIOUS_CACHE
+      ? realpathSync(process.env.BOARD_PREVIOUS_CACHE)
+      : undefined
+  if (automatic && !source) throw Error('用 BOARD_PREVIOUS_CACHE 指定旧版日志目录')
+  if (source && (existsSync(dir) ? realpathSync(dir) : dir) === source)
+    throw Error('需要独立的重建目录')
+  if (command === 'plan' && source) {
+    process.env.BOARD_CACHE = existsSync(join(dir, 'roster.json')) ? dir : source
+    console.log(JSON.stringify(autoPlan(source, specs(), readRuleSnapshot(), trustedPrevious(source))))
+    return
+  }
+  if (command === 'full' || automatic) mkdirSync(dir, { recursive: true })
+  if (
+    automatic &&
+    source &&
+    (realpathSync(dir).startsWith(source + '/') || source.startsWith(realpathSync(dir) + '/'))
+  )
+    throw Error('新旧目录不能嵌套')
   const release = claim(dir)
   try {
     const file = join(dir, 'control.json')
+    if (command === 'full' || automatic) {
+      if (readdirSync(dir).some((f) => f !== 'control.lock' && f !== 'roster.json'))
+        throw Error('全量和自动重建请使用空目录')
+      if (source && existsSync(join(source, 'roster.json')) && !existsSync(join(dir, 'roster.json')))
+        copyFileSync(join(source, 'roster.json'), join(dir, 'roster.json'))
+    } else guardRules(dir)
     const all = specs()
     let control: Control = {
       schema: rollSchema,
@@ -228,9 +271,18 @@ async function main() {
       jobId: randomUUID(),
       ...(values.screen ? { screen: true } : {}),
     }
-    if (command === 'full') {
-      if (readdirSync(dir).some((f) => f !== 'control.lock' && f !== 'roster.json'))
-        throw Error('全量计算请使用空目录')
+    if (command === 'full' || automatic) {
+      const snapshot = readRuleSnapshot()
+      const plan = source ? autoPlan(source, all, snapshot, trustedPrevious(source)) : undefined
+      if (plan && source) {
+        console.log(JSON.stringify(plan))
+        if (!plan.teams.length && !plan.nodes.length) {
+          console.log('当前规则及名册无需重算，继续使用原批次')
+          return
+        }
+        applyAutoPlan(source, dir, all, plan, control)
+      }
+      saveRules(dir, ruleRecord(control.jobId, snapshot, all, plan?.scope))
     } else {
       // 增量模式也会重写 control.json，须在写入前检查已有的规则版本。
       for (const meta of [file, join(dir, 'status.json')]) {
@@ -251,6 +303,10 @@ async function main() {
         throw Error('未找到可恢复的原始记录，请在空目录执行 full')
     }
     const selected = selectSpecs(all, control)
+    const record = guardRules(dir)
+    if (record && command === 'incremental') saveRules(dir, { ...record, jobId: control.jobId })
+    if (record && command === 'resume' && record.jobId !== control.jobId)
+      throw Error('恢复任务与规则指纹不符')
     save(file, control)
     console.log(
       control.kind,

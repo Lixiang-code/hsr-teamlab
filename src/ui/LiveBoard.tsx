@@ -24,7 +24,7 @@ import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine
 import { character, identity, version } from '../engine/model'
 import { assertPublishedOrder } from '../engine/benchKits'
 import { builtInLineups, lineups } from '../engine/lineups'
-import { Hint } from './Symbols'
+import { BoardProgress, progressSummary } from './BoardProgress'
 import './live-board.css'
 
 export const useBoardRevision = () => useSyncExternalStore(subscribeBoards, getRevision)
@@ -33,7 +33,6 @@ let fetching: { revision: string; task: Promise<BenchData> } | undefined
 let sizes: Map<string, number> | undefined
 let scoreReaders = 0
 const refreshMs = 180000
-const number = (n: number) => n.toLocaleString('zh-CN')
 
 function validPicks(bench: BenchIndex, sizes: Map<string, number>, roster: Set<string>) {
   return (
@@ -393,17 +392,6 @@ export function useScores(need: boolean) {
   return { scores: currentScores(), error, retry: () => retry((n) => n + 1) }
 }
 
-function optimizationLabel(s: BoardManifest) {
-  if (s.warehouseTotal) {
-    const otherPending =
-      (s.orderDone ?? 0) < (s.orderTotal ?? 0) || (s.tacticDone ?? 0) < (s.tacticTotal ?? 0)
-    if (!otherPending) return '仓库技复核'
-    if ((s.warehouseDone ?? 0) < s.warehouseTotal) return '配速、操作与仓库技'
-  }
-  if (s.tacticTotal) return s.orderTotal ? '配速与操作' : '操作优化'
-  return '配速优化'
-}
-
 export function LiveBoard() {
   const status = useSyncExternalStore(subscribeBoards, getBoardStatus)
   const [busy, setBusy] = useState(false)
@@ -454,47 +442,20 @@ export function LiveBoard() {
     }
   }, [checked])
   if (!status && !failed) return null
-  const fmtTime = (n: number) =>
-    new Date(n).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  const budget = status?.budget && !!status.jobTarget
-  const completed = budget ? (status.jobDone ?? 0) : (status?.completed ?? 0)
-  const total = budget ? status.jobTarget! : (status?.total ?? 1)
-  const optimized = (status?.orderDone ?? 0) + (status?.tacticDone ?? 0) + (status?.warehouseDone ?? 0)
-  const planned = (status?.orderTotal ?? 0) + (status?.tacticTotal ?? 0) + (status?.warehouseTotal ?? 0)
-  const tuning = status?.state === 'done' && optimized < planned
-  const shown = tuning ? optimized : completed
-  const target = tuning ? planned : total
-  const percent = Math.floor((shown * 1000) / target) / 10
-  const label = tuning
-    ? optimizationLabel(status)
-    : status?.state === 'done'
-      ? '已完成'
-      : status?.state === 'failed'
-        ? '部分待重试'
-        : status?.state === 'paused'
-          ? '计算暂停'
-          : status?.state === 'ready'
-            ? '部分已发布'
-            : budget
-              ? status.highBudget
-                ? '阵容重新分金'
-                : '低中配重新分金'
-              : status?.kind === 'incremental'
-                ? '增量更新'
-                : '全量更新'
+  const progress = status && progressSummary(status)
   return (
     <aside className="live-board">
-      {status && (
+      {progress && (
         <>
           <b>
-            {label} · {percent.toFixed(1)}%
+            {progress.label} · {progress.percent}
           </b>
           <progress
-            max={target}
-            value={shown}
-            aria-label={tuning ? '榜单' + label + '进度' : '榜单重算进度'}
+            max={progress.target}
+            value={progress.shown}
+            aria-label={progress.tuning ? '榜单' + progress.label + '进度' : '榜单重算进度'}
           />
-          <span className="live-time">{fmtTime(status.publishedAt)} 更新</span>
+          <span className="live-time">{progress.published} 更新</span>
         </>
       )}
       {failed && <span role="status">更新暂不可用，保留上次成绩</span>}
@@ -507,100 +468,7 @@ export function LiveBoard() {
         >
           <RefreshCw size={15} className={busy ? 'spin' : ''} />
         </button>
-        <Hint title="榜单更新进度">
-          {status && (
-            <p>
-              <b>
-                {label} · {percent.toFixed(1)}%
-              </b>
-              <br />
-              {tuning && '正式榜已完成 · '}
-              {number(completed)} / {number(total)} {budget ? '套新配装' : '场'}
-              {budget && !!status.highTotal && (
-                <>
-                  {' '}
-                  · 高配 {number(status.highDone ?? 0)} / {number(status.highTotal)} 套
-                </>
-              )}
-              {!budget && status.state === 'running' && (
-                <>
-                  {' '}
-                  · 第 {status.round + 1} 轮 · 配装 {status.kit + 1}
-                </>
-              )}
-              {!budget && status.kind === 'incremental' && !!status.jobTarget && (
-                <>
-                  {' '}
-                  · 本批 {number(status.jobDone ?? 0)} / {number(status.jobTarget)} 项
-                </>
-              )}
-              {!!status.probes && <> · 乐观初筛 {number(status.probes)} 场</>}
-              {!!status.orderTotal && (
-                <>
-                  <br />
-                  配速优化 {number(status.orderDone ?? 0)} / {number(status.orderTotal)} · 胜出{' '}
-                  {number(status.orderWins ?? 0)}
-                </>
-              )}
-              {!!status.tacticMismatch && (
-                <>
-                  <br />有 {number(status.tacticMismatch)} 项旧基准已按当前规则复核，保留历史成绩。
-                </>
-              )}
-              {!!status.tacticTotal && (
-                <>
-                  <br />
-                  操作优化 {number(status.tacticDone ?? 0)} / {number(status.tacticTotal)} · 胜出{' '}
-                  {number(status.tacticWins ?? 0)}
-                </>
-              )}
-              {status.tacticDeep != null && (
-                <>
-                  <br />
-                  上档达标深搜 {number(status.tacticDeep)} · 差距小 {number(status.tacticClose ?? 0)} ·
-                  上档未达标暂缓 {number(status.tacticDeferred ?? 0)} · 等待上档成绩{' '}
-                  {number(status.tacticWaiting ?? 0)}
-                </>
-              )}
-              {!!status.warehouseTotal && (
-                <>
-                  <br />
-                  仓库技复核 {number(status.warehouseDone ?? 0)} / {number(status.warehouseTotal)}
-                  {!!status.warehouseStale && (
-                    <> · {number(status.warehouseStale)} 项旧基准未能复现，已跳过</>
-                  )}
-                </>
-              )}
-            </p>
-          )}
-          {status && (
-            <p>
-              {fmtTime(status.publishedAt)} 发布，每 3 分钟检查更新。已覆盖 {number(status.covered)} /{' '}
-              {number(status.expected)} 个队伍档位。
-            </p>
-          )}
-          <p>
-            服务器按队伍轮流试装，先给各队各档跑出第一条记录，再补充其他配装和样本。浏览、刷新、切换档位都不会启动推演。
-          </p>
-          {!!status?.warehouseTotal && (
-            <p>
-              顶配默认仓库技齐全。阿哈未上阵且战斗中出现阿哈时刻倒计时时，分别按无光锥和专锥叠影 5
-              复核六场，整组择优计入正式成绩。阿哈上阵时按实际配装计算。
-              低、中、高配只在正式未过线、乐观过线时补测，结果见乐观详情，不改正式成绩。
-            </p>
-          )}
-          <p>
-            {!!status?.tacticTotal &&
-              '操作优化在本期实关比较出手时机和选敌，固定一套操作复测六场，成绩提高后才采用。'}
-            {tuning && status.orderTotal
-              ? '配速按关卡和档位逐项探索，先测本期攻略和前排。只采用等预算换速后六场复测严格胜出的配装。'
-              : budget
-                ? '本批按已完成的新增预算方案统计。已验证的原配继续参评。'
-                : '进度按当前完整榜单的有效场次计算。'}
-            覆盖表示一个队伍档位在所有节点都已经有成绩。「待更新」表示部分样本还未完成，旧成绩暂时保留。配装和分数按同一批次发布。
-          </p>
-          {status?.errors ? <p>有 {status.errors} 个队伍档位等待复核。其他队伍继续更新。</p> : null}
-        </Hint>
+        <BoardProgress summary={progress} failed={failed} />
       </span>
     </aside>
   )

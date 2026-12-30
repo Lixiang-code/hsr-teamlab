@@ -6,6 +6,7 @@ import { conesFor, recommendedCone, tierNames, tiers } from '../engine/conePlans
 import { limitedStock, middleSource, singleCopy } from '../engine/coneTypes'
 import { planFor } from '../engine/relicPlans'
 import { buildGrade } from '../engine/gradeStars'
+import { gearCritCap } from '../engine/relicTypes'
 import { changeEquipment } from '../engine/relics'
 import './cone.css'
 
@@ -100,7 +101,7 @@ export function ConeFit({ member, apply }: { member: Member; apply: (m: Member) 
       planFor(id, member.relicRole).mains[0] === 'crit') &&
     relicFit?.mains[0] === 'cd' &&
     !relicFit.manualMains
-  const overflow = resolve(member).crit > 100.00001
+  const overflow = resolve(member).crit > gearCritCap + 1e-8
   return (
     <div className="cone-fit">
       <div className="cone-current">
@@ -135,7 +136,7 @@ export function ConeFit({ member, apply }: { member: Member; apply: (m: Member) 
         <p>点叠影可只换光锥。固定后，切换档位和全队配装都保留当前光锥及叠影。</p>
       </details>
       {overflow ? (
-        <p className="cone-warning">面板暴击率超过 100%，可调整躯干主属性。</p>
+        <p className="cone-warning">面板暴击率超过 {gearCritCap}%，可调整躯干主属性。</p>
       ) : swapped ? (
         <p>本档已选暴伤衣，减少暴击率溢出。</p>
       ) : null}

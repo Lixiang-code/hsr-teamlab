@@ -1,6 +1,7 @@
 import { referenceLineups, type Lineup } from './lineups'
 import { defaultConfig, defaultEncounter, type Config } from './model'
 import { techniques } from './techniques'
+import { boardCritCap } from './relicTypes'
 import { newMember } from './relics'
 import { budgetCap, outfitCost, outfitRelicGrade, outfitStars } from './teamBudget'
 import { allocateCones } from './coneAllocation'
@@ -119,7 +120,7 @@ export function prepareParty(l: Lineup, grade: Grade) {
   })
   const base: Config = {
     ...defaultConfig(),
-    team: allocateCones(team, outfitCones(l.roles)),
+    team: allocateCones(team, outfitCones(l.roles), boardCritCap),
     seed: benchSeed,
     strategy: 'auto',
     samples: benchSamples,

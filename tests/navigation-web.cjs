@@ -40,6 +40,7 @@ async function check(browser, width) {
       '队伍榜',
       '角色榜',
       '攻略',
+      '我的 BOX',
     ])
     assert.deepEqual(await steps.getByRole('button').allTextContents(), [
       '角色',
@@ -97,6 +98,17 @@ async function check(browser, width) {
     await jump('攻略')
     await p.locator('.sb-bar').waitFor()
     assert.equal(params().get('stage'), stage)
+    await jump('我的 BOX')
+    await button('引导我录入').waitFor()
+    assert.equal(params().toString(), 'view=box')
+    assert.equal(await button('我的 BOX', primary).getAttribute('aria-current'), 'page')
+    assert.equal(await steps.count(), 0)
+    await layout()
+    await p.goBack()
+    await p.locator('.sb-bar').waitFor()
+    assert.equal(params().get('stage'), stage)
+    await p.goForward()
+    await button('我自己录入').waitFor()
     await jump('英雄')
     await p.locator('.equipment-area').waitFor()
     assert.equal(await button('配装', steps).getAttribute('aria-current'), 'page')
@@ -119,6 +131,11 @@ async function check(browser, width) {
     assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), 'light')
     await p.reload()
     await button('夜间模式').waitFor()
+    await layout()
+    await jump('我的 BOX')
+    await p.reload()
+    await button('引导我录入').waitFor()
+    assert.equal(await button('我的 BOX', primary).getAttribute('aria-current'), 'page')
     await layout()
     assert.deepEqual(errors, [])
     console.log(width, '主导航、子页、浏览器历史、筛选保留、加金弹窗和主题切换通过')

@@ -14,6 +14,7 @@ import {
 import { newLineup, newMember, savedKit, relicKit, equipRecommended } from '../src/engine/relics'
 import { relicPlans, planFor } from '../src/engine/relicPlans'
 import {
+  gearCritCap,
   subKeys,
   mainKeyList,
   mainStats,
@@ -47,7 +48,7 @@ test('全角色有一套合法默认配装，中档可以在服务端和浏览�
     if (m.relicFit?.mains[0] !== plan.mains[0]) {
       assert.equal(plan.mains[0], 'crit')
       assert.equal(m.relicFit?.mains[0], 'cd')
-      assert.ok(resolve(relicKit(m, '中', plan.mains).member).crit > 100)
+      assert.ok(resolve(relicKit(m, '中', plan.mains).member).crit > gearCritCap)
     }
     assert.deepEqual(m.relicFit?.mains.slice(1), plan.mains.slice(1))
     assert.equal(resolve(m).c.id, c.id)
@@ -55,7 +56,7 @@ test('全角色有一套合法默认配装，中档可以在服务端和浏览�
     assert.deepEqual(resolve(memberSchema.parse(m)), resolve(m))
   }
 })
-test('六部位合计守恒。480 个配装均无同名主副、未花的尘脂、越界值或静态暴击溢出', () => {
+test('六部位合计守恒。480 个配装均无同名主副、未花的尘脂、越界值或超出暴击容差', () => {
   for (const { id, name } of chars) {
     let last = -Infinity
     let previousPlan = ''
@@ -65,13 +66,13 @@ test('六部位合计守恒。480 个配装均无同名主副、未花的尘脂�
       assert.ok(memberSchema.safeParse(m).success, name + grade)
       const u = resolve(m)
       assert.ok(
-        u.crit <= 100 && u.spd > 0 && Number.isFinite(u.atk + u.hp + u.crit + u.cd + u.def),
+        u.crit <= gearCritCap && u.spd > 0 && Number.isFinite(u.atk + u.hp + u.crit + u.cd + u.def),
         name + grade,
       )
       const kit = savedKit(m)!
       assert.equal(kit.pieces.length, 6)
       const original = relicKit(m, grade, mains).member
-      const adjust = mains[0] === 'crit' && resolve(original).crit > 100
+      const adjust = mains[0] === 'crit' && resolve(original).crit > gearCritCap
       const expected = mainKeyList(mains)
       if (adjust) expected[2] = 'cd'
       assert.deepEqual(

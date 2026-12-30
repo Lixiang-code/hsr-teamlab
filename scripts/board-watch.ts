@@ -17,11 +17,13 @@ import { warehouseCacheFile, warehousePlanFile } from './boardWarehouse'
 import { tacticCacheFile, tacticPlanFile } from './boardTactic'
 import { optimizerCompatible } from './boardOptimizers'
 import { rollSchema } from './boardRound'
+import { guardRules } from './boardRuleCache'
 import { join } from 'node:path'
 
 const cache = process.env.BOARD_CACHE
 const output = process.env.HSR_BOARD_DIR
 if (!cache || !output) throw Error('请为计算日志和榜单分别设置 BOARD_CACHE 与 HSR_BOARD_DIR')
+guardRules(cache)
 const rolePath = join(process.env.BOARD_ROLE_CACHE ?? cache, 'role-samples.json')
 function roleMtime() {
   // 独立采样目录可能暂时未挂载。正式榜仍按已有进度发布。
@@ -97,6 +99,7 @@ async function tick() {
   let delay = pollMs
   try {
     const file = join(cache!, 'status.json')
+    guardRules(cache!)
     if (!existsSync(file)) throw Error('等待调度器的第一批成绩')
     const status = process.env.BOARD_LOWER_CACHE
       ? budgetPair(cache!).status

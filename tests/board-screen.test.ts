@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { benchSamples } from '../src/engine/teamBench'
+import { invested } from '../src/engine/benchKits'
 import { seasonChoices } from '../src/engine/seasonTargets'
 import { boardTask, waves, type Control, type WorkLog } from '../scripts/boardPlan'
 import {
@@ -101,8 +102,17 @@ test('实关保留完整候选与增益测试，不为两场初测追加乐观�
   assert.equal(probes, 0)
   assert.equal(log.screen, undefined)
   assert.equal(node.extras.length, choices.length - 1)
-  assert.equal(chooseNode(target, node).records.length, benchSamples)
-  assert.equal(runs - probes, (n + choices.length - 1) * pilotCount + benchSamples - pilotCount)
+  const lead = chooseNode(target, node)
+  assert.equal(lead.records.length, benchSamples)
+  const paired = invested(spec.options[lead.k])
+  if (paired) {
+    const base = node.sets.filter((_, i) => !invested(spec.options[i]))
+    assert.equal(chooseNode(target, { sets: base, extras: [] }).records.length, benchSamples)
+  }
+  assert.equal(
+    runs - probes,
+    (n + choices.length - 1) * pilotCount + (paired ? 2 : 1) * (benchSamples - pilotCount),
+  )
   for (const [k, set] of node.sets.entries()) {
     assert.deepEqual(set[0], shot(spec.line, spec.g, spec.options[k], target.id, 0, choices[0]))
   }

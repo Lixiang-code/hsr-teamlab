@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { guardRules } from './boardRuleCache'
 
 export function cacheDirectory() {
   if (!process.env.BOARD_CACHE) throw Error('请在 BOARD_CACHE 指定仓库外部的计算目录')
@@ -15,6 +16,7 @@ export function cacheDirectory() {
 }
 
 export function claim(dir: string, name = 'control.lock') {
+  if (name !== 'score.lock' && name !== 'control.lock') guardRules(dir)
   const path = join(dir, name)
   if (existsSync(path)) {
     const pid = Number(readFileSync(path, 'utf8'))

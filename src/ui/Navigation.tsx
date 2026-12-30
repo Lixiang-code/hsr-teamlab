@@ -5,6 +5,7 @@ import {
   Coins,
   Orbit,
   Trophy,
+  Backpack,
   UserRound,
   UsersRound,
   Boxes,
@@ -42,7 +43,9 @@ export const clientViews = [
   'rank',
   'season',
   'rank',
+  'box',
 ]
+export const boxPage = clientViews.indexOf('box')
 // 保留旧的 ?view=rank&list=heroes 分享链接。
 export function clientPage(q: URLSearchParams) {
   const view = q.get('view')
@@ -53,6 +56,7 @@ const sections = [
   [12, '队伍榜', Trophy],
   [14, '角色榜', UserRound],
   [13, '攻略', Compass],
+  [boxPage, '我的 BOX', Backpack],
 ] as const
 const inHeroes = (page: number) => page >= 7 && page <= 11
 const steps = [

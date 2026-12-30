@@ -5,6 +5,7 @@ import { configSchema, resolve, character } from '../src/engine/model'
 import { battleSchema } from '../scripts/boardRound'
 import before from './fixtures/pre-role-meter.json'
 import { rankedParty } from '../src/engine/benchWinners'
+import { baseOutfits } from '../src/engine/benchKits'
 import { lineups, builtInLineups, referenceLineups } from '../src/engine/lineups'
 import {
   buildParty,
@@ -71,12 +72,24 @@ test('校准靶首领改为雷单攻，战斗回放不再含言灵和支配', ()
   assert.ok(actions.every((name) => !/言灵|支配/.test(name)))
   assert.ok(r.combat!.taken > 0)
 })
+test('缇宝连追按三拐一收录，四档均试貊泽补标与不死途辅助的双人分支', () => {
+  const line = builtInLineups.find((l) => l.id === 'rush-fei-moze-tribbie')!
+  assert.deepEqual(line.team, ['1220', '1223', '1504', '1403'])
+  assert.equal(line.style, 'rush')
+  assert.equal(referenceFor(line)?.id, 'moze-ash')
+  for (const grade of benchGrades) {
+    const kits = baseOutfits(line, grade)
+    for (const key of ['refresh', 'refresh-energy']) {
+      assert.ok(kits.some((kit) => kit['1223'] === key && kit['1504'] === 'support'))
+    }
+  }
+})
 test('无专职生存的三拐一和多核分别标记，带生存对照保留原前三位的实际配装和星魂', () => {
   const rush = builtInLineups.filter((l) => !!l.style)
   assert.equal(referenceLineups.length, 164)
-  assert.equal(rush.filter((l) => l.style === 'rush').length, 70)
+  assert.equal(rush.filter((l) => l.style === 'rush').length, 71)
   assert.equal(rush.filter((l) => l.style === 'duo').length, 17)
-  assert.equal(rush.filter((l) => l.vs).length, 85)
+  assert.equal(rush.filter((l) => l.vs).length, 86)
   const sustain = (id: string) =>
     ['丰饶', '存护'].includes(character(id).path) || ['1409', '1503'].includes(id)
   for (const l of lineups) assert.equal(l.team.some(sustain), !l.style, l.id)

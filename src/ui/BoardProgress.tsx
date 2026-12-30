@@ -1,0 +1,251 @@
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowLeft, BookOpen, ChevronRight, CircleAlert } from 'lucide-react'
+import type { BoardManifest } from '../engine/liveBoard'
+import { Modal } from './common'
+
+const number = (n: number) => n.toLocaleString('zh-CN')
+// 离完成还差一项时不能四舍五入到 100%。
+const percent = (done: number, total: number) =>
+  (Math.floor((done * 1000) / total) / 10).toFixed(1) + '%'
+
+function optimizationLabel(s: BoardManifest) {
+  if (s.warehouseTotal) {
+    const otherPending =
+      (s.orderDone ?? 0) < (s.orderTotal ?? 0) || (s.tacticDone ?? 0) < (s.tacticTotal ?? 0)
+    if (!otherPending) return '仓库技复核'
+    if ((s.warehouseDone ?? 0) < s.warehouseTotal) return '配速、操作与仓库技'
+  }
+  if (s.tacticTotal) return s.orderTotal ? '配速与操作' : '操作优化'
+  return '配速优化'
+}
+
+// 页头和弹窗共用同一口径。只有后台优化的三个计数可以相加。
+export function progressSummary(status: BoardManifest) {
+  const budget = !!status.budget && !!status.jobTarget
+  const completed = budget ? (status.jobDone ?? 0) : status.completed
+  const total = budget ? status.jobTarget! : status.total
+  const optimized = (status.orderDone ?? 0) + (status.tacticDone ?? 0) + (status.warehouseDone ?? 0)
+  const planned = (status.orderTotal ?? 0) + (status.tacticTotal ?? 0) + (status.warehouseTotal ?? 0)
+  const tuning = status.state === 'done' && optimized < planned
+  const shown = tuning ? optimized : completed
+  const target = tuning ? planned : total
+  const label = tuning
+    ? optimizationLabel(status)
+    : status.state === 'done'
+      ? '已完成'
+      : status.state === 'failed'
+        ? '部分待重试'
+        : status.state === 'paused'
+          ? '计算暂停'
+          : status.state === 'ready'
+            ? '部分已发布'
+            : budget
+              ? status.highBudget
+                ? '阵容重新分金'
+                : '低中配重新分金'
+              : status.kind === 'incremental'
+                ? '增量更新'
+                : '全量更新'
+  const published = new Date(status.publishedAt).toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+  return { status, published, budget, tuning, shown, target, label, percent: percent(shown, target) }
+}
+
+type Summary = ReturnType<typeof progressSummary>
+
+function Meter({
+  title,
+  value = 0,
+  total,
+  unit = '项',
+  note,
+  primary = false,
+}: {
+  title: string
+  value?: number
+  total?: number
+  unit?: string
+  note?: string
+  primary?: boolean
+}) {
+  if (!total) return null
+  const count = number(value) + ' / ' + number(total) + ' ' + unit
+  return (
+    <div
+      className={primary ? 'bp-meter bp-current' : 'bp-meter'}
+      data-complete={value === total || undefined}
+    >
+      <strong>
+        {title}
+        {note && <small>{note}</small>}
+      </strong>
+      <span>{count}</span>
+      <b>{percent(value, total)}</b>
+      <progress max={total} value={value} aria-label={title} aria-valuetext={count} />
+    </div>
+  )
+}
+
+function ProgressList({ summary }: { summary: Summary }) {
+  const { status: s, budget, tuning, shown, target, label } = summary
+  const wins = (count?: number) => (count == null ? undefined : '胜出 ' + number(count))
+  return (
+    <>
+      <Meter
+        primary
+        title={tuning ? '后台优化' : s.state === 'done' ? '正式仿真已完成' : label}
+        value={shown}
+        total={target}
+        unit={tuning ? '项' : budget ? '套新配装' : '场'}
+      />
+      <div className="bp-group">
+        <Meter title="配速优化" value={s.orderDone} total={s.orderTotal} note={wins(s.orderWins)} />
+        <Meter title="操作优化" value={s.tacticDone} total={s.tacticTotal} note={wins(s.tacticWins)} />
+        <Meter title="仓库技复核" value={s.warehouseDone} total={s.warehouseTotal} />
+      </div>
+      <div className="bp-group">
+        {(tuning || budget) && <Meter title="正式仿真" value={s.completed} total={s.total} unit="场" />}
+        {budget && <Meter title="高配分金" value={s.highDone} total={s.highTotal} unit="套" />}
+        {!budget && s.kind === 'incremental' && (
+          <Meter title="本批任务" value={s.jobDone} total={s.jobTarget} />
+        )}
+        <Meter title="队伍档位覆盖" value={s.covered} total={s.expected} unit="组" />
+      </div>
+      {!!s.errors && <p className="bp-warning">有 {number(s.errors)} 个队伍档位等待复核。</p>}
+    </>
+  )
+}
+
+function ProgressHelp({ summary }: { summary?: Summary }) {
+  const s = summary?.status
+  return (
+    <div className="hsr-help bp-help">
+      <h3>正式仿真与发布</h3>
+      <p>
+        服务器先给每队每档跑出第一条记录，再轮流补充配装和样本。每 3
+        分钟检查更新，浏览、刷新或切换档位都不会启动推演。
+      </p>
+      <p>
+        正式仿真按有效场次统计。一个队伍档位在所有节点都有成绩才算覆盖。「待更新」表示还在补样本，期间保留旧成绩。配装和分数同时发布。
+      </p>
+      {summary?.budget && <p>本批分金按新增配装的完成数统计，已验证的原配继续参评。</p>}
+      {s?.state === 'running' && !summary?.budget && (
+        <p>
+          当前试装为第 {s.round + 1} 轮、第 {s.kit + 1} 套。
+        </p>
+      )}
+      {!!s?.probes && <p>已完成乐观初筛 {number(s.probes)} 场。</p>}
+      {(!!s?.orderTotal || !!s?.tacticTotal || !!s?.warehouseTotal) && (
+        <>
+          <h3>后台优化</h3>
+          <p>总进度为已处理项数占三类优化任务总数的比例。胜出数只统计复测后成绩提高的方案。</p>
+        </>
+      )}
+      {!!s?.orderTotal && (
+        <p>
+          <b>配速优化</b>优先测试本期攻略和榜单前排。在同等预算下换速，复测六场后择优。
+        </p>
+      )}
+      {!!s?.tacticTotal && (
+        <p>
+          <b>操作优化</b>在本期实关比较出手时机和选敌，固定同一操作方案复测六场。
+        </p>
+      )}
+      {!!s?.tacticMismatch && (
+        <p>有 {number(s.tacticMismatch)} 项旧基准已按当前规则复核，保留历史成绩。</p>
+      )}
+      {s?.tacticDeep != null && (
+        <dl>
+          <dt>上档达标，深入测试</dt>
+          <dd>{number(s.tacticDeep)}</dd>
+          <dt>档位差距较小</dt>
+          <dd>{number(s.tacticClose ?? 0)}</dd>
+          <dt>上档未达标，暂缓</dt>
+          <dd>{number(s.tacticDeferred ?? 0)}</dd>
+          <dt>等待上档成绩</dt>
+          <dd>{number(s.tacticWaiting ?? 0)}</dd>
+        </dl>
+      )}
+      {!!s?.warehouseTotal && (
+        <>
+          <h3>仓库技复核</h3>
+          <p>
+            顶配默认仓库技齐全。阿哈未上阵且战斗中出现阿哈时刻倒计时时，分别按无光锥和专锥叠影 5
+            复核六场，整组择优计入正式成绩。阿哈上阵时按实际配装计算。
+          </p>
+          <p>低、中、高配只在正式未过线、乐观过线时补测。结果见乐观详情，正式成绩不变。</p>
+          {!!s.warehouseStale && <p>{number(s.warehouseStale)} 项旧基准未能复现，已跳过。</p>}
+        </>
+      )}
+    </div>
+  )
+}
+
+export function BoardProgress({ summary, failed }: { summary?: Summary; failed: boolean }) {
+  const [view, show] = useState<'closed' | 'progress' | 'help'>('closed')
+  const trigger = useRef<HTMLButtonElement>(null)
+  const help = useRef<HTMLButtonElement>(null)
+  function back() {
+    const nested = view === 'help'
+    show(nested ? 'progress' : 'closed')
+    requestAnimationFrame(() => (nested ? help : trigger).current?.focus({ preventScroll: true }))
+  }
+  return (
+    <>
+      <button
+        type="button"
+        title="榜单更新进度"
+        aria-label="说明 · 榜单更新进度"
+        className="hsr-hint"
+        aria-haspopup="dialog"
+        ref={trigger}
+        onClick={() => show('progress')}
+      >
+        <CircleAlert size={16} />
+      </button>
+      {view !== 'closed' &&
+        createPortal(
+          <Modal title="榜单更新进度" className="bp-dialog" close={back}>
+            {failed && (
+              <p className="bp-warning">
+                {summary ? '更新暂不可用，显示上次发布的进度。' : '暂时无法获取榜单进度。'}
+              </p>
+            )}
+            {summary && <ProgressList summary={summary} />}
+            <div className="bp-footer">
+              {summary && <span>{summary.published} 发布</span>}
+              <button
+                type="button"
+                className="link"
+                aria-haspopup="dialog"
+                ref={help}
+                onClick={() => show('help')}
+              >
+                <BookOpen size={15} />
+                更新说明
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </Modal>,
+          document.body,
+        )}
+      {view === 'help' &&
+        createPortal(
+          <Modal title="榜单更新说明" className="bp-dialog" close={back}>
+            <ProgressHelp summary={summary} />
+            <div className="bp-footer">
+              <button type="button" className="link" onClick={back}>
+                <ArrowLeft size={15} />
+                返回进度
+              </button>
+            </div>
+          </Modal>,
+          document.body,
+        )}
+    </>
+  )
+}

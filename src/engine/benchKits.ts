@@ -125,6 +125,11 @@ export function baseOutfits(line: Lineup, grade: Grade, stars?: Record<string, n
   pair('1504', 'support', '1414', 'shield-atk')
   pair('1504', 'support', '1409', 'life')
   pair('1504', 'hybrid-eagle', '1220', 'eagle')
+  // 无生存飞霄队同时试貊泽补标与不死途高频追击，保留两种绳子对照。
+  if (lead === '1220' && line.style) {
+    pair('1223', 'refresh', '1504', 'support')
+    pair('1223', 'refresh-energy', '1504', 'support')
+  }
   pair('1407', 'savior-tempo', '1413', 'swift')
   pair('1407', 'savior-fast', '1413', 'swift')
   pair('1407', 'savior', '1409', 'life')

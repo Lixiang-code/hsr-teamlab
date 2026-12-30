@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { memberSchema, resolve, chars, cones, sets } from '../src/engine/model'
-import { grades, mainKeyList, subKeys, maxRoll } from '../src/engine/relicTypes'
+import { gearCritCap, grades, mainKeyList, subKeys, maxRoll } from '../src/engine/relicTypes'
 import { baseRoles, rolePlans, planFor } from '../src/engine/relicPlans'
 import { middleSource, shardCones } from '../src/engine/coneTypes'
 import { conesFor } from '../src/engine/conePlans'
@@ -35,7 +35,7 @@ test('所有定位五档成品均匹配遗器、光锥、叠影和合法副属�
         assert.equal(m.rank, [5, shardCones.has(p.mid) ? 1 : 5, 1, 5, 5][index], hint)
         assert.deepEqual([m.set1, m.set2, m.planar], r.sets, hint)
         assert.deepEqual(m.relicFit!.mains.slice(1), mains.slice(1), hint)
-        assert.ok(u.crit <= 100.000001 && u.spd > 0 && u.hp > 0, hint + ' ' + u.crit)
+        assert.ok(u.crit <= gearCritCap + 1e-6 && u.spd > 0 && u.hp > 0, hint + ' ' + u.crit)
         assert.deepEqual(
           kit.pieces.map((x) => x.main),
           mainKeyList(m.relicFit!.mains),

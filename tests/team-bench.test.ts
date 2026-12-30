@@ -63,7 +63,7 @@ test('96 形态五档普通星魂按获取方式固定，换档不改变独立�
 })
 test('推荐队伍覆盖全部入口，变体只合并共享成员，二级列表无重复或丢失', () => {
   assert.equal(new Set(lineups.map((l) => [...l.team].sort().join('/'))).size, lineups.length)
-  assert.equal(lineups.filter((l) => !l.id.startsWith('scout-')).length, 303)
+  assert.equal(lineups.filter((l) => !l.id.startsWith('scout-')).length, 304)
   for (const c of chars) {
     const choices = lineups.filter((l) => (l.focus ?? l.team).includes(c.id))
     assert.ok(choices.length, c.name)
@@ -119,7 +119,15 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
   for (const [i, row] of recomputed.rows.entries()) {
     const saved = data.rows[i]
     const tiers = saved.tiers.map(
-      ({ optimistic, pending, tested, candidates, screened, roles, ...tier }) => {
+      ({ optimistic, pending, tested, candidates, screened, roles, variants, ...tier }) => {
+        if (variants) {
+          for (const { mark, picks } of [variants.base, variants.gold]) {
+            const exact = mark.modes.map((m, i) => outputMark(m.front, data.anchors[i]))
+            assert.deepEqual(mark.marks, exact.map(Math.round))
+            assert.equal(mark.score, Math.round(exact.reduce((a, b) => a + b, 0) / 4))
+            assert.equal(picks.length, 10)
+          }
+        }
         if (roles) {
           assert.equal(roles.length, 8)
           for (const stat of roles)
@@ -137,11 +145,13 @@ test('四档仅按前 300 AV 输出评分，弱项相对领先不能获得专精
           assert.ok(optimistic.modes.every((m) => m.samples === 1 && m.sprint.samples === 1))
           assert.deepEqual(optimistic.optimisticBelow, [
             ...benchModes.filter((_, i) => optimistic.modes[i].front < tier.modes[i].front),
-            ...sprintModes.filter(
-              (_, i) =>
-                (optimistic.modes[i].sprint.bestAV ?? Infinity) >
-                (tier.modes[i].sprint.bestAV ?? Infinity),
-            ),
+            ...sprintModes.filter((_, i) => {
+              const a = tier.modes[i].sprint
+              const b = optimistic.modes[i].sprint
+              if (a.bestAV == null && b.bestAV == null)
+                return !!a.limit && a.limit === b.limit && (b.progress ?? 0) < (a.progress ?? 0)
+              return (b.bestAV ?? Infinity) > (a.bestAV ?? Infinity)
+            }),
           ])
         }
         if (pending) {
@@ -195,14 +205,17 @@ test('四档从推荐载入同号样本，核对随包成绩和对应引擎的�
     const r = Array.from({ length: n }, (_, i) =>
       run(c, t, p, i, true, false, undefined, undefined, new RoleMeter()),
     )
-    // 随包成绩来自 board-1。仅这支队的固定快照在切换到 board-2 后存在差异。
-    // 两端分别严格对照历史成绩和接入个人统计前的同号回放。
+    // 旧快照保留历史成绩及修正前的回放值。84a9600 后晴歌首次战技不再直接充满。
     const { front, kills, low, high } = a
     let expected = { front, kills, low, high }
     if (data.stamp === before.stamp && battleSchema === before.engine && j === before.tier) {
       assert.deepEqual([key, benchModes[j], n], [before.key, before.stage, before.samples])
       assert.deepEqual(expected, before.record)
-      expected = before.replay
+      const opening = r[0].events.filter((e) => e.name === '知更鸟·晴歌')
+      assert.equal(opening[0].action, '战技')
+      assert.equal(opening[0].energy.toFixed(2), '132.22')
+      assert.equal(opening.find((e) => e.action === '终结技')?.av.toFixed(2), '45.04')
+      expected = before.afterOpeningFix
     }
     assert.equal(expected.front, r.reduce((s, v) => s + v.damage300, 0) / n)
     assert.equal(expected.front, r.reduce((s, v) => s + v.total, 0) / n)

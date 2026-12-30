@@ -4,7 +4,7 @@ import { pointLimit } from './capacity'
 import { goldPackages } from './goldMenu'
 import { goldRules } from './goldRules'
 import { planFor, rolePlans } from './relicPlans'
-import { grades, type Grade } from './relicTypes'
+import { gearCritCap, grades, type Grade } from './relicTypes'
 import { profileGear, savedKit } from './relics'
 import type { GoldRequest, GoldRule, GoldSpend } from './goldTypes'
 
@@ -108,7 +108,7 @@ function outfits(original: Member, raw: Member, keys: Set<string>, warn: (reason
         resolve(candidate).crit,
         resolve({ ...candidate, cone: raw.cone, rank: raw.rank, eidolon: raw.eidolon }).crit,
       ) >
-        100 + 1e-8
+        gearCritCap + 1e-8
     ) {
       const alt = profileGear(original, key, profile, false)
       if (alt) add(alt)
@@ -176,7 +176,7 @@ export function prepareGold(req: GoldRequest, joint = false) {
           const grade = member.relicFit.profileGrade ?? member.relicFit.grade
           if (
             planFor(member.id, role, grade).mains[0] === 'crit' &&
-            (resolve(paid).crit > 100 || member.relicFit.mains[0] === 'cd')
+            (resolve(paid).crit > gearCritCap || member.relicFit.mains[0] === 'cd')
           )
             specs.add(role + (member.relicFit.profileGrade ? '@' + grade : ''))
         }

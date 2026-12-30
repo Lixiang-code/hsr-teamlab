@@ -125,6 +125,7 @@ type Batch = {
   history: SeasonSnapshot
   source: Lineup[]
   pool: string[]
+  opening?: Lineup['team']
   required: string[]
   why: string
   budget: number
@@ -211,6 +212,7 @@ export function discoveryBatch(input: Batch, simulate = shot) {
             history: appendFindings(history, feed),
             source,
             pool,
+            opening: input.opening,
             required,
             seed: cycle,
             budget: budget - cost,
@@ -364,7 +366,7 @@ function main() {
           .map((d) => d.line),
       ]
       const training = appendFindings(history, feed)
-      const { pool, required, why } = discoveryPool({
+      const { pool, required, why, opening } = discoveryPool({
         lines: source,
         history: training,
         target,
@@ -379,6 +381,7 @@ function main() {
         history,
         source,
         pool,
+        opening,
         required,
         why,
         budget,

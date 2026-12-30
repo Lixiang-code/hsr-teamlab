@@ -29,6 +29,7 @@ export type ScoutRequest = {
   budget: number // 乐观、真实复核均按一次完整推演计数
   method?: SearchMethod
   pool?: string[]
+  opening?: Lineup['team']
   required?: string[]
   avoid?: string[]
   seed?: number
@@ -282,7 +283,9 @@ export function scout(input: ScoutRequest, simulate = shot) {
   validatePool(pool, required)
   if (method === 'enumerate' && pool.length > 12) throw Error('小池枚举上限为 12 人')
   const groups =
-    method === 'enumerate' ? undefined : new Groups(pool, required, source, tier, seed, method)
+    method === 'enumerate'
+      ? undefined
+      : new Groups(pool, required, source, tier, seed, method, input.opening)
   const started = performance.now()
   const rescue = input.rescue && method === 'directed'
   const eligible = rescue

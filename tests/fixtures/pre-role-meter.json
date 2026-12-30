@@ -1,7 +1,7 @@
 {
   "source": "217acb877ff594ddd8f1e4dc5d59bfe3eacc332d",
   "engine": "board-2-0.30.0",
-  "stamp": "dad620e0f824",
+  "stamp": "db22da5f3f88",
   "key": "ellen-breeze",
   "tier": 2,
   "stage": "rating-as",
@@ -17,5 +17,11 @@
     "kills": 27,
     "low": 1226484604.7305017,
     "high": 1656685568.8056502
+  },
+  "afterOpeningFix": {
+    "front": 991054959.5988684,
+    "kills": 27,
+    "low": 892068801.7770733,
+    "high": 1164582981.737981
   }
 }

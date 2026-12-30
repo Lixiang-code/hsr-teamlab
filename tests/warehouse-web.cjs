@@ -111,8 +111,38 @@ async function checkProgress(page) {
   )
   await page.goto(root + '/?view=season&stage=' + stage + '&tier=2')
   assert.match(await page.locator('.live-board > b').innerText(), /仓库技复核.*75.0%/)
-  await page.getByRole('button', { name: '说明 · 榜单更新进度' }).click()
-  assert.match(await page.locator('.hsr-help').innerText(), /1 项旧基准未能复现/)
+  const trigger = page.getByRole('button', { name: '说明 · 榜单更新进度' })
+  await trigger.click()
+  const progress = page.getByRole('dialog', { name: '榜单更新进度' })
+  const details = page.getByRole('dialog', { name: '榜单更新说明' })
+  const show = progress.getByRole('button', { name: '更新说明' })
+  assert.deepEqual(
+    await progress
+      .locator('progress')
+      .evaluateAll((bars) => bars.map((b) => [b.getAttribute('aria-label'), b.value, b.max])),
+    [
+      ['后台优化', 3, 4],
+      ['配速优化', 2, 2],
+      ['仓库技复核', 1, 2],
+      ['正式仿真', 1, 1],
+      ['队伍档位覆盖', 1, 1],
+    ],
+  )
+  assert.doesNotMatch(await progress.innerText(), /旧基准|服务器按队伍/)
+  assert.ok(await progress.evaluate((d) => d.scrollWidth <= d.clientWidth))
+  await show.click()
+  assert.match(await details.innerText(), /1 项旧基准未能复现/)
+  await page.keyboard.press('Escape')
+  await details.waitFor({ state: 'hidden' })
+  await page.waitForFunction(() => document.activeElement?.textContent === '更新说明')
+  await show.click()
+  await details.getByRole('button', { name: '返回进度' }).click()
+  await progress.waitFor()
+  await page.keyboard.press('Escape')
+  await progress.waitFor({ state: 'hidden' })
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('aria-label') === '说明 · 榜单更新进度',
+  )
   await page.goto(
     root + '/?view=challenge&lineup=' + id + '&tier=2&target=' + stage + '&choice=' + choice,
   )
@@ -182,7 +212,7 @@ async function check(browser, width) {
     await page.locator('.mode-tiles').getByRole('button', { name: '混沌回忆' }).click()
     await page.locator('.battle-card .board-warehouse').waitFor({ state: 'hidden' })
     assert.equal((await read()).warehouse, undefined)
-    if (width > 760) await checkProgress(page)
+    await checkProgress(page)
     assert.deepEqual(problems, [])
     console.log(width, '仓库技补测隔离、预览和换关检查通过')
   } finally {

@@ -53,6 +53,7 @@ node tests/season-optimistic-web.cjs
 | [队伍评分](docs/lineups.md) | `npm run teams:update` | `npm run teams:check` |
 | [本期攻略](docs/season-board.md) | `npm run season:update` | `npm run season:check` |
 | [配装对照](docs/loadouts.md) | `npm run evidence:update` | `npm run evidence:check` |
+| [个人 BOX 光锥评分](docs/box-cone-study.md) | `npm run cones:update` | `npm run cones:check` |
 
 同定位新增方案时，在 [属性分支](docs/attribute-plans.md) 对应的版本文件中指定参照、变化和适用条件。重建遗器表后可用 `node --import tsx --test tests/role-audit.test.ts` 检查各档成品。若改动影响默认配装或战斗数值，再复核关联的评分和固定对照。固定对照的检查会用已保存的输入复算，更新则会根据当前方案重新生成。
 
