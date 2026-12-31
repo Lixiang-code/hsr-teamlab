@@ -1,4 +1,4 @@
-// 一次只检验一个节点、一个档位的新组合。常规榜全量复核另排队。
+// 常规探索逐格轮换，另留至多一个单关复核名额追测已入选的阵容。
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 import { version } from '../src/engine/model'
 import { lineups, type Lineup } from '../src/engine/lineups'
 import { appendFindings, type Discovery, type DiscoveryFeed } from '../src/engine/discoveries'
-import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
+import { seasonChoices, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import { seasonOrder, type SeasonSnapshot } from '../src/engine/seasonRanking'
 import { benchGrades, benchSamples } from '../src/engine/teamBench'
 import { highBudgetRule } from '../src/engine/liveBoard'
@@ -16,7 +16,10 @@ import { rollSchema, shot } from './boardRound'
 import { readRegistry } from './boardRoster'
 import { discoveryPool } from './discoveryPool'
 import { propose, rosterKey } from './scoutGroups'
-import { scout, selectNominees } from './scoutSearch'
+import { scout, selectNominees, verifyCount, verifyPreview } from './scoutSearch'
+import { nextFollowup } from './discoveryFollowup'
+import { sameOutfit, teamOutfits, type Outfit } from '../src/engine/benchKits'
+import { retained } from '../src/engine/seasonLife'
 import {
   type DiscoveryQueue,
   discoveryScope,
@@ -38,6 +41,9 @@ export type Frontier = {
   checked: Record<string, string[]>
   queues: Record<string, DiscoveryQueue>
   leads: Record<string, string[]>
+  regularDue?: boolean
+  followTurn?: number
+  crossMisses?: Record<string, string[]>
 }
 export const frontierName = 'discovery.json'
 export function newFrontier(jobId: string): Frontier {
@@ -118,6 +124,21 @@ export function promotion(feed: DiscoveryFeed, lines: Lineup[], tried: (id: stri
     d.row.clear
   return candidates.sort((a, b) => priority(b) - priority(a) || a.at - b.at)[0]
 }
+function recordFinding(
+  feed: DiscoveryFeed,
+  target: SeasonTarget,
+  tier: number,
+  line: Lineup,
+  why: string,
+  trial: ReturnType<typeof verifyDiscovery>,
+) {
+  if (!trial.qualified) return false
+  const { row, reference, reason } = trial
+  const finding = { line, node: target.id, tier, why, row, reference, reason, at: Date.now() }
+  feed.items = shortlist([...feed.items, finding], target, tier)
+  return feed.items.includes(finding)
+}
+
 type Batch = {
   state: Frontier
   target: SeasonTarget
@@ -130,6 +151,7 @@ type Batch = {
   why: string
   budget: number
   top: number
+  verifySlots?: number
   shouldYield?: () => boolean
   idle?: () => boolean
 }
@@ -168,7 +190,7 @@ export function discoveryBatch(input: Batch, simulate = shot) {
 
   // 每格优先消化上次留下的提名，不重复初筛和两场真实抽查。
   function finishNominations() {
-    while (queue.nominated.length && verified < top) {
+    while (queue.nominated.length && verified < (input.verifySlots ?? top)) {
       if (stop()) {
         for (const item of queue.nominated) item.reason = 'pause'
         return
@@ -180,20 +202,8 @@ export function discoveryBatch(input: Batch, simulate = shot) {
       verified++
       queue.nominated.shift()
       done.add(rosterKey(line.team))
-      if (!trial.qualified) continue
-      const { row, reference, reason } = trial
-      const finding = {
-        line,
-        node: target.id,
-        tier,
-        why: item.why,
-        row,
-        reference,
-        reason,
-        at: Date.now(),
-      }
-      feed.items = shortlist([...feed.items, finding], target, tier)
-      accepted.push(line.id + ' ' + reason)
+      if (recordFinding(feed, target, tier, line, item.why, trial))
+        accepted.push(line.id + ' ' + trial.reason)
     }
   }
   finishNominations()
@@ -251,6 +261,7 @@ export function discoveryBatch(input: Batch, simulate = shot) {
   }
   state.checked[scope] = [...done]
   feed.visits![key] = cycle + 1
+  delete state.regularDue
   feed.checked += checked
   feed.runs += runs
   feed.verified += verified
@@ -270,6 +281,99 @@ export function discoveryBatch(input: Batch, simulate = shot) {
     accepted,
     kept: feed.items.length,
     totalRuns: feed.runs,
+  }
+}
+
+// 预试只决定是否继续，正式成绩一律取目标节点本档的独立复核。
+export function followDiscovery(
+  state: Frontier,
+  registered: Lineup[],
+  historyFor: (target: SeasonTarget) => SeasonSnapshot,
+  {
+    skip,
+    idle = () => true,
+    shouldYield,
+    budget,
+  }: Pick<Batch, 'budget' | 'idle' | 'shouldYield'> & { skip?: string },
+  simulate = shot,
+) {
+  if (!idle()) return
+  // 自定义小窗口最多分出五分之一做预试，仍可使用独立的邻档复核名额。
+  const next = nextFollowup(state, registered, skip, budget >= verifyCount * 5)
+  if (!next) return
+  const { target, origin, key, tier, kind } = next
+  const scope = discoveryScope(target, tier)
+  const queue = state.queues[scope]
+  const matches = (item: { team: string[] }) => rosterKey(item.team) === key
+  const prior = queue?.nominated.find(matches) ?? queue?.pending.find(matches)
+  const saved = prior && prior.reason !== 'gate' && prior.reason !== 'legacy' ? prior : undefined
+  const line = propose(saved?.team ?? origin.line.team)
+  let suggestion: { roles: Outfit; choice?: string } | undefined = saved
+  const grade = ['低配', '高配', '顶配', '中配'][origin.tier]
+  const from = seasonTargets.find((t) => t.id === origin.node)!
+  const why =
+    { tier: '相邻档', node: '跨节点', mode: '跨玩法' }[kind] +
+    '复核 · 来自' +
+    from.season +
+    ' · ' +
+    from.label +
+    ' ' +
+    grade
+  const log = { kind, from: origin.node + '/' + origin.tier, key: target.id + '/' + tier, id: line.id }
+  const { feed } = state
+  let preview = 0
+  function record(runs: number) {
+    if (!prior) feed.checked++
+    feed.runs += runs
+    feed.updatedAt = Date.now()
+    state.regularDue = true
+    state.followTurn = (state.followTurn ?? 0) + 1
+  }
+  if (kind !== 'tier' && !prior) {
+    // 跨节点保留同档配装建议，增益由目标关卡重新选。
+    const kits = teamOutfits(line, benchGrades[tier])
+    const roles = kits.find((o) => sameOutfit(line.team, o, origin.row.roles)) ?? kits[0]
+    const choice = seasonChoices(target, line)[0]
+    const probe = verifyPreview({ line, roles, choice }, target, tier, simulate)
+    if (!probe) throw Error('追测队伍没有合法配装')
+    preview = probe.samples
+    const close =
+      retained(target, probe.best) ||
+      (target.mode === 'pf' && (probe.best.score ?? 0) >= (target.goal ?? 30000) * 0.9)
+    if (!probe.qualified && !close) {
+      // 追测未过初筛只阻止重复派发。常规探索仍可独立找到其他配装。
+      const misses = (state.crossMisses ??= {})
+      ;(misses[scope] ??= []).push(key)
+      record(preview)
+      return { ...log, preview, verified: false as const, reason: '两场预试未接近达标线' }
+    }
+    suggestion = { roles, choice }
+    if (!idle() || shouldYield?.()) {
+      const waiting = (state.queues[scope] ??= { pending: [], nominated: [] })
+      waiting.nominated.push({ team: line.team, roles, choice, why, reason: 'pause' })
+      record(preview)
+      return { ...log, preview, verified: false as const, reason: '转入目标档待核队列' }
+    }
+  }
+  const trial = verifyDiscovery(
+    { line, tier, target, history: historyFor(target), suggestion },
+    simulate,
+  )
+  const accepted = recordFinding(feed, target, tier, line, why, trial)
+  if (queue) {
+    queue.nominated = queue.nominated.filter((v) => !matches(v))
+    queue.pending = queue.pending.filter((v) => !matches(v))
+  }
+  ;(state.checked[scope] ??= []).push(key)
+  feed.verified++
+  record(preview + trial.runs)
+  return {
+    ...log,
+    preview,
+    verified: true as const,
+    runs: trial.runs,
+    accepted,
+    reason: accepted || !trial.qualified ? trial.reason : '符合入选条件，未进入本档精选名单',
   }
 }
 
@@ -320,10 +424,8 @@ function main() {
     const file = join(dir, frontierName)
     for (let i = 0; i < batches && idle(); i++) {
       if (i && shouldYield()) break
-      const { target, tier, key, cycle } = nextCell(
-        feed.visits!,
-        process.env.BOARD_NODE_REPLAYS ? siegeNode : undefined,
-      )
+      const skip = process.env.BOARD_NODE_REPLAYS ? siegeNode : undefined
+      const { target, tier, key, cycle } = nextCell(feed.visits!, skip)
       const capped = budgetCap(benchGrades[tier]) !== undefined
       const budget = positive(v.budget, capped ? 180 : 120)
       const manifest = read<{
@@ -343,59 +445,84 @@ function main() {
         manifest.errors
       )
         return console.log('等待完整的当前批次')
-      const history = read<SeasonSnapshot>(
-        join(output, manifest.revision, 'season', target.id + '.json'),
-      )
-      if (history.id !== target.id || history.version !== version || history.samples !== benchSamples)
-        throw Error('对照节点已过期')
-      const seen = (state.leads[key] ??= [])
-      // 同节点其他档已试过的主输出轻度降序，不跨档排除任何队伍。
-      const siblings = Object.entries(state.leads)
-        .filter(([k]) => k.startsWith(target.id + '/') && k !== key)
-        .flatMap(([, ids]) => ids.slice(-1))
-      // 单关的新打法也能衍生下一批组合。正式对照始终只读已注册队，不能拿自己的初筛成绩作证。
-      const source = [
-        ...lineups,
-        ...feed.items
-          .filter(
-            (d) =>
-              d.node === target.id &&
-              d.tier === tier &&
-              !lineups.some((l) => rosterKey(l.team) === rosterKey(d.line.team)),
-          )
-          .map((d) => d.line),
-      ]
-      const training = appendFindings(history, feed)
-      const { pool, required, why, opening } = discoveryPool({
-        lines: source,
-        history: training,
-        target,
-        tier,
-        cycle,
-        seen: [...siblings, ...seen],
-      })
-      const result = discoveryBatch({
-        state,
-        target,
-        tier,
-        history,
-        source,
-        pool,
-        opening,
-        required,
-        why,
-        budget,
-        top,
-        shouldYield,
-        idle,
-      })
+      const historyFor = (node: SeasonTarget) => {
+        const history = read<SeasonSnapshot>(
+          join(output, manifest.revision, 'season', node.id + '.json'),
+        )
+        if (history.id !== node.id || history.version !== version || history.samples !== benchSamples)
+          throw Error('对照节点已过期')
+        return history
+      }
+      const { runs, checked, verified } = feed
+      const started = performance.now()
+      const followup = followDiscovery(state, lineups, historyFor, { budget, skip, shouldYield, idle })
+      const slots = top - Number(!!followup?.verified)
+      // 单队复核不可中断。若它占用本窗口剩余时间的三分之一以上，下批整窗留给常规探索。
+      const reserveNext = !!followup && performance.now() - started > (until - started) / 3
+      let result
+      if (slots > 0 && idle() && (!followup || !shouldYield())) {
+        const history = historyFor(target)
+        const seen = (state.leads[key] ??= [])
+        // 同节点其他档已试过的主输出轻度降序，不跨档排除任何队伍。
+        const siblings = Object.entries(state.leads)
+          .filter(([k]) => k.startsWith(target.id + '/') && k !== key)
+          .flatMap(([, ids]) => ids.slice(-1))
+        // 单关的新打法也能衍生下一批组合。正式对照始终只读已注册队，不能拿自己的初筛成绩作证。
+        const source = [
+          ...lineups,
+          ...feed.items
+            .filter(
+              (d) =>
+                d.node === target.id &&
+                d.tier === tier &&
+                !lineups.some((l) => rosterKey(l.team) === rosterKey(d.line.team)),
+            )
+            .map((d) => d.line),
+        ]
+        const training = appendFindings(history, feed)
+        const { pool, required, why, opening } = discoveryPool({
+          lines: source,
+          history: training,
+          target,
+          tier,
+          cycle,
+          seen: [...siblings, ...seen],
+        })
+        result = discoveryBatch({
+          state,
+          target,
+          tier,
+          history,
+          source,
+          pool,
+          opening,
+          required,
+          why,
+          budget: budget - (followup?.preview ?? 0),
+          top,
+          verifySlots: slots,
+          shouldYield,
+          idle,
+        })
+        if (reserveNext) state.regularDue = true
+      }
       // 正式任务抢占时也保存已消费的场次与待核提名，但绝不覆盖新任务。
       const latest = status()
       if (latest.jobId !== jobId || latest.schema !== rollSchema) return
       const temp = file + '.' + process.pid + '.tmp'
       writeFileSync(temp, JSON.stringify(state) + '\n')
       renameSync(temp, file)
-      console.log(JSON.stringify(result))
+      console.log(
+        JSON.stringify({
+          ...result,
+          followup,
+          checked: feed.checked - checked,
+          runs: feed.runs - runs,
+          verified: feed.verified - verified,
+          kept: feed.items.length,
+          totalRuns: feed.runs,
+        }),
+      )
     }
   } finally {
     release()
