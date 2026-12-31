@@ -4,17 +4,18 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
-import type { SeasonIndex } from '../src/engine/benchWinners'
+import { validateOrderPlans, type SeasonIndex } from '../src/engine/benchWinners'
 import { appendFindings } from '../src/engine/discoveries'
 import { installDiscoveries, lineups, type Lineup } from '../src/engine/lineups'
 import { character, configSchema, identity, version } from '../src/engine/model'
-import { sameOutfit, teamOutfits } from '../src/engine/benchKits'
+import { sameOutfit, teamOutfits, validOrderFields } from '../src/engine/benchKits'
 import { coneConflicts } from '../src/engine/coneAllocation'
 import { benchGrades, benchSamples, buildParty } from '../src/engine/teamBench'
 import { seasonOrder, type SeasonSnapshot, type SeasonRow } from '../src/engine/seasonRanking'
 import { seasonTargets, seasonChoices, type SeasonTarget } from '../src/engine/seasonTargets'
 import { stageSetup } from '../src/engine/stageSetup'
 import { limitedCones } from '../src/engine/stock'
+import { topWarehouseSchema } from '../src/engine/warehouse'
 import { admission } from './discoveryVerify'
 import { propose, rosterKey } from './scoutGroups'
 import { shot } from './boardRound'
@@ -45,7 +46,8 @@ const files = paths()
 const index = read<SeasonIndex>(files.index)
 const feed = index.findings ?? { items: [], runs: 0, checked: 0, verified: 0 }
 assert.ok(Array.isArray(feed.items), '缺少发现列表')
-installDiscoveries(index.discoveries ?? [], index.defense ?? [], feed)
+installDiscoveries(index.discoveries ?? [], index.defense ?? [], feed, index.orders)
+validateOrderPlans(lineups, index)
 const regular = new Map(lineups.map((l) => [l.id, l]))
 assert.deepEqual(
   index.ids,
@@ -159,10 +161,12 @@ function checkRow(
     assert.ok(!item.pending && !('survivalDebt' in item) && !('bossLeft' in item), '待更新或试算成绩')
     assert.ok(choices.includes(item.choice), '节点增益无效')
     assert.ok(
-      Object.keys(item.roles).every(
-        (k) => k === '$survival' || line.team.includes(k.replace(/^[@#!]/, '')),
-      ),
-      '配装含队外角色',
+      item.roles.$order !== undefined
+        ? validOrderFields(line, item.roles)
+        : Object.keys(item.roles).every(
+            (k) => k === '$survival' || line.team.includes(k.replace(/^[@#!]/, '')),
+          ),
+      '配装字段无效或含队外角色',
     )
     checkInvestment(line, tier, item.roles)
     assert.ok(
@@ -204,8 +208,25 @@ function checkRow(
       stats.legacyReferences++
     } else checkTrials(target, item, alternative)
   }
+  // 晋升队和近邻使用正式榜的配速、操作与仓库技。独立发现也可能已完成顶配仓库技复核。
+  assert.deepEqual(row.tactic, index.tactics?.[target.id]?.[line.id + '/' + tier])
+  const choice = grade === '极高' ? index.warehouse?.[target.id]?.[line.id] : undefined
+  assert.deepEqual(row.warehouse, choice)
+  if (choice) topWarehouseSchema.parse(choice)
   if (reproduce && replay) {
-    const run = shot(line, tier, row.roles, target.id, row.sample, row.choice, false)
+    const run = shot(
+      line,
+      tier,
+      row.roles,
+      target.id,
+      row.sample,
+      row.choice,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      choice || row.tactic ? { choice: choice ?? {}, seen: new Set(), tactic: row.tactic } : undefined,
+    )
     assert.deepEqual(
       [run.score, run.bestTurn, run.bestAV, Number(run.intact)],
       row.trials![row.sample],

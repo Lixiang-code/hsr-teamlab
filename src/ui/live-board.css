@@ -201,6 +201,15 @@
   font-size: 13px;
   margin-bottom: 12px;
 }
+.bp-rebuild {
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.bp-rebuild small {
+  color: var(--muted);
+  font-size: 12px;
+}
 .bp-footer {
   display: flex;
   justify-content: space-between;

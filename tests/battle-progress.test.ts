@@ -93,6 +93,13 @@ test('绝境首领只累计实际回复，不把独立手计入主血条；首�
   const start = f.result()
   assert.deepEqual(start.bossProgress, { remaining: initial, total: initial, phase: 1, phases: 3 })
   assert.ok(start.remainingHP > initial)
+  // 扣除隐藏分后的二魂样例跨过 300 行动值，六魂样例保留首轮通关的边界。
+  const late = check(cfg, 2).combat!
+  assert.ok(late.endAV > 300 && late.clearAV === late.endAV)
+  assert.ok(late.bossAtZero!.remaining > 0)
+  assert.equal(late.bossProgress!.remaining, 0)
+  assert.equal(cfg.team[0].id, '1506')
+  cfg.team[0].eidolon = 6
   const result = check(cfg, 2).combat!
   const balance = result.kingBalance!
   assert.ok(result.endAV < 300)

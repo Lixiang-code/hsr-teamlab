@@ -375,7 +375,12 @@ export function BoxBackup({
               </span>
             </label>
           )}
-          {!pending.incompatible && !pending.guide?.count && <p>此备份仅含 BOX 和录入进度。</p>}
+          {!!pending.guide?.skipped && (
+            <p>隐藏分规则已修正，已跳过 {pending.guide.skipped} 套旧版银狼 LV.999 队伍成绩。</p>
+          )}
+          {!pending.incompatible && !pending.guide?.count && !pending.guide?.skipped && (
+            <p>此备份仅含 BOX 和录入进度。</p>
+          )}
           {running && <p role="alert">请先停止「我的攻略」试算，再恢复备份。</p>}
         </div>
       )}

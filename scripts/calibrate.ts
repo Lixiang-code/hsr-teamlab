@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { version } from '../src/engine/model'
 import { benchSeed } from '../src/engine/teamBench'
 import { makeTarget } from '../src/engine/targetPanel'
-import { fit } from './fitTargets'
+import { fit, recheck } from './fitTargets'
 import { cases, periods, realNodes, sampleStart, styles, levels } from './targetSamples'
 import { sampleReferences } from './targetReference'
 
@@ -12,11 +12,24 @@ import { sampleReferences } from './targetReference'
 const folder = process.argv.includes('--join')
   ? process.argv[process.argv.indexOf('--join') + 1]
   : undefined
+const check = process.argv.includes('--check')
+const refresh = process.argv.includes('--recheck')
+const prior =
+  refresh || check ? JSON.parse(readFileSync('docs/target-calibration.json', 'utf8')) : undefined
+const fixed = !folder && (refresh || (check && prior.calibratedWith))
+if (fixed) {
+  assert.deepEqual(prior.styles, styles)
+  assert.deepEqual(prior.levels, levels)
+  assert.equal(prior.seed, benchSeed)
+  assert.equal(prior.testStart, sampleStart(true))
+}
 const profiles = Object.fromEntries(
   periods.map((mode) => {
     const result: ReturnType<typeof fit> = folder
       ? JSON.parse(readFileSync(join(folder, 'fitted-' + mode + '.json'), 'utf8'))
-      : fit(mode, sampleReferences(mode))
+      : fixed
+        ? recheck(mode, prior.profiles[mode])
+        : fit(mode, sampleReferences(mode))
     const { panel, training, validation } = result
     const real = realNodes(mode)
     assert.deepEqual(
@@ -38,6 +51,7 @@ const profiles = Object.fromEntries(
 const panels = Object.fromEntries(periods.map((m) => [m, profiles[m].panel]))
 const data = {
   version,
+  ...(fixed ? { calibratedWith: prior.calibratedWith ?? prior.version } : {}),
   seed: benchSeed,
   styles,
   levels,
@@ -50,11 +64,13 @@ const data = {
   testSamples: 2,
   profiles,
 }
+if (fixed)
+  assert.deepEqual(JSON.parse(readFileSync('src/engine/neutralCalibration.json', 'utf8')), panels)
 for (const [name, object] of [
   ['docs/target-calibration.json', data],
   ['src/engine/neutralCalibration.json', panels],
 ] as const) {
-  if (process.argv.includes('--check'))
+  if (check || (fixed && name === 'src/engine/neutralCalibration.json'))
     assert.deepEqual(JSON.parse(readFileSync(name, 'utf8')), object, name)
   else {
     const tmp = name + '.tmp'

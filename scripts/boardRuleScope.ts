@@ -95,6 +95,29 @@ function splitData(name: string, text: string, add: RecordPart) {
 // 只摘出可证明未携带该角色时不会执行的分支。条件、分发顺序、贯穿 case、共用辅助函数
 // 留在公共指纹。按出现次序记录片段，防止同一角色两个分支互换却得到相同摘要。
 function splitCode(name: string, code: string, add: RecordPart) {
+  // 行动入口中独立的角色终结技分支。无此角色时整句不会执行，公共语句仍按原顺序核对。
+  // 保留分支位置，移动到另一项触发效果前后也需要重测。带 else 或复合副作用的条件走全量。
+  if (name === 'rotation.ts') {
+    const ts: typeof import('typescript') = requireModule('typescript')
+    const file = ts.createSourceFile(name, code, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS)
+    let shared = '',
+      offset = 0
+    function visit(node: Node) {
+      if (ts.isIfStatement(node) && !node.elseStatement && ts.isBlock(node.parent)) {
+        const owner = /^u\.id==="(\d{4})"&&ult$/.exec(node.expression.getText(file))
+        if (owner) {
+          const start = node.getStart(file)
+          shared += code.slice(offset, start)
+          add('hero=' + owner[1], shared.length + ':' + code.slice(start, node.end))
+          offset = node.end
+          return
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(file)
+    return add('', shared + code.slice(offset))
+  }
   const table = /^(profiles|traces|techniques|(role|cone|attribute)Plans\d+)\.ts$/.test(name)
   const era = /^(planarcadia|amphoreus|penacony|auto[234])\.ts$/.test(name)
   if (!table && !era) return add('', code)

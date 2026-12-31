@@ -448,14 +448,25 @@ export function LiveBoard() {
       {progress && (
         <>
           <b>
-            {progress.label} · {progress.percent}
+            {progress.label}
+            {progress.percent && ' · ' + progress.percent}
           </b>
-          <progress
-            max={progress.target}
-            value={progress.shown}
-            aria-label={progress.tuning ? '榜单' + progress.label + '进度' : '榜单重算进度'}
-          />
-          <span className="live-time">{progress.published} 更新</span>
+          {progress.target > 0 && (
+            <progress
+              max={progress.target}
+              value={progress.shown}
+              aria-label={
+                status?.rebuild
+                  ? progress.label
+                  : progress.tuning
+                    ? '榜单' + progress.label + '进度'
+                    : '榜单重算进度'
+              }
+            />
+          )}
+          <span className="live-time">
+            {status?.rebuild ? '当前榜 ' + progress.published + ' 发布' : progress.published + ' 更新'}
+          </span>
         </>
       )}
       {failed && <span role="status">更新暂不可用，保留上次成绩</span>}

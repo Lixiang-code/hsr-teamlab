@@ -81,7 +81,7 @@ export function useBoxGuide(
       const space = await guideSpace(box, grade)
       const cache = guideHistory(space, nodes, grade).catch(() => {
         if (!cancelled) warn(storageWarning)
-        return { rows: [], hints: {}, checkpoint: undefined }
+        return { rows: [], hints: {}, checkpoint: undefined, silverChanged: false }
       })
       const rating = boxGuideScores().catch(() => undefined)
       await prepareBoards()
@@ -112,6 +112,8 @@ export function useBoxGuide(
           tell(saved.finished ? scopes[saved.depth].name + '完成' : '已恢复上次进度，可续跑。')
         }
       }
+      if (history.silverChanged)
+        tell('银狼 LV.999 隐藏分规则已修正。已排除旧版银狼队成绩，重新试算时会复用其他队伍的成绩。')
       setResults(new Map(history.rows.map((row) => [row.key, row])))
       setData({
         box,

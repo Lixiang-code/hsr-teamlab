@@ -96,6 +96,50 @@ test('动态清单即时读取，缺失、未启用或无效时只返回未启�
   await fallback()
 })
 
+test('重建只追加同批次的新鲜进度，不覆盖榜单、暴露内部信息或触发数据重传', async (t) => {
+  const { root, index, read, revision } = await fixture(t)
+  const path = join(root, 'rebuild.json')
+  const transfer = { v: 1, files: { 'team-scores.json': 'a'.repeat(64) }, history: [] }
+  const meta = { active: true, revision, completed: 12, transfer }
+  await writeFile(index, JSON.stringify(meta))
+  const first = JSON.parse((await read()).body.toString())
+  const query = async () =>
+    JSON.parse((await read('', 'GET', 'identity', first.fileSet)).body.toString())
+  const plain = await query()
+  assert.deepEqual(plain, { active: true, revision, completed: 12, fileSet: first.fileSet })
+  const updatedAt = Date.now()
+  const rebuild = { phase: 'replay', done: 10, total: 42, updatedAt }
+  const save = (changes: object) =>
+    writeFile(path, JSON.stringify({ revision, ...rebuild, ...changes }))
+  await save({ job: 'private', reason: 'private' })
+  assert.deepEqual(await query(), { ...plain, rebuild })
+  await save({ phase: 'blocked', reason: 'private' })
+  assert.deepEqual(await query(), { ...plain, rebuild: { phase: 'blocked', updatedAt } })
+  for (const bad of [
+    { revision: 'previous' },
+    { phase: 'switched' },
+    { updatedAt: updatedAt - 610000 },
+    { updatedAt: updatedAt + 90000 },
+    { done: 43 },
+    { done: -1 },
+    { total: 0 },
+    { done: 2.4 },
+    { total: '42' },
+    { extra: 'a'.repeat(4096) },
+  ]) {
+    await save(bad)
+    assert.deepEqual(await query(), plain)
+  }
+  await writeFile(path, '{')
+  assert.deepEqual(await query(), plain)
+  await save({})
+  await writeFile(index, JSON.stringify({ ...meta, revision: 'next' }))
+  assert.deepEqual(await query(), { ...plain, revision: 'next' })
+  await rm(path)
+  await writeFile(index, JSON.stringify({ ...meta, rebuild }))
+  assert.deepEqual(await query(), plain)
+})
+
 test('允许已发布的榜单和节点文件，按请求协商压缩和 HEAD，不缓存错误', async (t) => {
   const { read, release, revision, disable } = await fixture(t)
   const data = Buffer.from(JSON.stringify({ content: '阵容'.repeat(4096) }))

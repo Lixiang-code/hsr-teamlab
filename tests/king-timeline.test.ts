@@ -113,9 +113,12 @@ test('普通王棋走真实配置，明确三阶段、裁决象限、通关轮�
   assert.equal(trace.combat?.stageScore, 3)
   assert.equal(trace.combat?.spentCycles, 2)
   assert.equal(navigator.trace.combat?.stageScore, 2)
-  // 后段的盲盒真伤不再重复享受轮次易伤。前 300 行动值未触发这档倍率。
-  near(trace.combat!.clearAV!, 465.15729969014177)
-  near(trace.damage300, 56951668.018413775)
+  // 叠一专锥和行迹各返还 20。核对首次开大的扣分，再核对相同种子的通关轴。
+  const ult = trace.events.findIndex((e) => e.slot === 0 && e.action === '终结技')
+  assert.ok(ult > 0)
+  near(trace.events[ult].energy, trace.events[ult - 1].energyTeam[0] - 20)
+  near(trace.combat!.clearAV!, 486.32646720366904)
+  near(trace.damage300, 48577103.2848161)
   assert.ok(trace.damage300 < trace.total)
 })
 
@@ -130,12 +133,12 @@ test('绝境王棋使用120级配置，500 AV超时和提前击杀按各自窗�
   assert.equal(standard.trace.combat?.clearAV, null)
   assert.equal(standard.trace.combat?.stageScore, 0)
   assert.equal(standard.trace.timeline.at(-1)?.av, 500)
-  near(standard.trace.damage300, 23577695.27542886)
+  near(standard.trace.damage300, 21898949.616583362)
   opening(stress.trace, 133425726, 9375871)
   phases(stress.trace, [133425726, 313550456])
   assert.equal(stress.trace.combat?.stageScore, 1)
   assert.equal(stress.trace.combat?.spentCycles, 0)
-  near(stress.trace.combat!.clearAV!, 152.91109793228708)
+  near(stress.trace.combat!.clearAV!, 179.38568684409796)
   assert.equal(stress.trace.damage300, stress.trace.total)
 })
 
@@ -175,7 +178,9 @@ test('王棋轮盘伤害按最大生命逐枪翻倍，三阶段支援八段合�
   assert.equal(support.hits, 8)
   assert.equal(support.split, 'verified')
   assert.ok(support.segments?.every(({ raw }) => Math.abs(raw - 60750402 * 0.005) < 1e-5))
-  near(support.damage, 60750402 * 0.04)
+  // 银狼开大扣分后这次支援落在 400 至 500 行动值之间，原始 4% 再受 50% 轮次易伤。
+  assert.ok(support.av >= 400 && support.av < 500)
+  near(support.damage, 60750402 * 0.04 * 1.5)
   const standing = trace.events.find(
     ({ action, segments }) => action === '王棋支援' && (segments?.[0]?.before ?? 0) >= 5,
   )!

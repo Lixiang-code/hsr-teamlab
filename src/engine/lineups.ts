@@ -1142,7 +1142,7 @@ import { auditedEarly } from './lineupAuditEarly'
 import { auditedLate } from './lineupAuditLate'
 import { rushEarly } from './rushEarly'
 import { rushLate } from './rushLate'
-import monthly from './seasonPicks.json'
+import season from './seasonPicks.json'
 import { installFindings, type DiscoveryFeed } from './discoveries'
 export const builtInLineups: Lineup[] = [
   ...referenceLineups,
@@ -1185,7 +1185,7 @@ export function installDiscoveries(
   for (const l of lineups) lineupById.set(l.id, l)
   installFindings(lineupById, findings)
 }
-const contents = monthly as unknown as {
+const contents = season as unknown as {
   discoveries?: Lineup[]
   defense?: DefensePlan[]
   orders?: OrderPlan[]

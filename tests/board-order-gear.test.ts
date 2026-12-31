@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import { assertPublishedOrder, sameOutfit, teamOutfits, type Outfit } from '../src/engine/benchKits'
 import {
   followsPreset,
   installIndexes,
   picks,
   rankedParty,
+  validateOrderBatches,
   validateOrderPlans,
   type SeasonIndex,
 } from '../src/engine/benchWinners'
@@ -21,7 +22,16 @@ import season from '../src/engine/seasonPicks.json'
 import { benchModes, buildParty, prepareParty } from '../src/engine/teamBench'
 import { outfitCost } from '../src/engine/teamBudget'
 
-const original = season as unknown as SeasonIndex
+// 固定无调速的起始目录，避免把随包榜的调速编号误当作本测试新增方案的下标。
+const bundled = season as unknown as SeasonIndex
+const original: SeasonIndex = {
+  ids: bundled.ids,
+  discoveries: bundled.discoveries,
+  defense: bundled.defense,
+  targets: { 'hall-1037-upper': Array.from({ length: 4 }, () => bundled.ids.map(() => [0, null])) },
+}
+installIndexes(picks, original)
+after(() => installIndexes(picks, bundled))
 const roster = [...builtInLineups, ...(original.discoveries ?? [])]
 const wolf = lineupById.get('wolf-aha')!
 const tier = 1
@@ -31,6 +41,23 @@ const options = teamOutfits(wolf, grade)
 const token = orderToken('1506', 1.2)
 const invested = options.find((o) => o['#1506'] === '6')!
 const upgraded = { ...invested, $order: token }
+
+test('网页命中随包目录也要校验关卡下标，调速内容改变后重新核对', async () => {
+  const line = roster.find((l) => l.id === wolf.id)!
+  const group = bundled.orders!.filter((o) => o.id === line.id && o.grade === grade)
+  assert.ok(group.length)
+  const size = options.length + group.length
+  const index = structuredClone(bundled)
+  const slot = index.ids.indexOf(line.id)
+  const target = Object.values(index.targets)[0][tier][slot]
+  const old = target[0]
+  target[0] = size
+  await assert.rejects(validateOrderBatches(roster, index), /调速配装序号无效/)
+  target[0] = old
+  assert.equal((await validateOrderBatches(roster, index)).get(line.id + '/1'), size)
+  index.orders!.find((o) => o.id === line.id && o.grade === grade)!.roles.$order = 'v1/9999/2'
+  await assert.rejects(validateOrderBatches(roster, index))
+})
 
 test('榜单调速用带符号的整数速度档差往返，排除越界、非档差和未知角色', () => {
   assert.equal(orderToken('1503', 175.1 - 178.4), 'v1/1503/-11')

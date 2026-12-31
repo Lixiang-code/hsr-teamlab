@@ -54,11 +54,12 @@ test('按真实类型区分助战、召唤物、忆灵连携和纯欢愉，忽�
 })
 
 // 末日 3023 星启第三队。以同号样本隔离普攻增伤，保留真实分段、敌人、击破和战场效果。
-function silverStream() {
+function silverStream(ahaSpeed?: number) {
   const line = lineupById.get('rush-wolf-stream')!
   const roles = { '#1506': '0', '!1506': '23057', '#1501': '2', '#1502': '0' }
   const cfg = prepareParty({ ...line, roles }, '中')('as-3023-4-3', '3111089')
   const team = cfg.team.map(resolve)
+  if (ahaSpeed) team[2] = { ...team[2], spd: ahaSpeed }
   const policy = optimize(cfg, team)
   const play = (index: number, bonus = 0) => {
     const wolf = { ...team[0], basicBonus: team[0].basicBonus + bonus }
@@ -69,15 +70,16 @@ function silverStream() {
 
 test('银狼有好活时只把弹射和末击记作强普转欢愉，盲盒、附伤及真伤独立', () => {
   const { cfg, policy, play } = silverStream()
-  const r = play(0)
-  const boosted = play(0, 50)
+  const sample = 4
+  const r = play(sample)
+  const boosted = play(sample, 50)
   const attacks = r.events.filter((e) => e.action.includes('百段弹射'))
   assert.ok(attacks.some((e) => e.av >= 300))
   assert.deepEqual(
     boosted.events.filter((e) => e.action.includes('百段弹射')),
     attacks,
   )
-  const packed = unpack(cfg, sampleBlock(cfg, policy, 0, 1), 0).combat!
+  const packed = unpack(cfg, sampleBlock(cfg, policy, sample, 1), 0).combat!
   for (const key of ['damageTags', 'damageTags300'] as const) {
     const hits = attacks.filter((e) => key === 'damageTags' || e.av < 300).flatMap((e) => e.segments!)
     const sum = hits
@@ -94,10 +96,14 @@ test('银狼有好活时只把弹射和末击记作强普转欢愉，盲盒、�
 })
 
 test('银狼失去好活时，普攻增伤只作用于弹射和末击，盲盒持续按欢愉结算', () => {
-  const { play } = silverStream()
+  // 固定阿哈速度使好活在一次完整弹射前用尽，直接核对状态而不依赖战斗时刻。
+  const { play } = silverStream(140)
   const select = (bonus: number) =>
-    play(15, bonus).events.find((e) => e.action.includes('百段弹射') && Math.abs(e.av - 93.31) < 0.01)!
-      .segments!
+    play(16, bonus).events.find(
+      (e) =>
+        e.action.includes('百段弹射') &&
+        e.frame?.elation?.actors.find((a) => a.slot === 0)?.award === 0,
+    )!.segments!
   const before = select(0)
   const after = select(50)
   assert.equal(before.filter((s) => s.step?.startsWith('补给')).length, 9)

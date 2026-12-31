@@ -3,6 +3,7 @@ import { memberSchema, type Config } from './model'
 import { outfitRelicGrade, outfitStars } from './teamBudget'
 import { buildGrade } from './gradeStars'
 import {
+  builtInLineups,
   installDiscoveries,
   lineupById,
   type Lineup,
@@ -87,7 +88,11 @@ export type SeasonIndex = {
 
 // 同一批配装会被后续榜单反复引用。只记住上批验过的内容与目录大小，不缓存可变的队伍对象。
 let validatedOrders = new Map<string, number>()
-function* checkOrders(roster: Lineup[], season: SeasonIndex): Generator<void, Map<string, number>> {
+function* checkOrders(
+  roster: Lineup[],
+  season: SeasonIndex,
+  bundledOrders = false,
+): Generator<void, Map<string, number>> {
   const sizes = new Map<string, number>()
   const slots = new Map(season.ids.map((id, i) => [id, i]))
   // 直链和切关只下载索引。操作必须同时匹配当批名册、站位、节点和获胜配装的增益。
@@ -134,6 +139,9 @@ function* checkOrders(roster: Lineup[], season: SeasonIndex): Generator<void, Ma
     const defense = season.defense?.filter((d) => d.id === line.id && d.grade === grade)
     const signature = JSON.stringify([key, line.team, line.roles, line.style, line.ex, defense, roles])
     let size = validatedOrders.get(signature)
+    if (size === undefined && bundledOrders) {
+      size = teamOutfits({ ...line, defense, orders: undefined }, grade).length + roles.length
+    }
     if (size === undefined) {
       const kits = teamOutfits({ ...line, defense, orders: undefined }, grade)
       for (const fit of roles) {
@@ -173,7 +181,15 @@ export function validateOrderPlans(roster: Lineup[], season: SeasonIndex) {
 
 // 初次载入可能已累积数千套调速配装。分队校验，整代通过后才让榜单切换。
 export async function validateOrderBatches(roster: Lineup[], season: SeasonIndex) {
-  const check = checkOrders(roster, season)
+  // 随包目录已经在发布前完整复核。首次打开网页时，只有名册、保命和调速目录逐项
+  // 相同才复用，避免把一万多套配装再生成一次。手法和每个节点的下标始终逐条检查。
+  const bundledOrders =
+    !validatedOrders.size &&
+    !!season.orders?.length &&
+    JSON.stringify(roster) === JSON.stringify([...builtInLineups, ...(bundled.discoveries ?? [])]) &&
+    JSON.stringify(season.defense) === JSON.stringify(bundled.defense) &&
+    JSON.stringify(season.orders) === JSON.stringify(bundled.orders)
+  const check = checkOrders(roster, season, bundledOrders)
   let start = performance.now()
   let result = check.next()
   while (!result.done) {
@@ -186,7 +202,8 @@ export async function validateOrderBatches(roster: Lineup[], season: SeasonIndex
   return result.value
 }
 export let picks = snapshot as BenchIndex
-let seasonData = season as unknown as SeasonIndex
+const bundled = season as unknown as SeasonIndex
+let seasonData = bundled
 let slots = new Map(seasonData.ids.map((id, i) => [id, i]))
 export const seasonLife = () => seasonData.lifecycle
 export const seasonStamp = (id: string) => seasonData.stamps?.[id]

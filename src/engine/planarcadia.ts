@@ -1,4 +1,5 @@
 import { Starblazer, type AssistUse } from './starblazer'
+import { silverScoreLimit } from './capacity'
 import { auto4Assist, auto4Reserve } from './auto4'
 import { SparxiePrizes, silverLast, silverSequence } from './elation'
 import { nativeElation } from './elationBaseStats'
@@ -186,7 +187,6 @@ export class Planarcadia {
   private resume = 0
   private games = 0
   private cards = 1
-  private levels = 0
   private turnsGained = 0
   private heated = 0
   private toast = 0
@@ -291,7 +291,7 @@ export class Planarcadia {
   private at(i: number) {
     return this.buffs[i]
   }
-  private get up() {
+  get up() {
     return this.on('1511', '欢愉万相')
   }
   private get x2() {
@@ -445,8 +445,8 @@ export class Planarcadia {
     if (i < 0 || n <= 0) return
     this.state[i].energy = Math.min(this.cap(i)!, this.state[i].energy + n)
     if (this.silver && this.e('1506', 2)) {
-      this.levels += n
-      while (this.levels >= 120 * (this.turnsGained + 1) && this.turnsGained < 10) {
+      // 变身期间不再扣分。按实际达到的分数档位结算，封顶后溢出的分数不能再送回合。
+      while (this.state[i].energy >= 120 * (this.turnsGained + 1)) {
         this.turnsGained++
         this.games++
         this.more(i, '隐藏分 · 额外回合')
@@ -487,7 +487,7 @@ export class Planarcadia {
   cap(i: number) {
     switch (this.team[i].id) {
       case '1506':
-        return this.x2 ? 1059 : this.up ? 420 : 300
+        return silverScoreLimit(this.up, this.x2)
       case '1511':
         return 10
       case '1505':
@@ -1354,6 +1354,10 @@ export class Planarcadia {
     }
     b.enter(keys)
     for (const k of keys) b.tick(k)
+    if (id === '1511' && !this.up) {
+      const wolf = this.get('1506')
+      if (wolf >= 0) this.state[wolf].energy = Math.min(this.state[wolf].energy, this.cap(wolf)!)
+    }
     this.grants[i].enter()
     if (i === this.chosen) this.wish(1)
     if (id === '1503') this.pearlCount = 0
@@ -1985,7 +1989,6 @@ export class Planarcadia {
           }
           this.silver = true
           this.games = 3
-          this.levels = this.state[i].energy
           this.turnsGained = 0
           this.score(20)
           this.h.advance(i, 100)

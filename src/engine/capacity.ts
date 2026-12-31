@@ -17,9 +17,22 @@ export function pointLimit(
   )
 }
 
-// 非标准资源的储存上限和施放门槛可能不同。查询上限时不修改角色实际可用能量。
-export function resourceLimit(u: { id: string; cap: number; eidolon?: number }) {
-  if (u.id === '1506') return 1059
+// 升格替换储存上限，终结技消耗的 60 分不计入上限。
+export function silverScoreLimit(up: boolean, enhanced: boolean) {
+  return up ? (enhanced ? 999 : 360) : 300
+}
+
+// 非标准资源的储存上限和施放门槛可能不同。回放按该时点的欢愉万相状态判断。
+export function resourceLimit(
+  u: { id: string; cap: number; eidolon?: number },
+  up = false,
+  team: readonly { id: string; eidolon?: number }[] = [],
+) {
+  if (u.id === '1506')
+    return silverScoreLimit(
+      up,
+      team.some((m) => m.id === '1511' && (m.eidolon ?? 0) >= 2),
+    )
   if (u.id === '1511') return 10
   if (u.id === '1507') return 240
   if (u.id === '1505') return 720

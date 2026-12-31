@@ -106,6 +106,31 @@ test('晴歌开局、缇宝回能、银狼强普与末日实关修改取并集�
   assert.equal(ruleAffected(scope, { team: ['1402'] }), true)
 })
 
+test('独立终结技扣费按角色失效，触发顺序变化也会命中，公共及 else 分支仍全量复核', (t) => {
+  const { put, snapshot } = fixture(t)
+  const record = (code: string) => {
+    put('rotation.ts', 'function act(u, ult) { start();' + code + 'end(); }')
+    return snapshot()
+  }
+  const charge = 'if (u.id === "1506" && ult) pay(60);'
+  const base = record('bonus();')
+  const early = record(charge + 'bonus();')
+  const late = record('bonus();' + charge)
+  for (const before of [base, late]) {
+    const scope = diffRuleSnapshots(before, early)
+    assert.equal(scope.full, false)
+    assert.deepEqual(scope.heroes, ['1506'])
+    assert.equal(ruleAffected(scope, { team: ['1502', '1511'] }), false)
+  }
+  for (const code of [
+    charge + 'bonus(1);',
+    charge + 'else pay(1);bonus();',
+    'if (u.id === "1506" || ult) pay(60);bonus();',
+  ]) {
+    assert.equal(diffRuleSnapshots(early, record(code)).full, true)
+  }
+})
+
 test('角色参数、技能和遗器配置仅命中含该角色的队伍。未知公共逻辑不根据出现过的角色编号猜测', (t) => {
   const { put, snapshot } = fixture(t)
   const set = (v: number) => {

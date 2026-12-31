@@ -11,6 +11,7 @@ import { planTactics } from './boardTacticFeed'
 import { saveTacticPlan, getTacticCache } from './boardTactic'
 import { saveOrderPlan, getOrderCache } from './boardOrder'
 import { sameOutfit } from '../src/engine/benchKits'
+import { limitedCones } from '../src/engine/stock'
 import { version } from '../src/engine/model'
 import { outlookKey, readOutlook } from './board-outlook'
 import { guardRules } from './boardRuleCache'
@@ -382,6 +383,20 @@ const passives =
     ? warehouseFeed(status.jobId, index, getWarehouseCache(dir))
     : undefined
 const byId = new Map(lineups.map((line, i) => [line.id, { i, line }]))
+// 调速后原配可能反超分金方案。它原先也是让出限量光锥的备选，发布时按最终占用去重。
+// 分金对照仍保留在 paired，不改动实测记录、获胜配装或候选数。
+for (const { rows } of targets) {
+  for (const [g, bucket] of rows.entries()) {
+    for (const row of bucket) {
+      if (!row.alternatives?.length) continue
+      const line = byId.get(row.id)!.line
+      const occupied = limitedCones(line, g, row.roles).join('/')
+      const rest = row.alternatives.filter((a) => limitedCones(line, g, a.roles).join('/') !== occupied)
+      if (rest.length) row.alternatives = rest
+      else delete row.alternatives
+    }
+  }
+}
 const topTier = benchGrades.indexOf('极高')
 if (passives) {
   for (const { t, rows } of targets) {

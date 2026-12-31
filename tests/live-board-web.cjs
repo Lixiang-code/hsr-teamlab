@@ -39,6 +39,7 @@ const stageFile = 'season/' + stage.id + '.json'
 
 function generation(n) {
   const row = structuredClone(seed)
+  for (const t of row.tiers) delete t.variants
   const test = row.tiers[tier].modes[0]
   const samples = Math.min(benchSamples, n)
   const selected = structuredClone(kits?.picks?.[row.id] ?? benchGrades.map(() => Array(10).fill(0)))
@@ -70,6 +71,11 @@ function generation(n) {
       const bestAV = seasonTime(n) + (n === 7 ? 0 : i)
       return {
         ...original,
+        tactic: undefined,
+        warehouse: undefined,
+        paired: undefined,
+        variant: undefined,
+        alternatives: undefined,
         id: l.id,
         roles: l.roles ?? {},
         candidates: original?.candidates ?? 1,
@@ -110,6 +116,9 @@ function generation(n) {
     ...index,
     // 合成批次只包含下方的单关双队，不能沿用别的关卡和四档的发现记录。
     findings: undefined,
+    orders: index.orders?.filter((o) => o.id === row.id),
+    tactics: undefined,
+    warehouse: undefined,
     lifecycle,
     ids,
     targets: { [stage.id]: rows.map(() => ids.map(() => [0, null])) },
@@ -292,6 +301,29 @@ async function check(browser, width) {
       requests.some((path) => path.endsWith('/outfit-scores.json')),
       false,
     )
+
+    // 旧榜保持可查。重建开始、受阻、撤销只更新进度，不再拉取成绩。
+    const checkAt = requests.length
+    const snapshot = get(1).manifest
+    snapshot.rebuild = { phase: 'replay', updatedAt: Date.now(), done: 503, total: 1000 }
+    await timer(1)
+    await p.getByText('新榜回放验收 · 50.3%').waitFor()
+    await btn('说明 · 榜单更新进度').click()
+    const modal = p.getByRole('dialog', { name: '榜单更新进度' })
+    assert.match(await modal.innerText(), /503 \/ 1,000 条/)
+    assert.match(await modal.innerText(), /当前榜/)
+    await layout('rebuild')
+    await p.keyboard.press('Escape')
+    await modal.waitFor({ state: 'hidden' })
+    snapshot.rebuild = { phase: 'blocked', updatedAt: Date.now() }
+    await manual(1)
+    await p.getByText('新榜待复核').waitFor()
+    assert.equal(await p.locator('.live-board progress').count(), 0)
+    delete snapshot.rebuild
+    await timer(1)
+    await result(1)
+    assert.doesNotMatch(await p.locator('.live-board').innerText(), /新榜|重建/)
+    assert.ok(requests.slice(checkAt).every((path) => path === '/api/boards'))
 
     // 发布清单缺少进度字段时，保留可读版本并避免下载整个无效批次。
     await manual(9)

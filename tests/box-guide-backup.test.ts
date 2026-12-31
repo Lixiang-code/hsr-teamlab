@@ -8,7 +8,7 @@ import { version } from '../src/engine/model'
 import { setHero, setConeCount } from '../src/engine/personalBox'
 import type { SeasonTrial } from '../src/engine/seasonRanking'
 import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
-import { gearRevision, guideRevision } from '../src/ui/boxGuideCache'
+import { currentGuideRows, gearRevision, guideRevision } from '../src/ui/boxGuideCache'
 import { inspectGuideBackup, packGuideRow, unpackGuideRow } from '../src/ui/boxGuideBackup'
 import { exportBox, readBox, readBoxBackup } from '../src/ui/boxSession'
 
@@ -96,6 +96,24 @@ test('库存备份维持旧格式，含试算的文件仍能由只读库存的�
   assert.deepEqual(readBoxBackup(full)?.guide, attachment)
 })
 
+test('隐藏分修正只剔除旧银狼队，本机和备份都能复用其余队伍', () => {
+  const wolf = fixture(node, '中', 6, 'wolf-aha')
+  const prev = [source, wolf].map((row) => ({ ...row, gearRevision: 2 }))
+  assert.deepEqual(currentGuideRows(prev, '中'), [prev[0]])
+  const current = { ...wolf, gearRevision }
+  assert.deepEqual(currentGuideRows([current], '中'), [current])
+  const backup = {
+    schema: 1,
+    rules: [guideRevision, version, autoVersion, 2].join('/'),
+    inventory: JSON.stringify(box),
+    settings: { mode: 'as', scope: node.id, grade: '中' },
+    groups: [{ grade: '中', rows: prev.map((r) => packGuideRow(r)) }],
+  }
+  const result = inspectGuideBackup(backup, box)
+  assert.equal(result.skipped, 1)
+  assert.equal(result.count, 1)
+  assert.deepEqual(result.data.groups[0].rows, [packGuideRow(source)])
+})
 test('预览按档位统计场次，拒绝另一份库存、旧规则与同档重复记录', () => {
   const group = { grade: '中', rows: [packGuideRow(source, false)] }
   const guide = {

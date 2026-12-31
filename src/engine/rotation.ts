@@ -99,6 +99,8 @@ export type Event = {
   speed: number
   energyTeam: number[]
   frame?: Frame
+  // 固定单靶没有战场快照，只在阿哈升格生效期间补记该状态。
+  fixedElationUp?: boolean
   segments?: HitRecord[]
   targets?: TargetHit[]
   approximateHits?: boolean
@@ -1994,6 +1996,7 @@ function simulate(
       total,
       speed: slot < 4 ? speed(slot) : action === '阿哈结算' ? (district?.ahaSpeed ?? 80) : enemySpeed(),
       energyTeam: states.map((st) => st.energy),
+      ...(!fight && district?.up && { fixedElationUp: true }),
       frame: fight?.snapshot(frame),
     })
   }
@@ -2430,6 +2433,8 @@ function simulate(
         ? recipient(i, ult ? 'ult' : 'skill')
         : carry
     const fireBasic = basic && life?.fireEnhanced(i)
+    // 无敌玩家启动先付 60 隐藏分。关卡笑点、行迹和专锥都在扣费后返还，退出时另行清算。
+    if (u.id === '1506' && ult) s.energy = Math.max(0, s.energy - u.cap)
     damageStars.before(i, attack)
     if (ult && fight?.peak) {
       const punch = fight.peak.firstUltimate(i)
@@ -2463,7 +2468,7 @@ function simulate(
     const earlyCost = ult && /^[34]\./.test(u.c.release)
     if (earlyCost) {
       load.ultCost(i, ultCost)
-      if (id !== '1506') s.energy = Math.max(0, s.energy - ultCost)
+      if (id !== '1506') s.energy = Math.max(0, s.energy - ultCost) // 银狼已在开大触发效果前支付
     }
     const prior = era?.before(i, attack, sp, extra3 ? (follow as Extra3) : undefined)
     if (prior && u.c.release.startsWith('3.')) segments3(id, attack, prior, fight?.aliveCount ?? 1)
@@ -3766,6 +3771,7 @@ function simulate(
         total,
         speed: sprite ? era!.memo.speed(i) : now,
         energyTeam: states.map((x) => x.energy),
+        ...(!fight && district?.up && { fixedElationUp: true }),
         frame: fight?.snapshot({
           breakDamage: instantBreak,
           healing: fight.life.healed - previousHeal,

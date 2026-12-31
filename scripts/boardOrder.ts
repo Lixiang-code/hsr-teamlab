@@ -22,6 +22,7 @@ import { seasonOrder } from '../src/engine/seasonRanking'
 import { publishedTargets } from '../src/engine/seasonTargets'
 import { EPS } from '../src/engine/math'
 import { rollSchema, shot, type Shot } from './boardRound'
+import { sprintTrial } from './boardAggregate'
 
 export const orderSchema = 'order-1/' + rollSchema
 export const orderPlanFile = 'order-plan.json'
@@ -125,6 +126,13 @@ export function better(a: number[], b: number[]) {
   return false
 }
 export function orderBest(stage: string, shots: Shot[]) {
+  // 比配装时容忍浮点误差，但选回放编号必须和正式速通榜完全一致。
+  // 不能让仓库技用另一场的乐观预估，导致整队的角色贡献缺失。
+  if (sprintModes.some((id) => id === stage)) {
+    const { sample } = sprintTrial(shots)
+    // 老版短窗全败时没有进度，和 projectedSample 一样沿用首场。
+    return sample === undefined ? shots[0] : shots.find((r) => r.sample === sample)!
+  }
   const t = targets.get(stage)
   return shots.reduce((a, b) =>
     (t ? seasonOrder(t, b, a) < 0 : better(orderPriority(stage, b), orderPriority(stage, a))) ? b : a,

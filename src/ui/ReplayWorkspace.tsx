@@ -732,7 +732,7 @@ export function Trajectory({
             {fmt(e.energy, 1)}/
             {team[e.slot].id === '1415' && e.frame?.memos?.some((m) => m.owner === e.slot)
               ? 12
-              : resourceLimit(team[e.slot])}
+              : resourceLimit(team[e.slot], e.frame?.elation?.up ?? e.fixedElationUp, team)}
           </>
         )}
         　·　速度 {stat(e.speed)}

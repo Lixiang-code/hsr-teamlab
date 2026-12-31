@@ -227,6 +227,30 @@ export function fit(mode: Period, raw: Reference[]) {
     },
   }
 }
+// 同一期战斗规则变更时保留既有面板和训练过程。只用独立检验队重跑实关、起始靶和校准靶。
+export function recheck(mode: Period, previous: ReturnType<typeof fit>) {
+  const { panel, training } = previous
+  const nodes = realNodes(mode)
+  assert.deepEqual(
+    panel.sources,
+    nodes.map((n) => n.id),
+  )
+  const reference = aggregate(cases(true).map((spec) => nodes.flatMap((s) => collect(s, spec, 2))))
+  const baseline = build(mode, training.initial.vars, training.reference)
+  const initial = evaluate(mode, baseline, true, 2)
+  const fitted = evaluate(mode, panel, true, 2)
+  return {
+    panel,
+    training,
+    validation: {
+      reference,
+      initial,
+      fitted,
+      before: loss(mode, reference, initial),
+      after: loss(mode, reference, fitted),
+    },
+  }
+}
 const mode = periods.find((m) => m === process.argv[2])
 if (mode) {
   const reference = JSON.parse(readFileSync(process.argv[3], 'utf8'))

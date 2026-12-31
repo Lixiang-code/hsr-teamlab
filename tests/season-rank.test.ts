@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import before from './fixtures/pre-high-budget.json'
 import energy from './fixtures/pre-tactics.json'
-import { battleSchema } from '../scripts/boardRound'
+import { battleSchema, isolatedShot } from '../scripts/boardRound'
+import { outputStats, race, sprintTrial } from '../scripts/boardAggregate'
 import { version, resolve, identity } from '../src/engine/model'
 import { lineups } from '../src/engine/lineups'
 import { rolePlans } from '../src/engine/relicPlans'
@@ -20,6 +21,9 @@ import {
 import {
   rankedParty,
   seasonLife,
+  rankedWarehouse,
+  validateOrderPlans,
+  type SeasonIndex,
   kitIndex,
   fitStages,
   picks,
@@ -33,6 +37,9 @@ import { optimize, run } from '../src/engine/rotation'
 
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL('../public/' + file + '.json', import.meta.url), 'utf8'))
+const season = JSON.parse(
+  readFileSync(new URL('../src/engine/seasonPicks.json', import.meta.url), 'utf8'),
+) as SeasonIndex
 const scores: BenchData = read('team-scores')
 const details: { stamp: string; scores: Record<string, ((number | null)[] | null)[][]> } =
   read('outfit-scores')
@@ -49,6 +56,7 @@ function publishedFits(l: (typeof lineups)[number], g: number, count: number) {
 test('随包正式分支覆盖。十个环境各自优选，并能回载同一配装', () => {
   assert.equal(scores.stamp, picks.stamp)
   assert.equal(details.stamp, picks.stamp)
+  validateOrderPlans(lineups, season)
   const seen = new Set<string>()
   let count = 0
   for (const [i, l] of lineups.entries()) {
@@ -84,33 +92,77 @@ test('随包正式分支覆盖。十个环境各自优选，并能回载同一�
                 .join(''),
             )
             .join('') +
-          (roles.$survival ?? ''),
+          (roles.$survival ?? '') +
+          (roles.$order ?? ''),
       )
       assert.equal(keys.length, new Set(keys).size)
       assert.equal(keys[0], l.team.map((id) => l.roles?.[id] ?? 'main').join('/'))
       const tier = row.tiers[g]
       for (const [j, stage] of fitStages.entries()) {
-        const k = kitIndex(l.id, g, stage)
+        // 常规榜明细保留自动战斗列，实关手法的获胜索引单独核对。
+        const tactic = season.tactics?.[stage]?.[l.id + '/' + g]
+        const warehouse = rankedWarehouse(l.id, g, stage)
+        if (warehouse) assert.equal(grade, '极高')
+        const k = picks.picks[l.id][g][j]
+        if (!tactic) assert.equal(kitIndex(l.id, g, stage), k)
         assert.ok(k >= 0 && k < options.length)
         const best = slots[k]
         assert.ok(best)
         const value = readComparison(best, stage)
+        // 顶配只复测已选方案的仓库技。若结果偏离原列最优值，独立回放开关两种条件。
+        const replay = (enabled: boolean) =>
+          Array.from({ length: benchSamples }, (_, sample) =>
+            isolatedShot(
+              l,
+              g,
+              options[k],
+              stage,
+              sample,
+              undefined,
+              false,
+              undefined,
+              undefined,
+              undefined,
+              warehouse && enabled ? { choice: warehouse, seen: new Set() } : undefined,
+            ),
+          )
         if (j < 4) {
-          assert.equal(value.value, Math.max(...raw.map((x) => x[j]!)))
+          const bestFront = Math.max(...raw.map((x) => x[j]!))
+          const base = tier.modes[j].baseFront
           assert.equal(value.value, tier.modes[j].front)
-          assert.equal(raw[0][j], tier.modes[j].baseFront)
+          if (warehouse && (value.value < bestFront || (k === 0 && value.value !== base))) {
+            const prior = outputStats(replay(false)).front
+            assert.ok(prior >= Math.max(...slots.map((x, i) => (i === k ? 0 : (x?.[j] ?? 0)))))
+            if (k === 0) assert.equal(base, prior)
+            assert.equal(value.value, outputStats(replay(true)).front)
+          } else assert.equal(value.value, bestFront)
+          if (!warehouse || k !== 0) assert.equal(raw[0][j], base)
         } else if (j < 8) {
-          const fastest = Math.min(...raw.map((x) => x[j] ?? Infinity))
-          assert.equal(tier.modes[j - 4].sprint.bestAV ?? Infinity, fastest)
+          const fastest = tier.modes[j - 4].sprint.bestAV ?? Infinity
+          const first = Math.min(...raw.map((x) => x[j] ?? Infinity))
+          if (warehouse && fastest > first) {
+            assert.ok((sprintTrial(replay(false)).bestAV ?? Infinity) <= first)
+            assert.deepEqual(sprintTrial(replay(true)), tier.modes[j - 4].sprint)
+          } else assert.equal(fastest, first)
           assert.equal(value.passed ? value.value : Infinity, fastest)
         } else {
           const trial = tier.pressure[j - 8]
-          assert.equal(value.turn, trial.bestTurn)
-          assert.equal(value.value, trial.turnAV ?? trial.bestDamage)
+          // 顶配手法和仓库技同时生效时，摘要来自下方实关，基础明细仍保留原成绩。
+          if (!warehouse || !tactic) {
+            assert.equal(value.turn, trial.bestTurn)
+            assert.equal(value.value, trial.turnAV ?? trial.bestDamage)
+          }
           const key = (record: ReturnType<typeof readComparison>) =>
-            record.passed ? [1, -record.turn!, -record.value] : [0, 0, record.value]
-          for (const r of raw)
-            assert.ok(comparePriority(key(value), key(readComparison(r, stage))) <= 0)
+            record.passed ? [1, -record.turn!, -record.value, 0] : [0, 0, 0, record.value]
+          const ahead = raw.filter(
+            (r) => comparePriority(key(value), key(readComparison(r, stage))) > 0,
+          )
+          if (warehouse && !tactic && ahead.length) {
+            const prior = race(replay(false), true)
+            for (const r of ahead)
+              assert.ok(comparePriority(racePriority(prior, true), key(readComparison(r, stage))) <= 0)
+            assert.deepEqual(race(replay(true), true), trial)
+          } else assert.equal(ahead.length, 0)
         }
       }
     }
@@ -178,6 +230,7 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     const d: SeasonSnapshot = read('season/' + target.id)
     assert.equal(d.version, version)
     assert.equal(d.id, target.id)
+    assert.equal(d.stamp, season.stamps?.[target.id])
     assert.equal(d.samples, benchSamples)
     assert.equal(d.rows.length, 4)
     for (const [g, rows] of d.rows.entries()) {
@@ -194,7 +247,18 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
       for (const [i, row] of rows.entries()) {
         const line = active[i]
         const choices = seasonChoices(target, line)
-        const opts = publishedFits(line, g, row.candidates)
+        // 调速是在基础候选中胜出后追加的局部复测。实关的候选数不含调速。
+        const base = publishedFits({ ...line, orders: undefined }, g, row.candidates)
+        const opts = line.orders ? teamOutfits(line, benchGrades[g]) : base
+        assert.equal(row.candidates, base.length)
+        assert.deepEqual(row.tactic, season.tactics?.[target.id]?.[row.id + '/' + g])
+        assert.deepEqual(row.warehouse, rankedWarehouse(line.id, g, target.id))
+        const k = kitIndex(line.id, g, target.id)
+        assert.ok(opts[k] && sameOutfit(line.team, opts[k], row.roles))
+        assert.deepEqual(season.targets[target.id][g][season.ids.indexOf(row.id)], [
+          k,
+          row.choice ?? null,
+        ])
         const occupations = new Set<string>()
         for (const variant of [row, ...(row.alternatives ?? [])]) {
           assert.equal(variant.id, row.id)
@@ -206,7 +270,14 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
           assert.ok(
             variant.clear <= n && variant.flawless <= variant.clear && variant.zero <= variant.clear,
           )
-          assert.equal(variant.candidates, opts.length)
+          // 操作优化可能把原配对照同时保留为光锥备选，此时只计原配的候选数。
+          if (variant.candidates !== base.length) {
+            assert.ok(
+              variant !== row && row.paired && sameOutfit(line.team, variant.roles, row.paired.roles),
+            )
+            assert.equal(variant.candidates, row.paired.candidates)
+            assert.equal(variant.candidates, baseOutfits(line, benchGrades[g]).length)
+          }
           assert.ok(
             opts.some((o) => sameOutfit(line.team, o, variant.roles)),
             line.id + '/' + target.id,
@@ -227,7 +298,7 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
             ])
           }
         }
-        if (j < 2) {
+        if (j < 2 && (!row.tactic || row.warehouse)) {
           const pressure = scores.rows.find((r) => r.id === line.id)!.tiers[g].pressure[j]
           assert.equal(pressure.bestTurn, row.bestTurn)
           assert.equal(pressure.turnAV, row.bestAV)

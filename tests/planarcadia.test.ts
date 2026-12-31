@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { AhaClock, Award, ahaSpeed, elationBase, billing } from '../src/engine/elation'
 import { direct } from '../src/engine/math'
-import { pointLimit } from '../src/engine/capacity'
+import { pointLimit, resourceLimit, silverScoreLimit } from '../src/engine/capacity'
+import { lineupById } from '../src/engine/lineups'
+import { prepareParty } from '../src/engine/teamBench'
+import { Planarcadia } from '../src/engine/planarcadia'
 import { candidates } from '../src/engine/strategy'
 import {
   configSchema,
@@ -230,6 +233,95 @@ test('隐藏分强普在同一动作穿插三次补给与末击，欢愉技升�
   near(skillParams('1501', 4, '20')[1], 0.525)
   near(skillParams('1501', 5, '20')[1], 0.55)
 })
+test('银狼开大立即消耗 60 隐藏分，行迹返还 20，退出无敌玩家再清算', () => {
+  for (const eidolon of [0, 1]) {
+    const cfg = example('silver999')
+    cfg.team[0].eidolon = eidolon
+    const { events } = play(cfg)
+    const ult = events.findIndex((e) => e.slot === 0 && e.action === '终结技')
+    assert.ok(ult > 0)
+    near(events[ult].energy, events[ult - 1].energyTeam[0] - 60 + 20)
+    const last = events.filter((e) => e.slot === 0 && e.action.includes('百段弹射'))[2]
+    assert.equal(last.energy, eidolon ? 19 : 0)
+    assert.ok(events.every((e) => e.energyTeam[0] <= 300))
+  }
+})
+
+test('银狼叠一专锥额外返 20，阿哈首次开大前上限为 300，升格后按阿哈星魂分档', () => {
+  assert.equal(silverScoreLimit(false, true), 300)
+  for (const eidolon of [0, 1, 2]) {
+    const c = prepareParty(lineupById.get('wolf-aha')!, '极高')('as-3023-4-3', '3111089')
+    Object.assign(c.team[0], { eidolon: 2, rank: 1, cone: '23057' })
+    c.team[2].eidolon = eidolon
+    const team = c.team.map(resolve)
+    const { events } = play(c)
+    const first = events.findIndex((e) => e.slot === 2 && e.action === '终结技')
+    const wolf = events.findIndex((e) => e.slot === 0 && e.action === '终结技')
+    assert.ok(first > 0 && wolf > 0)
+    near(events[wolf].energy, events[wolf - 1].energyTeam[0] - 60 + 20 + 20)
+    assert.ok(events.slice(0, first).every((e) => !e.frame?.elation?.up))
+    assert.equal(events[first].frame!.elation!.up, true)
+    for (const e of events) {
+      const up = e.frame?.elation?.up
+      const limit = resourceLimit(team[0], up, team)
+      assert.equal(limit, !up ? 300 : eidolon >= 2 ? 999 : 360)
+      assert.ok(e.energyTeam[0] <= limit)
+    }
+    assert.ok(events.some((e) => e.energyTeam[0] > (eidolon >= 2 ? 360 : 300)))
+  }
+})
+test('银狼在三个上限实际截断溢出，阿哈升格结束后回到 300', () => {
+  type Args = ConstructorParameters<typeof Planarcadia>
+  for (const eidolon of [0, 1, 2, 6]) {
+    const cfg = party(['1506', '1511', '1502', '1503'])
+    cfg.team[0].eidolon = 2
+    cfg.team[1].eidolon = eidolon
+    const team = cfg.team.map(resolve)
+    const state = team.map(() => ({ energy: 0, gap: 0 }))
+    const field = new Planarcadia(
+      team,
+      null,
+      { advance() {}, extend() {}, punch() {} } as unknown as Args[2],
+      { gainPunch() {} } as unknown as Args[3],
+      state,
+      {} as Args[5],
+      0,
+      0,
+      0,
+      false,
+      [],
+    )
+    field.punch(2000)
+    assert.equal(state[0].energy, 300)
+    field.move(1, 'ult', undefined)
+    // 这里只单测变身后的资源结算，行动入口的扣费由完整战斗测试覆盖。
+    state[0].energy -= team[0].cap
+    field.move(0, 'ult', undefined)
+    field.punch(2000)
+    field.punch(2000)
+    const cap = eidolon >= 2 ? 999 : 360
+    assert.equal(state[0].energy, cap)
+    for (let i = 0; i < Math.floor(cap / 120); i++) assert.equal(field.takeExtra()?.i, 0)
+    assert.equal(field.takeExtra(), undefined)
+    for (let i = 0; i < 3; i++) {
+      field.enter(1)
+      field.leave(1)
+    }
+    assert.equal(state[0].energy, 300)
+  }
+})
+
+test('固定单靶没有战场快照，仍按事件记录阿哈的升格状态', () => {
+  const c = prepareParty(lineupById.get('wolf-aha')!, '极高')('as-3023-4-3', '3111089')
+  c.team[2].eidolon = 2
+  const { events } = play({ ...c, encounter: undefined, cycles: 3 })
+  const first = events.findIndex((e) => e.slot === 2 && e.action === '终结技')
+  assert.ok(first > 0)
+  assert.ok(events.every((e) => !e.frame))
+  assert.ok(events.slice(0, first).every((e) => !e.fixedElationUp))
+  assert.equal(events[first].fixedElationUp, true)
+})
+
 test('压轴与角色愿力分开，星神首次终结技后升格', () => {
   const r = play(example('stage4'))
   const list = r.events.filter((x) => x.av === 0 && x.action.includes('欢愉技'))

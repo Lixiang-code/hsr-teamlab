@@ -7,6 +7,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { acceptsGzip } from './assets'
 import { createGzip } from 'node:zlib'
+import type { BoardManifest } from '../engine/liveBoard'
 
 const revisionPattern = /^[A-Za-z0-9_-]{1,64}$/
 const filePattern =
@@ -43,6 +44,33 @@ async function openPublished(directory: string, name: string) {
   }
 }
 
+// 重建只借用旧榜的发布批次做校验。进度过期、读取失败或已换榜时，照常提供榜单。
+async function rebuildStatus(directory: string, revision: string): Promise<BoardManifest['rebuild']> {
+  const { file, size } = await openPublished(directory, 'rebuild.json')
+  try {
+    if (size > 4096) return
+    const row = JSON.parse(await file.readFile('utf8'))
+    const { phase, updatedAt, done, total } = row
+    const age = Date.now() - updatedAt
+    if (row.revision !== revision || !Number.isSafeInteger(updatedAt) || age < -60000 || age > 600000)
+      return
+    if (phase === 'blocked' || phase === 'cutover') return { phase, updatedAt }
+    if (phase !== 'base' && phase !== 'optimizers' && phase !== 'replay') return
+    if (phase === 'optimizers' && done === undefined && total === undefined) return { phase, updatedAt }
+    if (
+      !Number.isSafeInteger(done) ||
+      !Number.isSafeInteger(total) ||
+      done < 0 ||
+      total <= 0 ||
+      done > total
+    )
+      return
+    return { phase, updatedAt, done, total }
+  } finally {
+    await file.close()
+  }
+}
+
 async function manifest(directory: string, knownFiles?: string | string[]) {
   const { file, size } = await openPublished(directory, 'manifest.json')
   try {
@@ -55,10 +83,12 @@ async function manifest(directory: string, knownFiles?: string | string[]) {
       !revisionPattern.test(data.revision)
     )
       return inactive
-    if (data.transfer?.v !== 1 || !data.transfer.files) return buffer
-    // 同一组文件只需同步进度，避免每三分钟重发全部文件摘要和五批差异索引。
-    data.fileSet = createHash('sha256').update(JSON.stringify(data.transfer.files)).digest('hex')
-    if (knownFiles === data.fileSet) delete data.transfer
+    data.rebuild = await rebuildStatus(directory, data.revision).catch(() => undefined)
+    if (data.transfer?.v === 1 && data.transfer.files) {
+      // 同一组文件只需同步进度，避免每三分钟重发全部文件摘要和五批差异索引。
+      data.fileSet = createHash('sha256').update(JSON.stringify(data.transfer.files)).digest('hex')
+      if (knownFiles === data.fileSet) delete data.transfer
+    }
     return Buffer.from(JSON.stringify(data))
   } finally {
     await file.close()

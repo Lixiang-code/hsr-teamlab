@@ -4,6 +4,7 @@ import {
   better,
   evaluateOrder,
   orderKey,
+  orderBest,
   orderPriority,
   orderRunLimit,
   orderSchema,
@@ -191,4 +192,16 @@ test('同号降分但确实换序，补测能找到其它编号的提升。每�
   assert.deepEqual(changed, { runs: 1, skipped: 'baseline' })
   const none = await evaluateOrder(task, () => formal(2, 120, 100))
   assert.deepEqual(none, { runs: 1, skipped: 'no-crossing' })
+})
+
+test('速通正式榜与仓库技严格同号，即便通关时间只差浮点尾数', () => {
+  const a = { ...formal(3, 105, 52.02754478066098), limit: 600, progress: 1 }
+  const b = { ...formal(4, 105, 52.027544780660975), limit: 600, progress: 1 }
+  assert.equal(better(orderPriority('sprint-as', b), orderPriority('sprint-as', a)), false)
+  assert.equal(orderBest('sprint-as', [a, b]), b)
+  assert.equal(orderBest('sprint-as', [a, { ...a, sample: 4 }]), a)
+  const failed = { ...a, bestAV: null, progress: 0.8 }
+  const further = { ...failed, sample: 4, progress: 0.8000000000000002 }
+  assert.equal(orderBest('sprint-pf', [failed, further]), further)
+  assert.equal(orderBest('sprint-pf', [further, a]), a)
 })

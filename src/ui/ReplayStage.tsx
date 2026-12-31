@@ -297,7 +297,10 @@ export function ReplayStage({
           const hp = frame?.hp[i],
             shield = frame?.shield[i] ?? 0
           const memo = frame?.memos?.find((m) => m.owner === i)
-          const cap = u.id === '1415' && memo ? 12 : resourceLimit(u)
+          const cap =
+            u.id === '1415' && memo
+              ? 12
+              : resourceLimit(u, frame?.elation?.up ?? event.fixedElationUp, team)
           centers.set(i, (i + 0.5) / team.length)
           return (
             <button

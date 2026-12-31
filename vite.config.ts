@@ -11,11 +11,14 @@ const localArt =
 // 大表独立成内容寻址的资源。页面与求解线程使用相同的分块名，UI 变更无需重下整张表。
 function dataChunk(id: string) {
   if (id.endsWith('/engine/relicExpected.json')) return 'relic-expected'
+  if (id.endsWith('/engine/seasonPicks.json')) return 'season-picks'
   if (id.includes('node_modules/zod/')) return 'schema'
 }
 export default defineConfig({
   define: { __HSR_LOCAL_ART__: JSON.stringify(localArt) },
   plugins: [react()],
+  // 本期索引由主页面和两个 Worker 共用。按完整 JSON 打包，避免各自生成字段不同的副本。
+  json: { namedExports: false },
   server: { proxy: { '/api': 'http://127.0.0.1:8897' } },
   worker: {
     format: 'es',

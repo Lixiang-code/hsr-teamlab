@@ -13,6 +13,12 @@ export type BoardTransfer = {
   }[]
 }
 export type BoardManifest = {
+  rebuild?: {
+    phase: 'base' | 'optimizers' | 'replay' | 'cutover' | 'blocked'
+    updatedAt: number
+    done?: number
+    total?: number
+  }
   transfer?: BoardTransfer
   fileSet?: string
   highBudget?: boolean

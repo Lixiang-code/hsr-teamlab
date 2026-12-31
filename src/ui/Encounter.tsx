@@ -912,14 +912,16 @@ export function EncounterFrame({
               <Gauge label="生命" current={frame.hp[i]} cap={frame.maxHP[i]} kind="hp" />
               <Gauge
                 label={
-                  ['1506', '1511'].includes(u.id)
-                    ? resourceName(u.id) + ' · 门槛'
-                    : u.id === '1505'
-                      ? '能量 · 每次消耗 240'
-                      : resourceName(u.id)
+                  u.id === '1506'
+                    ? '隐藏分 · 开大消耗 60'
+                    : u.id === '1511'
+                      ? '愿力 · 门槛'
+                      : u.id === '1505'
+                        ? '能量 · 每次消耗 240'
+                        : resourceName(u.id)
                 }
                 current={event.energyTeam[i]}
-                cap={u.id === '1415' && spirit ? 12 : resourceLimit(u)}
+                cap={u.id === '1415' && spirit ? 12 : resourceLimit(u, frame.elation?.up, team)}
                 kind="energy"
               />
               {victim && (

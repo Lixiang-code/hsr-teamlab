@@ -20,8 +20,39 @@ function optimizationLabel(s: BoardManifest) {
   return '配速优化'
 }
 
-// 页头和弹窗共用同一口径。只有后台优化的三个计数可以相加。
+const phases = {
+  base: '新榜重算',
+  optimizers: '新榜优化',
+  replay: '新榜回放验收',
+  cutover: '新榜发布中',
+  blocked: '新榜待复核',
+}
+
+function formatTime(timestamp: number) {
+  const time = new Date(timestamp)
+  const today = time.toDateString() === new Date().toDateString()
+  return (
+    (today ? '' : time.getMonth() + 1 + ' 月 ' + time.getDate() + ' 日 ') +
+    time.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  )
+}
+
+// 页头和弹窗共用同一口径。独立重建时不混入线上旧榜的完成数。
 export function progressSummary(status: BoardManifest) {
+  const published = formatTime(status.publishedAt)
+  if (status.rebuild) {
+    const { phase, done: shown = 0, total: target = 0 } = status.rebuild
+    return {
+      status,
+      published,
+      budget: false,
+      tuning: false,
+      shown,
+      target,
+      label: phases[phase],
+      percent: target ? percent(shown, target) : undefined,
+    }
+  }
   const budget = !!status.budget && !!status.jobTarget
   const completed = budget ? (status.jobDone ?? 0) : status.completed
   const total = budget ? status.jobTarget! : status.total
@@ -47,15 +78,6 @@ export function progressSummary(status: BoardManifest) {
               : status.kind === 'incremental'
                 ? '增量更新'
                 : '全量更新'
-  const time = new Date(status.publishedAt)
-  const today = time.toDateString() === new Date().toDateString()
-  const published =
-    (today ? '' : time.getMonth() + 1 + ' 月 ' + time.getDate() + ' 日 ') +
-    time.toLocaleTimeString('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
   return { status, published, budget, tuning, shown, target, label, percent: percent(shown, target) }
 }
 
@@ -96,6 +118,37 @@ function Meter({
 
 function ProgressList({ summary }: { summary: Summary }) {
   const { status: s, budget, tuning, shown, target, label } = summary
+  if (s.rebuild) {
+    const { phase, updatedAt } = s.rebuild
+    return (
+      <>
+        {target ? (
+          <Meter
+            primary
+            title={label}
+            value={shown}
+            total={target}
+            unit={phase === 'replay' ? '条' : '项'}
+          />
+        ) : (
+          <strong className={phase === 'blocked' ? 'bp-warning' : undefined}>{label}</strong>
+        )}
+        <div className="bp-rebuild">
+          <p>
+            {phase === 'blocked'
+              ? '新榜尚未通过检查，继续显示当前榜单。'
+              : phase === 'cutover'
+                ? '新榜已通过验收，正在同步成绩与配装。'
+                : '当前榜单仍可查看。新榜通过全部检查后会自动替换。'}
+          </p>
+          <small>
+            进度更新于 {formatTime(updatedAt)}
+            {phase === 'replay' && ' · 按已核对的正式成绩统计'}
+          </small>
+        </div>
+      </>
+    )
+  }
   const wins = (count?: number) => (count == null ? undefined : '胜出 ' + number(count))
   return (
     <>
@@ -126,12 +179,23 @@ function ProgressList({ summary }: { summary: Summary }) {
 
 function ProgressHelp({ summary }: { summary?: Summary }) {
   const s = summary?.status
+  if (s?.rebuild)
+    return (
+      <div className="hsr-help bp-help">
+        <h3>新榜怎样上线</h3>
+        <p>
+          新榜先复用规则一致的成绩，补齐缺项，再优化配速、操作和仓库技。最后逐条回放核对，全部通过后一起更新成绩与配装。
+        </p>
+        <p>百分比只表示当前阶段的进度。验收时每条正式成绩可能要回放多场，按批次更新，耗时会有差异。</p>
+        <p>当前榜的发布时间会保留到切换完成。页面每 3 分钟检查一次更新，刷新不会重复计算。</p>
+      </div>
+    )
   return (
     <div className="hsr-help bp-help">
       <h3>正式仿真与发布</h3>
       <p>
-        进度对应上次发布的榜单。重建期间保留原榜，新榜通过校验后才会替换。服务器先给每队每档跑出第一条记录，再轮流补充配装和样本。每
-        3 分钟检查更新，浏览、刷新或切换档位都不会启动推演。
+        进度对应上次发布的榜单。服务器先给每队每档跑出第一条记录，再轮流补充配装和样本。每 3
+        分钟检查更新，浏览、刷新或切换档位都不会启动推演。
       </p>
       <p>
         正式仿真按有效场次统计。一个队伍档位在所有节点都有成绩才算覆盖。「待更新」表示还在补样本，期间保留旧成绩。配装和分数同时发布。
@@ -221,7 +285,12 @@ export function BoardProgress({ summary, failed }: { summary?: Summary; failed: 
             )}
             {summary && <ProgressList summary={summary} />}
             <div className="bp-footer">
-              {summary && <span>{summary.published} 发布</span>}
+              {summary && (
+                <span>
+                  {summary.status.rebuild && '当前榜 '}
+                  {summary.published} 发布
+                </span>
+              )}
               <button
                 type="button"
                 className="link"

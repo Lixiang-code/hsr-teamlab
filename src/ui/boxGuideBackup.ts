@@ -10,7 +10,14 @@ import { z } from '../engine/schema'
 import { outgoingTargets, seasonTargets } from '../engine/seasonTargets'
 import { getStage } from '../engine/stages'
 import { benchGrades } from '../engine/teamBench'
-import { gearRevision, guideHistory, guideRevision, guideSpace, mergeGuide } from './boxGuideCache'
+import {
+  gearRevision,
+  guideHistory,
+  guideRevision,
+  guideSpace,
+  mergeGuide,
+  staleSilver,
+} from './boxGuideCache'
 import { guideSettings, normalizeGuideSettings, saveGuideSettings } from './boxGuideSettings'
 
 const targets = new Map([...outgoingTargets, ...seasonTargets].map((t) => [t.id, t]))
@@ -71,9 +78,10 @@ export function unpackGuideRow(input: unknown, box: PersonalBox, grade: GuideGra
 
 // 保留原始库存的可移植标识。IndexedDB 的键在有无 Web Crypto 的设备上不同，不能直接搬运。
 const rules = [guideRevision, version, autoVersion, gearRevision].join('/')
+const priorRules = [guideRevision, version, autoVersion, 2].join('/')
 const archive = z.strictObject({
   schema: z.literal(1),
-  rules: z.literal(rules),
+  rules: z.literal([rules, priorRules]),
   inventory: z.string(),
   settings: z.object({ mode: text, scope: text, grade: z.enum(benchGrades) }),
   groups: z
@@ -106,21 +114,32 @@ export function inspectGuideBackup(input: unknown, box: PersonalBox) {
   const data = archive.parse(input)
   if (data.inventory !== JSON.stringify(box)) throw Error('试算库存已变化')
   let count = 0,
-    runs = 0
+    runs = 0,
+    skipped = 0
   const grades = new Set<GuideGrade>()
-  for (const { grade, rows } of data.groups) {
+  for (const group of data.groups) {
+    const { grade, rows } = group
     if (grades.has(grade)) throw Error('重复档位')
     grades.add(grade)
     const keys = new Set<string>()
-    for (const row of rows) {
+    group.rows = rows.filter((row) => {
       const { key, trials, damage } = packed.parse(row)
       if (keys.has(key) || trials.length !== damage.length) throw Error('试算样本无效')
       keys.add(key)
+      if (
+        data.rules === priorRules &&
+        rowKey.parse(JSON.parse(key))[2].some(([id]) => staleSilver(id, 2))
+      ) {
+        skipped++
+        return false
+      }
       count++
       runs += trials.length
-    }
+      return true
+    })
   }
-  return { data, count, runs }
+  data.groups = data.groups.filter((g) => g.rows.length)
+  return { data, count, runs, skipped }
 }
 
 export async function restoreGuideBackup(

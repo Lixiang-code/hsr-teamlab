@@ -52,11 +52,29 @@ def sync():
     if os.getenv('BOARD_SSH_IDENTITY'):
         ssh.extend(['-o', 'IdentitiesOnly=yes', '-i', os.environ['BOARD_SSH_IDENTITY']])
     ssh.append(host)
-    raw = subprocess.check_output(ssh + ['cat ' + shlex.quote(source + '/manifest.json')], timeout=30)
+    # 进度独立于正式数据，复用一次连接。同一批次也要同步进度及其撤销。
+    manifest_path = shlex.quote(source + '/manifest.json')
+    progress_path = shlex.quote(source + '/rebuild.json')
+    command = (f"cat {manifest_path} || exit 1; "
+               f"if test -f {progress_path} && ! test -L {progress_path}; then "
+               f"printf '\\000'; head -c 4097 {progress_path} || :; fi")
+    response = subprocess.check_output(ssh + [command], timeout=30)
+    raw, _, progress = response.partition(b'\0')
     meta = json.loads(raw)
     rev = meta.get('revision', '')
     if not REVISION.fullmatch(rev) or meta.get('active') is not True:
         raise ValueError('未知发布批次')
+    status = dest / 'rebuild.json'
+    try:
+        if progress and len(progress) <= 4096:
+            with tempfile.NamedTemporaryFile(dir=dest, delete=False) as tmp:
+                tmp.write(progress)
+                os.fchmod(tmp.fileno(), 0o644)
+            os.replace(tmp.name, status)
+        else:
+            status.unlink(missing_ok=True)
+    except OSError as err:
+        print('暂时无法更新重建进度', err, file=sys.stderr)
     current = dest / 'manifest.json'
     if current.exists() and json.loads(current.read_bytes()).get('revision') == rev:
         print('当前已是最新批次', rev)

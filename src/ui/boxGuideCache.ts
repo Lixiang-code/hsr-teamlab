@@ -9,7 +9,10 @@ import type { PersonalBox } from '../engine/personalBox'
 import type { SeasonTarget } from '../engine/seasonTargets'
 
 export const guideRevision = 'guide-1'
-export const gearRevision = 2
+export const gearRevision = 3
+// 旧版银狼开大未扣隐藏分，升格上限也偏高。其它队伍的实测可以继续使用。
+export const staleSilver = (heroId: string, revision?: number) =>
+  (revision ?? 0) < 3 && heroId === '1506'
 // 每套实际库存、遗器档与引擎规则独立。切换试算范围不影响试过的编号。
 export async function guideSpace(box: PersonalBox, grade: GuideGrade) {
   const data = JSON.stringify([guideRevision, version, autoVersion, grade, box])
@@ -33,8 +36,10 @@ export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
   const bodies = new Map<string, string>()
   const unchanged = new Map<string, boolean>()
   return rows.filter((row) => {
-    if (row.gearRevision !== undefined) return row.gearRevision === gearRevision
     const { team } = row.config
+    if (team.some((m) => staleSilver(m.id, row.gearRevision))) return false
+    if (row.gearRevision !== undefined)
+      return row.gearRevision === 2 || row.gearRevision === gearRevision
     const party = team.map((m) => m.id).join('/')
     return team.every((m) => {
       const role = [m.id, m.relicRole, m.eidolon].join('/')
@@ -57,8 +62,8 @@ export type GuideCheckpoint = {
   started: number
   progress?: GuideProgress
 }
-function jobKey(space: string, nodes: SeasonTarget[]) {
-  return [space + '/task-' + gearRevision, ...nodes.map((t) => t.id)]
+function jobKey(space: string, nodes: SeasonTarget[], revision = gearRevision) {
+  return [space + '/task-' + revision, ...nodes.map((t) => t.id)]
 }
 export async function guideHistory(space: string, nodes: SeasonTarget[], grade: GuideGrade) {
   const db = await open()
@@ -76,21 +81,27 @@ export async function guideHistory(space: string, nodes: SeasonTarget[], grade: 
     )
     return groups.flat()
   }
-  const job = new Promise<GuideCheckpoint | undefined>((resolve, reject) => {
-    const req = store.get(jobKey(space, nodes))
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-  const [rows, hints, checkpoint] = await Promise.all([
+  const job = (revision: number) =>
+    new Promise<GuideCheckpoint | undefined>((resolve, reject) => {
+      const req = store.get(jobKey(space, nodes, revision))
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+  const [rows, hints, checkpoint, previous] = await Promise.all([
     read<Stored>(space),
     read<GuideHint>(hintSpace(space)),
-    job,
+    job(gearRevision),
+    job(2),
   ])
   const valid = currentGuideRows(rows, grade)
+  const silverChanged = rows.some((r) => r.config.team.some((m) => staleSilver(m.id, r.gearRevision)))
   const keys = new Set(valid.map((r) => r.key))
   return {
     rows: valid,
-    checkpoint,
+    checkpoint:
+      checkpoint ??
+      (previous && silverChanged ? { ...previous, finished: false, progress: undefined } : previous),
+    silverChanged: silverChanged && !checkpoint,
     hints: Object.fromEntries(hints.filter((h) => keys.has(h.key)).map((h) => [h.key, h.retry])),
   }
 }
