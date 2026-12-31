@@ -77,8 +77,8 @@ export const kitNotes: Record<string, { active: string; limits: string }> = {
     limits: '连续战技中途的插大和自动退出门槛待核',
   },
   '1410': {
-    active: '四种持续伤害、结界和独立追加物理持续伤害',
-    limits: '战技两段暂按均分，多源引爆和状态刷新待核',
+    active: '四种持续伤害、结界追加物理持续伤害与昔涟强化普攻联动',
+    limits: '战技两段暂按均分。海洋之诗按每个受击目标追加一次，触发段数待核',
   },
   '1412': {
     active: '军功、爵位、奇袭与单体技能复制',

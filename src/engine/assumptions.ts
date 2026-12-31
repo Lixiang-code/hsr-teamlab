@@ -1,6 +1,7 @@
 import { z } from './schema'
 // 仅用于对照尚缺可复核证据的判定。缺省均沿用主模型，不影响旧方案。
 export const rulesSchema = z.strictObject({
+  oceanPerHit: z.boolean().optional(),
   pulseFirst: z.boolean().optional(),
   pearl60: z.boolean().optional(),
   ahaRefill: z.boolean().optional(),
@@ -22,7 +23,19 @@ export const assumptions: {
   base: string
   alternate: string
   requires: [string, number][]
+  requireAll?: true
 }[] = [
+  {
+    key: 'oceanPerHit',
+    requireAll: true,
+    title: '昔涟强化普攻 · 海洋之诗与海瑟音结界',
+    base: '每个受击目标触发一次',
+    alternate: '每段命中触发一次',
+    requires: [
+      ['1415', 0],
+      ['1410', 0],
+    ],
+  },
   {
     key: 'pulseFirst',
     title: '姬子·启行 E6 · 首次轨道脉冲',
@@ -91,6 +104,7 @@ export const assumptions: {
   },
   {
     key: 'huohuoFirst',
+    requireAll: true,
     title: '符玄 E2 与藿藿 E2 同时在场',
     base: '站位在前者优先',
     alternate: '站位在后者优先',
@@ -130,6 +144,14 @@ export const assumptions: {
     requires: [['1214', 2]],
   },
 ]
+
+export function ruleApplies(
+  rule: (typeof assumptions)[number],
+  team: readonly { id: string; eidolon?: number }[],
+) {
+  const used = ([id, n]: [string, number]) => team.some((m) => m.id === id && (m.eidolon ?? 0) >= n)
+  return rule.requireAll ? rule.requires.every(used) : rule.requires.some(used)
+}
 
 export function primaryRule(key: keyof Rules, team: readonly { id: string }[]) {
   if (key === 'separateSeele' || key === 'separateSushang') return true

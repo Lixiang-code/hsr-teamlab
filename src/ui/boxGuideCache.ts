@@ -9,10 +9,14 @@ import type { PersonalBox } from '../engine/personalBox'
 import type { SeasonTarget } from '../engine/seasonTargets'
 
 export const guideRevision = 'guide-1'
-export const gearRevision = 3
-// 旧版银狼开大未扣隐藏分，升格上限也偏高。其它队伍的实测可以继续使用。
-export const staleSilver = (heroId: string, revision?: number) =>
-  (revision ?? 0) < 3 && heroId === '1506'
+export const gearRevision = 4
+// 只淘汰实际受机制修正影响的队伍。单独上阵的昔涟或海瑟音仍可沿用原成绩。
+export function staleTeam(ids: string[], revision = 0) {
+  return (
+    (revision < 3 && ids.includes('1506')) ||
+    (revision < 4 && ids.includes('1410') && ids.includes('1415'))
+  )
+}
 // 每套实际库存、遗器档与引擎规则独立。切换试算范围不影响试过的编号。
 export async function guideSpace(box: PersonalBox, grade: GuideGrade) {
   const data = JSON.stringify([guideRevision, version, autoVersion, grade, box])
@@ -37,9 +41,14 @@ export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
   const unchanged = new Map<string, boolean>()
   return rows.filter((row) => {
     const { team } = row.config
-    if (team.some((m) => staleSilver(m.id, row.gearRevision))) return false
-    if (row.gearRevision !== undefined)
-      return row.gearRevision === 2 || row.gearRevision === gearRevision
+    if (
+      staleTeam(
+        team.map((m) => m.id),
+        row.gearRevision,
+      )
+    )
+      return false
+    if (row.gearRevision !== undefined) return [2, 3, gearRevision].includes(row.gearRevision)
     const party = team.map((m) => m.id).join('/')
     return team.every((m) => {
       const role = [m.id, m.relicRole, m.eidolon].join('/')
@@ -87,21 +96,28 @@ export async function guideHistory(space: string, nodes: SeasonTarget[], grade: 
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
     })
-  const [rows, hints, checkpoint, previous] = await Promise.all([
+  const [rows, hints, checkpoint, last, legacy] = await Promise.all([
     read<Stored>(space),
     read<GuideHint>(hintSpace(space)),
     job(gearRevision),
+    job(3),
     job(2),
   ])
   const valid = currentGuideRows(rows, grade)
-  const silverChanged = rows.some((r) => r.config.team.some((m) => staleSilver(m.id, r.gearRevision)))
+  const previous = last ?? legacy
+  const rulesChanged = rows.some((r) =>
+    staleTeam(
+      r.config.team.map((m) => m.id),
+      r.gearRevision,
+    ),
+  )
   const keys = new Set(valid.map((r) => r.key))
   return {
     rows: valid,
     checkpoint:
       checkpoint ??
-      (previous && silverChanged ? { ...previous, finished: false, progress: undefined } : previous),
-    silverChanged: silverChanged && !checkpoint,
+      (previous && rulesChanged ? { ...previous, finished: false, progress: undefined } : previous),
+    rulesChanged: rulesChanged && !checkpoint,
     hints: Object.fromEntries(hints.filter((h) => keys.has(h.key)).map((h) => [h.key, h.retry])),
   }
 }

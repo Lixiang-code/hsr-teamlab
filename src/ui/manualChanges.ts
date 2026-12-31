@@ -18,7 +18,7 @@ import {
   relicKit,
 } from '../engine/relics'
 import { stat, fmt } from './numbers'
-import { assumptions } from '../engine/assumptions'
+import { assumptions, ruleApplies } from '../engine/assumptions'
 
 export type Change = { name: string; old: string; next: string }
 export type ChangeGroup = { id?: string; name: string; changes: Change[]; note?: string }
@@ -358,11 +358,7 @@ function retainSetting(
     if (!c.encounter || !old.encounter) return
     if (
       k === 'rules' &&
-      assumptions.some(
-        (a) =>
-          old.encounter?.rules?.[a.key] !== undefined &&
-          !a.requires.some(([id, n]) => c.team.some((m) => m.id === id && (m.eidolon ?? 0) >= n)),
-      )
+      assumptions.some((a) => old.encounter?.rules?.[a.key] !== undefined && !ruleApplies(a, c.team))
     )
       return
     c.encounter = { ...c.encounter, [k]: old.encounter[k] }

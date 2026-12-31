@@ -135,3 +135,39 @@ test('已登记的种子和历史换位组合不会消耗普通、预筛、救�
   assert.equal(result.candidates.length, 1)
   assert.equal(rosterKey(result.candidates[0].team), key)
 })
+
+test('海洋之诗在交叉轮覆盖双持续伤害、双辅助和生存变体，已收录队不重复提名', () => {
+  const source = [...lines, propose(['1005', '1307', '1410', '1217'])]
+  const opened = new Set<string>()
+  for (let i = 0; i < 16; i++) {
+    const entry = discoveryPool({ ...input, lines: source, cycle: 3 + 20 * i })
+    assert.deepEqual(entry.required, ['1410', '1415'])
+    assert.equal(new Set(entry.pool.map(identity)).size, 8)
+    assert.equal(entry.pool.filter((id) => profiles[id].role === '生存').length, 1)
+    assert.ok(!entry.pool.includes('1222'), '灵砂不参与海洋之诗定向探索')
+    assert.ok(entry.opening?.every((id) => entry.pool.includes(id)))
+    opened.add(rosterKey(entry.opening!))
+  }
+  assert.equal(opened.size, 16)
+  for (const pair of [
+    ['1307', '1005'],
+    ['1403', '1512'],
+    ['1307', '1409'],
+    ['1307', '1217'],
+    ['1005', '1217'],
+  ])
+    assert.ok(opened.has(rosterKey(['1410', '1415', ...pair])))
+  const pool = discoveryPool({ ...input, lines: source, cycle: 3 })
+  const next = discoveryPool({ ...input, lines: [...source, propose(pool.opening!)], cycle: 3 })
+  assert.notEqual(rosterKey(next.opening!), rosterKey(pool.opening!))
+  const checked = new Set<string>()
+  const result = scout(
+    { ...pool, node: target.id, tier: 1, source, history, budget: 60, skipKnown: true },
+    (l, _g, _roles, _stage, sample) => {
+      checked.add(rosterKey(l.team))
+      return { ...row(l.id, 100), sample, intact: true, wipe: false, kills: 1 }
+    },
+  )
+  assert.equal([...checked][0], rosterKey(pool.opening!))
+  assert.ok(result.stats.runs <= 60)
+})

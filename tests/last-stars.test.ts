@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alternateRule, assumptions, primaryRule, type Rules } from '../src/engine/assumptions'
+import {
+  alternateRule,
+  assumptions,
+  primaryRule,
+  ruleApplies,
+  type Rules,
+} from '../src/engine/assumptions'
 import {
   configSchema,
   defaultConfig,
@@ -71,7 +77,7 @@ function party(team: Member[], rules: Rules = {}) {
 
 test('第一批的 13 个星魂边界各有默认规则，十个开关覆盖 12 阶，希儿六魂按击杀来源单独对照', () => {
   const first = assumptions.filter((x) =>
-    x.requires.every(([id]) => !id.startsWith('15') && id !== '8009'),
+    x.requires.every(([id, rank]) => rank > 0 && !id.startsWith('15') && id !== '8009'),
   )
   assert.equal(first.length, 10)
   const pairs = first.flatMap((x) => x.requires.map(([id, e]) => id + '-' + e)).sort()
@@ -306,4 +312,13 @@ test('希儿 E6 与 E5 对照，队友收尾从零次变一次，本人收尾仍
     near(own[0].av, 0)
     assert.equal(own[0].frame!.wave, 2)
   }
+})
+
+test('海洋之诗分段对照仅限昔涟和海瑟音同时在队，默认逐目标', () => {
+  const rule = assumptions.find((r) => r.key === 'oceanPerHit')!
+  const pair = [{ id: '1410' }, { id: '1415' }]
+  assert.ok(ruleApplies(rule, pair))
+  for (const member of pair) assert.equal(ruleApplies(rule, [member]), false)
+  assert.equal(primaryRule(rule.key, pair), false)
+  assert.ok(alternateRule(rule.key, { oceanPerHit: true }, pair))
 })

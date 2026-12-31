@@ -16,7 +16,7 @@ import {
   guideRevision,
   guideSpace,
   mergeGuide,
-  staleSilver,
+  staleTeam,
 } from './boxGuideCache'
 import { guideSettings, normalizeGuideSettings, saveGuideSettings } from './boxGuideSettings'
 
@@ -78,10 +78,11 @@ export function unpackGuideRow(input: unknown, box: PersonalBox, grade: GuideGra
 
 // 保留原始库存的可移植标识。IndexedDB 的键在有无 Web Crypto 的设备上不同，不能直接搬运。
 const rules = [guideRevision, version, autoVersion, gearRevision].join('/')
-const priorRules = [guideRevision, version, autoVersion, 2].join('/')
+const v3Rules = [guideRevision, version, autoVersion, 3].join('/')
+const v2Rules = [guideRevision, version, autoVersion, 2].join('/')
 const archive = z.strictObject({
   schema: z.literal(1),
-  rules: z.literal([rules, priorRules]),
+  rules: z.literal([rules, v3Rules, v2Rules]),
   inventory: z.string(),
   settings: z.object({ mode: text, scope: text, grade: z.enum(benchGrades) }),
   groups: z
@@ -127,8 +128,11 @@ export function inspectGuideBackup(input: unknown, box: PersonalBox) {
       if (keys.has(key) || trials.length !== damage.length) throw Error('试算样本无效')
       keys.add(key)
       if (
-        data.rules === priorRules &&
-        rowKey.parse(JSON.parse(key))[2].some(([id]) => staleSilver(id, 2))
+        data.rules !== rules &&
+        staleTeam(
+          rowKey.parse(JSON.parse(key))[2].map(([id]) => id),
+          data.rules === v2Rules ? 2 : 3,
+        )
       ) {
         skipped++
         return false

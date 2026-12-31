@@ -981,11 +981,12 @@ function simulate(
           modern?.inflict()
         },
         trueDamage: (i, label, n) => talentDamage(i, label, n, false, 'true'),
+        oceanEcho: (trigger) => zoneEcho('海洋之诗', trigger),
         direct: (i, label, raw, el = team[i].c.element, noCrit = false) => {
-          if (!alive(i) || fight?.targetGone) return
+          if (!alive(i) || fight?.targetGone) return 0
           const x = offensive(i)
           const crit = !noCrit && roll(cfg.seed, sample, +team[i].id, bonusSerial++, 81454) < x.rate
-          talentDamage(
+          return talentDamage(
             i,
             label,
             direct({
@@ -2162,6 +2163,27 @@ function simulate(
       clock?.add('新目标补位', '目标 ' + fight.targetNumber + ' · 新目标行动路程 10000，队伍时钟不重置')
     }
   }
+  // 结界的额外物理持续伤害共用单次攻击上限。海洋之诗的特殊触发不遍历目标身上的持续状态。
+  function zoneEcho(effect: string, trigger: string, hits = 1) {
+    if (!fight || !era) return
+    const target = fight.foe.instance
+    for (let j = 0; j < hits; j++) {
+      if (fight.done || fight.targetGone || fight.foe.instance !== target) break
+      const echo = era.dotEcho(effect)
+      if (!echo) break
+      const name = '海瑟音 · 结界'
+      tickAll(
+        [
+          {
+            slot: echo.slot,
+            damage: tickDamage(echo.slot, echo.ratio, Infinity, false, name),
+            effect: name,
+          },
+        ],
+        trigger,
+      )
+    }
+  }
   function tickAll(ticks: Tick[], trigger: string) {
     if (!fight) return
     for (const tick of ticks) {
@@ -2198,20 +2220,7 @@ function simulate(
         legacy.transfer(dmg, weatherHooks)
         focus(back)
       }
-      if (era && !ice && !fight.targetGone) {
-        const echo = era.dotEcho(tick.effect)
-        if (echo)
-          tickAll(
-            [
-              {
-                slot: echo.slot,
-                damage: tickDamage(echo.slot, echo.ratio, Infinity, false, '海瑟音 · 结界'),
-                effect: '海瑟音 · 结界',
-              },
-            ],
-            '持续伤害联动',
-          )
-      }
+      if (era && !ice && !fight.targetGone) zoneEcho(tick.effect, '持续伤害联动')
       if (tick.effect === '奥迹' && trigger === '回合开始' && fight.multiple) {
         const center = fight.index,
           live = fight.foes.map((x, j) => (x.hp > 0 || j === center ? j : -1)).filter((j) => j >= 0)
@@ -3425,6 +3434,18 @@ function simulate(
         bonus: 0,
       },
     ]
+    // 3.7 起的实测联动。按造成伤害的角色区分，德谬歌的花与箭、全队真伤均不算昔涟本人出手。
+    // 在结算击杀前记录命中实例，防止换阶段或新补位继承上一条血的触发。
+    const oceanExtra = extra > 0 && owner?.id === '1415' && !sprite && era?.oceanActive
+    const ocean =
+      fight && (third?.oceanBasic || oceanExtra)
+        ? affected.map((t) => ({
+            index: t.index,
+            instance: fight.foes[t.index].instance,
+            hits: third?.oceanBasic && t.damage > 0 ? (rules?.oceanPerHit ? t.count : 1) : 0,
+            extra: oceanExtra && t.index === mainIndex,
+          }))
+        : undefined
     for (const [order, t] of affected.entries()) {
       focus(t.index)
       if (order && id === '1106' && ult && lands(val(u, 'ult', 3), 800)) defense.set(2)
@@ -3883,6 +3904,15 @@ function simulate(
     fight.boss.elation4 = false
     fight.boss.sprite4 = false
     era?.overlays(i, attack, affected, third, damage, extraMemo)
+    if (ocean) {
+      for (const hit of ocean) {
+        if (fight.foes[hit.index]?.instance !== hit.instance) continue
+        focus(hit.index)
+        if (hit.hits) zoneEcho('海洋之诗', '昔涟强化普攻', hit.hits)
+        if (hit.extra && fight.foe.instance === hit.instance) zoneEcho('海洋之诗', '昔涟 · 停云赐福')
+      }
+      focus(mainIndex)
+    }
     if (count) modern?.overlays(i, attack, affected, mod, lastHitTarget)
     for (const t of butterflies) {
       if (!t.value) continue
@@ -3944,7 +3974,7 @@ function simulate(
     isBreak: boolean,
     mask: number | 'true' = isBreak ? 0 : tag.additional,
   ) {
-    if (fight?.done || fight?.targetGone || amount <= 0 || !alive(i)) return
+    if (fight?.done || fight?.targetGone || amount <= 0 || !alive(i)) return 0
     if (!isBreak && mask !== 'true' && life?.polluxStruggling(i)) amount *= 0.1
     const actual = !fight
       ? amount
@@ -3958,6 +3988,7 @@ function simulate(
       breakDamage: isBreak ? actual : 0,
     })
     defeat(i, 'bonus')
+    return actual
   }
   const counterActions: { index: number; instance: number; move: EnemyMove }[] = []
   function guardReward() {

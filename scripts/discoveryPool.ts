@@ -6,6 +6,7 @@ import type { SeasonTarget } from '../src/engine/seasonTargets'
 import { starGroup } from '../src/engine/gradeStars'
 import { budgetCap, outfitStars } from '../src/engine/teamBudget'
 import { benchGrades } from '../src/engine/teamBench'
+import { oceanOpening } from './oceanTeams'
 import { relations, rosterKey, validatePool } from './scoutGroups'
 
 type Input = {
@@ -76,6 +77,11 @@ export function discoveryPool({ lines, history, target, tier, cycle, seen }: Inp
   if (history.id !== target.id || !Array.isArray(history.rows[tier]) || !benchGrades[tier])
     throw Error('探索必须使用同关卡、同档位的赛季数据')
   if (!Number.isSafeInteger(cycle) || cycle < 0) throw Error('探索轮次应是非负整数')
+  // 每四次交叉轮留一次给不会进入常规输出轮询的海瑟音。沿用同一场次预算和去重。
+  if (cycle % 20 === 3) {
+    const ocean = oceanOpening(lines, target, Math.floor(cycle / 20))
+    if (ocean) return ocean
+  }
   const byID = new Map(lines.map((l) => [l.id, l]))
   const keys = new Set<string>()
   const ranked = [...history.rows[tier]]

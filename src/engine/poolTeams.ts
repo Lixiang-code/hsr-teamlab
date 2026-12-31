@@ -1,5 +1,5 @@
 import { configSchema, identity, memberSchema, type Config, type Member } from './model'
-import { assumptions, alternateRule, primaryRule } from './assumptions'
+import { assumptions, alternateRule, primaryRule, ruleApplies } from './assumptions'
 import { pointLimit } from './capacity'
 import { allocateCones, coneConflicts, fixedCone } from './coneAllocation'
 import { duplicateCones } from './coneTypes'
@@ -68,9 +68,7 @@ export function poolConfig(input: Config, party: Member[], opening: OpeningMode)
         : []
   // 默认由站位决定的触发顺序，换人后仍然按新站位计算。只传递用户显式覆盖的选项。
   const overrides = assumptions.filter(
-    ({ key, requires }) =>
-      alternateRule(key, encounter.rules, input.team) &&
-      requires.some(([id, level]) => team.some((m) => m.id === id && (m.eidolon ?? 0) >= level)),
+    (rule) => alternateRule(rule.key, encounter.rules, input.team) && ruleApplies(rule, team),
   )
   const rules = Object.fromEntries(overrides.map(({ key }) => [key, !primaryRule(key, team)]))
   return {

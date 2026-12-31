@@ -31,7 +31,7 @@
 | 3.5 [刻律德菈](https://wikiwiki.jp/star-rail/ケリュドラ#discussion_auto) | 主要输出已持有军功时仍可用最后一点续技。 | 满能开大。同档输出按面板攻击力及预设受益人比较。[多输出、风堇同队的偏差记录](https://www.reddit.com/r/HonkaiStarRail/comments/1qa2qpk/)表明实际选人可能变化。 |
 | 3.6 [长夜月](https://wikiwiki.jp/star-rail/長夜月) | 战技耗血，无需预留点数。长夜不在时重新召唤，在场时继续积累忆质。 | 满能即开，不主动等长夜自毁。未确认自动会否因极低血量保留战技。 |
 | 3.6 [丹恒·腾荒](https://wikiwiki.jp/star-rail/丹恒・騰荒#discussion_auto) | 没有同袍或有在场队员无盾时补战技。其他情况三点及以上叠盾，至多两点普攻。刷新时重新选人。 | 持续伤害队中卡芙卡、海瑟音同时可选时优先卡芙卡，即使海瑟音攻击更高。[英文玩家对照](https://www.reddit.com/r/DanhengMains/comments/1oibmbv/)也记录了主动切回卡芙卡。终结技未设置等破盾条件。 |
-| 3.7 [昔涟](https://www.icy-veins.com/honkai-star-rail/cyrene-guide-best-builds) | 第一次开大前有点优先战技，首次开大后的自然行动仅使用强化普攻。 | 首次激活需 24 追忆，每次实扣 12。赠诗、故事和主动花与箭分别处理。非黄金裔主输出在增益仍生效时也可重复得到赐福。 |
+| 3.7 [昔涟](https://www.icy-veins.com/honkai-star-rail/cyrene-guide-best-builds) | 第一次开大前有点优先战技，首次开大后的自然行动仅使用强化普攻。 | 首次激活需 24 追忆，每次实扣 12。赠诗、故事和主动花与箭分别处理。[持续伤害队](cyrene-ocean.md)拟合优先给海瑟音补暖流。非黄金裔主输出在增益仍生效时也可重复得到赐福。 |
 | 3.8 [大丽花](https://wikiwiki.jp/star-rail/ダリア#discussion_auto) | 无结界时补战技。结界仍在时单敌普攻，多敌有富余点数才打扩散。 | 终结技有资格即开。富余点数暂取三点，共舞者按自身以外击破特攻最高者拟合。 |
 
 ## 忆灵与召唤物

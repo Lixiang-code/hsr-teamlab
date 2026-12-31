@@ -37,7 +37,7 @@ import { grades, budgets, subKeys, type Grade } from '../engine/relicTypes'
 import { pointLimit } from '../engine/capacity'
 import { CalculationSwitch, EstimateResult, ErrorSelect, initialPrecision } from './Estimate'
 import type { Estimate } from '../engine/estimate'
-import { assumptions, alternateRule, primaryRule } from '../engine/assumptions'
+import { assumptions, alternateRule, primaryRule, ruleApplies } from '../engine/assumptions'
 import { EidolonNotes } from './Eidolons'
 import { deferred } from './Deferred'
 import { kitNotes } from '../engine/coverage'
@@ -453,9 +453,7 @@ function App() {
       c = { ...c, encounter: { ...c.encounter, moc: undefined } }
     if (!c.encounter?.moc && !c.encounter?.challenge && c.cycles > 10) c = { ...c, cycles: 10 }
     if (c.encounter?.rules) {
-      const flags = assumptions.filter((a) =>
-        a.requires.some(([id, n]) => c.team.some((x) => x.id === id && (x.eidolon ?? 0) >= n)),
-      )
+      const flags = assumptions.filter((x) => ruleApplies(x, c.team))
       const active = Object.fromEntries(
         flags
           .filter((x) => alternateRule(x.key, c.encounter?.rules, c.team))

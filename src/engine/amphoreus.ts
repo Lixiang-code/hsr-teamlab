@@ -29,7 +29,8 @@ type Hooks = {
   clear: (i: number) => void
   note?: (a: string, b: string) => void
   inflict: (i: number) => void
-  direct: (i: number, name: string, raw: number, element?: string, ignoreCrit?: boolean) => void
+  direct: (i: number, name: string, raw: number, element?: string, ignoreCrit?: boolean) => number
+  oceanEcho: (trigger: string) => void
   trueDamage: (i: number, name: string, n: number) => void
   dot: (i: number, ratio: number) => void
   fixed: (i: number, loss: number, el: string) => void
@@ -65,6 +66,7 @@ export type Move3 = Choice &
     reading?: number
     aim?: number
     offField?: boolean
+    oceanBasic?: boolean
     renewBody?: boolean
     forceCrit?: boolean
   }
@@ -1169,10 +1171,21 @@ export class Amphoreus {
       m = this.spirit('1415')
     if (!m) return
     const available = this.living().filter((k) => k !== i)
-    const k = this.smart
-      ? ([this.best(i), ...available].find((j) => !this.poetry.has(j) && heirs.has(this.team[j].id)) ??
-        this.best(i))
-      : this.autoPoem(i, available)
+    // 持续伤害队的拟合手法。卡芙卡的通用赐福可重复，不能让她一直抢走海洋之诗。
+    // 暖流在下一次攻击后才消耗，首大连放期间不重复覆盖。保留白厄的变身优先级。
+    const ocean = available.find((j) => this.team[j].id === '1410')
+    const renew =
+      ocean !== undefined &&
+      !this.at(ocean).has('暖流') &&
+      !this.e('1408') &&
+      (this.e('1005') || this.e('1307') || ocean === 0)
+    const k = renew
+      ? ocean
+      : this.smart
+        ? ([this.best(i), ...available].find(
+            (j) => !this.poetry.has(j) && heirs.has(this.team[j].id),
+          ) ?? this.best(i))
+        : this.autoPoem(i, available)
     if (k < 0) this.dance(i, false)
     else this.gift(i, k, m)
     if (++this.story >= 3) {
@@ -2441,6 +2454,7 @@ export class Amphoreus {
           if (this.memo.active(i))
             set({
               label: '强化普攻',
+              oceanBasic: this.oceanActive,
               mult: pct(u, '08') + pct(u, '08', 2),
               hpScale: true,
               toughness: 15,
@@ -2494,6 +2508,9 @@ export class Amphoreus {
   }
   get dotFactor() {
     return this.e('1410', 1) ? 1.16 : 1
+  }
+  get oceanActive() {
+    return this.e('1415') && this.on('1410', '海洋') && this.on('1410', '潮汐')
   }
   dotEcho(effect: string) {
     const i = this.owner('1410'),
@@ -2947,12 +2964,21 @@ export class Amphoreus {
         if (id === '1410' && (a === 'ult' || this.poetry.has(i)))
           this.h.dot(i, a === 'ult' ? 1.5 : val(this.unit('1415'), 'm22', a === 'skill' ? 2 : 1))
         if (id === '1414' && this.companion >= 0 && this.alive(this.companion)) {
-          if (r?.tag === '龙灵')
-            this.h.direct(
+          if (r?.tag === '龙灵') {
+            const instance = f.foe.instance
+            const dealt = this.h.direct(
               this.companion,
               '龙灵 · 同袍',
               this.h.atk(this.companion) * val(u, 'ult', 7) * (has(u, 2) ? 2 : 1),
             )
+            if (
+              dealt > 0 &&
+              this.team[this.companion].id === '1415' &&
+              this.oceanActive &&
+              f.foe.instance === instance
+            )
+              this.h.oceanEcho('昔涟 · 龙灵同袍')
+          }
           if (r?.tag === '龙灵' && this.earth > 0)
             this.h.direct(
               this.companion,

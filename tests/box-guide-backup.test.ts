@@ -131,3 +131,30 @@ test('预览按档位统计场次，拒绝另一份库存、旧规则与同档�
   const duplicate = { ...group, rows: [...group.rows, ...group.rows] }
   assert.throws(() => inspectGuideBackup({ ...guide, groups: [duplicate] }, box))
 })
+
+test('海洋之诗修正只让海瑟音与昔涟同队的旧成绩失效', () => {
+  const team = ['1410', '1415', '1005', '1307'] as [string, string, string, string]
+  const inventory = team.reduce((b, id) => setHero(b, id, 0), box)
+  const line = { ...lineupById.get('luna-concert')!, id: 'scout-ocean', team, roles: undefined }
+  const [draft] = makeQueue({
+    box: inventory,
+    grade: '中',
+    known: {},
+    depth: 'quick',
+    lists: [[{ line, target: node }]],
+  })[0]
+  const ocean = { ...draft, trials: [sample.as], damage: [100], gearRevision: 3 }
+  const retained = { ...source, gearRevision: 3 }
+  assert.deepEqual(currentGuideRows([ocean, retained], '中'), [retained])
+  const backup = {
+    schema: 1,
+    rules: [guideRevision, version, autoVersion, 3].join('/'),
+    inventory: JSON.stringify(inventory),
+    settings: { mode: 'as', scope: node.id, grade: '中' },
+    groups: [{ grade: '中', rows: [packGuideRow(ocean), packGuideRow(retained)] }],
+  }
+  const result = inspectGuideBackup(backup, inventory)
+  assert.deepEqual([result.skipped, result.count], [1, 1])
+  const current = { ...ocean, gearRevision }
+  assert.deepEqual(currentGuideRows([current], '中'), [current])
+})

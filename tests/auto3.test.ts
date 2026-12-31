@@ -311,3 +311,58 @@ test('昔涟在首大前后采用不同优先级，混合队缇宝先于输出�
   assert.deepEqual(autoUltOrder(u, true, true), autoUltOrder(u, true, false))
   assert.deepEqual(autoUltOrder(group('1321', '8005', '1225', '1303')), [3, 2, 1, 0])
 })
+
+test('海洋之诗优先给海瑟音，昔涟强化普攻只按命中目标触发物理结界，德谬歌不触发', () => {
+  for (const n of [1, 3]) {
+    const c = scene(['1415', '1410', '1005', '1307'], 5, [], n, 4)
+    c.team.forEach((u, i) => (u.spd = 170 - i * 10))
+    c.team[0].eidolon = 2
+    for (const oceanPerHit of [false, true]) {
+      c.encounter!.rules = { oceanPerHit }
+      const events = trace(c)
+      const gifts = events.filter((e) => e.action === '德谬歌 · 赠诗')
+      assert.equal(gifts[0].target, '海瑟音')
+      const attacks = events.filter((e) => e.name === '昔涟' && e.action === '强化普攻')
+      assert.ok(attacks.length > 1)
+      assert.ok(events.some((e) => e.action.includes('花与箭')))
+      const ticks = events.filter((e) => e.action === '持续伤害' && e.reason.includes('昔涟'))
+      assert.ok(
+        ticks.every(
+          (e) =>
+            e.name === '海瑟音' &&
+            e.reason.includes('结界 · 昔涟强化普攻') &&
+            e.damage > 0 &&
+            attacks.some((a) => a.av === e.av),
+        ),
+      )
+      const count = oceanPerHit ? (n === 1 ? 3 : 7) : n
+      for (const a of attacks) assert.equal(ticks.filter((t) => t.av === a.av).length, count)
+    }
+  }
+})
+
+test('未赠海洋之诗时强化普攻不触发，停云和龙灵仅在伤害归属昔涟时联动', () => {
+  const c = scene(['1415', '1410', '1401', '1202'], 5, [], 1, 4)
+  c.team.forEach((u, i) => (u.spd = 170 - i * 10))
+  c.team[0].eidolon = 2
+  c.team[0].atk = 5000
+  const absent = trace(c)
+  assert.ok(absent.some((e) => e.name === '昔涟' && e.action === '强化普攻'))
+  assert.ok(!absent.some((e) => e.action === '德谬歌 · 赠诗' && e.target === '海瑟音'))
+  assert.ok(!absent.some((e) => e.reason.includes('结界 · 昔涟')))
+  const d = scene(['1415', '1410', '1202', '1414'], 5, [], 1, 4)
+  d.team.forEach((u, i) => (u.spd = 170 - i * 10))
+  d.team[0].eidolon = 2
+  d.team[0].atk = 5000
+  const auto = trace(d)
+  assert.ok(auto.some((e) => e.reason.includes('结界 · 昔涟强化普攻')))
+  assert.ok(!auto.some((e) => e.reason.includes('结界 · 昔涟 ·')))
+  d.strategy = 'smart'
+  const smart = trace(d, policy)
+  for (const source of ['停云赐福', '龙灵同袍'])
+    assert.ok(
+      smart.some(
+        (e) => e.reason.includes('结界 · 昔涟 · ' + source) && e.name === '海瑟音' && e.damage > 0,
+      ),
+    )
+})
