@@ -30,11 +30,12 @@ function displayLine(line: Lineup, side: FundingSide, row: BenchRow) {
   if (
     known &&
     originals.get(known) === line &&
-    known.variantIndices?.every((keys, i) => keys === row.tiers[i].variants?.[side].picks)
+    known.variantIndices?.length === row.tiers.length &&
+    known.variantIndices.every((keys, i) => keys === row.tiers[i]?.variants?.[side].picks)
   )
     return known
   const copy: Lineup = { ...line, id }
-  copy.variantIndices = row.tiers.map((t) => t.variants?.[side].picks)
+  copy.variantIndices = Array.from(row.tiers, (t) => t?.variants?.[side].picks)
   originals.set(copy, line)
   lineupById.set(id, copy)
   return copy

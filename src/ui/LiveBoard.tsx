@@ -15,8 +15,8 @@ import {
   picks,
   validateOrderBatches,
   type BenchIndex,
-  type SeasonIndex,
 } from '../engine/benchWinners'
+import { getCatalog, previousManifest, saveManifest } from './boardCatalog'
 import { boardData } from '../engine/boardDelivery'
 import { topWarehouseSchema, extraWarehouseSchema } from '../engine/warehouse'
 import { sameWarehouse } from './warehouseDisplay'
@@ -127,7 +127,9 @@ export function prepareBoards() {
   if (getRevision()) return Promise.resolve()
   // 公告或动态数据长时间无响应时允许回退到随包快照。迟到的合法版本仍可整体接管。
   return new Promise<void>((resolve) => {
-    const timeout = window.setTimeout(resolve, 2500)
+    const timeout = window.setTimeout(() => {
+      if (!installing) resolve()
+    }, 2500)
     void ready.then(() => {
       window.clearTimeout(timeout)
       resolve()
@@ -154,207 +156,234 @@ export async function requestScores(): Promise<BenchData> {
   return task
 }
 let updating: Promise<void> | undefined
+let installing = false
+// 页面可以在批次切换前预取当前筛选条件，失败则保持上一份已通过校验的版本。
+const readers = new Set<(info: BoardManifest, cacheOnly: boolean) => Promise<void>>()
+export function watchBoardView(fn: (info: BoardManifest, cacheOnly: boolean) => Promise<void>) {
+  readers.add(fn)
+  return () => {
+    readers.delete(fn)
+  }
+}
+async function install(info: BoardManifest, signal: AbortSignal, cacheOnly = false) {
+  const prior = getBoardStatus()
+  const known = prior?.transfer && prior.fileSet
+  const rev = info.revision
+  if (
+    info.version !== version ||
+    (info.budgetRule !== budgetRule && info.budgetRule !== highBudgetRule) ||
+    !/^[a-zA-Z0-9_-]{1,64}$/.test(rev) ||
+    !Number.isFinite(info.publishedAt) ||
+    !Number.isSafeInteger(info.covered) ||
+    !Number.isSafeInteger(info.expected) ||
+    info.covered < 0 ||
+    info.expected < 0 ||
+    [
+      info.orderTotal,
+      info.orderDone,
+      info.orderWins,
+      info.warehouseDone,
+      info.warehouseTotal,
+      info.warehouseStale,
+      info.tacticMismatch,
+      info.tacticTotal,
+      info.tacticDone,
+      info.tacticWins,
+      info.tacticClose,
+      info.tacticDeep,
+      info.tacticDeferred,
+      info.tacticWaiting,
+    ].some((count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0)) ||
+    (info.orderWins ?? 0) > (info.orderDone ?? 0) ||
+    (info.orderDone ?? 0) > (info.orderTotal ?? 0) ||
+    (info.warehouseStale ?? 0) > (info.warehouseDone ?? 0) ||
+    (info.warehouseDone ?? 0) > (info.warehouseTotal ?? 0) ||
+    (info.tacticWins ?? 0) > (info.tacticDone ?? 0) ||
+    (info.tacticDone ?? 0) > (info.tacticTotal ?? 0) ||
+    !(info.total > 0) ||
+    !(info.completed >= 0 && info.completed <= info.total)
+  )
+    throw Error('排行榜清单尚未就绪')
+  // 只更新进度时保留数据版本，避免列表重排和攻略节点重复解析。
+  if (
+    prior &&
+    info.stamp === prior.stamp &&
+    info.budgetRule === prior.budgetRule &&
+    ((known && known === info.fileSet) || prior.revision === rev)
+  ) {
+    info.transfer ??= prior.transfer
+    activate(info, false)
+    return
+  }
+  // 攻略和英雄推荐只需要选装索引。旧发布没有文件摘要，仍执行原来的三表联检。
+  const options = { manifest: info, signal, cacheOnly }
+  const needScores = !cacheOnly && (scoreReaders > 0 || !info.transfer)
+  const [team, bench, season] = await Promise.all([
+    needScores ? boardData<BenchData>('team-scores.json', rev, options) : undefined,
+    boardData<BenchIndex>('benchPicks.json', rev, options),
+    getCatalog(info, signal, cacheOnly),
+    Promise.all([...readers].map((read) => read(info, cacheOnly))),
+  ])
+  const roster = [...builtInLineups, ...(season.discoveries ?? [])]
+  const groups = new Set(roster.map((l) => [...l.team].sort().join('/')))
+  if (
+    groups.size !== roster.length ||
+    season.discoveries?.some(
+      (l) =>
+        l.id !== 'scout-' + l.team.join('-') ||
+        l.team.length !== 4 ||
+        l.team.some((id) => !character(id)) ||
+        new Set(l.team.map(identity)).size !== 4 ||
+        !l.name ||
+        !l.why ||
+        !!l.roles ||
+        !!l.orders ||
+        l.ex?.some((id) => !l.team.includes(id)),
+    )
+  )
+    throw Error('探索阵容校验失败')
+  const extraTeams = new Set<string>()
+  if (season.findings) {
+    const { items, checked, verified, runs } = season.findings
+    const known = new Map(roster.map((l) => [[...l.team].sort().join('/'), l.id]))
+    const seen = new Set<string>()
+    if (
+      !Array.isArray(items) ||
+      ![checked, verified, runs].every((n) => Number.isSafeInteger(n) && n >= 0)
+    )
+      throw Error('探索统计格式无效')
+    for (const d of items) {
+      const { node, tier, line, row, reference } = d
+      const group = [...line.team].sort().join('/')
+      const token = node + '/' + tier + '/' + group
+      if (
+        !Object.hasOwn(season.targets, node) ||
+        !Number.isInteger(tier) ||
+        !benchGrades[tier] ||
+        line.team.length !== 4 ||
+        line.team.some((id) => !character(id)) ||
+        new Set(line.team.map(identity)).size !== 4 ||
+        line.id !== 'scout-' + line.team.join('-') ||
+        !!line.orders ||
+        line.roles?.$order !== undefined ||
+        row.id !== line.id ||
+        !row.roles ||
+        (row.roles.$order !== undefined && !known.has(group)) ||
+        !line.name ||
+        row.pending ||
+        row.screened ||
+        (row.warehouse !== undefined &&
+          (benchGrades[tier] !== '极高' || !topWarehouseSchema.safeParse(row.warehouse).success)) ||
+        (row.warehouseExtras !== undefined &&
+          (benchGrades[tier] === '极高' ||
+            !extraWarehouseSchema.safeParse(row.warehouseExtras).success)) ||
+        (row.optimistic && !sameWarehouse(row.warehouse, row.optimistic.warehouse)) ||
+        row.trials?.length !== benchSamples ||
+        (row.samples ?? benchSamples) !== benchSamples ||
+        !Number.isSafeInteger(d.at) ||
+        !Number.isFinite(new Date(d.at).getTime()) ||
+        (known.has(group) && known.get(group) !== line.id) ||
+        seen.has(token) ||
+        !reference ||
+        !reference.roles ||
+        reference.id === line.id ||
+        !season.ids.includes(reference.id)
+      )
+        throw Error('发现队与当前榜单不匹配')
+      if (row.roles.$order !== undefined)
+        assertPublishedOrder({ ...line, orders: season.orders }, benchGrades[tier], row.roles)
+      if (reference.roles.$order !== undefined) {
+        const source = roster.find((l) => l.id === reference.id)
+        if (!source) throw Error('调速对照队尚未发布')
+        assertPublishedOrder({ ...source, orders: season.orders }, benchGrades[tier], reference.roles)
+      }
+      seen.add(token)
+      if (benchGrades[tier] === '极高') extraTeams.add(node + '/' + line.id)
+    }
+  }
+  if (season.warehouse !== undefined) {
+    const ids = new Set(roster.map((line) => line.id))
+    if (!season.warehouse || typeof season.warehouse !== 'object' || Array.isArray(season.warehouse))
+      throw Error('仓库技索引格式无效')
+    for (const [stage, entries] of Object.entries(season.warehouse)) {
+      if (
+        (!fitStages.includes(stage) && !Object.hasOwn(season.targets, stage)) ||
+        !entries ||
+        typeof entries !== 'object' ||
+        Array.isArray(entries) ||
+        Object.entries(entries).some(
+          ([id, choice]) =>
+            (!ids.has(id) && !extraTeams.has(stage + '/' + id)) ||
+            !topWarehouseSchema.safeParse(choice).success,
+        )
+      )
+        throw Error('仓库技与当前榜单不匹配')
+    }
+  }
+  for (const fit of season.defense ?? []) {
+    const line = roster.find((l) => l.id === fit.id)
+    const grade = benchGrades.find((g) => g === fit.grade)
+    if (
+      !line ||
+      line.style !== 'rush' ||
+      !grade ||
+      !fit.roles.$survival ||
+      fit.roles.$order !== undefined
+    )
+      throw Error('保命配装与阵容不匹配')
+    // 只恢复已发布的期望快照，校验完再整体替换。
+    buildParty({ ...line, roles: fit.roles }, undefined, grade)
+  }
+  const orderSizes = await validateOrderBatches(roster, season)
+  if (team) validate(team, info.stamp, bench, roster, orderSizes)
+  if (
+    bench.version !== version ||
+    bench.stamp !== info.stamp ||
+    !validPicks(bench, orderSizes, new Set(season.ids)) ||
+    season.ids.length !== roster.length ||
+    season.ids.some((v, i) => v !== roster[i].id) ||
+    !season.stamps
+  )
+    throw Error('本轮成绩和配装尚未同步')
+  installIndexes(bench, season)
+  sizes = orderSizes
+  loaded = team
+  activate(info)
+}
 function update() {
   if (updating) return updating
   lastCheck = Date.now()
   const signal = AbortSignal.timeout(30000)
   updating = (async () => {
     const prior = getBoardStatus()
+    const saved = prior ? undefined : previousManifest()
     const known = prior?.transfer && prior.fileSet
-    const response = await fetch('/api/boards', {
+    const request = fetch('/api/boards', {
       cache: 'no-store',
       signal,
       headers: known ? { 'X-Board-Files': known } : undefined,
     })
-    if (!response.ok) throw Error('未能读取榜单进度')
-    const info: BoardManifest | { active: false } = await response.json()
+      .then(async (response) => {
+        if (!response.ok) throw Error('未能读取榜单进度')
+        return response.json() as Promise<BoardManifest | { active: false }>
+      })
+      .catch(() => undefined)
+    // 等当前组件注册所需分片。旧版本只能读本地，绝不去请求已过期的网络地址。
+    await Promise.resolve()
+    if (saved && readers.size) await install(saved, signal, true).catch(() => undefined)
+    const info = await request
+    if (!info) throw Error('未能读取榜单进度')
     if (!info.active) return
-    const rev = info.revision
-    if (
-      info.version !== version ||
-      (info.budgetRule !== budgetRule && info.budgetRule !== highBudgetRule) ||
-      !/^[a-zA-Z0-9_-]{1,64}$/.test(rev) ||
-      !Number.isFinite(info.publishedAt) ||
-      !Number.isSafeInteger(info.covered) ||
-      !Number.isSafeInteger(info.expected) ||
-      info.covered < 0 ||
-      info.expected < 0 ||
-      [
-        info.orderTotal,
-        info.orderDone,
-        info.orderWins,
-        info.warehouseDone,
-        info.warehouseTotal,
-        info.warehouseStale,
-        info.tacticMismatch,
-        info.tacticTotal,
-        info.tacticDone,
-        info.tacticWins,
-        info.tacticClose,
-        info.tacticDeep,
-        info.tacticDeferred,
-        info.tacticWaiting,
-      ].some((count) => count !== undefined && (!Number.isSafeInteger(count) || count < 0)) ||
-      (info.orderWins ?? 0) > (info.orderDone ?? 0) ||
-      (info.orderDone ?? 0) > (info.orderTotal ?? 0) ||
-      (info.warehouseStale ?? 0) > (info.warehouseDone ?? 0) ||
-      (info.warehouseDone ?? 0) > (info.warehouseTotal ?? 0) ||
-      (info.tacticWins ?? 0) > (info.tacticDone ?? 0) ||
-      (info.tacticDone ?? 0) > (info.tacticTotal ?? 0) ||
-      !(info.total > 0) ||
-      !(info.completed >= 0 && info.completed <= info.total)
-    )
-      throw Error('排行榜清单尚未就绪')
-    // 只更新进度时保留数据版本，避免列表重排和攻略节点重复解析。
-    if (
-      prior &&
-      info.stamp === prior.stamp &&
-      info.budgetRule === prior.budgetRule &&
-      ((known && known === info.fileSet) || prior.revision === rev)
-    ) {
-      info.transfer ??= prior.transfer
-      activate(info, false)
-      return
-    }
-    // 攻略和英雄推荐只需要选装索引。旧发布没有文件摘要，仍执行原来的三表联检。
-    const options = { manifest: info, signal }
-    const needScores = scoreReaders > 0 || !info.transfer
-    const [team, bench, season] = await Promise.all([
-      needScores ? boardData<BenchData>('team-scores.json', rev, options) : undefined,
-      boardData<BenchIndex>('benchPicks.json', rev, options),
-      boardData<SeasonIndex>('seasonPicks.json', rev, options),
-    ])
-    const roster = [...builtInLineups, ...(season.discoveries ?? [])]
-    const groups = new Set(roster.map((l) => [...l.team].sort().join('/')))
-    if (
-      groups.size !== roster.length ||
-      season.discoveries?.some(
-        (l) =>
-          l.id !== 'scout-' + l.team.join('-') ||
-          l.team.length !== 4 ||
-          l.team.some((id) => !character(id)) ||
-          new Set(l.team.map(identity)).size !== 4 ||
-          !l.name ||
-          !l.why ||
-          !!l.roles ||
-          !!l.orders ||
-          l.ex?.some((id) => !l.team.includes(id)),
-      )
-    )
-      throw Error('探索阵容校验失败')
-    const extraTeams = new Set<string>()
-    if (season.findings) {
-      const { items, checked, verified, runs } = season.findings
-      const known = new Map(roster.map((l) => [[...l.team].sort().join('/'), l.id]))
-      const seen = new Set<string>()
-      if (
-        !Array.isArray(items) ||
-        ![checked, verified, runs].every((n) => Number.isSafeInteger(n) && n >= 0)
-      )
-        throw Error('探索统计格式无效')
-      for (const d of items) {
-        const { node, tier, line, row, reference } = d
-        const group = [...line.team].sort().join('/')
-        const token = node + '/' + tier + '/' + group
-        if (
-          !Object.hasOwn(season.targets, node) ||
-          !Number.isInteger(tier) ||
-          !benchGrades[tier] ||
-          line.team.length !== 4 ||
-          line.team.some((id) => !character(id)) ||
-          new Set(line.team.map(identity)).size !== 4 ||
-          line.id !== 'scout-' + line.team.join('-') ||
-          !!line.orders ||
-          line.roles?.$order !== undefined ||
-          row.id !== line.id ||
-          !row.roles ||
-          (row.roles.$order !== undefined && !known.has(group)) ||
-          !line.name ||
-          row.pending ||
-          row.screened ||
-          (row.warehouse !== undefined &&
-            (benchGrades[tier] !== '极高' || !topWarehouseSchema.safeParse(row.warehouse).success)) ||
-          (row.warehouseExtras !== undefined &&
-            (benchGrades[tier] === '极高' ||
-              !extraWarehouseSchema.safeParse(row.warehouseExtras).success)) ||
-          (row.optimistic && !sameWarehouse(row.warehouse, row.optimistic.warehouse)) ||
-          row.trials?.length !== benchSamples ||
-          (row.samples ?? benchSamples) !== benchSamples ||
-          !Number.isSafeInteger(d.at) ||
-          !Number.isFinite(new Date(d.at).getTime()) ||
-          (known.has(group) && known.get(group) !== line.id) ||
-          seen.has(token) ||
-          !reference ||
-          !reference.roles ||
-          reference.id === line.id ||
-          !season.ids.includes(reference.id)
-        )
-          throw Error('发现队与当前榜单不匹配')
-        if (row.roles.$order !== undefined)
-          assertPublishedOrder({ ...line, orders: season.orders }, benchGrades[tier], row.roles)
-        if (reference.roles.$order !== undefined) {
-          const source = roster.find((l) => l.id === reference.id)
-          if (!source) throw Error('调速对照队尚未发布')
-          assertPublishedOrder({ ...source, orders: season.orders }, benchGrades[tier], reference.roles)
-        }
-        seen.add(token)
-        if (benchGrades[tier] === '极高') extraTeams.add(node + '/' + line.id)
-      }
-    }
-    if (season.warehouse !== undefined) {
-      const ids = new Set(roster.map((line) => line.id))
-      if (!season.warehouse || typeof season.warehouse !== 'object' || Array.isArray(season.warehouse))
-        throw Error('仓库技索引格式无效')
-      for (const [stage, entries] of Object.entries(season.warehouse)) {
-        if (
-          (!fitStages.includes(stage) && !Object.hasOwn(season.targets, stage)) ||
-          !entries ||
-          typeof entries !== 'object' ||
-          Array.isArray(entries) ||
-          Object.entries(entries).some(
-            ([id, choice]) =>
-              (!ids.has(id) && !extraTeams.has(stage + '/' + id)) ||
-              !topWarehouseSchema.safeParse(choice).success,
-          )
-        )
-          throw Error('仓库技与当前榜单不匹配')
-      }
-    }
-    for (const fit of season.defense ?? []) {
-      const line = roster.find((l) => l.id === fit.id)
-      const grade = benchGrades.find((g) => g === fit.grade)
-      if (
-        !line ||
-        line.style !== 'rush' ||
-        !grade ||
-        !fit.roles.$survival ||
-        fit.roles.$order !== undefined
-      )
-        throw Error('保命配装与阵容不匹配')
-      // 只恢复已发布的期望快照，校验完再整体替换。
-      buildParty({ ...line, roles: fit.roles }, undefined, grade)
-    }
-    const orderSizes = await validateOrderBatches(roster, season)
-    if (team) validate(team, info.stamp, bench, roster, orderSizes)
-    if (
-      bench.version !== version ||
-      bench.stamp !== info.stamp ||
-      !validPicks(bench, orderSizes, new Set(season.ids)) ||
-      season.ids.length !== roster.length ||
-      season.ids.some((v, i) => v !== roster[i].id) ||
-      !season.stamps
-    )
-      throw Error('本轮成绩和配装尚未同步')
-    installIndexes(bench, season)
-    sizes = orderSizes
-    loaded = team
-    activate(info)
+    installing = true
+    await install(info, signal)
+    saveManifest(info)
   })()
     .catch((error) => {
       lastCheck = 0
       throw error
     })
     .finally(() => {
+      installing = false
       updating = undefined
     })
   return updating

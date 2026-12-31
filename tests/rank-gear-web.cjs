@@ -7,6 +7,10 @@ const scores = require('../public/team-scores.json')
 const season = require('../public/season/as-3023-4-3.json')
 const { lineups } = require('../src/engine/lineups.ts')
 const { benchGrades, buildParty, benchModes, sprintModes } = require('../src/engine/teamBench.ts')
+const { roleRankings } = require('../src/engine/roleRankings.ts')
+const { sortBoard } = require('../src/engine/leaderboard.ts')
+const { rankedEntries } = require('../src/engine/boardVariants.ts')
+const { lineupById } = require('../src/engine/lineups.ts')
 const { teamOutfits } = require('../src/engine/benchKits.ts')
 const { rankedParty, fitStages } = require('../src/engine/benchWinners.ts')
 const { character, defaultConfig, resolve } = require('../src/engine/model.ts')
@@ -290,10 +294,29 @@ async function check(browser, width) {
         ? p
             .locator('.rk-line.rk-hero')
             .filter({ has: p.locator('.rk-person').getByText(character(id).name, { exact: true }) })
-        : p.locator('.rk-list > .rk-group > .rk-line[data-lineup="' + line.id + '"]')
+        : p
+            .locator(
+              '.rk-list > .rk-group > .rk-line:is([data-lineup="' +
+                line.id +
+                '"],[data-lineup^="' +
+                line.id +
+                '~"])',
+            )
+            .first()
       await teamRow.waitFor()
       const name = await teamRow.locator('.rk-names b').innerText()
-      const best = lineups.find((l) => l.name === name)
+      const rows = rankedEntries(scores, tier, 'output', mode)
+      const { all } = sortBoard(
+        { ...scores, rows },
+        { tier, mode, kind: 'output' },
+        rows.map((r) => lineupById.get(r.id)),
+      )
+      const best = heroes
+        ? roleRankings(all, { tier, mode, kind: 'output', role: 'damage' }).rows.find(
+            (r) => r.hero.id === id,
+          )?.hero.groups[0].lead.line
+        : lineupById.get(await teamRow.getAttribute('data-lineup'))
+      assert.equal(best?.name, name)
       assert.ok(best?.team.includes(id))
       await inspect(teamRow, teamRow.locator('.rk-identity'), search, async () => {
         const scope = heroes ? 'hero' : 'team'

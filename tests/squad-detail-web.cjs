@@ -34,7 +34,8 @@ async function check(browser, width, height, dark) {
     assert.equal(await people.count(), 4)
     await p.mouse.move(0, 0)
     await p.evaluate(() => document.fonts.ready)
-    await people.locator('img').evaluateAll((icons) =>
+    // 窄屏会隐藏属性小图标，浏览器会将其延迟到再次可见时才解码。
+    await people.locator('img:visible').evaluateAll((icons) =>
       Promise.all(
         icons.map((icon) =>
           icon.decode().catch(() => {

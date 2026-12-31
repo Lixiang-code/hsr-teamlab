@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useCallback, type ReactNode, type SyntheticEvent } from 'react'
 import {
   CircleAlert,
   Sparkles,
@@ -145,7 +145,69 @@ function resource(type: string, id: string) {
   const webp = type === 'face' || (type === 'cone' && ['23066', '23067'].includes(id))
   return '/icons/' + type + '/' + id + (webp ? '.webp' : '.png')
 }
-export function Avatar({ id, size = 40 }: { id: string; size?: number }) {
+declare const __HSR_ICON_SOURCES__: Record<string, [string, ...number[]]>
+const iconSources = typeof __HSR_ICON_SOURCES__ === 'undefined' ? undefined : __HSR_ICON_SOURCES__
+
+function originalOnError({ currentTarget }: SyntheticEvent<HTMLImageElement>) {
+  // 页面打开期间发版时，新服务可能不再持有旧哈希。只回退这张图。
+  if (currentTarget.srcset) currentTarget.removeAttribute('srcset')
+}
+
+function imageSource(src: string, size: number) {
+  const variants = iconSources?.[src]
+  if (!variants) return { src }
+  const [hash, ...widths] = variants
+  const stem = '/assets' + src.slice(0, src.lastIndexOf('.'))
+  const srcSet = widths.map((w) => stem + '-' + w + '-' + hash + '.webp ' + w + 'w').join(', ')
+  return { srcSet, sizes: 'auto, ' + size + 'px', src, onError: originalOnError }
+}
+
+// 原生懒加载在快速网络上会提前读取数屏。长列表只预取视野前后约两行的图片。
+let nearby: IntersectionObserver | undefined
+const waiting = new WeakMap<Element, () => void>()
+function ListImage({ src, size, className }: { src: string; size: number; className?: string }) {
+  const [ready, show] = useState(typeof IntersectionObserver === 'undefined')
+  const watch = useCallback((el: HTMLImageElement | null) => {
+    if (!el) return
+    nearby ??= new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          waiting.get(entry.target)?.()
+          nearby?.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '260px 0px' },
+    )
+    waiting.set(el, () => show(true))
+    nearby.observe(el)
+    return () => {
+      nearby?.unobserve(el)
+      waiting.delete(el)
+    }
+  }, [])
+  return (
+    <img
+      className={className}
+      width={size}
+      height={size}
+      ref={ready ? undefined : watch}
+      loading="lazy"
+      decoding="async"
+      alt=""
+      {...(ready ? imageSource(src, size) : {})}
+    />
+  )
+}
+export function Avatar({
+  id,
+  size = 40,
+  defer = false,
+}: {
+  id: string
+  size?: number
+  defer?: boolean
+}) {
   const c = character(id)
   return (
     <span
@@ -154,7 +216,11 @@ export function Avatar({ id, size = 40 }: { id: string; size?: number }) {
       style={{ width: size, height: size, '--tint': elementTone[c?.element] } as React.CSSProperties}
     >
       {localArt ? (
-        <img loading="lazy" decoding="async" alt="" src={avatarSource(id, size)} />
+        size >= 100 || defer ? (
+          <ListImage src={avatarSource(id, size)} size={size} />
+        ) : (
+          <img loading="lazy" decoding="async" alt="" {...imageSource(avatarSource(id, size), size)} />
+        )
       ) : (
         <span className="hsr-monogram" style={{ fontSize: Math.max(8, Math.round(size * 0.32)) }}>
           {initials(id, c.name, c.path)}
@@ -165,14 +231,7 @@ export function Avatar({ id, size = 40 }: { id: string; size?: number }) {
 }
 export function ConeIcon({ id, size = 40 }: Picture) {
   return localArt && id ? (
-    <img
-      className="hsr-cone"
-      src={resource('cone', id)}
-      width={size}
-      height={size}
-      loading="lazy"
-      alt=""
-    />
+    <ListImage className="hsr-cone" src={resource('cone', id)} size={size} />
   ) : (
     <Swords size={size} aria-hidden />
   )
@@ -181,9 +240,10 @@ export function SetIcon({ id, size = 36 }: Picture) {
   return localArt && id ? (
     <img
       className="hsr-set"
-      src={resource('set', id)}
+      {...imageSource(resource('set', id), size)}
       width={size}
       height={size}
+      decoding="async"
       loading="lazy"
       alt=""
     />
@@ -201,7 +261,9 @@ export function ElementIcon({ name, size = 21 }: { name: string; size?: number }
       title={name}
       aria-label={name}
       className="hsr-el"
-      src={'/icons/element/' + elements[name] + '.png'}
+      loading="lazy"
+      decoding="async"
+      {...imageSource(resource('element', elements[name]), size)}
       alt=""
       width={size}
       height={size}
@@ -215,7 +277,9 @@ export function PathIcon({ name, size = 20 }: { name: string; size?: number }) {
       title={name}
       aria-label={name}
       className="hsr-ink"
-      src={'/icons/path/' + paths[name] + '.png'}
+      loading="lazy"
+      decoding="async"
+      {...imageSource(resource('path', paths[name]), size)}
       alt=""
       width={size}
       height={size}
@@ -236,7 +300,9 @@ export function StatIcon({ name, size = 17 }: { name: string; size?: number }) {
   return statLabel[key] && key !== 'bonus' ? (
     <img
       className="hsr-ink hsr-stat"
-      src={'/icons/stat/' + key + '.png'}
+      loading="lazy"
+      decoding="async"
+      {...imageSource(resource('stat', key), size)}
       title={statLabel[key]}
       alt=""
       width={size}

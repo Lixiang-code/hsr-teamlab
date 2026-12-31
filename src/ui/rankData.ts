@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react'
+import { boardData } from '../engine/boardDelivery'
+import { originalId } from '../engine/boardVariants'
+import { bucket, mergeRanks, type RankPage, type RolePage } from '../engine/boardViews'
+import { getBoardStatus, getRevision, type BoardManifest } from '../engine/liveBoard'
+import { benchSamples, type BenchData, type BenchRow, type TierMark } from '../engine/teamBench'
+import { lineups } from '../engine/lineups'
+import { version } from '../engine/model'
+import {
+  currentScores,
+  prepareBoards,
+  requestScores,
+  useBoardRevision,
+  watchBoardView,
+} from './LiveBoard'
+
+type Query = { tier: number; mode: number; heroes: boolean; optimistic: boolean }
+type Estimates = Omit<BenchData, 'rows'> & { rows: { id: string; estimate?: TierMark }[] }
+function names({ tier, mode, heroes, optimistic }: Query) {
+  if (optimistic) return ['views/estimate-' + tier + '.json']
+  const targets = mode < 0 ? [0, 1, 2, 3] : [mode]
+  return (heroes ? ['rank', 'roles'] : ['rank']).flatMap((kind) =>
+    targets.map((i) => 'views/' + kind + '-' + tier + '-' + i + '.json'),
+  )
+}
+function readFiles(info: BoardManifest, q: Query, cacheOnly = false) {
+  const paths = names(q)
+  if (!paths.every((name) => info.transfer?.files[name])) return
+  return Promise.all(
+    paths.map((name) =>
+      boardData<RankPage | RolePage | Estimates>(name, info.revision, {
+        manifest: info,
+        cacheOnly,
+        signal: AbortSignal.timeout(30000),
+      }),
+    ),
+  )
+}
+
+async function rankScores(q: Query) {
+  if (currentScores()) return currentScores()!
+  const info = getBoardStatus()
+  const request = info && readFiles(info, q)
+  if (!info || !request) return requestScores()
+  const pages = await request
+  if (info !== getBoardStatus() && info.revision !== getRevision()) throw Error('榜单已更新')
+  const known = new Set(lineups.map((l) => l.id))
+  const ids = pages[0].rows.map((r) => r.id)
+  if (!ids.length || ids.some((id) => !known.delete(id))) throw Error('排行队伍与名册不符')
+  let next: BenchData
+  if (q.optimistic) {
+    const { rows, ...meta } = pages[0] as Estimates
+
+    next = {
+      ...meta,
+      rows: rows.map(({ id, estimate }) => {
+        const tiers: TierMark[] = []
+        if (estimate) tiers[q.tier] = estimate
+        return { id, tiers, specialties: [] }
+      }),
+    }
+  } else {
+    const n = q.mode < 0 ? 4 : 1
+    next = mergeRanks(
+      pages.slice(0, n) as RankPage[],
+      pages.slice(n) as RolePage[],
+      ids,
+      q.tier,
+      q.mode,
+    )
+  }
+  if (next.version !== version || next.samples !== benchSamples) throw Error('本批成绩版本不匹配')
+  return { ...next, stamp: info.stamp }
+}
+
+// 源表只在旧发布、离线安装包或确实需要整表的功能中读取。
+export async function teamRow(id: string, info = getBoardStatus()) {
+  const key = originalId(id)
+  const full = currentScores()
+  if (full) return full.rows.find((row) => row.id === key)
+  const name = 'views/team-' + bucket(key) + '.json'
+  const rows = info?.transfer?.files[name]
+    ? await boardData<BenchRow[]>(name, info.revision, { manifest: info })
+    : (await requestScores()).rows
+  return rows.find((row) => row.id === key)
+}
+export function usePartyRow(id?: string) {
+  const rev = useBoardRevision()
+  const [row, show] = useState<{ rev: string; row?: BenchRow }>()
+  useEffect(() => {
+    if (!id) return
+    let valid = true
+    void prepareBoards()
+      .then(async () => {
+        if (!valid || getRevision() !== rev) return
+        const row = await teamRow(id)
+        if (valid) show({ rev, row })
+      })
+      .catch(() => {
+        if (valid) show(undefined)
+      })
+    return () => {
+      valid = false
+    }
+  }, [id, rev])
+  return row?.rev === rev && row.row?.id === id ? row.row : undefined
+}
+
+export function useRankScores({ tier, mode, heroes, optimistic }: Query) {
+  const revision = useBoardRevision()
+  const key = JSON.stringify([revision, tier, mode, heroes, optimistic])
+  const [state, show] = useState<{ key: string; data?: BenchData }>()
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    const q = { tier, mode, heroes, optimistic }
+    let active = true
+    const leave = watchBoardView(async (info, cacheOnly) => {
+      await readFiles(info, q, cacheOnly)
+    })
+    const valid = () => active && revision === getRevision()
+    async function read() {
+      await prepareBoards()
+      if (!valid()) return
+      const data = await rankScores(q)
+      if (valid()) show({ key, data })
+    }
+    read().catch(() => {
+      if (valid()) show({ key })
+    })
+    return () => {
+      active = false
+      leave()
+    }
+  }, [revision, tier, mode, heroes, optimistic, key, attempt])
+  return {
+    scores: state?.key === key ? state.data : undefined,
+    error: state?.key === key && !state.data,
+    retry: () => {
+      show(undefined)
+      retry((n) => n + 1)
+    },
+  }
+}

@@ -52,7 +52,7 @@ export function TeamFaces({
     <span className={'team-faces' + (outfit ? ' tb-slots' : '')}>
       {ids.map((id, i) => (
         <span title={character(id)?.name} key={id} className={muted.includes(id) ? 'optional' : ''}>
-          <Avatar id={id} size={size} />
+          <Avatar id={id} size={size} defer />
           {outfit && <MemberMark {...outfit} i={i} />}
         </span>
       ))}

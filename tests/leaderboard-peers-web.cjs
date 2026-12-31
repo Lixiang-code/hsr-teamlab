@@ -51,9 +51,12 @@ async function run(b, width) {
   const p = await b.newPage({ locale: 'zh-CN', viewport: { width, height: 915 } })
   p.setDefaultTimeout(10000)
   try {
+    const raw = {}
     const get = async (path) => {
       const r = await p.request.get(root + path)
       assert.ok(r.ok(), path + ' ' + r.status())
+      // 用原始字节回送，避免重新序列化丢失末尾换行、触发摘要校验回退。
+      raw[path] = await r.body()
       return r.json()
     }
     const manifest = await get('/api/boards')
@@ -66,7 +69,9 @@ async function run(b, width) {
     await p.route('**/api/boards', (r) => r.fulfill({ json: manifest }))
     await p.route('**' + prefix + '*.json', (r) => {
       const key = new URL(r.request().url()).pathname.slice(prefix.length, -5)
-      return files[key] ? r.fulfill({ json: files[key] }) : r.continue()
+      return files[key]
+        ? r.fulfill({ body: raw[prefix + key + '.json'], contentType: 'application/json' })
+        : r.continue()
     })
     const errors = []
     p.on('worker', (w) => errors.push(w.url()))

@@ -34,15 +34,8 @@ import { activeStage } from './Stages'
 import { Modal } from './common'
 import { MemberCard } from './MemberCard'
 import { Avatar } from './Symbols'
-import {
-  GradePicker,
-  Scores,
-  Specialties,
-  TeamFaces,
-  ScoreHelp,
-  useScores,
-  HeroIndex,
-} from './HeroIndex'
+import { GradePicker, Scores, Specialties, TeamFaces, ScoreHelp, HeroIndex } from './HeroIndex'
+import { usePartyRow } from './rankData'
 import './party.css'
 export type PartyActions = {
   cfg: Config
@@ -122,8 +115,8 @@ export function Party({ a }: { a: PartyActions }) {
   const [details, inspect] = useState(false)
   const ids = cfg.team.map((m) => m.id)
   const lineup = lineups.find((l) => ids.every((id, i) => id === l.team[i]))
-  const { scores } = useScores(!!lineup)
-  const data = scores?.rows.find((r) => r.id === lineup?.id)
+  const data = usePartyRow(lineup?.id)
+  const rival = usePartyRow(details ? lineup?.vs : undefined)
   const tier = benchGrades.findIndex((g) => cfg.team.every((m) => buildGrade(m) === g))
   const [peek, showTier] = useState(1)
   const preset = useMemo(() => {
@@ -135,7 +128,7 @@ export function Party({ a }: { a: PartyActions }) {
       cfg.team.every((m, i) => JSON.stringify(resolve(m)) === JSON.stringify(resolve(original.team[i])))
     )
       return winner
-  }, [cfg, lineup, tier, scores])
+  }, [cfg, lineup, tier, data])
   const pristine = !!preset
   const review = useSwitchGuard()
   function exchange(i: number) {
@@ -290,7 +283,7 @@ export function Party({ a }: { a: PartyActions }) {
             key={peek}
             line={lineup}
             reference={referenceFor(lineup)}
-            rival={scores?.rows.find((s) => s.id === lineup.vs)}
+            rival={rival}
             compare={(stage) => {
               inspect(false)
               a.raceCompare(stage, lineup, benchGrades[peek])

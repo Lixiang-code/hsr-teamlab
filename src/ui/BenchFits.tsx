@@ -3,6 +3,8 @@ import type { Trial } from '../engine/teamBench'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
 import { boardOutfits, originalId } from '../engine/boardVariants'
+import { bucket } from '../engine/boardViews'
+import { getBoardStatus, getRevision } from '../engine/liveBoard'
 import { boardData } from '../engine/boardDelivery'
 import {
   RankGear,
@@ -278,7 +280,11 @@ export function OptimisticFit({
 type Details = { stamp: string; scores: Record<string, ((number | null)[] | null)[][]> }
 let pending: Promise<Details> | undefined
 let requested = ''
-function read(stamp: string, revision: string) {
+function read(stamp: string, revision: string, id: string) {
+  const name = 'views/fits-' + bucket(originalId(id)) + '.json'
+  if (revision === getRevision() && getBoardStatus()?.transfer?.files[name]) {
+    return boardData<Pick<Details, 'scores'>>(name, revision).then(({ scores }) => ({ stamp, scores }))
+  }
   const key = revision + '/' + stamp
   if (requested !== key) {
     pending = undefined
@@ -377,7 +383,7 @@ export function BenchFits({
     if (!open) return
     let active = true
     fail(false)
-    read(stamp, revision).then(
+    read(stamp, revision, line.id).then(
       (v) => {
         if (active) show({ ...v, revision })
       },
@@ -388,7 +394,7 @@ export function BenchFits({
     return () => {
       active = false
     }
-  }, [open, stamp, revision, attempt])
+  }, [open, stamp, revision, line.id, attempt])
   const scores =
     info?.stamp === stamp && info.revision === revision
       ? info.scores[originalId(line.id)]?.[tier]

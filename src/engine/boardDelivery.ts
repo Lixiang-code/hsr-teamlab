@@ -36,12 +36,17 @@ export function transferChain(index: BoardTransfer, name: string, from: string):
   }
 }
 
+export async function jsonHash(value: unknown) {
+  return sha256(new TextEncoder().encode(JSON.stringify(value)).buffer)
+}
+async function sha256(bytes: ArrayBuffer) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return Array.from(sum, (v) => v.toString(16).padStart(2, '0')).join('')
+}
 async function checked(response: Response, hash: string) {
   if (!response.ok) throw Error('本批榜单文件不可用')
   const bytes = await response.arrayBuffer()
-  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  if (Array.from(sum, (v) => v.toString(16).padStart(2, '0')).join('') !== hash)
-    throw Error('榜单文件与当前清单不符')
+  if ((await sha256(bytes)) !== hash) throw Error('榜单文件与当前清单不符')
   return JSON.parse(new TextDecoder().decode(bytes))
 }
 
@@ -49,7 +54,7 @@ async function checked(response: Response, hash: string) {
 // 缓存被清理时绝不向服务器请求过期文件，直接取本批完整版本。
 function anchor(name: string): Part | undefined {
   try {
-    const value = JSON.parse(sessionStorage.getItem('hsr:board:1:' + name) ?? 'null')
+    const value = JSON.parse(localStorage.getItem('hsr:board:1:' + name) ?? 'null')
     if (
       typeof value?.revision === 'string' &&
       batch.test(value.revision) &&
@@ -62,31 +67,49 @@ function anchor(name: string): Part | undefined {
   }
 }
 
+// 首次完整响应只用 HTTP 持久缓存。增量还原出的分片没有对应 HTTP 响应，
+// 每种分片仅保留一份还原结果。跨标签竞争或浏览器清理后仍按目标摘要检查。
+const cacheName = 'hsr-board-views-1'
+async function restore(name: string, saved: Part, signal?: AbortSignal) {
+  const url = boardUrl('/' + name, saved.revision)
+  if (name.startsWith('views/') && globalThis.caches) {
+    const copy = await caches.match('/__board_cache__/' + name, { cacheName })
+    if (copy?.headers.get('X-Content-Hash') === saved.hash) return checked(copy, saved.hash)
+  }
+  return checked(await fetch(url, { mode: 'same-origin', cache: 'only-if-cached', signal }), saved.hash)
+}
+async function rememberPatch(name: string, revision: string, hash: string, data: unknown) {
+  if (!name.startsWith('views/') || !globalThis.caches) return
+  try {
+    const cache = await caches.open(cacheName)
+    if (latest.get(name) !== hash) return
+    await cache.put(
+      '/__board_cache__/' + name,
+      new Response(JSON.stringify(data), { headers: { 'X-Content-Hash': hash } }),
+    )
+    localStorage.setItem('hsr:board:1:' + name, JSON.stringify({ revision, hash }))
+  } catch {
+    /* 缓存不可写时保留上次完整响应的指针 */
+  }
+}
+
 async function download(
   name: string,
   revision: string,
   index: BoardTransfer,
   signal?: AbortSignal,
+  cacheOnly = false,
 ): Promise<Base> {
   const hash = index.files[name]
   const url = boardUrl('/' + name, revision)
   const old = memory.get(name)
   const saved = old ? undefined : anchor(name)
   const previous = old ?? saved
-  if (previous && saved?.revision !== revision) {
+  if (previous && (cacheOnly || saved?.revision !== revision || name.startsWith('views/'))) {
     try {
       const parts = transferChain(index, name, previous.hash)
-      if (parts) {
-        let data = old
-          ? old.data
-          : await checked(
-              await fetch(boardUrl('/' + name, saved!.revision), {
-                mode: 'same-origin',
-                cache: 'only-if-cached',
-                signal,
-              }),
-              previous.hash,
-            )
+      if (parts && (!cacheOnly || !parts.length)) {
+        let data = old ? old.data : await restore(name, saved!, signal)
         // 补丁可以并行取，但只在全部校验通过后，按旧到新顺序复制发生变化的分支。
         const patches = await Promise.all(
           parts.map(async (part) =>
@@ -94,6 +117,10 @@ async function download(
           ),
         )
         for (const patch of patches) data = applyBoardPatch(data, patch)
+        if (parts.length && name.startsWith('views/')) {
+          if ((await jsonHash(data)) !== hash) throw Error('还原分片与当前清单不符')
+          void rememberPatch(name, revision, hash, data)
+        }
         return { hash, data }
       }
     } catch {
@@ -101,6 +128,7 @@ async function download(
       // 离线过久、缓存失效或差异损坏只回退这个文件。
     }
   }
+  if (cacheOnly) throw Error('没有本地缓存')
   // 完整文件也可能在传输中损坏。用户重试时绕过那一次的不可变 HTTP 缓存。
   let data: unknown
   try {
@@ -114,7 +142,7 @@ async function download(
     throw error
   }
   try {
-    sessionStorage.setItem('hsr:board:1:' + name, JSON.stringify({ revision, hash }))
+    localStorage.setItem('hsr:board:1:' + name, JSON.stringify({ revision, hash }))
   } catch {
     /* 存储受限时仅使用当前页面内存 */
   }
@@ -127,6 +155,7 @@ export async function boardData<T>(
   options: {
     manifest?: Pick<BoardManifest, 'revision' | 'transfer'>
     signal?: AbortSignal
+    cacheOnly?: boolean
     suffix?: string
   } = {},
 ): Promise<T> {
@@ -138,6 +167,7 @@ export async function boardData<T>(
   const id = info?.revision ?? revision
   const signal = options.signal
   if (!id || !hash || !digest.test(hash) || index?.v !== 1 || !globalThis.crypto?.subtle) {
+    if (options.cacheOnly) throw Error('没有本地缓存')
     const response = await fetch(boardUrl('/' + name, id) + (options.suffix ?? ''), { signal })
     if (!response.ok) throw Error('本批榜单文件不可用')
     return response.json()
@@ -145,10 +175,10 @@ export async function boardData<T>(
   latest.set(name, hash)
   const old = memory.get(name)
   if (old?.hash === hash) return old.data as T
-  const key = name + '/' + hash
+  const key = name + '/' + hash + (options.cacheOnly ? '/local' : '')
   const existing = pending.get(key)
   if (existing) return existing as Promise<T>
-  const task = download(name, id, index, signal)
+  const task = download(name, id, index, signal, options.cacheOnly)
     .then((base) => {
       if (latest.get(name) === hash) memory.set(name, base)
       return base.data

@@ -7,6 +7,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { acceptsGzip } from './assets'
 import { createGzip } from 'node:zlib'
+import { viewPattern } from '../engine/boardViews'
 import type { BoardManifest } from '../engine/liveBoard'
 
 const revisionPattern = /^[A-Za-z0-9_-]{1,64}$/
@@ -18,7 +19,9 @@ const inactive = Buffer.from('{"active":false}')
 function resource(path: string) {
   const [revision, ...parts] = path.slice('/api/boards/'.length).split('/')
   const file = parts.join('/')
-  if (!revisionPattern.test(revision) || !filePattern.test(file)) return
+  const view = /^(?:delta\/)?views\/([^/]+)$/.exec(file)
+  if (!revisionPattern.test(revision) || !(view ? viewPattern.test(view[1]) : filePattern.test(file)))
+    return
   return revision + '/' + file
 }
 

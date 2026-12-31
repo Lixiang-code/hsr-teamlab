@@ -14,6 +14,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { writeViews } from './boardViews'
+import { viewPattern } from '../src/engine/boardViews'
 import { applyBoardPatch, diffBoard } from '../src/engine/boardPatch'
 import type { BoardTransfer, BoardManifest } from '../src/engine/liveBoard'
 
@@ -86,7 +88,12 @@ export function prepareTransfers(
     )
       previous = undefined
   }
+  writeViews(folder, paths, read)
   const oldPaths = previous && names(previous.folder)
+  if (previous && oldPaths && existsSync(join(previous.folder, 'views'))) {
+    for (const f of readdirSync(check(join(previous.folder, 'views'))))
+      if (viewPattern.test(f)) oldPaths.add('views/' + f)
+  }
   const last = previous?.manifest.transfer
   const changes: BoardTransfer['history'][number]['changes'] = {}
   let ready = false
@@ -96,7 +103,7 @@ export function prepareTransfers(
     result.files[path] = to
     if (!previous) continue
     if (!oldPaths?.has(path)) {
-      changes[path] = ['', to, '']
+      if (!path.startsWith('views/')) changes[path] = ['', to, '']
       continue
     }
     if (last?.v === 1 && last.files[path] === to) continue
@@ -109,6 +116,7 @@ export function prepareTransfers(
     if (!ready) {
       mkdirSync(join(folder, 'delta'), { mode: 0o755 })
       mkdirSync(join(folder, 'delta', 'season'), { mode: 0o755 })
+      mkdirSync(join(folder, 'delta', 'views'), { mode: 0o755 })
       ready = true
     }
     const target = join(folder, 'delta', path)

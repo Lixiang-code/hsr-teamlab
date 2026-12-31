@@ -37,7 +37,7 @@ import {
   type TierMark,
 } from '../engine/teamBench'
 import { bestRace, sprintProgress, styleNames, trialStage, type StyleFilter } from '../engine/rush'
-import { GradePicker, RecommendationRow, TeamFaces, useScores } from './HeroIndex'
+import { GradePicker, RecommendationRow, TeamFaces } from './HeroIndex'
 import { TeamStyle } from './RacePanel'
 import { sprintMetric } from './sprintDisplay'
 import { Avatar, Hint, Traits, paths, elements } from './Symbols'
@@ -57,6 +57,7 @@ import { CalibrationCheck } from './CalibrationCheck'
 import { keepFilterPosition } from './RankingFilters'
 import { SeasonTabs } from './SeasonTabs'
 import { activeSeasons } from './seasonOrder'
+import { useRankScores, teamRow } from './rankData'
 import { LiveBoard } from './LiveBoard'
 import { rememberQuery } from './sectionHistory'
 import './leaderboard.css'
@@ -253,7 +254,7 @@ type Actions = {
 // 局部替换活动档位，沿用正式标尺。未完成的行不参与分类、派生、角色强队线和绝对名次。
 function optimisticScores(data: BenchData, tier: number): BenchData {
   const rows = data.rows.flatMap((row) => {
-    const estimate = row.tiers[tier].optimistic
+    const estimate = row.tiers[tier]?.optimistic
     if (
       !estimate ||
       estimate.modes?.length !== benchModes.length ||
@@ -571,7 +572,7 @@ function HeroRow({
           {rank}
         </span>
         <button className="rk-person" aria-expanded={expanded} onClick={() => show(!expanded)}>
-          <Avatar id={id} size={43} />
+          <Avatar id={id} size={43} defer />
           <span>
             <b>{name}</b>
             <Traits id={id} />
@@ -651,7 +652,6 @@ type Apply = (
   cfg?: Config,
 ) => void
 export function Leaderboard({ apply }: { apply: Apply }) {
-  const { scores, error, retry } = useScores(true)
   const [selection, set] = useState(readFilters)
   const latest = activeSeasons()[0].index
   const filter = useMemo(
@@ -663,10 +663,13 @@ export function Leaderboard({ apply }: { apply: Apply }) {
     hero?: string
     locked: LockedBench
     rival?: BoardTeam['row']
+    waiting?: boolean
+    failed?: boolean
     official?: TierMark
   }>()
   const root = useRef<HTMLDivElement>(null)
   const { tier, mode, kind, style, heroes, role, keyword, trait, optimistic, review } = filter
+  const { scores, error, retry } = useRankScores(filter)
   const usage = heroes && role !== 'damage'
   const sprintDamage = heroes && !usage && kind === 'sprint'
   const query = normalizeSearch(keyword)
@@ -757,14 +760,32 @@ export function Leaderboard({ apply }: { apply: Apply }) {
     load,
     searching,
     absoluteRanks: absolute ? full?.absoluteRanks : undefined,
-    open: (team, hero) =>
-      inspect({
-        team,
-        hero,
-        locked: lockBench(team.line, tier),
-        rival: optimistic ? undefined : scores?.rows.find((r) => r.id === team.line.vs),
-        official: optimistic ? scores?.rows.find((r) => r.id === team.line.id)?.tiers[tier] : undefined,
-      }),
+    open: (team, hero) => {
+      const locked = lockBench(team.line, tier)
+      const pending = { team, hero, locked, waiting: true }
+      inspect(pending)
+      const rivalId = !optimistic && team.line.vs
+      Promise.all([teamRow(team.line.id), rivalId ? teamRow(rivalId) : undefined])
+        .then(([full, rival]) => {
+          const mark = full?.tiers[tier]
+          const side = team.row.variant
+          const result = optimistic ? mark?.optimistic : side ? mark?.variants?.[side].mark : mark
+          if (!full || !result) throw Error('上榜分项不存在')
+          const tiers = full.tiers.slice()
+          tiers[tier] = side ? { ...result, variant: side } : result
+          const row = { ...full, id: team.line.id, tiers, variant: side }
+          inspect((current) =>
+            current === pending
+              ? { team: { ...team, row }, hero, locked, rival, official: optimistic ? mark : undefined }
+              : current,
+          )
+        })
+        .catch(() =>
+          inspect((current) =>
+            current === pending ? { ...pending, waiting: false, failed: true } : current,
+          ),
+        )
+    },
   }
   const sprintStats = useMemo(() => {
     if (kind !== 'sprint' || !board || heroes) return
@@ -1098,7 +1119,11 @@ export function Leaderboard({ apply }: { apply: Apply }) {
           }
           close={() => inspect(undefined)}
         >
-          {detail.official ? (
+          {detail.waiting ? (
+            <p role="status">正在读取队伍分项…</p>
+          ) : detail.failed ? (
+            <p role="alert">无法读取这一批的成绩，请关闭后重新打开。</p>
+          ) : detail.official ? (
             <OptimisticFit
               line={detail.team.line}
               tier={tier}

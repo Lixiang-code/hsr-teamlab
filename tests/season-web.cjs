@@ -385,6 +385,7 @@ async function check(browser, width, runOnce) {
     assert.equal(await query.inputValue(), line.team.join(' '))
     await head.locator('.sb-go').click()
     await p.locator('.battle-start').waitFor()
+    await p.locator('.ch-advanced:not([open]) > summary').click()
     await btn('按本关选装').click()
     const study = p.locator('.outfit-study')
     await study.waitFor()

@@ -22,7 +22,7 @@ import { warehouseLabel } from './warehouseDisplay'
 import { SeasonLife } from './SeasonLife'
 import { isRetired, retention } from '../engine/seasonLife'
 import { seasonStamp, seasonLife } from '../engine/benchWinners'
-import { LiveBoard, prepareBoards, useBoardRevision } from './LiveBoard'
+import { LiveBoard, prepareBoards, useBoardRevision, watchBoardView } from './LiveBoard'
 import { getRevision } from '../engine/liveBoard'
 import { rememberQuery } from './sectionHistory'
 import { competitionRanks, groupRanked, visiblePeers } from '../engine/leaderboard'
@@ -38,7 +38,13 @@ import { limitedCones } from '../engine/stock'
 import { survivalLabel } from '../engine/survivalGear'
 import { coneName } from './ConeFit'
 import { roleFor } from '../engine/relicPlans'
-import { cachedSeason, loadSeason, type SeasonRow, seasonOrder } from '../engine/seasonRanking'
+import {
+  cachedSeason,
+  loadSeason,
+  preloadNode,
+  type SeasonRow,
+  seasonOrder,
+} from '../engine/seasonRanking'
 import {
   outgoingTargets,
   seasonTargets as baseTargets,
@@ -888,7 +894,11 @@ export function SeasonBoard({ apply }: Props) {
 
   useEffect(() => warn(''), [target, tier, optimistic])
   const stamp = seasonStamp(target.id)
-  const source = loaded[target.id]
+  const dataKey = target.id + '/' + tier
+  const source = loaded[dataKey]
+  useEffect(() => {
+    if (single) return watchBoardView((info, local) => preloadNode(info, target.id, tier, local))
+  }, [single, target, tier])
   const current = source?.revision === revision && source.data?.stamp === stamp && !source.failed
   useEffect(() => {
     if (!stamp || !single || current) return
@@ -898,13 +908,13 @@ export function SeasonBoard({ apply }: Props) {
       await prepareBoards()
       if (!valid()) return
       try {
-        const data = await loadSeason(target, revision)
-        if (valid()) save((old) => ({ ...old, [target.id]: { revision, data } }))
+        const data = await loadSeason(target, revision, tier)
+        if (valid()) save((old) => ({ ...old, [dataKey]: { revision, data } }))
       } catch {
         if (valid())
           save((old) => ({
             ...old,
-            [target.id]: { revision, data: old[target.id]?.data, failed: true },
+            [dataKey]: { revision, data: old[dataKey]?.data, failed: true },
           }))
       }
     }
@@ -912,11 +922,14 @@ export function SeasonBoard({ apply }: Props) {
     return () => {
       active = false
     }
-  }, [target, stamp, revision, attempt, single, current])
+  }, [target, tier, dataKey, stamp, revision, attempt, single, current])
 
   // 已读节点刷新时保留上一批内容，任何时候都不借用其他档位或节点的行。
   // 从英雄推荐或整套规划返回单关时，直接复用同批节点，避免先展示空表再重排。
-  const data = single ? (cachedSeason(target, revision) ?? source?.data) : undefined
+  const data = single
+    ? (cachedSeason(target, revision, tier) ??
+      (source?.revision === revision ? source.data : undefined))
+    : undefined
   const failed = source?.revision === revision && source.failed && data === source.data
   const samples = data?.samples ?? benchSamples
   const rows = data?.rows[tier] ?? emptyRows

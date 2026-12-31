@@ -13,7 +13,7 @@ import { assertPublishedOrder, type Outfit } from './benchKits'
 import { benchGrades } from './teamBench'
 import { comparePriority } from './rush'
 import type { SeasonTarget } from './seasonTargets'
-import { getRevision } from './liveBoard'
+import { getRevision, getBoardStatus, type BoardManifest } from './liveBoard'
 import { boardData } from './boardDelivery'
 import { getStage } from './stages'
 
@@ -86,21 +86,52 @@ const pending = new Map<
     ready?: SeasonSnapshot
   }
 >()
-export function cachedSeason(target: SeasonTarget, revision = getRevision()) {
-  const entry = pending.get(target.id)
+function viewFile(id: string, tier: number) {
+  return 'views/node-' + tier + '-' + id + '.json'
+}
+export async function preloadNode(info: BoardManifest, id: string, tier: number, cacheOnly: boolean) {
+  const name = viewFile(id, tier)
+  if (info.transfer?.files[name]) await boardData(name, info.revision, { manifest: info, cacheOnly })
+}
+function viewKey(target: SeasonTarget, revision: string, tier?: number) {
+  if (
+    tier === undefined ||
+    revision !== getRevision() ||
+    !getBoardStatus()?.transfer?.files[viewFile(target.id, tier)]
+  )
+    return target.id
+  const all = pending.get(target.id)
+  return all && all.revision === revision && all.stamp === seasonStamp(target.id)
+    ? target.id
+    : viewFile(target.id, tier)
+}
+export function cachedSeason(target: SeasonTarget, revision = getRevision(), tier?: number) {
+  const entry = pending.get(viewKey(target, revision, tier))
   if (entry?.revision === revision && entry.stamp === seasonStamp(target.id)) return entry.ready
 }
-export function loadSeason(target: SeasonTarget, revision = getRevision()): Promise<SeasonSnapshot> {
+export function loadSeason(
+  target: SeasonTarget,
+  revision = getRevision(),
+  tier?: number,
+): Promise<SeasonSnapshot> {
   const stamp = seasonStamp(target.id)
   if (!stamp) return Promise.reject(Error('本节点等待首批成绩'))
-  const old = pending.get(target.id)
+  const key = viewKey(target, revision, tier)
+  const old = pending.get(key)
   if (old?.stamp === stamp && old.revision === revision) return old.request
   const feed = getDiscoveries()
   const roster = new Map(lineupById)
-  const request: Promise<SeasonSnapshot> = boardData<SeasonSnapshot>(
-    'season/' + target.id + '.json',
-    revision,
-  )
+  const source =
+    key === target.id
+      ? boardData<SeasonSnapshot>('season/' + target.id + '.json', revision)
+      : boardData<Omit<SeasonSnapshot, 'rows'> & { tier: number; rows: SeasonRow[] }>(
+          key,
+          revision,
+        ).then((part) => {
+          if (part.tier !== tier || !Array.isArray(part.rows)) throw Error('攻略档位不匹配')
+          return { ...part, rows: benchGrades.map((_, i) => (i === tier ? part.rows : [])) }
+        })
+  const request: Promise<SeasonSnapshot> = source
     .then((raw) => {
       const d = appendFindings(raw, feed)
       const stage = getStage(target.id)
@@ -200,14 +231,14 @@ export function loadSeason(target: SeasonTarget, revision = getRevision()): Prom
         })
       )
         throw Error('本期成绩与当前快照不匹配')
-      const entry = pending.get(target.id)
+      const entry = pending.get(key)
       if (entry?.request === request) entry.ready = d
       return d
     })
     .catch((e) => {
-      if (pending.get(target.id)?.request === request) pending.delete(target.id)
+      if (pending.get(key)?.request === request) pending.delete(key)
       throw e
     })
-  pending.set(target.id, { stamp, revision, request })
+  pending.set(key, { stamp, revision, request })
   return request
 }

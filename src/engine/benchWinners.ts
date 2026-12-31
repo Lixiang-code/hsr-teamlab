@@ -87,6 +87,8 @@ export type SeasonIndex = {
 }
 
 // 同一批配装会被后续榜单反复引用。只记住上批验过的内容与目录大小，不缓存可变的队伍对象。
+declare const __HSR_ORDER_SIZES__: Record<string, number> | undefined
+const packagedSizes = typeof __HSR_ORDER_SIZES__ === 'undefined' ? undefined : __HSR_ORDER_SIZES__
 let validatedOrders = new Map<string, number>()
 function* checkOrders(
   roster: Lineup[],
@@ -140,7 +142,9 @@ function* checkOrders(
     const signature = JSON.stringify([key, line.team, line.roles, line.style, line.ex, defense, roles])
     let size = validatedOrders.get(signature)
     if (size === undefined && bundledOrders) {
-      size = teamOutfits({ ...line, defense, orders: undefined }, grade).length + roles.length
+      size =
+        packagedSizes?.[key] ??
+        teamOutfits({ ...line, defense, orders: undefined }, grade).length + roles.length
     }
     if (size === undefined) {
       const kits = teamOutfits({ ...line, defense, orders: undefined }, grade)
@@ -181,15 +185,15 @@ export function validateOrderPlans(roster: Lineup[], season: SeasonIndex) {
 
 // 初次载入可能已累积数千套调速配装。分队校验，整代通过后才让榜单切换。
 export async function validateOrderBatches(roster: Lineup[], season: SeasonIndex) {
-  // 随包目录已经在发布前完整复核。首次打开网页时，只有名册、保命和调速目录逐项
-  // 相同才复用，避免把一万多套配装再生成一次。手法和每个节点的下标始终逐条检查。
-  const bundledOrders =
-    !validatedOrders.size &&
-    !!season.orders?.length &&
-    JSON.stringify(roster) === JSON.stringify([...builtInLineups, ...(bundled.discoveries ?? [])]) &&
-    JSON.stringify(season.defense) === JSON.stringify(bundled.defense) &&
-    JSON.stringify(season.orders) === JSON.stringify(bundled.orders)
-  const check = checkOrders(roster, season, bundledOrders)
+  // 用随包的逐组签名建立基准。新增队伍或改动一套配装只使相关档位失效。
+  // 当前发布的手法、各关下标和发生变更的调速组仍完整校验。
+  if (!validatedOrders.size && bundled.orders?.length && season.orders?.length) {
+    const init = checkOrders([...builtInLineups, ...(bundled.discoveries ?? [])], bundled, true)
+    while (!init.next().done) {
+      /* 只建立签名 */
+    }
+  }
+  const check = checkOrders(roster, season)
   let start = performance.now()
   let result = check.next()
   while (!result.done) {
@@ -202,7 +206,7 @@ export async function validateOrderBatches(roster: Lineup[], season: SeasonIndex
   return result.value
 }
 export let picks = snapshot as BenchIndex
-const bundled = season as unknown as SeasonIndex
+export const bundled = season as unknown as SeasonIndex
 let seasonData = bundled
 let slots = new Map(seasonData.ids.map((id, i) => [id, i]))
 export const seasonLife = () => seasonData.lifecycle

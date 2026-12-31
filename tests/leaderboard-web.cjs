@@ -4,17 +4,19 @@ const url = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const scores = require('../public/team-scores.json')
 require('tsx/cjs/api').register()
 const { roleRankings } = require('../src/engine/roleRankings.ts')
-const { buildLeaderboard } = require('../src/engine/leaderboard.ts')
-const { lineups } = require('../src/engine/lineups.ts')
+const { rankedEntries } = require('../src/engine/boardVariants.ts')
+const { buildLeaderboard, visiblePeers, compareTeams } = require('../src/engine/leaderboard.ts')
+const { lineupById } = require('../src/engine/lineups.ts')
 const { character } = require('../src/engine/model.ts')
 const { gradeStars, buildGrade } = require('../src/engine/gradeStars.ts')
 const { isPaidCone } = require('../src/engine/teamBudget.ts')
-const scored = new Set(scores.rows.map((row) => row.id))
+const rows = rankedEntries(scores, 1, 'output', -1)
 const board = buildLeaderboard(
-  scores,
+  { ...scores, rows },
   { tier: 1, mode: -1, style: 'all', kind: 'output' },
-  lineups.filter((line) => scored.has(line.id)),
+  rows.map((r) => lineupById.get(r.id)),
 )
+const grouped = visiblePeers(board.teams, compareTeams).groups
 const withMembers = (...ids) =>
   board.ordered.filter(({ line }) => ids.every((id) => line.team.includes(id)))
 
@@ -110,7 +112,7 @@ async function check(browser, width) {
     assert.match(await p.locator('.rk-targets .cal-check').first().innerText(), /实关模拟/)
     await layout('targets')
     await p.keyboard.press('Escape')
-    assert.ok((await p.locator('.rk-summary').innerText()).includes(String(scores.rows.length)))
+    assert.ok((await p.locator('.rk-summary').innerText()).includes(String(board.ordered.length)))
     assert.equal(await p.locator('.rk-derived').count(), 0)
     assert.equal(await absolute.isChecked(), false)
     await checkPositions(rows, leads)
@@ -123,7 +125,7 @@ async function check(browser, width) {
     await absolute.check()
     await p.waitForURL((u) => u.searchParams.get('absolute') === '1')
     await checkPositions(rows, leads, true)
-    await checkPositions(group.locator('.rk-derived .rk-line'), board.teams[0].variants, true, 0)
+    await checkPositions(group.locator('.rk-derived .rk-line'), grouped[0].variants, true, 0)
     await layout('derived-absolute')
     await absolute.uncheck()
     await p.waitForURL((u) => !u.searchParams.has('absolute'))
@@ -188,6 +190,7 @@ async function check(browser, width) {
     await checkPositions(rows, leads)
     await button('角色榜').click()
     const first = rows.filter({ has: p.locator('.rk-position[data-pos="1"]') })
+    await first.locator('.rk-person').first().waitFor()
     const names = await first.locator('.rk-person b').allTextContents()
     const personal = roleRankings(board.ordered, {
       tier: 1,
