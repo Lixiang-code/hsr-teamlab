@@ -18,8 +18,9 @@ import { guardRules } from './boardRuleCache'
 import { collectRoles, readRoleFeed, type RoleSample } from './boardRoleFeed'
 import { outlookRanking } from './outlookRanking'
 import { readRegistry } from './boardRoster'
-import { currentFrontier } from './board-discover'
+import { currentFrontier, discoveryPolicy } from './board-discover'
 import { admission } from './discoveryVerify'
+import type { Finding } from './discoveryPolicy'
 import { rosterKey } from './scoutGroups'
 import { summarizeLife } from '../src/engine/seasonLife'
 import { lineups } from '../src/engine/lineups'
@@ -444,12 +445,14 @@ for (const row of board.rows)
   })
 // 单关成绩独立发布。名册新增、正式复测或近邻改变后，按同一批榜单重新判断优势。
 if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount) {
-  const feed = currentFrontier(dir, status.jobId).feed
+  const frontier = currentFrontier(dir, status.jobId)
+  const { feed } = frontier
+  const policy = discoveryPolicy(frontier)
   const registered = new Map(lineups.map((l) => [rosterKey(l.team), l]))
   if (feed.updatedAt)
     index.findings = {
       ...feed,
-      items: feed.items.flatMap((d) => {
+      items: feed.items.flatMap((d: Finding) => {
         if (index.replays?.[d.node]) return []
         const found = targets.find(({ t }) => t.id === d.node)
         const formal = registered.get(rosterKey(d.line.team))
@@ -467,8 +470,11 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
         )
           return []
         const history = { rows, runs, samples: benchSamples, id: d.node, version }
-        const { qualified, reference, reason } = admission({ line, tier, target, history }, row)
-        return qualified ? [{ ...d, line, row, reference, reason }] : []
+        const { qualified, reference, reason, competition } = admission(
+          { line, tier, target, history, policy: { ...policy, keeping: !!d.competition } },
+          row,
+        )
+        return qualified ? [{ ...d, line, row, reference, reason, competition }] : []
       }),
     }
 }

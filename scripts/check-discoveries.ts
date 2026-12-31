@@ -17,6 +17,7 @@ import { stageSetup } from '../src/engine/stageSetup'
 import { limitedCones } from '../src/engine/stock'
 import { topWarehouseSchema } from '../src/engine/warehouse'
 import { admission } from './discoveryVerify'
+import type { Finding } from './discoveryPolicy'
 import { propose, rosterKey } from './scoutGroups'
 import { shot } from './boardRound'
 import { outfitStars } from '../src/engine/teamBudget'
@@ -283,7 +284,22 @@ for (const d of feed.items) {
     assert.ok(merged.length === 1 && merged[0] === chosen, '合并后没有唯一保留正式成绩')
     checkRow(target, tier, canonical, row, true)
     if (main) assert.ok(isDeepStrictEqual(main, row), '晋升后发现页应改用最新正式成绩')
-    const verdict = admission({ line: canonical, tier, target, history }, chosen)
+    const proof = (d as Finding).competition
+    if (proof)
+      assert.ok(
+        Number.isSafeInteger(proof.size) && proof.size >= 0 && typeof proof.keeping === 'boolean',
+        '竞争力依据无效',
+      )
+    const verdict = admission(
+      {
+        line: canonical,
+        tier,
+        target,
+        history,
+        policy: proof && { size: proof.size, keeping: proof.keeping, comparison: proof },
+      },
+      chosen,
+    )
     assert.ok(verdict.qualified, verdict.reason)
     assert.ok(isDeepStrictEqual(verdict.reference, reference), '近邻并非同档正式榜中最接近的可用阵容')
     assert.equal(verdict.reason, d.reason, '发现理由与当前对照不一致')

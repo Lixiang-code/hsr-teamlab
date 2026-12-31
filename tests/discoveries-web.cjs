@@ -13,7 +13,8 @@ const { stageSetup } = require('../src/engine/stageSetup.ts')
 const { seasonTargets, outgoingTargets } = require('../src/engine/seasonTargets.ts')
 const { modes, modeNames } = require('../src/engine/stages.ts')
 const { seasonOrder } = require('../src/engine/seasonRanking.ts')
-const { builtInLineups } = require('../src/engine/lineups.ts')
+const { seasonEntries } = require('../src/engine/boardVariants.ts')
+const { builtInLineups, installDiscoveries } = require('../src/engine/lineups.ts')
 const root = (process.env.TEST_URL || 'http://127.0.0.1:8897').replace(/\/$/, '')
 const folder = process.env.SCREENSHOTS
 const tiers = ['低配', '高配', '顶配', '中配']
@@ -40,6 +41,25 @@ async function check(browser, width) {
   page.on('response', (r) => {
     const path = new URL(r.url()).pathname
     if (path.endsWith('/seasonPicks.json') && path.startsWith('/api/') && r.ok()) monthly = r.json()
+    if (path.endsWith('/views/catalog.json') && r.ok())
+      monthly = r
+        .json()
+        .then(({ patch }) =>
+          require('../src/engine/boardCatalogPatch.ts').restoreCatalog(fallback, patch),
+        )
+    const shard = path.match(/\/views\/node-(\d+)-(.+)\.json$/)
+    if (shard && r.ok()) {
+      const [, tier, node] = shard
+      const prior = snapshots.get(node)
+      snapshots.set(
+        node,
+        Promise.all([prior, r.json()]).then(([old, part]) => {
+          const rows = old?.rows.slice() ?? []
+          rows[Number(tier)] = part.rows
+          return { ...part, rows }
+        }),
+      )
+    }
     const match = path.match(/\/season\/([^/]+)\.json$/)
     if (match && r.ok())
       snapshots.set(
@@ -81,9 +101,14 @@ async function check(browser, width) {
     await page.locator('.sd-progress').waitFor()
     const index = await monthly
     const feed = index.findings
+    installDiscoveries(index.discoveries ?? [], index.defense ?? [], feed, index.orders)
     const items = (feed?.items ?? [])
       .filter((x) => targets.has(x.node) && index.stamps[x.node])
       .sort((a, b) => b.at - a.at)
+    await page
+      .locator('.sd-board [aria-live] b')
+      .filter({ hasText: new RegExp('^' + items.length + '$') })
+      .waitFor()
     await checkCount(items.length)
     assert.equal(url().get('discover'), 'all')
     await layout('all')
@@ -99,10 +124,10 @@ async function check(browser, width) {
       console.log(width, '已验收等待或进行中的空态')
       return
     }
-    assert.deepEqual(await list(), items.slice(0, 6).map(key))
-    if (items.length > 6) {
+    assert.deepEqual(await list(), items.slice(0, 20).map(key))
+    if (items.length > 20) {
       await btn('下一页', page.locator('.sd-board')).click()
-      assert.deepEqual(await list(), items.slice(6, 12).map(key))
+      assert.deepEqual(await list(), items.slice(20, 40).map(key))
       await btn('上一页', page.locator('.sd-board')).click()
     }
     // 优先选择可锁定的队，以便追踪发现、单关、整套三个视图中的同一条成绩。
@@ -177,13 +202,12 @@ async function check(browser, width) {
     assert.ok(
       (await page.locator('.sb-coverage').innerText()).includes(measured.size + '/' + total.size),
     )
+    // 绝对排名含胜过原配的分金变体，覆盖统计仍按登记队伍计数。
+    const all = seasonEntries([...measured.values()], tier, target.mode)
+    const picked = all.find((r) => r.id === line.id)
     assert.equal(
       await found.locator('.rk-position').innerText(),
-      String(
-        1 +
-          [...measured.values()].filter((r) => seasonOrder(target, r, measured.get(line.id)) < 0)
-            .length,
-      ),
+      String(1 + all.filter((r) => seasonOrder(target, r, picked) < 0).length),
     )
     await layout('single')
     // 收起派生队时，翻过每一页仍能找到所有发现的标记。

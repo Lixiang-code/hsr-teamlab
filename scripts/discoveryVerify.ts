@@ -9,6 +9,7 @@ import { limitedCones } from '../src/engine/stock'
 import { benchGrades, benchSamples, pressureStages } from '../src/engine/teamBench'
 import { trialSeries } from './boardAggregate'
 import { chooseNode, pilotCount, shot, type Shot } from './boardRound'
+import { official, rating, type Policy, type Evidence } from './discoveryPolicy'
 import { checkInvestment } from './scoutBudget'
 
 type Input = {
@@ -16,6 +17,7 @@ type Input = {
   tier: number
   target: SeasonTarget
   history: SeasonSnapshot
+  policy?: Policy
   suggestion?: { roles: Outfit; choice?: string }
 }
 export type DiscoveryResult = {
@@ -24,6 +26,7 @@ export type DiscoveryResult = {
   reference?: SeasonRow
   reason: string
   qualified: boolean
+  competition?: Evidence
 }
 
 function stock(line: Lineup, tier: number, roles: Outfit) {
@@ -34,21 +37,22 @@ function stock(line: Lineup, tier: number, roles: Outfit) {
 }
 
 // 同一主输出优先，然后按共同角色数、队伍类型确定最接近的一组。组内比最强的已登记打法。
-export function admission({ line, tier, target, history }: Input, row: SeasonRow) {
+export function admission(input: Input, row: SeasonRow): Omit<DiscoveryResult, 'row' | 'runs'> {
+  const result = advantage(input, row)
+  if (result.qualified || !result.reference || !input.policy) return result
+  const { line, target, tier, history } = input
+  const ref = lineupById.get(result.reference.id)!
+  if (ref.team.every((id) => line.team.includes(id))) return result
+  const scored = rating(line, target, tier, row, history, input.policy)
+  return scored ? { ...result, ...scored, qualified: true } : result
+}
+
+function advantage({ line, tier, target, history }: Input, row: SeasonRow) {
   checkInvestment(line, tier, row.roles)
   const pool = history.rows[tier]
     .flatMap((r) => {
       const other = lineupById.get(r.id)
-      if (
-        r.id === line.id ||
-        !other ||
-        r.pending ||
-        r.screened ||
-        (!r.budgetPending && (r.tested ?? r.candidates) < r.candidates) ||
-        (r.trials && r.trials.length !== benchSamples) ||
-        (r.samples ?? history.samples) !== benchSamples
-      )
-        return []
+      if (r.id === line.id || !other || !official(r, history.samples)) return []
       const shared = other.team.filter((id) => line.team.includes(id)).length
       const same = other.team[0] === line.team[0]
       const similarity = Number(same) * 10 + shared * 2 + Number(other.style === line.style)

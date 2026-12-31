@@ -46,7 +46,7 @@ import {
 } from './scoutSearch'
 import { checkSurvival, type Branch } from './scoutRescue'
 import { siegeNode } from './nodeReplacement'
-import { currentFrontier, promotion } from './board-discover'
+import { currentFrontier, promotion, discoveryPolicy } from './board-discover'
 import { rosterKey, propose } from './scoutGroups'
 
 type Queue = {
@@ -290,7 +290,12 @@ function main() {
           throw Error('缺少正式成绩 ' + t.id)
         return snapshot
       })
-      const result = assessLife(reg.history, lineups, targets, snapshots, check, !automatic)
+      const state = currentFrontier(dir, manifest.jobId)
+      const policy = {
+        ...discoveryPolicy(state),
+        discovered: new Set(reg.discoveries.map((l) => l.id)),
+      }
+      const result = assessLife(reg.history, lineups, targets, snapshots, check, !automatic, policy)
       saveChecks()
       if (result.postponed) {
         console.log('混沌补测已保存，下一轮继续', checked)

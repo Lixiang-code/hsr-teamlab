@@ -28,7 +28,8 @@ import {
   saveSuggestion,
   skipRegistered,
 } from './discoveryQueue'
-import { verifyDiscovery } from './discoveryVerify'
+import { admission, verifyDiscovery } from './discoveryVerify'
+import { rosterSize, freezeNode, type Benchmark, type Finding } from './discoveryPolicy'
 import { siegeNode } from './nodeReplacement'
 
 export { discoveryScope } from './discoveryQueue'
@@ -41,6 +42,9 @@ export type Frontier = {
   checked: Record<string, string[]>
   queues: Record<string, DiscoveryQueue>
   leads: Record<string, string[]>
+  benchmark?: Benchmark
+  benchmarkRules?: string
+  declined?: Discovery[]
   regularDue?: boolean
   followTurn?: number
   crossMisses?: Record<string, string[]>
@@ -59,7 +63,16 @@ export function newFrontier(jobId: string): Frontier {
 export function currentFrontier(dir: string, jobId: string) {
   const file = join(dir, frontierName)
   const data = existsSync(file) ? read<Frontier & { day?: string; spent?: number }>(file) : undefined
-  if (data?.jobId !== jobId || data.schema !== rollSchema) return newFrontier(jobId)
+  if (!data || data.schema !== rollSchema) return newFrontier(jobId)
+  if (data.jobId !== jobId) {
+    const next = newFrontier(jobId)
+    // 同一期换任务只继承对照，首次读取正式清单再核对规则。候选、落选记录与队列按任务隔离。
+    if (data.benchmarkRules && data.benchmark) {
+      next.benchmarkRules = data.benchmarkRules
+      next.benchmark = data.benchmark
+    }
+    return next
+  }
   // 原有日计数只用于迁移旧统计。队伍提名、补查、轮询位置和已核名单原样续用。
   if (data.spent !== undefined) {
     data.feed.runs = Math.max(data.feed.runs, data.spent)
@@ -96,7 +109,7 @@ export function nextCell(visits: Record<string, number>, skip?: string) {
     .sort((a, b) => a.cycle - b.cycle)[0]
 }
 // 保留最好的不同主输出，再按成绩补足。发现记录独立于正式全榜名册。
-export function shortlist(all: Discovery[], target: SeasonTarget, tier: number, limit = 10) {
+export function shortlist(all: Discovery[], target: SeasonTarget, tier: number, limit = Infinity) {
   const same = (x: Discovery) => x.node === target.id && x.tier === tier
   const sorted = all.filter(same).sort((a, b) => seasonOrder(target, a.row, b.row))
   const leads = new Set<string>(),
@@ -124,19 +137,108 @@ export function promotion(feed: DiscoveryFeed, lines: Lineup[], tried: (id: stri
     d.row.clear
   return candidates.sort((a, b) => priority(b) - priority(a) || a.at - b.at)[0]
 }
+export function discoveryPolicy(state: Frontier, registered: Lineup[] = lineups) {
+  return { size: rosterSize(registered, state.feed.items), benchmark: state.benchmark }
+}
+
+// 在同一规则和节点下固定对照，后续入选和晋升不会改变百分位分母。
+export function freezeField(
+  state: Frontier,
+  historyFor: (t: SeasonTarget) => SeasonSnapshot,
+  rules: string,
+  skip?: string,
+) {
+  if (state.benchmarkRules !== rules) {
+    if (state.benchmarkRules) delete state.declined
+    state.benchmarkRules = rules
+    state.benchmark = {}
+  }
+  const field = (state.benchmark ??= {})
+  for (const target of seasonTargets) {
+    if (target.id === skip || field[target.id]) continue
+    const h = historyFor(target)
+    if (h.id !== target.id || h.samples !== benchSamples || h.rows.length !== benchGrades.length)
+      throw Error('对照节点不完整')
+    field[target.id] = freezeNode(h)
+  }
+}
+
 function recordFinding(
-  feed: DiscoveryFeed,
+  state: Frontier,
   target: SeasonTarget,
   tier: number,
   line: Lineup,
   why: string,
   trial: ReturnType<typeof verifyDiscovery>,
 ) {
-  if (!trial.qualified) return false
-  const { row, reference, reason } = trial
-  const finding = { line, node: target.id, tier, why, row, reference, reason, at: Date.now() }
+  const { feed } = state
+  const { row, reference, reason, competition } = trial
+  const finding: Finding = {
+    line,
+    node: target.id,
+    tier,
+    why,
+    row,
+    reference,
+    reason,
+    at: Date.now(),
+    competition,
+  }
+  if (!trial.qualified) {
+    // 只在私有断点保存六场原始结果。以后调整准入线可直接复评，不再模拟。
+    ;(state.declined ??= []).push({ ...finding, reference: undefined })
+    return false
+  }
   feed.items = shortlist([...feed.items, finding], target, tier)
   return feed.items.includes(finding)
+}
+
+// 只复评同一任务、同一规则下的完整成绩。已登记、已收录和已接管节点均让位。
+export function reassess(
+  state: Frontier,
+  registered: Lineup[],
+  historyFor: (t: SeasonTarget) => SeasonSnapshot,
+  skip?: string,
+) {
+  const known = new Set(registered.map((l) => rosterKey(l.team)))
+  const token = (d: Discovery) => [d.node, d.tier, rosterKey(d.line.team)].join('/')
+  const seen = new Set(state.feed.items.map(token))
+  const accepted: string[] = []
+  const cache = new Map<string, SeasonSnapshot>()
+  state.declined = (state.declined ?? []).filter((d) => {
+    const target = seasonTargets.find((t) => t.id === d.node)
+    if (!target || target.id === skip) return true
+    if (known.has(rosterKey(d.line.team)) || seen.has(token(d))) return false
+    if (
+      !benchGrades[d.tier] ||
+      d.row.trials?.length !== benchSamples ||
+      (d.row.samples ?? benchSamples) !== benchSamples ||
+      d.row.budgetPending ||
+      d.row.id !== d.line.id ||
+      d.row.pending ||
+      d.row.screened ||
+      d.row.optimisticSample != null
+    )
+      return true
+    const history = cache.get(d.node) ?? historyFor(target)
+    cache.set(d.node, history)
+    if (history.id !== d.node || history.samples !== benchSamples) throw Error('历史节点不匹配')
+    const policy = discoveryPolicy(state, registered)
+    const verdict = admission({ line: d.line, target, tier: d.tier, history, policy }, d.row)
+    if (!verdict.qualified) return true
+    const item: Finding = {
+      ...d,
+      reason: verdict.reason,
+      reference: verdict.reference,
+      competition: verdict.competition,
+    }
+    state.feed.items.push(item)
+    seen.add(token(d))
+    accepted.push(token(d))
+    return false
+  })
+  if (accepted.length) state.feed.updatedAt = Date.now()
+  return accepted
 }
 
 type Batch = {
@@ -197,12 +299,15 @@ export function discoveryBatch(input: Batch, simulate = shot) {
       }
       const item = queue.nominated[0]
       const line = propose(item.team)
-      const trial = verifyDiscovery({ line, tier, target, history, suggestion: item }, simulate)
+      const trial = verifyDiscovery(
+        { line, tier, target, history, policy: discoveryPolicy(state), suggestion: item },
+        simulate,
+      )
       runs += trial.runs
       verified++
       queue.nominated.shift()
       done.add(rosterKey(line.team))
-      if (recordFinding(feed, target, tier, line, item.why, trial))
+      if (recordFinding(state, target, tier, line, item.why, trial))
         accepted.push(line.id + ' ' + trial.reason)
     }
   }
@@ -356,10 +461,17 @@ export function followDiscovery(
     }
   }
   const trial = verifyDiscovery(
-    { line, tier, target, history: historyFor(target), suggestion },
+    {
+      line,
+      tier,
+      target,
+      history: historyFor(target),
+      policy: discoveryPolicy(state, registered),
+      suggestion,
+    },
     simulate,
   )
-  const accepted = recordFinding(feed, target, tier, line, why, trial)
+  const accepted = recordFinding(state, target, tier, line, why, trial)
   if (queue) {
     queue.nominated = queue.nominated.filter((v) => !matches(v))
     queue.pending = queue.pending.filter((v) => !matches(v))
@@ -373,7 +485,7 @@ export function followDiscovery(
     verified: true as const,
     runs: trial.runs,
     accepted,
-    reason: accepted || !trial.qualified ? trial.reason : '符合入选条件，未进入本档精选名单',
+    reason: trial.reason,
   }
 }
 
@@ -386,6 +498,7 @@ function main() {
   const { values: v } = parseArgs({
     options: {
       batches: { type: 'string' },
+      reassess: { type: 'boolean' },
       budget: { type: 'string' },
       top: { type: 'string' },
       seconds: { type: 'string' },
@@ -431,6 +544,7 @@ function main() {
       const manifest = read<{
         revision: string
         budgetRule?: string
+        rules?: string
         jobId: string
         state: string
         errors: number
@@ -452,6 +566,15 @@ function main() {
         if (history.id !== node.id || history.version !== version || history.samples !== benchSamples)
           throw Error('对照节点已过期')
         return history
+      }
+      freezeField(state, historyFor, manifest.rules ?? manifest.jobId, skip)
+      if (v.reassess) {
+        const accepted = reassess(state, lineups, historyFor, skip)
+        if (!idle()) return
+        const temp = file + '.' + process.pid + '.tmp'
+        writeFileSync(temp, JSON.stringify(state) + '\n')
+        renameSync(temp, file)
+        return console.log(JSON.stringify({ accepted, remaining: state.declined?.length, runs: 0 }))
       }
       const { runs, checked, verified } = feed
       const started = performance.now()

@@ -1,4 +1,5 @@
 // 退役证据与正式榜分开。只延长未通关的混沌候选，不改榜单的战斗时限和最佳场。
+import { retentionCheck, type Retention } from './discoveryRetention'
 import { createHash } from 'node:crypto'
 import type { Lineup } from '../src/engine/lineups'
 import { resolve } from '../src/engine/model'
@@ -106,6 +107,7 @@ export function assessLife(
   snapshots: SeasonSnapshot[],
   check: HallCheck,
   settle = false,
+  policy?: Retention,
 ) {
   const byKey = new Map(entries.map((e) => [lifeKey(e.id, e.tier, e.mode), e]))
   const modes = [...new Set(targets.map((t) => t.mode))]
@@ -114,6 +116,11 @@ export function assessLife(
     const snaps = group.map((t) => snapshots.find((s) => s.id === t.id)!)
     return { mode, group, snaps, period: group.map((t) => t.id).join('|') }
   })
+  // 新发现的队伍每档独立观察。高档百分位不足，不能代替低档的真实赛期结论。
+  const update = (entry: LifeEntry) => {
+    if (policy?.discovered.has(entry.id)) byKey.set(lifeKey(entry.id, entry.tier, entry.mode), entry)
+    else applyEntry(byKey, entry)
+  }
   // 第一次载入新一期时，先封存上一期的独立判定，再决定低档是否需要补测。
   for (const tier of descendingTiers) {
     for (const { mode, period } of groups) {
@@ -121,8 +128,8 @@ export function assessLife(
         const e = byKey.get(lifeKey(id, tier, mode))
         if (!e || e.review || e.pause?.inheritedFrom !== undefined) continue
         if (e.preview && e.preview.period !== period && !isRetired(e))
-          applyEntry(byKey, recordSeason({ ...e, preview: undefined }, e.preview))
-        else if (isRetired(e)) applyEntry(byKey, e)
+          update(recordSeason({ ...e, preview: undefined }, e.preview))
+        else if (isRetired(e)) update(e)
       }
     }
   }
@@ -135,15 +142,23 @@ export function assessLife(
   })
   const overall = new Set<string>()
   for (const tier of descendingTiers) {
-    const tables = groups.map(({ group, snaps }) => seasonEvidence(group, snaps, tier))
+    const tables = groups.map(({ group, snaps }) => {
+      const evidence = seasonEvidence(group, snaps, tier)
+      const keep = retentionCheck(group, snaps, tier, policy)
+      return (line: Lineup) => {
+        const e = evidence(line.id)
+        return { ...e, result: keep(line, e.rows, e.result) }
+      }
+    })
     for (const line of roster) {
       const { id } = line
       const cases = groups.flatMap(({ mode }, i) => {
         const entry: LifeEntry = byKey.get(lifeKey(id, tier, mode)) ?? { id, tier, mode, history: [] }
         if (isRetired(entry)) return []
-        return [{ entry, ...tables[i](id) }]
+        return [{ entry, ...tables[i](line) }]
       })
       let deeplyBelow =
+        !policy?.discovered.has(id) &&
         cases.length === 4 &&
         cases.every((c) => c.severe && c.rows.every((r) => r?.trials?.length === benchSamples))
       const moc = cases.find((c) => c.entry.mode === 'moc')
@@ -165,7 +180,7 @@ export function assessLife(
           }
           if (deeplyBelow)
             next = { ...next, preview: undefined, pause: { last: result, comprehensive: true } }
-          if (next !== entry) applyEntry(byKey, next)
+          if (next !== entry) update(next)
         }
         return true
       }

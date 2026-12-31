@@ -118,8 +118,9 @@ export function SeasonLife({ targets, tier, onReplay }: Props) {
               <div className="life-help">
                 <strong>玩法保留线 · {keepGoal[target.mode]}</strong>
                 <p>
-                  本档任一节点过线即达标。首次未达标进入观察，连续 {retireAfter}{' '}
-                  期未达标暂停该玩法复算。样本不足中断计数，整套通关需要的队伍会保留。
+                  常规队本档任一节点过线即达标。首次未达标进入观察，连续 {retireAfter}{' '}
+                  期未达标暂停该玩法复算。样本不足中断计数，整套通关需要的队伍会保留。晋升的探索队逐档判断，综合百分位保留线比准入线低
+                  10 个百分点，仍有冲分、让位等优势也可保留。
                   {target.mode === 'moc' && '混沌按实际耗轮判定，榜单时限不足时单独补测。'}
                 </p>
                 <details>

@@ -46,7 +46,7 @@ type Props = {
   locate: (p: Entry) => void
 }
 
-const pageSize = 6
+const pageSize = 20
 const formatTime = new Intl.DateTimeFormat('zh-CN', {
   month: '2-digit',
   day: '2-digit',
@@ -509,6 +509,13 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
             </p>
             <p>
               每条对应一个节点、一个档位和一支队伍。四人组合按成员去重，调换站位仍算同一队。筛选只改变显示范围，本期累计次数包含所有玩法。与最接近的预设比较时，采用同关同档的最佳场成绩。
+            </p>
+            <p>
+              竞争力入选要求六场至少四场达标。综合百分位按同主输出或至少两人相同的队伍比较，再用同关同档全榜表现平滑。超过的队伍计一分，平局计半分。
+            </p>
+            <p>
+              不同四人组合达到 500 支前，准入线为 60%。600 支时为 70%，700 支及以上为
+              80%，中间逐步提高。冲分、让位等理由仍可单独入选。
             </p>
             <BudgetRules />
           </Hint>
