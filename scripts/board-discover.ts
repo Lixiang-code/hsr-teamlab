@@ -17,6 +17,15 @@ import { readRegistry } from './boardRoster'
 import { discoveryPool } from './discoveryPool'
 import { propose, rosterKey } from './scoutGroups'
 import { scout, selectNominees, verifyCount, verifyPreview } from './scoutSearch'
+import {
+  admissionVersion,
+  completeFinding,
+  creditHistory,
+  historyWindow,
+  planHistory,
+  type HistoryHint,
+  type HistoryQueue,
+} from './discoveryHistory'
 import { nextFollowup } from './discoveryFollowup'
 import { sameOutfit, teamOutfits, type Outfit } from '../src/engine/benchKits'
 import { retained } from '../src/engine/seasonLife'
@@ -45,6 +54,7 @@ export type Frontier = {
   benchmark?: Benchmark
   benchmarkRules?: string
   declined?: Discovery[]
+  history?: HistoryQueue
   regularDue?: boolean
   followTurn?: number
   crossMisses?: Record<string, string[]>
@@ -149,7 +159,10 @@ export function freezeField(
   skip?: string,
 ) {
   if (state.benchmarkRules !== rules) {
-    if (state.benchmarkRules) delete state.declined
+    if (state.benchmarkRules) {
+      delete state.declined
+      delete state.history
+    }
     state.benchmarkRules = rules
     state.benchmark = {}
   }
@@ -209,17 +222,7 @@ export function reassess(
     const target = seasonTargets.find((t) => t.id === d.node)
     if (!target || target.id === skip) return true
     if (known.has(rosterKey(d.line.team)) || seen.has(token(d))) return false
-    if (
-      !benchGrades[d.tier] ||
-      d.row.trials?.length !== benchSamples ||
-      (d.row.samples ?? benchSamples) !== benchSamples ||
-      d.row.budgetPending ||
-      d.row.id !== d.line.id ||
-      d.row.pending ||
-      d.row.screened ||
-      d.row.optimisticSample != null
-    )
-      return true
+    if (!benchGrades[d.tier] || !completeFinding(d)) return true
     const history = cache.get(d.node) ?? historyFor(target)
     cache.set(d.node, history)
     if (history.id !== d.node || history.samples !== benchSamples) throw Error('历史节点不匹配')
@@ -239,6 +242,47 @@ export function reassess(
   })
   if (accepted.length) state.feed.updatedAt = Date.now()
   return accepted
+}
+
+// 升级与普通窗口共用私有断点和锁。新规则只扫描一次旧记录，不将新落选队反复送回队列。
+export function prepareHistory(
+  state: Frontier,
+  registered: Lineup[],
+  historyFor: (t: SeasonTarget) => SeasonSnapshot,
+  skip?: string,
+  hints: HistoryHint[] = [],
+) {
+  if (state.history?.version === admissionVersion) return
+  const accepted = reassess(state, registered, historyFor, skip)
+  state.history = planHistory(state, registered, hints, skip)
+  return { version: admissionVersion, accepted, pending: state.history.pending.length }
+}
+
+export function recoverHistory(
+  state: Frontier,
+  registered: Lineup[],
+  historyFor: (t: SeasonTarget) => SeasonSnapshot,
+  options: { budget: number; top: number; skip?: string; stop: () => boolean },
+  simulate = shot,
+) {
+  const cache = new Map<string, SeasonSnapshot>()
+  return historyWindow(
+    state,
+    registered,
+    {
+      ...options,
+      verify(target, tier, line, why, measured) {
+        const history = cache.get(target.id) ?? historyFor(target)
+        cache.set(target.id, history)
+        const trial = verifyDiscovery(
+          { line, tier, target, history, policy: discoveryPolicy(state, registered) },
+          measured,
+        )
+        return recordFinding(state, target, tier, line, why, trial)
+      },
+    },
+    simulate,
+  )
 }
 
 type Batch = {
@@ -578,12 +622,21 @@ function main() {
       }
       const { runs, checked, verified } = feed
       const started = performance.now()
-      const followup = followDiscovery(state, lineups, historyFor, { budget, skip, shouldYield, idle })
+      const upgrade = prepareHistory(state, lineups, historyFor, skip)
+      const historyBatch = recoverHistory(state, lineups, historyFor, {
+        budget,
+        top,
+        skip,
+        stop: () => shouldYield() || !idle(),
+      })
+      const followup = historyBatch
+        ? undefined
+        : followDiscovery(state, lineups, historyFor, { budget, skip, shouldYield, idle })
       const slots = top - Number(!!followup?.verified)
       // 单队复核不可中断。若它占用本窗口剩余时间的三分之一以上，下批整窗留给常规探索。
       const reserveNext = !!followup && performance.now() - started > (until - started) / 3
       let result
-      if (slots > 0 && idle() && (!followup || !shouldYield())) {
+      if (!historyBatch && slots > 0 && idle() && (!followup || !shouldYield())) {
         const history = historyFor(target)
         const seen = (state.leads[key] ??= [])
         // 同节点其他档已试过的主输出轻度降序，不跨档排除任何队伍。
@@ -627,6 +680,7 @@ function main() {
           shouldYield,
           idle,
         })
+        creditHistory(state, result.runs)
         if (reserveNext) state.regularDue = true
       }
       // 正式任务抢占时也保存已消费的场次与待核提名，但绝不覆盖新任务。
@@ -638,6 +692,8 @@ function main() {
       console.log(
         JSON.stringify({
           ...result,
+          upgrade,
+          historyBatch,
           followup,
           checked: feed.checked - checked,
           runs: feed.runs - runs,
