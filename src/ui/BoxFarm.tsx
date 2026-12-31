@@ -1,5 +1,15 @@
-import { useMemo, useState } from 'react'
-import { Check, ChevronRight, Gem, Info, Play, Search, Square, Users } from 'lucide-react'
+import { useId, useMemo, useRef, useState } from 'react'
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronRight,
+  Gem,
+  Info,
+  Play,
+  Search,
+  Square,
+  Users,
+} from 'lucide-react'
 import { character, identity, type Config } from '../engine/model'
 import { itemName } from '../engine/gearChoices'
 import { benchGrades, boardTiers } from '../engine/teamBench'
@@ -9,6 +19,7 @@ import { slots, type SubKey } from '../engine/relicTypes'
 import { getStage } from '../engine/stages'
 import { Avatar, SetIcon, StatIcon } from './Symbols'
 import { fmt, stat, Modal } from './common'
+import { effectText, relicBonuses } from './equipmentLabels'
 import { guideSettings } from './boxGuideSettings'
 import { type BoxTeamSnapshot } from './BoxTeamDetail'
 import { deferred } from './Deferred'
@@ -52,67 +63,138 @@ function SubList({ subs }: { subs: SubKey[] }) {
     </span>
   )
 }
-function Item({ need, detailed }: { need: Need; detailed: boolean }) {
-  const { slot, main, label, peak } = need
-  const advice = detailed ? wearerAdvice(need) : []
+function Sharing({ need }: { need: Need }) {
+  const { pieces, minimum, independent, divergent } = need
+  if (independent < 2) return null
+  return (
+    <div className="bx-farm-sharing">
+      {pieces
+        .filter((p) => p.ids.length > 1)
+        .map((p) => (
+          <div key={p.ids[0]}>
+            <b>
+              <ArrowLeftRight size={14} />
+              {p.common.length === p.priorities.size ? '可共用' : '可共用 · 部分契合'}
+            </b>
+            <strong>{p.ids.map((id) => character(id).name).join(' ↔ ')}</strong>
+            <span>共同优先 {p.common.map((k) => attrName(k)).join('、')}</span>
+          </div>
+        ))}
+      {pieces.length > minimum && (
+        <p>
+          <b>建议分开留</b> 仅看主属性需 {minimum} 件。
+          {divergent ? '副属性重点难以兼顾' : '角色交替同场，固定共用会冲突'}，建议留 {pieces.length}{' '}
+          件。
+        </p>
+      )}
+      {minimum === independent && <p>这些角色需要同时穿戴，每人留 1 件。</p>}
+    </div>
+  )
+}
+
+function Item({ need, groups }: { need: Need; groups?: Map<string, string> }) {
+  const { slot, main, label, pieces, peak } = need
+  const advice = groups ? wearerAdvice(need) : []
   return (
     <div className="bx-farm-item" data-main={main}>
-      <div className="bx-farm-spec">
-        <span>{slots[slot]}</span>
-        <b>
-          <StatIcon name={main === 'bonus' ? label.replace('属性增伤', '') : main} size={16} />
-          {label}
-        </b>
-        {peak > 1 ? <small>× {peak}</small> : !peak ? <small>可选</small> : null}
-      </div>
-      <SubList subs={need.subs.slice(0, 3)} />
-      {detailed && (
-        <div className="bx-farm-who">
-          {advice.map(({ user, subs, modes }, i) => (
-            <div key={i}>
-              <span>
-                <Avatar id={user.id} size={23} />
-                <span>
-                  {character(user.id).name}
-                  <small>
-                    {advice.filter((a) => a.user.id === user.id).length > 1
-                      ? user.role
-                      : [...modes]
-                          .map((m) => ({ as: '末日', pf: '虚构', king: '仲裁', moc: '混沌' })[m])
-                          .join(' · ')}
-                    {user.partner && ' · 混搭可选'}
-                  </small>
-                </span>
-              </span>
-              <SubList subs={subs} />
-            </div>
-          ))}
+      <div className="bx-farm-summary">
+        <div className="bx-farm-spec">
+          {groups ? <span className="bx-farm-label">汇总</span> : <span>{slots[slot]}</span>}
+          <b>
+            <StatIcon name={main === 'bonus' ? label.replace('属性增伤', '') : main} size={16} />
+            {label}
+          </b>
+          {pieces.length ? (
+            (groups || pieces.length > 1) && <small>× {pieces.length}</small>
+          ) : (
+            <small>可选</small>
+          )}
+          {need.minimum > peak && <small>含混搭</small>}
         </div>
+        <SubList subs={need.subs.slice(0, 3)} />
+      </div>
+      {groups && (
+        <>
+          <div className="bx-farm-who">
+            {advice.map(({ user, subs, groups: ids, picked }, i) => (
+              <div key={i} data-optional={!picked || undefined}>
+                <span>
+                  <Avatar id={user.id} size={23} />
+                  <span>
+                    {character(user.id).name}
+                    <small>
+                      {advice.filter((a) => a.user.id === user.id).length > 1 && user.role + ' · '}
+                      {[...groups]
+                        .filter(([id]) => ids.has(id))
+                        .map(([, label]) => label)
+                        .join(' · ')}
+                      {user.partner && (picked ? ' · 混搭选用' : ' · 混搭备选')}
+                    </small>
+                  </span>
+                </span>
+                <SubList subs={subs} />
+              </div>
+            ))}
+          </div>
+          <Sharing need={need} />
+        </>
       )}
     </div>
   )
 }
 
-function SetNeeds({ set, detailed = false }: { set: Demand; detailed?: boolean }) {
+function SetEffects({ set }: { set: Demand }) {
+  const { pair, four } = relicBonuses(set.id, set.kind)
+  return (
+    <div className="bx-farm-effects" role="group" aria-label="套装效果">
+      {[pair, four].map((effects, i) => {
+        if (!effects.length) return null
+        const inactive = i === 1 && set.uses.every((u) => u.partner)
+        return (
+          <p key={i} data-inactive={inactive || undefined}>
+            <b>{i ? '4 件' : '2 件'}</b>
+            <span>
+              {inactive && '混搭不生效 · '}
+              {effects.map(effectText).join('，')}
+            </span>
+          </p>
+        )
+      })}
+    </div>
+  )
+}
+
+function PairHint({ set }: { set: Demand }) {
   const pairs = [...new Set(set.uses.flatMap((u) => (u.partner ? [itemName(u.partner)] : [])))]
+  if (!pairs.length) return null
+  return <p className="bx-farm-pairs">与{pairs.join('、')}混搭。每套选两件，备选部位不计入总数。</p>
+}
+
+function SetNeeds({ set }: { set: Demand }) {
   return (
     <>
-      {pairs.length > 0 && (
-        <p className="bx-farm-pairs">可与{pairs.join('、')}组 2+2，混搭角色任选两个部位。</p>
-      )}
+      <SetEffects set={set} />
+      <PairHint set={set} />
       <div className="bx-farm-items">
         <div className="bx-farm-cols">
           <span>部位与主属性</span>
           <span>优先副属性</span>
         </div>
         {set.needs
-          .filter((n) => detailed || n.slot >= 2)
+          .filter((n) => n.slot >= 2)
           .map((n) => (
-            <Item key={n.slot + n.label} need={n} detailed={detailed} />
+            <Item key={n.slot + n.label} need={n} />
           ))}
       </div>
     </>
   )
+}
+
+function partsFor(set: Demand) {
+  return [...new Set(set.needs.map((n) => n.slot))].map((slot) => {
+    const needs = set.needs.filter((n) => n.slot === slot)
+    return { slot, needs, count: needs.reduce((n, item) => n + item.pieces.length, 0) }
+  })
 }
 
 function SetCard({ set, compact, open }: { set: Demand; compact: boolean; open: () => void }) {
@@ -122,8 +204,19 @@ function SetCard({ set, compact, open }: { set: Demand; compact: boolean; open: 
         <SetIcon id={set.id} size={52} />
         <span className="bx-farm-set-title">
           <strong>{itemName(set.id)}</strong>
-          <span>
-            {kinds[set.kind]} · 同场最多 {set.peak} 件
+          <span className="bx-farm-totals">
+            <b>建议留 {set.recommended} 件</b>
+            <span>同场最多 {set.peak} 件</span>
+            {set.minimum < set.recommended && <span>仅看主属性 {set.minimum} 件</span>}
+          </span>
+          <span className="bx-farm-breakdown">
+            {partsFor(set)
+              .filter((p) => p.count)
+              .map((p) => (
+                <span key={p.slot}>
+                  {slots[p.slot]} {p.count}
+                </span>
+              ))}
           </span>
         </span>
         <span className="bx-farm-count">{set.modes.size} 种玩法</span>
@@ -150,21 +243,118 @@ function SetCard({ set, compact, open }: { set: Demand; compact: boolean; open: 
   )
 }
 
-function SetDetail({ set, close }: { set: Demand; close: () => void }) {
+function SetDetail({ set, groups, close }: { set: Demand; groups: FarmGroup[]; close: () => void }) {
+  const parts = partsFor(set)
+  const [active, select] = useState(parts[0].slot)
+  const scroll = useRef<HTMLDivElement>(null)
+  const target = useRef<number | null>(null)
+  const prefix = useId()
+  const labels = new Map(
+    groups.map((group) => {
+      const mode = group.nodes[0].mode
+      const name = { as: '末日', pf: '虚构', king: '仲裁', moc: '混沌' }[mode]
+      return [
+        group.id,
+        mode === 'king' ? group.title : group.nodes.length === 1 ? name + group.title : name,
+      ]
+    }),
+  )
+
+  function jump(slot: number) {
+    const pane = scroll.current!
+    const section = pane.querySelector<HTMLElement>('[data-slot="' + slot + '"]')!
+    target.current = slot
+    select(slot)
+    pane.scrollTo({ top: section.offsetTop })
+  }
+  function follow() {
+    const pane = scroll.current!
+    const bottom = pane.scrollHeight - pane.clientHeight
+    if (bottom <= 1) return
+    const sections = Array.from(pane.querySelectorAll<HTMLElement>('[data-slot]'))
+    // 短章节可能同时落在最后一屏。点击时保留所选章节，手动滚到底时选中最后一节。
+    const wanted = sections.find((e) => Number(e.dataset.slot) === target.current)
+    if (wanted && Math.abs(Math.min(wanted.offsetTop, bottom) - pane.scrollTop) < 1) return
+    target.current = null
+    const current =
+      pane.scrollTop >= bottom - 1
+        ? sections.at(-1)
+        : sections.filter((e) => e.offsetTop <= pane.scrollTop + 16).at(-1)
+    select(current ? Number(current.dataset.slot) : parts[0].slot)
+  }
   return (
     <Modal title={itemName(set.id) + ' · 留件明细'} close={close} className="bx-farm-dialog">
-      <div className="bx-farm-scroll" tabIndex={0} role="region" aria-label="各部位及角色需求">
-        <div className="bx-farm-overview">
-          <SetIcon id={set.id} size={46} />
-          <div>
-            <b>
-              {kinds[set.kind]} · 同场最多 {set.peak} 件
-            </b>
-            <p>{[...set.modes].map((mode) => farmNames[mode]).join(' · ')}</p>
-          </div>
-          <span className="bx-farm-count">{set.heroes.length} 名角色</span>
+      <div className="bx-farm-overview">
+        <SetIcon id={set.id} size={46} />
+        <div>
+          <b>建议留 {set.recommended} 件</b>
+          <p>
+            {[...set.modes].map((mode) => farmNames[mode]).join(' · ')} · {set.heroes.length} 名角色
+          </p>
         </div>
-        <SetNeeds set={set} detailed />
+        <div className="bx-farm-metrics">
+          <span>
+            同场最多<b>{set.peak} 件</b>
+          </span>
+          <span>
+            按主属性<b>{set.minimum} 件</b>
+          </span>
+          <span>
+            各自配装<b>{set.independent} 件</b>
+          </span>
+        </div>
+      </div>
+      <div role="navigation" className="bx-farm-jump" aria-label="按部位跳转">
+        {parts.map(({ slot, count }) => (
+          <button
+            key={slot}
+            type="button"
+            aria-controls={prefix + slot}
+            aria-current={slot === active ? 'location' : undefined}
+            onClick={() => jump(slot)}
+          >
+            {slots[slot]} <span>{count || '可选'}</span>
+          </button>
+        ))}
+      </div>
+      <div
+        ref={scroll}
+        onScroll={follow}
+        className="bx-farm-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="各部位及角色需求"
+      >
+        {parts.map(({ slot, needs, count }, index) => (
+          <section
+            id={prefix + slot}
+            key={slot}
+            data-slot={slot}
+            aria-label={slots[slot]}
+            data-current={slot === active || undefined}
+          >
+            {index === 0 && (
+              <>
+                <SetEffects set={set} />
+                <PairHint set={set} />
+              </>
+            )}
+            <div className="bx-farm-items">
+              <div className="bx-farm-cols">
+                <h3>
+                  {slots[slot]} <span>{count ? '留 ' + count + ' 件' : '混搭备选'}</span>
+                </h3>
+                <span>优先副属性</span>
+              </div>
+              {needs.map((n) => (
+                <Item key={n.label} need={n} groups={labels} />
+              ))}
+            </div>
+          </section>
+        ))}
+        <p className="bx-farm-note">
+          同场角色不能共用。跨组优先共用副属性相近的遗器，具体配速仍需核对。各自配装按角色分别留件，均未扣除已有遗器。
+        </p>
       </div>
     </Modal>
   )
@@ -504,7 +694,7 @@ export function BoxFarm({
             </div>
           </div>
           <div className="bx-farm-caption">
-            <p>按覆盖玩法数、角色数排序。跨玩法可换装，同场按实际件数准备。</p>
+            <p>按套装和部位列出建议留件数，点开明细看哪些角色能共用。</p>
             <label>
               <input type="checkbox" checked={compact} onChange={(e) => collapse(e.target.checked)} />
               只看套装
@@ -513,11 +703,15 @@ export function BoxFarm({
           <details className="bx-farm-help">
             <summary>
               <Info size={15} />
-              怎么看主副属性
+              怎么看留件数与主副属性
             </summary>
             <p>
-              清单取自各组选中的配装，未达标时也保留当组最佳尝试供参考。按套装、部位与主属性合并，属性球分开算。×
-              数量表示同一组需要同时穿戴的件数，不同主属性的上限不用相加。混搭只计两件，标记「可选」的部位可以互换。
+              清单取自各组选中的配装，未达标时也保留当组最佳尝试供参考。按套装、部位与主属性合并，属性球分开算。同场最多指同一组同时穿戴的件数。按主属性留件时，取每种部位和主属性的同场峰值再相加。各自配装按每名角色需要的不同部位和主属性分别计数。
+            </p>
+            <p>
+              × 数量是建议留件数，未标数量时留 1 件。错开出场的角色有共同重点、合计不超过 4
+              种优先副属性时可共用。建议按固定角色组合换装，可能比只看主属性多留几件。2+2
+              混搭按一组互补部位统计，备选不重复计入。
             </p>
             <p>
               副属性按角色方案排除与主属性相同的词条，再按需要它的角色数和权重列出前三项。点击套装名称或明细按钮可查看每个角色的侧重，不要求一件同时拥有所有词条。清单未扣除你已有的遗器。
@@ -546,7 +740,9 @@ export function BoxFarm({
       ) : ready ? (
         <div className="bx-farm-empty">所选队伍没有可汇总的遗器配装。</div>
       ) : null}
-      {ready && selectedSet && <SetDetail set={selectedSet} close={() => showSet(undefined)} />}
+      {ready && selectedSet && (
+        <SetDetail set={selectedSet} groups={active} close={() => showSet(undefined)} />
+      )}
       {ready && detail && <Detail team={detail} close={() => inspect(undefined)} apply={apply} />}
     </div>
   )

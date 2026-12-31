@@ -35,6 +35,7 @@ import {
 import { catalog, chars, cones, sets } from '../engine/model'
 import { profiles, type Profile } from '../engine/profiles'
 import { equipmentEffects, type Effect } from '../engine/equipment'
+import { effectNames, effectElements, relicBonuses } from './equipmentLabels'
 import './library.css'
 
 type Character = (typeof catalog.characters)[number]
@@ -82,37 +83,6 @@ const versions = [
   '4.7',
   '4.8',
 ]
-const effectNames: Record<Effect['stat'], string> = {
-  atkPct: '攻击力',
-  hpPct: '生命上限',
-  defPct: '防御力',
-  spdPct: '速度',
-  crit: '暴击率',
-  cd: '暴击伤害',
-  bonus: '伤害',
-  elation: '欢愉度',
-  basicBonus: '普攻伤害',
-  skillBonus: '战技伤害',
-  ultBonus: '终结技伤害',
-  followBonus: '追加攻击伤害',
-  break: '击破特攻',
-  ehr: '效果命中',
-  res: '效果抵抗',
-  heal: '治疗量',
-  err: '能量恢复效率',
-  ignore: '无视防御',
-  advance: '行动提前',
-  note: '说明',
-}
-const elements: Record<string, string> = {
-  Physical: '物理',
-  Fire: '火',
-  Ice: '冰',
-  Wind: '风',
-  Thunder: '雷',
-  Imaginary: '虚数',
-  Quantum: '量子',
-}
 const parts = (item: Relic) => (item.kind === 'planar' ? '位面饰品' : '隧洞遗器')
 const rowMeta = (item: Item) =>
   'spd' in item
@@ -365,8 +335,8 @@ function EffectList({ effects }: { effects: Effect[] }) {
           ) : (
             <div>
               <strong>
-                <StatIcon name={element ? (elements[element] ?? element) : key} size={16} />
-                {element ? (elements[element] ?? element) : ''}
+                <StatIcon name={element ? (effectElements[element] ?? element) : key} size={16} />
+                {element ? (effectElements[element] ?? element) : ''}
                 {effectNames[key]}{' '}
                 <b>
                   {value >= 0 ? '+' : ''}
@@ -384,11 +354,10 @@ function EffectList({ effects }: { effects: Effect[] }) {
 
 function Equipment({ item }: { item: Cone | Relic }) {
   const [rank, setRank] = useState(1)
-  const pair = equipmentEffects(item.id, rank, 2)
-  const four =
-    'kind' in item && item.kind === 'cavern'
-      ? equipmentEffects(item.id, rank, 4).slice(pair.length)
-      : []
+  const { pair, four } =
+    'kind' in item
+      ? relicBonuses(item.id, item.kind)
+      : { pair: equipmentEffects(item.id, rank, 2), four: [] }
   return (
     <section className="lib-panel">
       {'path' in item ? (

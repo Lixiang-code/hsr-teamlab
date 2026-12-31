@@ -48,7 +48,7 @@ async function run() {
       await p.waitForTimeout(200)
       const problems = await p
         .locator(
-          'html,.bx-switch,.bx-farm-top,.bx-farm-grid,.bx-farm-set,.bx-farm-spec,.bx-farm-modes,.bx-farm-tools,.bx-farm-subs,.bx-farm-source,dialog[open]',
+          'html,.bx-switch,.bx-farm-top,.bx-farm-grid,.bx-farm-set,.bx-farm-spec,.bx-farm-modes,.bx-farm-tools,.bx-farm-subs,.bx-farm-source,.bx-farm-scroll,.bx-farm-jump,.bx-farm-effects,.bx-farm-sharing,dialog[open]',
         )
         .evaluateAll((els) =>
           els
@@ -151,6 +151,25 @@ async function run() {
     await p.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await compact.uncheck()
+    const nav = dialog.getByRole('navigation', { name: '按部位跳转' })
+    const links = nav.locator('button')
+    const active = nav.locator('button[aria-current="location"]')
+    const orb = cards.filter({ hasText: '生命的翁瓦克' }).first()
+    const effect = await orb.locator('.bx-farm-effects').innerText()
+    assert.match(effect, /能量恢复效率.*5%.*行动提前.*40%.*120/)
+    assert.doesNotMatch(effect, /4 件/)
+    await orb.locator('.bx-farm-title').click()
+    assert.equal(await links.count(), 2)
+    assert.equal(await dialog.locator('.bx-farm-effects').innerText(), effect)
+    assert.match(await dialog.locator('.bx-farm-overview').innerText(), /建议留.*件/)
+    await links.last().click()
+    assert.match(await active.innerText(), /连结绳/)
+    assert.equal(await scroll.locator('section[data-slot]').count(), 2)
+    await shot('farm-rope')
+    await links.first().click()
+    assert.match(await active.innerText(), /位面球/)
+    assert.equal(await scroll.evaluate((e) => e.scrollTop), 0)
+    await button('关闭', dialog).click()
     await button('隧洞遗器', section).click()
     const card = cards.filter({ hasText: '查看头部、手部与角色明细' }).first()
     const trigger = card.locator('.bx-farm-expand')
@@ -164,6 +183,18 @@ async function run() {
       await trigger.click()
       await dialog.locator('.bx-farm-who').first().waitFor()
       assert.equal(await cards.locator('.bx-farm-who').count(), 0)
+      const summaries = dialog.locator('.bx-farm-summary')
+      assert.equal(await summaries.count(), await dialog.locator('.bx-farm-who').count())
+      assert.ok(
+        await summaries.evaluateAll((rows) =>
+          rows.every(
+            (row) =>
+              row.textContent.includes('汇总') &&
+              getComputedStyle(row).borderBottomWidth !== '0px' &&
+              row.nextElementSibling.classList.contains('bx-farm-who'),
+          ),
+        ),
+      )
       assert.ok(
         (await dialog.locator('h2').innerText()).includes(
           await card.locator('strong').first().innerText(),
@@ -175,9 +206,35 @@ async function run() {
       await shot('farm-detail-' + width)
       const close = button('关闭', dialog)
       const top = (await close.boundingBox()).y
+      const fixed = (await nav.boundingBox()).y
+      assert.equal(await links.count(), 4)
+      assert.equal(await dialog.locator('.bx-farm-effects p').count(), 2)
+      for (const index of [3, 2, 1, 0]) {
+        const link = links.nth(index)
+        await link.click()
+        const dest = await link.getAttribute('aria-controls')
+        assert.equal(await active.getAttribute('aria-controls'), dest)
+        assert.ok(
+          await scroll.evaluate((pane, id) => {
+            const bounds = pane.getBoundingClientRect()
+            const heading = document.getElementById(id).querySelector('h3').getBoundingClientRect()
+            return heading.top >= bounds.top && heading.bottom <= bounds.bottom
+          }, dest),
+        )
+        assert.equal((await nav.boundingBox()).y, fixed)
+      }
+      assert.equal(await scroll.evaluate((e) => e.scrollTop), 0)
       await scroll.evaluate((e) => {
         e.scrollTop = e.scrollHeight
       })
+      if (await scroll.evaluate((e) => e.scrollHeight - e.clientHeight > 1)) {
+        await active.filter({ hasText: '脚部' }).waitFor()
+        await scroll.evaluate((e) => {
+          e.scrollTop = 0
+        })
+        await active.filter({ hasText: '头部' }).waitFor()
+      }
+      assert.equal((await nav.boundingBox()).y, fixed)
       assert.equal((await close.boundingBox()).y, top)
       if (width === 768) await p.keyboard.press('Escape')
       else await close.click()

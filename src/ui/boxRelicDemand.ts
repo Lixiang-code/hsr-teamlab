@@ -3,6 +3,7 @@ import { planFor } from '../engine/relicPlans'
 import { mainKeyList, statNames, subKeys, type MainKey, type SubKey } from '../engine/relicTypes'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { gearFocus } from './gearFocus'
+import { sharePieces } from './boxRelicSharing'
 
 type Mode = SeasonTarget['mode']
 export type Wear = { group: string; mode: Mode; member: Member }
@@ -13,17 +14,21 @@ type Use = {
   groups: Set<string>
   count: number
   partner?: string
+  picked?: number[]
   mains: { key: MainKey; label: string; slot: number }[]
   weights: Partial<Record<SubKey, number>>
 }
-export type Need = {
+type SlotUsers = {
   slot: number
   main: MainKey
   label: string
-  peak: number
   users: Use[]
-  subs: SubKey[]
 }
+export type Need = SlotUsers &
+  ReturnType<typeof sharePieces> & {
+    peak: number
+    subs: SubKey[]
+  }
 export type Demand = {
   id: string
   kind: 'cavern' | 'planar'
@@ -31,6 +36,9 @@ export type Demand = {
   heroes: string[]
   uses: Use[]
   peak: number
+  minimum: number
+  recommended: number
+  independent: number
   needs: Need[]
 }
 export function attrName(key: MainKey | SubKey, element?: string) {
@@ -71,14 +79,76 @@ export function focusSubs(users: Use[], main: MainKey) {
   return [...votes].sort(([, a], [, b]) => b.size - a.size || sum(b) - sum(a)).map(([key]) => key)
 }
 
+// 混搭的两套必须选互补的部位。优先利用已安排的件数，再减少各自配装的件数。
+function arrangePairs(all: Map<string, Map<string, Use>>, pairs: Map<Use, Use>) {
+  if (!pairs.size) return
+  const placed = new Map<string, Use[]>()
+  const key = (set: string, user: Use, slot: number) => [set, slot, user.mains[slot].label].join('/')
+  function place(set: string, user: Use, slot: number) {
+    const token = key(set, user, slot)
+    placed.set(token, [...(placed.get(token) ?? []), user])
+  }
+  for (const [set, uses] of all)
+    for (const user of uses.values())
+      if (!user.partner && user.count === 4) for (const { slot } of user.mains) place(set, user, slot)
+
+  function cost(set: string, user: Use, slot: number) {
+    const prev = placed.get(key(set, user, slot)) ?? []
+    const next = [...prev, user]
+    const main = user.mains[slot].key
+    const extra = peak(next, false) - peak(prev, false)
+    // 同等主属性件数下优先复用副属性相近的部位，再考虑不借用时的总量。
+    const separate = sharing(next, main).pieces.length - sharing(prev, main).pieces.length
+    return extra * 25 + separate * 5 + Number(!prev.some((u) => u.id === user.id))
+  }
+  for (const [a, b] of [...pairs].sort(([x], [y]) => y.groups.size - x.groups.size)) {
+    const aId = b.partner!,
+      bId = a.partner!
+    // 每个部位独立计数，取相对另一个套装增量最小的两个部位即可。
+    const delta = [0, 1, 2, 3].map((slot) => cost(aId, a, slot) - cost(bId, b, slot))
+    const order = [0, 1, 2, 3].sort((i, j) => delta[i] - delta[j])
+    a.picked = order.slice(0, 2)
+    b.picked = order.slice(2)
+    for (const slot of a.picked) place(aId, a, slot)
+    for (const slot of b.picked) place(bId, b, slot)
+  }
+}
+
+const selected = (user: Use, slot: number) => !user.partner || !!user.picked?.includes(slot)
+
+function sharing(users: Use[], main: MainKey) {
+  return sharePieces(
+    users.map((u) => ({
+      id: u.id,
+      groups: u.groups,
+      subs: focusSubs([u], main),
+    })),
+  )
+}
+
+function planNeed(row: SlotUsers): Need {
+  const users = row.users.filter((u) => selected(u, row.slot))
+  return {
+    ...row,
+    // 固定需求不含混搭。最低保留量按上面分配的那一套混搭方案统计。
+    peak: peak(
+      row.users.filter((u) => !u.partner),
+      false,
+    ),
+    subs: focusSubs(users.length ? users : row.users, row.main),
+    ...sharing(users, row.main),
+  }
+}
+
 // 定位或其他部位不同，但本部位要留的词条相同，就合并为同一条。
 export function wearerAdvice(need: Need) {
-  const byRole = new Map<string, { user: Use; subs: SubKey[]; modes: Set<Mode> }>()
+  const byRole = new Map<string, { user: Use; subs: SubKey[]; groups: Set<string>; picked: boolean }>()
   for (const user of need.users) {
     const subs = focusSubs([user], need.main)
-    const key = JSON.stringify([user.id, user.partner, subs])
-    const advice = byRole.get(key) ?? { user, subs, modes: new Set<Mode>() }
-    for (const mode of user.modes) advice.modes.add(mode)
+    const picked = selected(user, need.slot)
+    const key = JSON.stringify([user.id, user.partner, subs, picked])
+    const advice = byRole.get(key) ?? { user, subs, groups: new Set<string>(), picked }
+    for (const group of user.groups) advice.groups.add(group)
     byRole.set(key, advice)
   }
   return [...byRole.values()]
@@ -86,12 +156,14 @@ export function wearerAdvice(need: Need) {
 
 export function relicDemand(worn: Wear[]): Demand[] {
   const all = new Map<string, Map<string, Use>>()
+  const pairs = new Map<Use, Use>()
   for (const { member: m, mode, group } of worn) {
     const fit = m.relicFit
     if (!fit) continue
     const plan = planFor(m.id, m.relicRole, fit.profileGrade ?? fit.grade)
     const element = character(m.id).element
     const keys = mainKeyList(fit.mains)
+    let first: Use | undefined
     for (const id of new Set([m.set1, m.set2, m.planar])) {
       if (!id) continue
       const outer = id !== m.planar
@@ -114,29 +186,28 @@ export function relicDemand(worn: Wear[]): Demand[] {
       }
       use.groups.add(group)
       use.modes.add(mode)
+      if (partner) {
+        if (!first) first = use
+        else if (id < partner) pairs.set(use, first)
+        else pairs.set(first, use)
+      }
       map.set(token, use)
       all.set(id, map)
     }
   }
+  arrangePairs(all, pairs)
   const sets: Demand[] = []
   for (const [id, map] of all) {
     const uses = [...map.values()].sort((a, b) => b.modes.size - a.modes.size || b.count - a.count)
-    const bySlot = new Map<string, Need>()
+    const bySlot = new Map<string, SlotUsers>()
     for (const user of uses)
       for (const { key, slot, label } of user.mains) {
         const token = slot + '/' + label
-        const need: Need = bySlot.get(token) ?? { main: key, slot, label, users: [], peak: 0, subs: [] }
+        const need: SlotUsers = bySlot.get(token) ?? { main: key, slot, label, users: [] }
         need.users.push(user)
         bySlot.set(token, need)
       }
-    for (const need of bySlot.values()) {
-      // 2+2 的四个部位均可选，不把它们当作四个硬需求。
-      need.peak = peak(
-        need.users.filter((u) => !u.partner),
-        false,
-      )
-      need.subs = focusSubs(need.users, need.main)
-    }
+    const needs = [...bySlot.values()].map(planNeed)
     sets.push({
       id,
       kind: uses[0].mains[0].slot === 4 ? 'planar' : 'cavern',
@@ -144,8 +215,12 @@ export function relicDemand(worn: Wear[]): Demand[] {
       heroes: [...new Set(uses.map((u) => u.id))],
       peak: peak(uses, true),
       uses,
-      needs: [...bySlot.values()].sort(
-        (a, b) => a.slot - b.slot || b.peak - a.peak || b.users.length - a.users.length,
+      minimum: needs.reduce((n, r) => n + r.minimum, 0),
+      recommended: needs.reduce((n, r) => n + r.pieces.length, 0),
+      independent: needs.reduce((n, r) => n + r.independent, 0),
+      needs: needs.sort(
+        (a, b) =>
+          a.slot - b.slot || b.pieces.length - a.pieces.length || b.users.length - a.users.length,
       ),
     })
   }

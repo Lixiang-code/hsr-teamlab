@@ -318,6 +318,18 @@
   font-size: 16px;
   line-height: 1.35;
 }
+.bx-farm-totals,
+.bx-farm-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.bx-farm-totals b {
+  color: var(--brand);
+}
+.bx-farm-set-title > .bx-farm-breakdown {
+  font-size: 12px;
+}
 .bx-farm-title > svg,
 .bx-farm-title > img {
   flex: none;
@@ -335,7 +347,9 @@
 .bx-farm-heroes {
   gap: 5px 11px;
   flex-wrap: wrap;
-  margin: 10px 0 12px;
+  margin: 9px 0 12px;
+  padding-top: 9px;
+  border-top: var(--bx-stroke);
 }
 .bx-farm-heroes > span {
   gap: 4px;
@@ -350,7 +364,7 @@
   padding: 0 10px;
   border-radius: 10px;
 }
-.bx-farm-item,
+.bx-farm-summary,
 .bx-farm-cols,
 .bx-farm-who > div {
   display: grid;
@@ -409,10 +423,7 @@
   text-decoration: underline;
 }
 .bx-farm-who {
-  grid-column: 1/-1;
   display: grid;
-  gap: 5px;
-  padding: 6px 0 2px;
 }
 .bx-farm-who > div {
   font-size: 12px;
@@ -512,7 +523,7 @@
     padding: 0 8px;
   }
   .bx-farm-cols,
-  .bx-farm-item,
+  .bx-farm-summary,
   .bx-farm-who > div {
     grid-template-columns: 1fr;
     gap: 5px;
@@ -529,7 +540,7 @@
   .bx-farm-subs {
     gap: 4px 9px;
   }
-  .bx-farm-item > .bx-farm-subs:before {
+  .bx-farm-summary > .bx-farm-subs:before {
     content: '副属性';
     color: var(--muted);
     font-size: 11px;
@@ -576,7 +587,7 @@
   align-items: stretch;
 }
 .bx-farm-dialog[open] {
-  width: min(716px, 96vw);
+  width: min(766px, 96vw);
   max-width: 96vw;
   max-height: 90dvh;
   overflow: hidden;
@@ -599,38 +610,180 @@
 .bx-farm-dialog .modalTop button {
   flex-shrink: 0;
 }
-.bx-farm-scroll {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 20px 18px;
-  outline-offset: -3px;
-}
 .bx-farm-overview {
   display: flex;
+  flex: none;
   gap: 10px;
   align-items: center;
-  padding: 13px 0;
+  background: var(--bx-farm-inset);
+  border-bottom: var(--bx-stroke);
+  padding: 12px 20px;
 }
 .bx-farm-overview > img {
   flex: none;
 }
+.bx-farm-overview > div > b {
+  font-size: 17px;
+  color: var(--brand);
+}
+.bx-farm-overview p {
+  font-size: 12px;
+}
+.bx-farm-metrics {
+  display: flex;
+  margin-left: auto;
+  text-align: center;
+}
+.bx-farm-metrics > span {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  padding-inline: 14px;
+  white-space: nowrap;
+  border-left: var(--bx-stroke);
+}
+.bx-farm-metrics b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.bx-farm-jump {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 4px 20px 0;
+  border-bottom: var(--bx-stroke);
+}
+.bx-farm-jump button {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 9px 9px 0 0;
+  min-height: 39px;
+  padding: 5px 3px;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.bx-farm-jump button:hover {
+  background: var(--subtle);
+}
+.bx-farm-jump button[aria-current] {
+  color: var(--brand);
+  background: linear-gradient(0deg, var(--light), var(--card));
+  border-color: var(--brand);
+}
+.bx-farm-jump button span {
+  font-size: 12px;
+}
+.bx-farm-scroll {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 14px;
+  outline-offset: -3px;
+}
+.bx-farm-scroll > section {
+  padding-top: 13px;
+}
 .bx-farm-dialog .bx-farm-items {
+  border: 1px solid transparent;
   padding: 0 13px;
 }
+.bx-farm-dialog [data-current] .bx-farm-items {
+  border-color: var(--bx-ring);
+}
 .bx-farm-dialog .bx-farm-cols {
+  display: grid;
   color: var(--muted);
-  padding-block: 11px;
+  padding-block: 10px;
+}
+.bx-farm-cols h3 {
+  font-size: 15px;
+  margin: 0;
+  color: var(--ink);
+  padding-left: 8px;
+  line-height: 1.3;
+  border-left: 3px solid var(--brand);
+}
+.bx-farm-cols h3 span {
+  margin-left: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.bx-farm-sharing {
+  display: grid;
+  margin: 0 10px 8px;
+  gap: 5px;
+}
+.bx-farm-sharing > div,
+.bx-farm-sharing b {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bx-farm-sharing > div {
+  background: color-mix(in srgb, #15ad97 11%, var(--card));
+  color: var(--ink);
+  padding: 8px 10px;
+  border-radius: 8px;
+  gap: 3px 10px;
+  font-size: 13px;
+}
+.bx-farm-sharing > div > span {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.bx-farm-sharing b {
+  color: color-mix(in srgb, #089679 63%, var(--ink));
+}
+.bx-farm-sharing p b {
+  display: inline;
+  color: var(--accent);
+}
+.bx-farm-sharing p,
+.bx-farm p.bx-farm-note {
+  font-size: 12px;
+}
+.bx-farm p.bx-farm-note {
+  margin-top: 12px;
 }
 .bx-farm-dialog .bx-farm-item {
-  padding: 12px 0;
+  margin-bottom: 10px;
+  padding: 0;
+  background: var(--card);
+  border: var(--bx-stroke);
+  border-radius: 9px;
+  overflow: hidden;
 }
-.bx-farm-dialog .bx-farm-item > .bx-farm-subs > span {
+.bx-farm-dialog .bx-farm-summary {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bx-ring);
+  background: color-mix(in srgb, var(--light) 72%, var(--card));
+}
+.bx-farm-spec .bx-farm-label {
+  min-width: auto;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--brand);
+  padding: 1px 5px;
+  border: 1px solid var(--bx-ring);
+  border-radius: 5px;
+  background: var(--card);
+}
+.bx-farm-dialog .bx-farm-spec small {
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bx-farm-dialog .bx-farm-summary > .bx-farm-subs > span {
   font-size: 13px;
 }
 .bx-farm-dialog .bx-farm-who {
   gap: 9px;
-  background: var(--card);
-  border-radius: 9px;
   padding: 10px;
 }
 .bx-farm-dialog .bx-farm-who > div {
@@ -643,6 +796,9 @@
 .bx-farm-dialog .bx-farm-who > div:first-child {
   border-top: 0;
   padding-top: 0;
+}
+.bx-farm-dialog .bx-farm-who [data-optional] {
+  color: var(--muted);
 }
 .bx-farm-run .bx-farm-refresh {
   font-size: 13px;
@@ -687,8 +843,52 @@
     padding: 0 10px 10px;
   }
   .bx-farm-overview {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px 12px;
+  }
+  .bx-farm-overview > img {
+    width: 36px;
+    height: 36px;
+  }
+  .bx-farm-overview > div:first-of-type {
+    flex: 1;
+    min-width: 0;
+  }
+  .bx-farm-overview > div > b {
+    font-size: 15px;
+  }
+  .bx-farm-metrics {
+    width: 100%;
+    padding-block: 4px;
+    background: var(--card);
+    border-radius: 7px;
+  }
+  .bx-farm-metrics > span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 4px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  .bx-farm-metrics > span:first-child {
+    border: none;
+  }
+  .bx-farm-metrics b {
+    font-size: 12px;
+  }
+  .bx-farm-jump {
+    margin-inline: 10px;
+  }
+  .bx-farm-jump button {
     font-size: 13px;
-    gap: 7px;
+    padding-inline: 1px;
+  }
+  .bx-farm-sharing > div > span {
+    width: 100%;
   }
   .bx-farm-overview p {
     font-size: 11px;
@@ -696,10 +896,73 @@
   .bx-farm-dialog .bx-farm-items {
     padding: 0 8px;
   }
-  .bx-farm-dialog .bx-farm-who {
+  .bx-farm-dialog .bx-farm-who,
+  .bx-farm-dialog .bx-farm-summary {
     padding: 8px;
   }
-  .bx-farm-dialog .bx-farm-item > .bx-farm-subs > span {
+  .bx-farm-sharing {
+    margin-inline: 8px;
+  }
+  .bx-farm-dialog .bx-farm-summary > .bx-farm-subs > span {
     font-size: 12px;
   }
+}
+
+@media (max-width: 480px) {
+  .bx-farm-dialog .bx-farm-cols {
+    display: block;
+    padding-block: 8px;
+  }
+  .bx-farm-dialog .bx-farm-cols > span {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .bx-farm-dialog .modalTop {
+    padding: 5px 12px;
+  }
+  .bx-farm-overview {
+    padding: 5px 12px;
+    flex-wrap: nowrap;
+  }
+  .bx-farm-overview > img,
+  .bx-farm-overview p {
+    display: none;
+  }
+  .bx-farm-overview > div > b {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .bx-farm-metrics {
+    width: auto;
+  }
+  .bx-farm-metrics > span {
+    display: grid;
+  }
+}
+.bx-farm-effects {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.bx-farm-effects p {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12px;
+}
+.bx-farm-effects b {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  color: var(--brand);
+  background: var(--light);
+  font-weight: 650;
+}
+.bx-farm-effects [data-inactive] b {
+  color: var(--muted);
+  background: var(--subtle);
+}
+.bx-farm-dialog .bx-farm-effects p {
+  font-size: 13px;
 }
