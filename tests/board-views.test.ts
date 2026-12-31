@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { mergeRanks, rankPage, rolePage, viewPattern } from '../src/engine/boardViews'
+import { heroPicks } from '../src/engine/heroRecommendations'
 import { rankedEntries } from '../src/engine/boardVariants'
 import { lineupById } from '../src/engine/lineups'
 import { boardView, sortBoard, visiblePeers, compareTeams } from '../src/engine/leaderboard'
@@ -115,4 +116,33 @@ test('调速目录复用连续区间，跨组插入、删除和换序后还原�
       ],
     }),
   )
+})
+
+test('英雄输出和速通只读本档摘要，分项、分金、装配和四靶最佳均与整榜相同', () => {
+  for (const tier of benchGrades.keys()) {
+    const pages = benchModes.map((_, i) => rankPage(all, tier, i))
+    for (const mode of [-1, ...benchModes.keys()]) {
+      const slice = mergeRanks(mode < 0 ? pages : [pages[mode]], [], ids, tier, mode)
+      for (const kind of ['output', 'sprint'] as const) {
+        for (const [hero, stars] of [
+          ['1410', 2],
+          ['1506', 6],
+        ] as const) {
+          const read = (data: BenchData) =>
+            heroPicks(hero, stars, 'all', { kind, data, mode }, tier).map(
+              ({ line, score, stage, roles, mode, samples }) => [
+                line.id,
+                score?.variant,
+                stage,
+                roles,
+                mode,
+                samples,
+                score?.tiers[tier].modes[Math.max(0, mode!)],
+              ],
+            )
+          assert.deepEqual(read(slice), read(all), [hero, tier, mode, kind].join('/'))
+        }
+      }
+    }
+  }
 })

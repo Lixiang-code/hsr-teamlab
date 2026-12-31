@@ -284,7 +284,7 @@ function GuideRows({
   hero?: string
   apply: Props['apply']
 }) {
-  const { ready, results } = guide
+  const { ready, results, localGrade } = guide
   const [tab, select] = useState(''),
     [query, search] = useState(''),
     [take, more] = useState(8)
@@ -294,7 +294,7 @@ function GuideRows({
     [results, nodes, target, ready, hero],
   )
   const preview = useMemo(() => new Map<Source, Config>(), [ready])
-  if (!ready) return null
+  if (!localGrade || (!ready && !local.length)) return null
   const owned = local.filter(
     (r) =>
       !query ||
@@ -310,6 +310,7 @@ function GuideRows({
   const limit = take - owned.length
   const total = owned.length + candidates.length
   const config = (s: Source) => {
+    if (!ready) return
     if (!preview.has(s)) preview.set(s, guideBuilds(s, ready.box, ready.grade, ready.scores, 1)[0])
     return preview.get(s)
   }
@@ -375,13 +376,13 @@ function GuideRows({
             <TeamCard
               key={r.key}
               inspect={inspect}
-              grade={ready.grade}
+              grade={localGrade}
               row={r}
               name={r.name}
               config={r.config}
               node={nodes.find((n) => n.id === r.stage)!}
               hero={hero}
-              test={guide.running ? undefined : () => guide.verify(r)}
+              test={!ready || guide.running ? undefined : () => guide.verify(r)}
               apply={apply}
             />
           ))}
@@ -398,7 +399,7 @@ function GuideRows({
                     <TeamCard
                       key={s.target.id + s.line.id}
                       inspect={inspect}
-                      grade={ready.grade}
+                      grade={localGrade}
                       name={s.line.name}
                       node={s.target}
                       config={c}
@@ -573,8 +574,8 @@ function Combined({
   nodes: SeasonTarget[]
   apply: Props['apply']
 }) {
-  const { matching, results, plan, running, ready } = guide
-  if (!ready || nodes.length < 2 || !results.size || running) return null
+  const { matching, results, plan, running, ready, localGrade } = guide
+  if (!localGrade || nodes.length < 2 || !results.size || running) return null
   if (!plan)
     return (
       <p className="bpg-note">
@@ -601,7 +602,7 @@ function Combined({
           {count >= scopes.full.samples ? '实测' : '初测'} · 同号通关 {wins}/{count} · 达标 {hits}/
           {count}
         </span>
-        {count === scopes.full.samples && (
+        {ready && count === scopes.full.samples && (
           <button
             className="secondary"
             onClick={() => guide.run('review')}
@@ -623,7 +624,7 @@ function Combined({
               config={row.config}
               row={row}
               joint={{ sample: best.sample, count }}
-              grade={ready.grade}
+              grade={localGrade}
               inspect={inspect}
               apply={apply}
             />
@@ -741,7 +742,9 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
       )}
       {!ready && !message && (
         <p role="status" className="bpg-note">
-          正在匹配你的 BOX…
+          {guide.localGrade && guide.results.size
+            ? '已读取本机成绩，正在匹配其他候选队伍…'
+            : '正在匹配你的 BOX…'}
         </p>
       )}
       <GuideRows
@@ -796,7 +799,7 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
         )}
         <Research guide={guide} nodes={nodes} />
       </section>
-      {ready && !short && <Combined guide={guide} nodes={nodes} apply={load} inspect={inspect} />}
+      {!short && <Combined guide={guide} nodes={nodes} apply={load} inspect={inspect} />}
       {body}
     </div>
   )

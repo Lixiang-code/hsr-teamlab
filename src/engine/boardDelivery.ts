@@ -93,6 +93,40 @@ async function rememberPatch(name: string, revision: string, hash: string, data:
   }
 }
 
+// 从单关或英雄推荐转到整套、BOX 时，已有的档位不再随整份节点重复下载。
+// 档位只从本批清单读取，组装后仍要通过原节点的文件摘要，再交给 loadSeason 做业务校验。
+async function assembleNode(
+  name: string,
+  revision: string,
+  transfer: BoardTransfer,
+  signal?: AbortSignal,
+  cacheOnly = false,
+) {
+  const paths = [0, 1, 2, 3].map((i) => 'views/node-' + i + '-' + name.slice('season/'.length))
+  if (!paths.every((path) => digest.test(transfer.files[path] ?? ''))) return
+  const usable = (path: string) => {
+    const hash = transfer.files[path]
+    return (
+      memory.get(path)?.hash === hash ||
+      anchor(path)?.hash === hash ||
+      pending.has(path + '/' + hash + (cacheOnly ? '/local' : ''))
+    )
+  }
+  if (!paths.some(usable)) return
+  const options = { manifest: { revision, transfer }, signal, cacheOnly }
+  const parts = await Promise.all(
+    paths.map((path) => boardData<{ tier: number; rows: unknown[] }>(path, revision, options)),
+  )
+  if (parts.some((p, i) => p.tier !== i || !Array.isArray(p.rows))) return
+  const { tier, ...node } = parts[0]
+  node.rows = parts.map((p) => p.rows)
+  // 发布器写入节点时带行末换行，分片则不带。
+  const hash = transfer.files[name]
+  const text = JSON.stringify(node)
+  const encode = (s: string) => sha256(new TextEncoder().encode(s).buffer)
+  if ((await encode(text + '\n')) === hash || (await encode(text)) === hash) return { hash, data: node }
+}
+
 async function download(
   name: string,
   revision: string,
@@ -126,6 +160,15 @@ async function download(
     } catch {
       signal?.throwIfAborted()
       // 离线过久、缓存失效或差异损坏只回退这个文件。
+    }
+  }
+  if (name.startsWith('season/')) {
+    try {
+      const combined = await assembleNode(name, revision, index, signal, cacheOnly)
+      if (combined) return combined
+    } catch {
+      signal?.throwIfAborted()
+      // 部分档缺失或损坏时保留整个节点的回退路径。
     }
   }
   if (cacheOnly) throw Error('没有本地缓存')

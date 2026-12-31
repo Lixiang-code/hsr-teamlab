@@ -74,9 +74,28 @@ async function run() {
     await button('重算').click()
     const wide = await done('智能广搜')
     assert.match(await page.locator('.bpg-track').innerText(), /净省/)
-    await page.reload()
-    await ready()
-    assert.equal(await page.locator('.bpg-choices button').first().getAttribute('aria-pressed'), 'true')
+    // 公开配装仍在下载时，应先能浏览同档的本机实测，不能提前启动新一轮试算。
+    const gate = Promise.withResolvers()
+    await page.route(
+      '**/box-cone-scores.json*',
+      async (route) => {
+        await gate.promise
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    try {
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('.bpg-team[data-source="local"]').first().waitFor()
+      assert.ok(await page.locator('.bpg-research .primary').isDisabled())
+      assert.equal(await choices.first().getAttribute('aria-pressed'), 'true')
+      await choices.filter({ hasText: '快速试算' }).click()
+    } finally {
+      gate.resolve()
+    }
+    await page.locator('.bpg-research .primary:enabled').waitFor()
+    assert.match(await page.locator('.bpg-choices button[aria-pressed=true]').innerText(), /快速试算/)
+    await choices.filter({ hasText: '智能广搜' }).click()
     assert.equal(await done('智能广搜'), wide)
     await button('异相仲裁').click()
     await scope.selectOption({ label: '绝境' })

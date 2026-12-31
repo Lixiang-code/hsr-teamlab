@@ -89,12 +89,12 @@ export function useBoxFarm(
     notify('')
     warn(false)
     async function read() {
+      const task = { worker: makeGuideWorker() }
+      current.current = task
       await prepareBoards()
       if (disposed) return
       const active = activeList()
       setNodes(active)
-      const task = { worker: makeGuideWorker() }
-      current.current = task
       for (const group of farmGroups(active, scope)) {
         const r = await request(task, { box, grade, targets: group.nodes })
         if (disposed) return
@@ -141,31 +141,29 @@ export function useBoxFarm(
         return
       }
       const revision = getRevision()
-      const scores = await boxGuideScores().catch(() => undefined)
-      if (!alive()) return
-      let offline = false,
+      const rating = boxGuideScores().catch(() => undefined)
+      const read = (group: FarmGroup) =>
+        Promise.all(group.nodes.map((t) => loadSeason(t, revision).catch(() => undefined)))
+      // 首组备齐就开算，计算时只预取下一组。进度先用页面显示的上限，逐组替换为实际场次。
+      const perNode = quickBudget(scopes.quick.teams)
+      let next = read(missing[0])
+      const scores = await rating
+      let total = missing.reduce((n, g) => n + g.nodes.length * perNode, 0),
+        done = 0,
+        offline = false,
         added = 0,
         empty = 0
-      const queued = []
-      for (const group of missing) {
-        const lists = await Promise.all(
-          group.nodes.map(async (t) => {
-            const data = await loadSeason(t, revision).catch(() => undefined)
-            if (!data) offline = true
-            return guideSources(box, t, data)
-          }),
-        )
-        if (!alive()) return
-        const max = lists.every((l) => l.length)
-          ? lists.reduce((n, l) => n + quickBudget(Math.min(l.length, scopes.quick.teams)), 0)
-          : 0
-        queued.push({ group, lists, max })
-      }
-      if (revision !== getRevision()) throw Error('榜单刚刚更新，请重新补算。')
-      let total = queued.reduce((n, q) => n + q.max, 0),
-        done = 0
-      for (const { group, lists, max } of queued) {
+      for (const [i, group] of missing.entries()) {
         const label = farmNames[group.nodes[0].mode] + ' · ' + group.title
+        if (!alive()) return
+        setProgress({ label, phase: '读取分路成绩', done, total })
+        const data = await next
+        if (!alive()) return
+        if (revision !== getRevision()) throw Error('榜单刚刚更新，请重新补算。')
+        if (data.some((s) => !s)) offline = true
+        const lists = group.nodes.map((t, j) => guideSources(box, t, data[j]))
+        const max = group.nodes.length * perNode
+        if (i + 1 < missing.length) next = read(missing[i + 1])
         setProgress({ label, phase: '核对本机成绩', done, total })
         const result = await request(
           task,

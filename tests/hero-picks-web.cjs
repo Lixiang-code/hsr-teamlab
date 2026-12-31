@@ -7,19 +7,25 @@ const { appendFindings, getDiscoveries } = require('../src/engine/discoveries.ts
 const { lineupById } = require('../src/engine/lineups.ts')
 const { character } = require('../src/engine/model.ts')
 const { benchGrades, buildParty } = require('../src/engine/teamBench.ts')
+const { outfitStars } = require('../src/engine/teamBudget.ts')
 const { memberCode } = require('../src/ui/investment.ts')
 const root = process.env.TEST_URL || 'http://127.0.0.1:8897'
 const hero = '1505'
 const routes = seasonTargets.filter((t) => t.mode === 'as')
-const expected = new Map()
-for (const t of routes) {
-  const data = appendFindings(require('../public/season/' + t.id + '.json'), getDiscoveries())
-  // 首次进入默认高配。不能让同一队低中档的高分挤掉本档实测。
-  for (const r of data.rows[1]) {
-    if (!lineupById.get(r.id)?.team.includes(hero) || r.pending) continue
-    const prev = expected.get(r.id) ?? -1
-    expected.set(r.id, Math.max(prev, r.score ?? 0))
+// 高配分金可能将本人升到 6 魂。先逐路筛掉未持有的星魂，再比较原配和变体。
+function expected(stars) {
+  const best = new Map()
+  for (const t of routes) {
+    const data = appendFindings(require('../public/season/' + t.id + '.json'), getDiscoveries())
+    for (const row of data.rows[1]) {
+      if (!lineupById.get(row.id)?.team.includes(hero)) continue
+      for (const r of [row, row.paired]) {
+        if (!r || r.pending || outfitStars(hero, '高', r.roles) > stars) continue
+        best.set(row.id, Math.max(best.get(row.id) ?? -1, r.score ?? 0))
+      }
+    }
   }
+  return best
 }
 const signature = (m) => [m.id, m.cone, m.rank, m.relicFit.grade, m.relicFit.mains, m.eidolon ?? 0]
 async function check(browser, width) {
@@ -99,7 +105,7 @@ async function check(browser, width) {
       .evaluateAll((items) => items.map((m) => [m.dataset.id, Number(m.dataset.stars)]))
     assert.deepEqual(
       marks,
-      entries.map(() => [id, measured]),
+      entries.map((r) => [id, typeof measured === 'function' ? measured(r) : measured]),
     )
     await checkLayout(character(id).name + tierNames[tier])
     return entries[0]
@@ -133,20 +139,31 @@ async function check(browser, width) {
     assert.equal(await stars.getByRole('button').count(), 7)
     assert.equal(await tiers.getByRole('button', { name: '高配' }).getAttribute('aria-pressed'), 'true')
     await btn('逐队排名').click()
-    const first = await getRows()
-    assert.deepEqual(
-      first.map((r) => r.score),
-      [...expected.values()].sort((a, b) => b - a),
-    )
-    assert.ok(first.every((r) => r.score === expected.get(r.id)))
+    async function checkScores(n) {
+      const list = await getRows()
+      const best = expected(n)
+      assert.deepEqual(
+        list.map((r) => r.score),
+        [...best.values()].sort((a, b) => b - a),
+      )
+      assert.ok(list.every((r) => r.score === best.get(r.id)))
+      return list
+    }
+    const first = await checkScores(2)
     const visible = await checkLayout('末日')
     assert.ok(visible >= Math.min(first.length, 4), '首屏不足四队 ' + visible)
     for (const n of [3, 4, 5, 6]) {
       await soul(n).click()
-      assert.deepEqual(await getRows(), first)
+      await checkScores(n)
     }
-    await checkTier(hero, 1, 2)
-    assert.match(await p.locator('.hr-modal').innerText(), /实测\s*2\s*魂\s*·\s*载入\s*6\s*魂/)
+    await checkTier(hero, 1, ({ id, stage }) => {
+      const win = appendFindings(
+        require('../public/season/' + stage + '.json'),
+        getDiscoveries(),
+      ).rows[1].find((r) => r.id === id)
+      return outfitStars(hero, '高', win.roles)
+    })
+    assert.match(await p.locator('.hr-modal').innerText(), /实测\s*2–6\s*魂\s*·\s*载入\s*6\s*魂/)
     await p.reload()
     await rows.first().waitFor()
     assert.equal(await soul(6).getAttribute('aria-pressed'), 'true')

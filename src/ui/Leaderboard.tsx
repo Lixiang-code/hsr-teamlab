@@ -57,7 +57,7 @@ import { CalibrationCheck } from './CalibrationCheck'
 import { keepFilterPosition } from './RankingFilters'
 import { SeasonTabs } from './SeasonTabs'
 import { activeSeasons } from './seasonOrder'
-import { useRankScores, teamRow } from './rankData'
+import { useRankScores, rankDetail } from './rankData'
 import { LiveBoard } from './LiveBoard'
 import { rememberQuery } from './sectionHistory'
 import './leaderboard.css'
@@ -764,20 +764,10 @@ export function Leaderboard({ apply }: { apply: Apply }) {
       const locked = lockBench(team.line, tier)
       const pending = { team, hero, locked, waiting: true }
       inspect(pending)
-      const rivalId = !optimistic && team.line.vs
-      Promise.all([teamRow(team.line.id), rivalId ? teamRow(rivalId) : undefined])
-        .then(([full, rival]) => {
-          const mark = full?.tiers[tier]
-          const side = team.row.variant
-          const result = optimistic ? mark?.optimistic : side ? mark?.variants?.[side].mark : mark
-          if (!full || !result) throw Error('上榜分项不存在')
-          const tiers = full.tiers.slice()
-          tiers[tier] = side ? { ...result, variant: side } : result
-          const row = { ...full, id: team.line.id, tiers, variant: side }
+      rankDetail(team.line.id, tier, team.row.variant, team.line.vs, optimistic)
+        .then(({ row, rival, official }) => {
           inspect((current) =>
-            current === pending
-              ? { team: { ...team, row }, hero, locked, rival, official: optimistic ? mark : undefined }
-              : current,
+            current === pending ? { team: { ...team, row }, hero, locked, rival, official } : current,
           )
         })
         .catch(() =>

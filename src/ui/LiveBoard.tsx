@@ -18,6 +18,8 @@ import {
 } from '../engine/benchWinners'
 import { getCatalog, previousManifest, saveManifest } from './boardCatalog'
 import { boardData } from '../engine/boardDelivery'
+import { preloadNode } from '../engine/seasonRanking'
+import type { SeasonTarget } from '../engine/seasonTargets'
 import { topWarehouseSchema, extraWarehouseSchema } from '../engine/warehouse'
 import { sameWarehouse } from './warehouseDisplay'
 import { benchGrades, benchSamples, buildParty, type BenchData } from '../engine/teamBench'
@@ -31,7 +33,6 @@ export const useBoardRevision = () => useSyncExternalStore(subscribeBoards, getR
 let loaded: BenchData | undefined
 let fetching: { revision: string; task: Promise<BenchData> } | undefined
 let sizes: Map<string, number> | undefined
-let scoreReaders = 0
 const refreshMs = 180000
 
 function validPicks(bench: BenchIndex, sizes: Map<string, number>, roster: Set<string>) {
@@ -165,6 +166,21 @@ export function watchBoardView(fn: (info: BoardManifest, cacheOnly: boolean) => 
     readers.delete(fn)
   }
 }
+// 分路和目录并行传输。只在整套和 BOX 需要跨档时读取完整节点。
+// 预取失败交给 loadSeason 按分路重试，不阻止其他页面激活已验证的目录。
+export function watchSeasonNodes(nodes: SeasonTarget[], tier?: number) {
+  return watchBoardView(async (info, cacheOnly) => {
+    if (!globalThis.crypto?.subtle || !info.transfer) return
+    const requests = nodes.map(({ id }) => {
+      if (tier !== undefined) return preloadNode(info, id, tier, cacheOnly)
+      const name = 'season/' + id + '.json'
+      if (info.transfer?.files[name])
+        return boardData(name, info.revision, { manifest: info, cacheOnly })
+    })
+    if (cacheOnly) await Promise.all(requests)
+    else void Promise.allSettled(requests)
+  })
+}
 async function install(info: BoardManifest, signal: AbortSignal, cacheOnly = false) {
   const prior = getBoardStatus()
   const known = prior?.transfer && prior.fileSet
@@ -217,7 +233,7 @@ async function install(info: BoardManifest, signal: AbortSignal, cacheOnly = fal
   }
   // 攻略和英雄推荐只需要选装索引。旧发布没有文件摘要，仍执行原来的三表联检。
   const options = { manifest: info, signal, cacheOnly }
-  const needScores = !cacheOnly && (scoreReaders > 0 || !info.transfer)
+  const needScores = !cacheOnly && !info.transfer
   const [team, bench, season] = await Promise.all([
     needScores ? boardData<BenchData>('team-scores.json', rev, options) : undefined,
     boardData<BenchIndex>('benchPicks.json', rev, options),
@@ -387,38 +403,6 @@ function update() {
       updating = undefined
     })
   return updating
-}
-
-export function useScores(need: boolean) {
-  const revision = useBoardRevision()
-  const [, redraw] = useState(0)
-  const [error, fail] = useState(false)
-  const [again, retry] = useState(0)
-  useEffect(() => {
-    if (!need) return
-    scoreReaders++
-    let alive = true
-    const leave = () => {
-      alive = false
-      scoreReaders--
-    }
-    fail(false)
-    // 动态批次的 activate 已通知订阅者，无需把同一份完整榜单再写入组件状态。
-    if (currentScores()) {
-      void prepareBoards()
-      return leave
-    }
-    requestScores().then(
-      () => {
-        if (alive) redraw((n) => n + 1)
-      },
-      () => {
-        if (alive) fail(true)
-      },
-    )
-    return leave
-  }, [need, revision, again])
-  return { scores: currentScores(), error, retry: () => retry((n) => n + 1) }
 }
 
 export function LiveBoard() {

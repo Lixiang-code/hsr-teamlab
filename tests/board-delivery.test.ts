@@ -67,3 +67,41 @@ test('并发合并，断网后不覆盖旧内容，失效的补丁按文件降�
   assert.deepEqual(first, { count: 1 })
   assert.deepEqual(calls.slice(-2), ['/api/boards/B/delta/' + name, '/api/boards/B/' + name])
 })
+
+test('单关转整套只补缺档，整表摘要不符时回退，冷启动不拆四份', async (t) => {
+  const calls: string[] = []
+  const bodies = new Map<string, string>()
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const path = url.slice('/api/boards/round/'.length)
+    calls.push(path)
+    return new Response(bodies.get(path), { status: bodies.has(path) ? 200 : 404 })
+  })
+  for (const id of ['reuse', 'mismatch', 'cold']) {
+    const full = 'season/' + id + '.json'
+    const rows = [[1], [2], [3], [4]]
+    const node = { id, rows, samples: 6 }
+    bodies.set(full, JSON.stringify(node) + '\n')
+    const files = rows.map((_, tier) => 'views/node-' + tier + '-' + id + '.json')
+    for (const [tier, path] of files.entries())
+      bodies.set(
+        path,
+        JSON.stringify({ ...node, tier, rows: id === 'mismatch' && tier === 2 ? [999] : rows[tier] }),
+      )
+    const manifest = {
+      revision: 'round',
+      transfer: {
+        v: 1 as const,
+        history: [],
+        files: Object.fromEntries([...bodies].map(([path, content]) => [path, sha(content)])),
+      },
+    }
+    const read = (file: string) => boardData(file, manifest.revision, { manifest })
+    if (id !== 'cold') await read(files[1])
+    calls.length = 0
+    assert.deepEqual(await read(full), node)
+    assert.deepEqual(await read(full), node)
+    const missing = files.filter((_, i) => i !== 1)
+    const expected = id === 'cold' ? [full] : id === 'reuse' ? missing : [...missing, full]
+    assert.deepEqual(calls.sort(), expected.sort())
+  }
+})

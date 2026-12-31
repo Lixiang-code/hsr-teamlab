@@ -36,7 +36,6 @@ import { Avatar, ElementIcon, PathIcon, Hint, paths, elements, elementTone } fro
 import { matchesMember, normalizeSearch } from './RankingFilters'
 import './hero.css'
 
-export { useScores } from './LiveBoard'
 export function TeamFaces({
   ids,
   size = 34,
@@ -323,12 +322,7 @@ export function HeroIndex({
       navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
     ).connection
     if (network?.saveData || ['slow-2g', '2g', '3g'].includes(network?.effectiveType ?? '')) return
-    if (window.requestIdleCallback) {
-      const idle = window.requestIdleCallback(warmRecommendations)
-      return () => window.cancelIdleCallback(idle)
-    }
-    const timer = window.setTimeout(warmRecommendations, 400)
-    return () => window.clearTimeout(timer)
+    return warmRecommendations()
   }, [warm])
   const [fav, star] = useState(initialFav),
     [only, limit] = useState(() => memory?.current?.only ?? false)

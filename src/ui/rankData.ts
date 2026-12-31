@@ -84,6 +84,23 @@ export async function teamRow(id: string, info = getBoardStatus()) {
     : (await requestScores()).rows
   return rows.find((row) => row.id === key)
 }
+// 单靶列表只有该靶成绩。打开分项时补同批的本队与对照队，并保留列表选中的分金分支。
+export async function rankDetail(
+  id: string,
+  tier: number,
+  side: BenchRow['variant'],
+  vs?: string,
+  optimistic = false,
+) {
+  const [full, rival] = await Promise.all([teamRow(id), vs && !optimistic ? teamRow(vs) : undefined])
+  const mark = full?.tiers[tier]
+  const result = optimistic ? mark?.optimistic : side ? mark?.variants?.[side].mark : mark
+  if (!full || !result) throw Error('上榜分项不存在')
+  const tiers = full.tiers.slice()
+  tiers[tier] = side ? { ...result, variant: side } : result
+  return { row: { ...full, id, tiers, variant: side }, rival, official: optimistic ? mark : undefined }
+}
+
 export function usePartyRow(id?: string) {
   const rev = useBoardRevision()
   const [row, show] = useState<{ rev: string; row?: BenchRow }>()
@@ -106,12 +123,13 @@ export function usePartyRow(id?: string) {
   return row?.rev === rev && row.row?.id === id ? row.row : undefined
 }
 
-export function useRankScores({ tier, mode, heroes, optimistic }: Query) {
+export function useRankScores({ tier, mode, heroes, optimistic }: Query, enabled = true) {
   const revision = useBoardRevision()
   const key = JSON.stringify([revision, tier, mode, heroes, optimistic])
   const [state, show] = useState<{ key: string; data?: BenchData }>()
   const [attempt, retry] = useState(0)
   useEffect(() => {
+    if (!enabled) return
     const q = { tier, mode, heroes, optimistic }
     let active = true
     const leave = watchBoardView(async (info, cacheOnly) => {
@@ -131,10 +149,12 @@ export function useRankScores({ tier, mode, heroes, optimistic }: Query) {
       active = false
       leave()
     }
-  }, [revision, tier, mode, heroes, optimistic, key, attempt])
+  }, [enabled, revision, tier, mode, heroes, optimistic, key, attempt])
+  // 旧批次和离线回退可能已经拿到了完整成绩，切档时直接显示，不闪一次加载态。
+  const scores = currentScores() ?? (state?.key === key ? state.data : undefined)
   return {
-    scores: state?.key === key ? state.data : undefined,
-    error: state?.key === key && !state.data,
+    scores,
+    error: !scores && state?.key === key,
     retry: () => {
       show(undefined)
       retry((n) => n + 1)

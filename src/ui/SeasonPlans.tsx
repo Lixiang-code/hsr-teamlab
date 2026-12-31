@@ -9,7 +9,7 @@ import {
   type SeasonTrial,
 } from '../engine/seasonRanking'
 import { getRevision } from '../engine/liveBoard'
-import { prepareBoards } from './LiveBoard'
+import { prepareBoards, watchSeasonNodes } from './LiveBoard'
 import {
   planRules,
   recommendSeason,
@@ -257,6 +257,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
   useEffect(() => {
     if (fixed || batch?.revision === revision) return
     let active = true
+    const leave = watchSeasonNodes(targets)
     const valid = () => active && getRevision() === revision
     fail(false)
     const load = async () => {
@@ -271,6 +272,7 @@ function PlanTable({ targets, options }: { targets: SeasonTarget[]; options: Pro
     }
     void load()
     return () => {
+      leave()
       active = false
     }
   }, [key, revision, retry, fixed, batch, locks])

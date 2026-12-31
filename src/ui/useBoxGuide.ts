@@ -14,7 +14,7 @@ import { version } from '../engine/model'
 import { loadSeason } from '../engine/seasonRanking'
 import type { SeasonTarget } from '../engine/seasonTargets'
 import { getRevision } from '../engine/liveBoard'
-import { prepareBoards } from './LiveBoard'
+import { prepareBoards, watchSeasonNodes } from './LiveBoard'
 import { guideHistory, guideSpace, saveGuide, type GuideCheckpoint } from './boxGuideCache'
 import type { GuideMessage, GuideProgress } from './boxGuideWorker'
 
@@ -54,12 +54,16 @@ export function useBoxGuide(
   active: boolean,
 ) {
   const [data, setData] = useState<Ready>()
+  const [local, setLocal] = useState<Pick<Ready, 'box' | 'nodes' | 'grade'>>()
+  const localGrade =
+    local?.nodes === nodes && local.box === box && local.grade === grade ? grade : undefined
   const [results, setResults] = useState<Map<string, TestRow>>(new Map())
   const [running, busy] = useState(false),
     [progress, show] = useState<GuideProgress>()
   const [message, tell] = useState(''),
     [warning, warn] = useState('')
   const [depth, setDepth] = useState<Depth>('wide')
+  const pickedDepth = useRef(false)
   const [checkpoint, remember] = useState<GuideCheckpoint>()
   const [retry, reload] = useState(0)
   const worker = useRef<Worker | undefined>(undefined)
@@ -69,22 +73,41 @@ export function useBoxGuide(
   useEffect(() => {
     if (!opened) return
     let cancelled = false
+    pickedDepth.current = false
     warn('')
     tell('')
     show(undefined)
     remember(undefined)
     setData(undefined)
+    setLocal(undefined)
     busy(false)
     setResults(new Map())
     setPlan(undefined)
+    const leave = watchSeasonNodes(nodes)
     async function initial() {
+      const boards = prepareBoards().finally(leave)
       const space = await guideSpace(box, grade)
-      const cache = guideHistory(space, nodes, grade).catch(() => {
-        if (!cancelled) warn(storageWarning)
-        return { rows: [], hints: {}, checkpoint: undefined, rulesChanged: false }
-      })
+      if (cancelled) return
+      const cache = guideHistory(space, nodes, grade)
+        .catch(() => {
+          if (!cancelled) warn(storageWarning)
+          return { rows: [], hints: {}, checkpoint: undefined, rulesChanged: false }
+        })
+        .then((history) => {
+          // 已通过规则、库存和档位检查的本机成绩，可在公开榜单和光锥评分到齐前浏览。
+          if (!cancelled) {
+            setResults(new Map(history.rows.map((row) => [row.key, row])))
+            setLocal({ box, nodes, grade })
+            // 历史只决定初始选择，不能覆盖等待期间玩家刚选的试算范围。
+            const saved = history.checkpoint
+            if (!pickedDepth.current)
+              setDepth(saved && !(saved.depth === 'deep' && saved.finished) ? saved.depth : 'wide')
+          }
+          return history
+        })
       const rating = boxGuideScores().catch(() => undefined)
-      await prepareBoards()
+      await boards
+      if (cancelled) return
       const revision = getRevision()
       const snaps = await Promise.all(
         nodes.map((target) => loadSeason(target, revision).catch(() => undefined)),
@@ -97,7 +120,6 @@ export function useBoxGuide(
       }
       const lists = nodes.map((t, i) => guideSources(box, t, snaps[i]))
       const saved = history.checkpoint
-      setDepth(saved && !(saved.depth === 'deep' && saved.finished) ? saved.depth : 'wide')
       if (saved) {
         remember(saved)
         // 旧快算只做两场初测。保留真实成绩，但不能把旧分母当作新版补测进度。
@@ -114,7 +136,6 @@ export function useBoxGuide(
       }
       if (history.rulesChanged)
         tell('战斗机制已更新。已排除受影响的旧成绩，重新试算时会复用其他队伍的成绩。')
-      setResults(new Map(history.rows.map((row) => [row.key, row])))
       setData({
         box,
         nodes,
@@ -130,6 +151,7 @@ export function useBoxGuide(
       if (!cancelled) tell('配装资料未能载入，请重试。')
     })
     return () => {
+      leave()
       cancelled = true
       worker.current?.terminate()
       worker.current = undefined
@@ -140,7 +162,7 @@ export function useBoxGuide(
   useEffect(() => {
     setPlan(undefined)
     match(false)
-    if (!active || !ready || nodes.length === 1 || running || !results.size) return
+    if (!active || !localGrade || nodes.length === 1 || running || !results.size) return
     const rows = Array.from(results.values()).filter((r) => r.trials.length >= 2)
     const lists = nodes.map((t) =>
       rows.filter((r) => r.stage === t.id).map(({ key, config, trials }) => ({ key, config, trials })),
@@ -169,7 +191,7 @@ export function useBoxGuide(
     return () => {
       joint.terminate()
     }
-  }, [active, ready, nodes, running, results, box])
+  }, [active, localGrade, nodes, running, results, box])
   function stop() {
     worker.current?.terminate()
     worker.current = undefined
@@ -310,8 +332,12 @@ export function useBoxGuide(
   }
   return {
     ready,
+    localGrade,
     depth,
-    setDepth,
+    setDepth: (value: Depth) => {
+      pickedDepth.current = true
+      setDepth(value)
+    },
     checkpoint,
     results,
     progress,

@@ -14,7 +14,8 @@ import { benchGrades, boardTiers, benchNames, groupTeams } from '../engine/teamB
 import { styleNames, referenceFor, type StyleFilter } from '../engine/rush'
 import { Avatar, Hint } from './Symbols'
 import { Modal, fmt, stat } from './common'
-import { prepareBoards, useBoardRevision, useScores } from './LiveBoard'
+import { prepareBoards, useBoardRevision, watchSeasonNodes } from './LiveBoard'
+import { rankDetail, useRankScores } from './rankData'
 import { activeList, activeSeasons } from './seasonOrder'
 import { MemberMark, BudgetRules } from './TeamBudget'
 import { RankGear, gearPage, lockBench, lockedParty, presetParty, registeredParty } from './RankGear'
@@ -59,56 +60,73 @@ function initialStars(id: string) {
   return gradeStars(id, '高')
 }
 
-// 只预取当前默认玩法的动态快照，和点击共用同一请求，不启动推演。
-export async function warmRecommendations() {
-  await prepareBoards()
-  const revision = getRevision()
-  if (!revision || document.hidden) return
-  const latest = activeSeasons()[0]
-  await Promise.allSettled(
-    activeList()
-      .filter((t) => t.mode === latest.mode)
-      .map((t) => loadSeason(t, revision)),
-  )
+const defaultNodes = () => activeList().filter((t) => t.mode === activeSeasons()[0].mode)
+
+// 角色尚未选定时仅预取默认高配。点击后由弹窗按该角色记忆的档位接管。
+export function warmRecommendations() {
+  const tier = benchGrades.indexOf('高')
+  const unwatch = watchSeasonNodes(defaultNodes(), tier)
+  let cancelled = false
+  void prepareBoards().then(() => {
+    unwatch()
+    const revision = getRevision()
+    if (!cancelled && revision && !document.hidden)
+      void Promise.allSettled(defaultNodes().map((t) => loadSeason(t, revision, tier)))
+  })
+  return () => {
+    cancelled = true
+    unwatch()
+  }
 }
 
 // 和攻略共用同一批发布数据。未加载完的其他期、其他节点不能混到新结果中。
-function useRoutes(nodes: SeasonTarget[], revision: string, enabled: boolean) {
-  const [result, put] = useState<{ nodes: SeasonTarget[]; revision: string; rows: Nodes }>()
+function useRoutes(nodes: SeasonTarget[], revision: string, tier: number, enabled: boolean) {
+  const [result, put] = useState<{
+    nodes: SeasonTarget[]
+    revision: string
+    tier: number
+    rows: Nodes
+  }>()
   const [attempt, retry] = useState(0)
   const cached = useMemo(() => {
     if (!enabled) return
     const warm: Nodes = []
     for (const target of nodes) {
-      const data = cachedSeason(target, revision)
+      const data = cachedSeason(target, revision, tier)
       if (!data) return
       warm.push({ target, data })
     }
     return warm
-  }, [nodes, revision, enabled])
+  }, [nodes, revision, tier, enabled])
   useEffect(() => {
     if (!enabled) return
+    const unwatch = watchSeasonNodes(nodes, tier)
     let ignore = false
     const load = async () => {
       await prepareBoards()
       if (ignore || cached || getRevision() !== revision) return
       const batch = await Promise.allSettled(
-        nodes.map(async (target) => ({ target, data: await loadSeason(target, revision) })),
+        nodes.map(async (target) => ({ target, data: await loadSeason(target, revision, tier) })),
       )
       if (!ignore && getRevision() === revision)
         put({
           nodes,
           revision,
+          tier,
           rows: batch.flatMap((b) => (b.status === 'fulfilled' ? [b.value] : [])),
         })
     }
     void load()
     return () => {
+      unwatch()
       ignore = true
     }
-  }, [nodes, revision, enabled, attempt, cached])
+  }, [nodes, revision, tier, enabled, attempt, cached])
   const rows =
-    cached ?? (result?.nodes === nodes && result.revision === revision ? result.rows : undefined)
+    cached ??
+    (result?.nodes === nodes && result.revision === revision && result.tier === tier
+      ? result.rows
+      : undefined)
   return {
     rows,
     retry: () => {
@@ -166,12 +184,20 @@ function Entry({
   hero: string
   stars: number
   apply: Props['apply']
-  board: ReturnType<typeof useScores>
+  board: ReturnType<typeof useRankScores>
   children?: React.ReactNode
 }) {
   const [details, show] = useState(false)
   const { line, tier, stage, roles, row, target, score } = pick
   const locked = useMemo(() => (score ? lockBench(line, tier) : undefined), [score, line, tier])
+  const [extra, setExtra] = useState<Awaited<ReturnType<typeof rankDetail>> | null>()
+  const complete = score && benchNames.every((_, i) => score.tiers[tier].modes[i])
+  const result = complete ? score : extra?.row
+  function readDetails() {
+    if (!score || result) return
+    setExtra(undefined)
+    void rankDetail(line.id, tier, score.variant, line.vs).then(setExtra, () => setExtra(null))
+  }
   const { main, sub } = metric(pick, kind)
   const title = line.team.map((id) => character(id).name).join(' / ')
   function load(which = stage, cfg?: Config, compare = false) {
@@ -226,7 +252,10 @@ function Entry({
             aria-label={target ? '查看配装' : '分项'}
             title={target ? '查看配装' : '分项'}
             aria-expanded={details}
-            onClick={() => show(!details)}
+            onClick={() => {
+              show(!details)
+              if (!details) readDetails()
+            }}
           >
             {target ? (
               <>
@@ -275,21 +304,29 @@ function Entry({
           <p>
             {title} · {line.why}
           </p>
-          <RacePanel
-            targetsOnly
-            row={score}
-            tier={tier}
-            kind={kind}
-            initialMode={pick.mode}
-            locked={locked}
-            hero={hero}
-            registeredStars={stars}
-            line={line}
-            reference={referenceFor(line)}
-            rival={line.vs ? board.scores?.rows.find((s) => s.id === line.vs) : undefined}
-            action={load}
-            compare={(s) => load(s, undefined, true)}
-          />
+          {result ? (
+            <RacePanel
+              targetsOnly
+              row={result}
+              tier={tier}
+              kind={kind}
+              initialMode={pick.mode}
+              locked={locked}
+              hero={hero}
+              registeredStars={stars}
+              line={line}
+              reference={referenceFor(line)}
+              rival={complete ? board.scores?.rows.find((s) => s.id === line.vs) : extra?.rival}
+              action={load}
+              compare={(s) => load(s, undefined, true)}
+            />
+          ) : extra === null ? (
+            <button type="button" className="link" onClick={readDetails}>
+              分项加载失败，点击重试
+            </button>
+          ) : (
+            <p role="status">正在读取本队分项…</p>
+          )}
         </div>
       )}
     </article>
@@ -318,9 +355,12 @@ export function Recommendations({ id, apply, close }: Props) {
     () => activeList().filter((t) => t.mode === scope || t.id === scope),
     [scope, seasons],
   )
-  const { rows, retry } = useRoutes(nodes, revision, kind === 'season')
+  const { rows, retry } = useRoutes(nodes, revision, tier, kind === 'season')
   const selectedMode = mode ?? seasons[0].index
-  const board = useScores(kind !== 'season')
+  const board = useRankScores(
+    { tier, mode: selectedMode, heroes: false, optimistic: false },
+    kind !== 'season',
+  )
   const scores = board.scores
   const picks = useMemo(() => {
     if (kind === 'season') return rows && heroPicks(id, stars, style, { kind, nodes: rows }, tier)

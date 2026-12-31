@@ -2,6 +2,7 @@ const { chromium } = require('playwright-core')
 const assert = require('node:assert/strict')
 const { join } = require('node:path')
 require('tsx/cjs/api').register()
+const { restoreCatalog } = require('../src/engine/boardCatalogPatch.ts')
 const { isRetired } = require('../src/engine/seasonLife.ts')
 const { lineupById, installDiscoveries } = require('../src/engine/lineups.ts')
 const { identity } = require('../src/engine/model.ts')
@@ -86,10 +87,14 @@ async function check(browser, width) {
   })
   const errors = [],
     workers = []
-  let monthly = Promise.resolve(require('../src/engine/seasonPicks.json'))
+  const bundled = require('../src/engine/seasonPicks.json')
+  let monthly = Promise.resolve(bundled)
   page.on('response', (r) => {
     const path = new URL(r.url()).pathname
-    if (path.endsWith('/seasonPicks.json') && path.startsWith('/api/') && r.ok()) monthly = r.json()
+    if (!path.startsWith('/api/') || !r.ok()) return
+    if (path.endsWith('/seasonPicks.json')) monthly = r.json()
+    if (path.endsWith('/views/catalog.json'))
+      monthly = r.json().then(({ patch }) => restoreCatalog(bundled, patch))
   })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
