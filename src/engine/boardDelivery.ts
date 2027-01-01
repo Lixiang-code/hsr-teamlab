@@ -70,22 +70,29 @@ function anchor(name: string): Part | undefined {
 // 首次完整响应只用 HTTP 持久缓存。增量还原出的分片没有对应 HTTP 响应，
 // 每种分片仅保留一份还原结果。跨标签竞争或浏览器清理后仍按目标摘要检查。
 const cacheName = 'hsr-board-views-1'
+const keepPatch = (name: string) =>
+  name.startsWith('views/') || name === 'seasonPicks.json' || name === 'benchPicks.json'
 async function restore(name: string, saved: Part, signal?: AbortSignal) {
   const url = boardUrl('/' + name, saved.revision)
-  if (name.startsWith('views/') && globalThis.caches) {
-    const copy = await caches.match('/__board_cache__/' + name, { cacheName })
-    if (copy?.headers.get('X-Content-Hash') === saved.hash) return checked(copy, saved.hash)
+  if (keepPatch(name) && globalThis.caches) {
+    try {
+      const copy = await caches.match('/__board_cache__/' + name, { cacheName })
+      if (copy?.headers.get('X-Content-Hash') === saved.hash) return await checked(copy, saved.hash)
+    } catch {
+      // 单个缓存损坏或禁用 Cache Storage 时仍可以查找本机 HTTP 缓存。
+      signal?.throwIfAborted()
+    }
   }
   return checked(await fetch(url, { mode: 'same-origin', cache: 'only-if-cached', signal }), saved.hash)
 }
-async function rememberPatch(name: string, revision: string, hash: string, data: unknown) {
-  if (!name.startsWith('views/') || !globalThis.caches) return
+async function rememberPatch(name: string, revision: string, hash: string, text: string) {
+  if (!globalThis.caches) return
   try {
     const cache = await caches.open(cacheName)
     if (latest.get(name) !== hash) return
     await cache.put(
       '/__board_cache__/' + name,
-      new Response(JSON.stringify(data), { headers: { 'X-Content-Hash': hash } }),
+      new Response(text, { headers: { 'X-Content-Hash': hash } }),
     )
     localStorage.setItem('hsr:board:1:' + name, JSON.stringify({ revision, hash }))
   } catch {
@@ -151,9 +158,15 @@ async function download(
           ),
         )
         for (const patch of patches) data = applyBoardPatch(data, patch)
-        if (parts.length && name.startsWith('views/')) {
-          if ((await jsonHash(data)) !== hash) throw Error('还原分片与当前清单不符')
-          void rememberPatch(name, revision, hash, data)
+        if (parts.length && keepPatch(name)) {
+          // 发布的两个索引可能带行末换行。只保存与清单逐字节匹配的版本。
+          let text = JSON.stringify(data)
+          const matches = async () => (await sha256(new TextEncoder().encode(text).buffer)) === hash
+          if (!(await matches())) {
+            text += '\n'
+            if (name.startsWith('views/') || !(await matches())) throw Error('还原分片与当前清单不符')
+          }
+          void rememberPatch(name, revision, hash, text)
         }
         return { hash, data }
       }

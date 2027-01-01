@@ -91,17 +91,19 @@ async function checkProgress(page) {
         publishedAt: Date.now(),
         state: 'done',
         kind: 'incremental',
-        completed: 1,
-        total: 1,
+        completed: 1992266,
+        total: 1992266,
         expected: 1,
         covered: 1,
         round: 0,
         kit: 0,
         errors: 0,
-        orderDone: 2,
-        orderTotal: 2,
-        warehouseDone: 1,
-        warehouseTotal: 2,
+        orderDone: 45203,
+        orderTotal: 45203,
+        tacticDone: 12026,
+        tacticTotal: 12026,
+        warehouseDone: 7533,
+        warehouseTotal: 7535,
         warehouseStale: 1,
       },
     }),
@@ -110,7 +112,7 @@ async function checkProgress(page) {
     r.fulfill({ json: files[new URL(r.request().url()).pathname.split('/').at(-1)] }),
   )
   await page.goto(root + '/?view=season&stage=' + stage + '&tier=2')
-  assert.match(await page.locator('.live-board > b').innerText(), /仓库技复核.*75.0%/)
+  assert.match(await page.locator('.live-board > b').innerText(), /已出榜.*仓库技复核剩 2 项/)
   const trigger = page.getByRole('button', { name: '说明 · 榜单更新进度' })
   await trigger.click()
   const progress = page.getByRole('dialog', { name: '榜单更新进度' })
@@ -121,14 +123,15 @@ async function checkProgress(page) {
       .locator('progress')
       .evaluateAll((bars) => bars.map((b) => [b.getAttribute('aria-label'), b.value, b.max])),
     [
-      ['后台优化', 3, 4],
-      ['配速优化', 2, 2],
-      ['仓库技复核', 1, 2],
-      ['正式仿真', 1, 1],
+      ['正式仿真已完成', 1992266, 1992266],
+      ['配速优化', 45203, 45203],
+      ['操作优化', 12026, 12026],
+      ['仓库技复核', 7533, 7535],
       ['队伍档位覆盖', 1, 1],
     ],
   )
-  assert.doesNotMatch(await progress.innerText(), /旧基准|服务器按队伍/)
+  assert.doesNotMatch(await progress.innerText(), /旧基准|服务器按队伍|99\.9%/)
+  assert.match(await progress.innerText(), /发布时，仓库技复核剩 2 项/)
   assert.ok(await progress.evaluate((d) => d.scrollWidth <= d.clientWidth))
   await show.click()
   assert.match(await details.innerText(), /1 项旧基准未能复现/)
@@ -210,6 +213,13 @@ async function check(browser, width) {
     await button('带入本关挑战').click()
     await page.locator('.battle-card .board-warehouse').waitFor()
     await page.locator('.ch-stage .season-tabs').getByRole('button', { name: '混沌回忆' }).click()
+    // 本期混沌也有独立胜出的仓库技，切关后使用该节点的方案。历史关没有榜单方案，必须清空。
+    const next = await read()
+    const { season, side } = next.encounter.moc
+    const target = 'hall-' + season + '-' + side
+    assert.deepEqual(next.warehouse, require('../src/engine/seasonPicks.json').warehouse[target][id])
+    assert.notDeepEqual(next.warehouse, warehouse)
+    await button('历史挑战').click()
     await page.locator('.battle-card .board-warehouse').waitFor({ state: 'hidden' })
     assert.equal((await read()).warehouse, undefined)
     await checkProgress(page)

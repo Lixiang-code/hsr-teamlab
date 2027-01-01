@@ -6,15 +6,23 @@ import { version } from '../engine/model'
 
 const key = 'hsr:boards:views:1:' + version
 
+// 目录差异过大时发布器只提供完整目录。两种来源都能从本机恢复，仍逐文件校验摘要。
+function restorable(info: BoardManifest) {
+  const files = info.transfer?.v === 1 && info.transfer.files
+  return !!(
+    files &&
+    files['benchPicks.json'] &&
+    (files['views/catalog.json'] || files['seasonPicks.json'])
+  )
+}
+
 export function previousManifest(): BoardManifest | undefined {
   try {
     const info: BoardManifest = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (
       info?.active &&
       info.version === version &&
-      info.transfer?.v === 1 &&
-      info.transfer.files['views/catalog.json'] &&
-      info.transfer.files['benchPicks.json'] &&
+      restorable(info) &&
       info.publishedAt <= Date.now() + 60000 &&
       Date.now() - info.publishedAt < 7 * 86400000
     )
@@ -26,7 +34,7 @@ export function previousManifest(): BoardManifest | undefined {
 
 export function saveManifest(info: BoardManifest) {
   try {
-    if (info.transfer?.files['views/catalog.json']) {
+    if (restorable(info)) {
       // 只保存已通过验证的内容索引，重建提示与补丁历史只从最新清单取。
       localStorage.setItem(
         key,

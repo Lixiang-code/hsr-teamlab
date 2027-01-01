@@ -3,15 +3,16 @@ import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 
-export function acceptsGzip(value = '') {
+function accepts(value: string, format: string) {
   return value.split(',').some((item) => {
     const [encoding, quality] = item
       .trim()
       .toLowerCase()
       .split(/\s*;\s*/)
-    return encoding === 'gzip' && (quality === undefined || Number(quality.replace(/^q=/, '')) > 0)
+    return encoding === format && (quality === undefined || Number(quality.replace(/^q=/, '')) > 0)
   })
 }
+export const acceptsGzip = (value = '') => accepts(value, 'gzip')
 
 // 静态文件由当前发行版持有到进程退出。只压缩真正访问的文本，同一文件的并发请求共享一次压缩。
 const compress = promisify(gzip)
@@ -23,6 +24,7 @@ export async function sendAsset(
   path: string,
   type: string,
   body: Buffer,
+  brotli?: Buffer,
 ) {
   const immutable = path.startsWith('/assets/')
   res.setHeader('Content-Type', type)
@@ -54,7 +56,11 @@ export async function sendAsset(
     }
   }
   let content = body
-  if (text && acceptsGzip(req.headers['accept-encoding'])) {
+  const encodings = req.headers['accept-encoding'] ?? ''
+  if (text && brotli && accepts(encodings, 'br')) {
+    content = brotli
+    res.setHeader('Content-Encoding', 'br')
+  } else if (text && acceptsGzip(encodings)) {
     let task = packed.get(body)
     if (!task) {
       task = compress(body, { level: 5 })

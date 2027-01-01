@@ -120,21 +120,24 @@ export function currentScores() {
   return loaded
 }
 let lastCheck = 0
+const initialWait = 2500
+export function waitingForFirstBoard() {
+  return !!updating && !getRevision()
+}
 // 首次先确定可用批次，避免动态榜和安装包快照同时下载。更新时仍可立即使用旧批次。
 export function prepareBoards() {
   const check = updating ?? (Date.now() - lastCheck >= refreshMs ? update() : undefined)
-  if (!check) return Promise.resolve()
-  const ready = check.catch(() => undefined)
-  if (getRevision()) return Promise.resolve()
-  // 公告或动态数据长时间无响应时允许回退到随包快照。迟到的合法版本仍可整体接管。
+  if (!check || getRevision()) return Promise.resolve()
+  // 清单、分片和目录校验共享首屏等待时间。恢复到本地版本即可使用，不再等在线检查。
   return new Promise<void>((resolve) => {
-    const timeout = window.setTimeout(() => {
-      if (!installing) resolve()
-    }, 2500)
-    void ready.then(() => {
+    function ready() {
       window.clearTimeout(timeout)
+      leave()
       resolve()
-    })
+    }
+    const leave = subscribeBoards(ready)
+    const timeout = window.setTimeout(ready, Math.max(0, initialWait - (Date.now() - lastCheck)))
+    void check.then(ready, ready)
   })
 }
 export async function requestScores(): Promise<BenchData> {
@@ -157,7 +160,6 @@ export async function requestScores(): Promise<BenchData> {
   return task
 }
 let updating: Promise<void> | undefined
-let installing = false
 // 页面可以在批次切换前预取当前筛选条件，失败则保持上一份已通过校验的版本。
 const readers = new Set<(info: BoardManifest, cacheOnly: boolean) => Promise<void>>()
 export function watchBoardView(fn: (info: BoardManifest, cacheOnly: boolean) => Promise<void>) {
@@ -262,6 +264,13 @@ async function install(info: BoardManifest, signal: AbortSignal, cacheOnly = fal
   if (season.findings) {
     const { items, checked, verified, runs } = season.findings
     const known = new Map(roster.map((l) => [[...l.team].sort().join('/'), l.id]))
+    // 只在本队的调速方案中核对，避免每条发现和对照队都遍历全榜配装。
+    const orders = new Map<string, NonNullable<typeof season.orders>>()
+    for (const fit of season.orders ?? []) {
+      const list = orders.get(fit.id)
+      if (list) list.push(fit)
+      else orders.set(fit.id, [fit])
+    }
     const seen = new Set<string>()
     if (
       !Array.isArray(items) ||
@@ -307,11 +316,15 @@ async function install(info: BoardManifest, signal: AbortSignal, cacheOnly = fal
       )
         throw Error('发现队与当前榜单不匹配')
       if (row.roles.$order !== undefined)
-        assertPublishedOrder({ ...line, orders: season.orders }, benchGrades[tier], row.roles)
+        assertPublishedOrder({ ...line, orders: orders.get(line.id) }, benchGrades[tier], row.roles)
       if (reference.roles.$order !== undefined) {
         const source = roster.find((l) => l.id === reference.id)
         if (!source) throw Error('调速对照队尚未发布')
-        assertPublishedOrder({ ...source, orders: season.orders }, benchGrades[tier], reference.roles)
+        assertPublishedOrder(
+          { ...source, orders: orders.get(source.id) },
+          benchGrades[tier],
+          reference.roles,
+        )
       }
       seen.add(token)
       if (benchGrades[tier] === '极高') extraTeams.add(node + '/' + line.id)
@@ -390,7 +403,6 @@ function update() {
     const info = await request
     if (!info) throw Error('未能读取榜单进度')
     if (!info.active) return
-    installing = true
     await install(info, signal)
     saveManifest(info)
   })()
@@ -399,7 +411,6 @@ function update() {
       throw error
     })
     .finally(() => {
-      installing = false
       updating = undefined
     })
   return updating
@@ -408,8 +419,17 @@ function update() {
 export function LiveBoard() {
   const status = useSyncExternalStore(subscribeBoards, getBoardStatus)
   const [busy, setBusy] = useState(false)
+  const [delayed, setDelayed] = useState(false)
   const [failed, fail] = useState(false)
   const [checked, setChecked] = useState(0)
+  useEffect(() => {
+    if (!busy || status) return
+    const timeout = window.setTimeout(
+      () => setDelayed(true),
+      Math.max(0, initialWait - (Date.now() - lastCheck)),
+    )
+    return () => window.clearTimeout(timeout)
+  }, [busy, status])
   useEffect(() => {
     let active = true
     function refresh() {
@@ -454,7 +474,14 @@ export function LiveBoard() {
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [checked])
-  if (!status && !failed) return null
+  if (!status && !failed) {
+    if (!busy || !delayed) return null
+    return (
+      <aside className="live-board" role="status">
+        正在读取最新榜单，先用随包成绩
+      </aside>
+    )
+  }
   const progress = status && progressSummary(status)
   return (
     <aside className="live-board">
@@ -462,19 +489,13 @@ export function LiveBoard() {
         <>
           <b>
             {progress.label}
-            {progress.percent && ' · ' + progress.percent}
+            {progress.pending ? ' · ' + progress.pending : progress.percent && ' · ' + progress.percent}
           </b>
           {progress.target > 0 && (
             <progress
               max={progress.target}
               value={progress.shown}
-              aria-label={
-                status?.rebuild
-                  ? progress.label
-                  : progress.tuning
-                    ? '榜单' + progress.label + '进度'
-                    : '榜单重算进度'
-              }
+              aria-label={status?.rebuild ? progress.label : '榜单重算进度'}
             />
           )}
           <span className="live-time">
@@ -482,7 +503,11 @@ export function LiveBoard() {
           </span>
         </>
       )}
-      {failed && <span role="status">更新暂不可用，保留上次成绩</span>}
+      {failed && (
+        <span role="status">
+          {status ? '更新暂不可用，保留上次成绩' : '更新暂不可用，使用随包成绩'}
+        </span>
+      )}
       <span className="live-actions">
         <button
           type="button"

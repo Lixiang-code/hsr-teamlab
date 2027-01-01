@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright-core')
 const base = process.env.TEST_URL || 'http://127.0.0.1:8897'
+const throughput = Number(process.env.MBPS || 10) * 125000
 const views = [
   ['rank', '.rk-list>.rk-group'],
   ['rank&list=heroes', '.rk-list>.rk-group[data-role]'],
@@ -21,8 +22,8 @@ async function measure(browser, view, selector) {
   await cdp.send('Network.emulateNetworkConditions', {
     offline: false,
     latency: 40,
-    downloadThroughput: 1250000,
-    uploadThroughput: 1250000,
+    downloadThroughput: throughput,
+    uploadThroughput: throughput,
   })
   await page.addInitScript((selector) => {
     performance.setResourceTimingBufferSize(1500)
@@ -54,7 +55,7 @@ async function measure(browser, view, selector) {
       const requests = performance
         .getEntriesByType('resource')
         .filter((e) =>
-          /^(\/api\/boards($|\/)|\/(?:team-scores|outfit-scores|season\/[^/]+)\.json)/.test(
+          /^(\/fallback\/|\/api\/boards($|\/)|\/(?:team-scores|outfit-scores|season\/[^/]+)\.json)/.test(
             new URL(e.name).pathname,
           ),
         )

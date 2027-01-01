@@ -136,7 +136,7 @@ async function check(browser, width) {
     await p.goto(root + '/?view=rank&tier=1&mode=0')
     const tag = p.locator('.rk-list .board-order[data-order-member="1503"]').first()
     assert.match(await tag.innerText(), /真珠 -3\.3 速/)
-    assert.match(await p.locator('.live-board > b').innerText(), /配速优化.*75.0%/)
+    assert.match(await p.locator('.live-board > b').innerText(), /已出榜.*配速优化剩 1 项/)
     await p.locator('.rk-list .rk-identity').first().click()
     await p.locator('dialog .bf > button').click()
     const winner = p.locator('.bf-rows [data-kit="' + baseCount + '"]')

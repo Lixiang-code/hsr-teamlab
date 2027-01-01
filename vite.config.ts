@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { iconAssets } from './scripts/iconAssets'
+import { boardAssets } from './scripts/boardAssets'
 // GitHub 发行版可直接离线运行。只有图标目录齐全时才启用本机资源，不对缺图逐项发请求。
 const iconFiles = readFileSync('scripts/icons.sha256', 'utf8')
   .trim()
@@ -26,7 +27,11 @@ export default defineConfig(({ command }) => ({
           })
         : 'undefined',
   },
-  plugins: [react(), command === 'build' && localArt && iconAssets('public/icons', iconFiles)],
+  plugins: [
+    react(),
+    boardAssets(),
+    command === 'build' && localArt && iconAssets('public/icons', iconFiles),
+  ],
   // 本期索引由主页面和两个 Worker 共用。按完整 JSON 打包，避免各自生成字段不同的副本。
   json: { namedExports: false },
   server: { proxy: { '/api': 'http://127.0.0.1:8897' } },

@@ -9,15 +9,16 @@ const number = (n: number) => n.toLocaleString('zh-CN')
 const percent = (done: number, total: number) =>
   (Math.floor((done * 1000) / total) / 10).toFixed(1) + '%'
 
-function optimizationLabel(s: BoardManifest) {
-  if (s.warehouseTotal) {
-    const otherPending =
-      (s.orderDone ?? 0) < (s.orderTotal ?? 0) || (s.tacticDone ?? 0) < (s.tacticTotal ?? 0)
-    if (!otherPending) return '仓库技复核'
-    if ((s.warehouseDone ?? 0) < s.warehouseTotal) return '配速、操作与仓库技'
-  }
-  if (s.tacticTotal) return s.orderTotal ? '配速与操作' : '操作优化'
-  return '配速优化'
+// 每次发布都可能加入新的候选。三种优化独立计数，不用累计历史任务估算剩余时间。
+function pendingWork(s: BoardManifest) {
+  const tasks = [
+    { label: '配速优化', left: (s.orderTotal ?? 0) - (s.orderDone ?? 0) },
+    { label: '操作优化', left: (s.tacticTotal ?? 0) - (s.tacticDone ?? 0) },
+    { label: '仓库技复核', left: (s.warehouseTotal ?? 0) - (s.warehouseDone ?? 0) },
+  ].filter((task) => task.left > 0)
+  if (!tasks.length) return
+  const label = tasks.length === 1 ? tasks[0].label : '后台优化'
+  return label + '剩 ' + number(tasks.reduce((sum, task) => sum + task.left, 0)) + ' 项'
 }
 
 const phases = {
@@ -46,7 +47,7 @@ export function progressSummary(status: BoardManifest) {
       status,
       published,
       budget: false,
-      tuning: false,
+      pending: undefined,
       shown,
       target,
       label: phases[phase],
@@ -54,17 +55,14 @@ export function progressSummary(status: BoardManifest) {
     }
   }
   const budget = !!status.budget && !!status.jobTarget
-  const completed = budget ? (status.jobDone ?? 0) : status.completed
-  const total = budget ? status.jobTarget! : status.total
-  const optimized = (status.orderDone ?? 0) + (status.tacticDone ?? 0) + (status.warehouseDone ?? 0)
-  const planned = (status.orderTotal ?? 0) + (status.tacticTotal ?? 0) + (status.warehouseTotal ?? 0)
-  const tuning = status.state === 'done' && optimized < planned
-  const shown = tuning ? optimized : completed
-  const target = tuning ? planned : total
-  const label = tuning
-    ? optimizationLabel(status)
-    : status.state === 'done'
-      ? '已完成'
+  const shown = budget ? (status.jobDone ?? 0) : status.completed
+  const target = budget ? status.jobTarget! : status.total
+  const pending = status.state === 'done' && shown === target ? pendingWork(status) : undefined
+  const label =
+    status.state === 'done'
+      ? pending
+        ? '已出榜'
+        : '已完成'
       : status.state === 'failed'
         ? '部分待重试'
         : status.state === 'paused'
@@ -78,7 +76,7 @@ export function progressSummary(status: BoardManifest) {
               : status.kind === 'incremental'
                 ? '增量更新'
                 : '全量更新'
-  return { status, published, budget, tuning, shown, target, label, percent: percent(shown, target) }
+  return { status, published, budget, pending, shown, target, label, percent: percent(shown, target) }
 }
 
 type Summary = ReturnType<typeof progressSummary>
@@ -90,6 +88,7 @@ function Meter({
   unit = '项',
   note,
   primary = false,
+  rolling = false,
 }: {
   title: string
   value?: number
@@ -97,6 +96,7 @@ function Meter({
   unit?: string
   note?: string
   primary?: boolean
+  rolling?: boolean
 }) {
   if (!total) return null
   const count = number(value) + ' / ' + number(total) + ' ' + unit
@@ -110,14 +110,14 @@ function Meter({
         {note && <small>{note}</small>}
       </strong>
       <span>{count}</span>
-      <b>{percent(value, total)}</b>
+      <b>{rolling && value < total ? '剩 ' + number(total - value) + ' 项' : percent(value, total)}</b>
       <progress max={total} value={value} aria-label={title} aria-valuetext={count} />
     </div>
   )
 }
 
 function ProgressList({ summary }: { summary: Summary }) {
-  const { status: s, budget, tuning, shown, target, label } = summary
+  const { status: s, budget, pending, shown, target, label } = summary
   if (s.rebuild) {
     const { phase, updatedAt } = s.rebuild
     return (
@@ -154,19 +154,42 @@ function ProgressList({ summary }: { summary: Summary }) {
     <>
       <Meter
         primary
-        title={tuning ? '后台优化' : s.state === 'done' ? '正式仿真已完成' : label}
+        title={
+          s.state === 'done' && shown === target
+            ? budget
+              ? '高配分金已完成'
+              : '正式仿真已完成'
+            : label
+        }
         value={shown}
         total={target}
-        unit={tuning ? '项' : budget ? '套新配装' : '场'}
+        unit={budget ? '套新配装' : '场'}
       />
+      {pending && (
+        <p className="bp-pending">
+          {summary.published} 发布时，{pending}。新候选会增加待处理项数。
+        </p>
+      )}
       <div className="bp-group">
-        <Meter title="配速优化" value={s.orderDone} total={s.orderTotal} note={wins(s.orderWins)} />
-        <Meter title="操作优化" value={s.tacticDone} total={s.tacticTotal} note={wins(s.tacticWins)} />
-        <Meter title="仓库技复核" value={s.warehouseDone} total={s.warehouseTotal} />
+        <Meter
+          rolling
+          title="配速优化"
+          value={s.orderDone}
+          total={s.orderTotal}
+          note={wins(s.orderWins)}
+        />
+        <Meter
+          rolling
+          title="操作优化"
+          value={s.tacticDone}
+          total={s.tacticTotal}
+          note={wins(s.tacticWins)}
+        />
+        <Meter rolling title="仓库技复核" value={s.warehouseDone} total={s.warehouseTotal} />
       </div>
       <div className="bp-group">
-        {(tuning || budget) && <Meter title="正式仿真" value={s.completed} total={s.total} unit="场" />}
-        {budget && <Meter title="高配分金" value={s.highDone} total={s.highTotal} unit="套" />}
+        {budget && <Meter title="正式仿真" value={s.completed} total={s.total} unit="场" />}
+        {budget && <Meter title="高配分金累计" value={s.highDone} total={s.highTotal} unit="套" />}
         {!budget && s.kind === 'incremental' && (
           <Meter title="本批任务" value={s.jobDone} total={s.jobTarget} />
         )}
@@ -210,7 +233,9 @@ function ProgressHelp({ summary }: { summary?: Summary }) {
       {(!!s?.orderTotal || !!s?.tacticTotal || !!s?.warehouseTotal) && (
         <>
           <h3>后台优化</h3>
-          <p>总进度为已处理项数占三类优化任务总数的比例。胜出数只统计复测后成绩提高的方案。</p>
+          <p>
+            正式榜发布后仍会继续探索。各项显示发布时的完成数和总数。新增候选可能让待处理项数上升，胜出数只统计复测后成绩提高的方案。
+          </p>
         </>
       )}
       {!!s?.orderTotal && (

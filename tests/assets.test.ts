@@ -2,11 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, request } from 'node:http'
 import { sendAsset } from '../src/api/assets'
-import { gunzipSync } from 'node:zlib'
+import { brotliCompressSync, brotliDecompressSync, gunzipSync } from 'node:zlib'
 
 test('客户端脚本与离线成绩协商压缩，换版本不会以旧标签返回 304', async (t) => {
   let body = Buffer.from('星轨推演室'.repeat(400))
-  const server = createServer((req, res) => sendAsset(req, res, req.url!, 'application/json', body))
+  const server = createServer((req, res) =>
+    sendAsset(
+      req,
+      res,
+      req.url!,
+      'application/json',
+      body,
+      req.url?.startsWith('/assets/') ? brotliCompressSync(body) : undefined,
+    ),
+  )
   t.after(() => server.close())
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok))
   const address = server.address()
@@ -68,5 +77,10 @@ test('客户端脚本与离线成绩协商压缩，换版本不会以旧标签�
   assert.notEqual(updated.tag, a.tag)
   assert.deepEqual(gunzipSync(updated.data), body)
   assert.match((await get('/assets/app-abc.js', 'gzip')).cache!, /immutable/)
+  const br = await get('/assets/app-abc.js', 'gzip, br')
+  assert.equal(br.content, 'br')
+  assert.deepEqual(brotliDecompressSync(br.data), body)
+  assert.equal((await get('/assets/app-abc.js', 'br;q=0, gzip')).content, 'gzip')
+  assert.equal((await get('/assets/app-abc.js', 'br', '', 'HEAD')).size, br.data.length)
   assert.equal((await get('/icons/test.webp', 'gzip')).content, undefined)
 })

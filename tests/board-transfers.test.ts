@@ -14,10 +14,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { type TestContext } from 'node:test'
 import { prepareTransfers, readTransferManifest } from '../scripts/boardTransfers'
+import { smallerCatalog } from '../scripts/boardViews'
 import { applyBoardPatch } from '../src/engine/boardPatch'
 import type { BoardManifest } from '../src/engine/liveBoard'
 
 const team = 'team-scores.json'
+test('探索记录让目录差异超过原长度的一半时仍比较实际传输体积', () => {
+  const shared = Array.from({ length: 300 }, (_, i) => String(i).padStart(5, '0')).join('')
+  const changes = '发现阵容'.repeat(500)
+  const full = shared + changes
+  assert.ok(changes.length > full.length / 2)
+  assert.ok(smallerCatalog(changes, full))
+  assert.ok(!smallerCatalog(shared, shared + 'x'))
+  assert.ok(!smallerCatalog(full, full))
+})
 const node = 'season/as-3023-4-3.json'
 const digest = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex')
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))

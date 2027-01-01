@@ -62,8 +62,15 @@ const server = createServer(async (req, r) => {
     if (path === '/api/health') return send(r, 200, { ok: true, version })
     const file = path === '/' ? '/index.html' : path
     const body = files.get(file)
-    if (!body) return send(r, 404, { error: '找不到该资源' })
-    return sendAsset(req, r, file, types[extname(file)] || 'application/octet-stream', body)
+    if (!body || file.endsWith('.br')) return send(r, 404, { error: '找不到该资源' })
+    return sendAsset(
+      req,
+      r,
+      file,
+      types[extname(file)] || 'application/octet-stream',
+      body,
+      files.get(file + '.br'),
+    )
   }
   if (req.method !== 'POST' || path !== '/api/analyze') return send(r, 405, { error: '请求方式不支持' })
   if (req.headers['content-type']?.split(';')[0] !== 'application/json')
