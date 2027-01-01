@@ -1,6 +1,7 @@
 // 单关发现和正式排名共用同一成绩顺序。只冻结比较用的数字，不复制配装、战报或整个节点。
 import { lineupById, type Lineup } from '../src/engine/lineups'
 import type { Discovery } from '../src/engine/discoveries'
+import type { ClassifiedDiscovery } from './discoveryAlternatives'
 import { meets } from '../src/engine/seasonLife'
 import {
   seasonOrder,
@@ -52,7 +53,7 @@ export function freezeNode(history: SeasonSnapshot): Benchmark[string] {
 // 两个集合都给平局半分。peerPoints 与 points 以半分为单位保存，避免四舍五入影响准入。
 export type Comparison = { peers: number; peerPoints: number; total: number; points: number }
 export type Evidence = Comparison & { size: number; keeping: boolean }
-export type Finding = Discovery & { competition?: Evidence }
+export type Finding = ClassifiedDiscovery & { competition?: Evidence }
 export type Policy = { size: number; benchmark?: Benchmark; keeping?: boolean; comparison?: Comparison }
 
 export function compareField(
@@ -106,7 +107,6 @@ export function rating(
   const hits = row.trials.filter(([score, bestTurn, bestAV], sample) =>
     meets(target, { score, bestTurn, bestAV, sample, damage300: 0 }),
   ).length
-  if (hits < 4) return
   const comparison =
     policy.comparison ??
     compareField(line, target, row, policy.benchmark?.[target.id]?.[tier] ?? freezeNode(history)[tier])

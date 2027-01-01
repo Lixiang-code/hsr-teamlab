@@ -18,6 +18,7 @@ import { limitedCones } from '../src/engine/stock'
 import { topWarehouseSchema } from '../src/engine/warehouse'
 import { admission } from './discoveryVerify'
 import type { Finding } from './discoveryPolicy'
+import type { ClassifiedDiscovery } from './discoveryAlternatives'
 import { propose, rosterKey } from './scoutGroups'
 import { shot } from './boardRound'
 import { outfitStars } from '../src/engine/teamBudget'
@@ -303,6 +304,12 @@ for (const d of feed.items) {
     assert.ok(verdict.qualified, verdict.reason)
     assert.ok(isDeepStrictEqual(verdict.reference, reference), '近邻并非同档正式榜中最接近的可用阵容')
     assert.equal(verdict.reason, d.reason, '发现理由与当前对照不一致')
+    if ('alternative' in d)
+      assert.deepEqual(
+        (d as ClassifiedDiscovery).alternative,
+        verdict.alternative ?? null,
+        '备选对照与正式榜不一致',
+      )
     checkRow(target, tier, refLine, reference, false)
   } catch (err) {
     throw Error(cell + ' ' + line.id + ' ' + (err instanceof Error ? err.message : String(err)), {

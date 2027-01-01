@@ -71,6 +71,31 @@
 .sd-board .rk-search {
   width: min(100%, 320px);
 }
+.sd-display,
+.sd-peer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.sd-display {
+  margin-top: 12px;
+}
+.sd-display .sb-tabs {
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.sd-peer {
+  padding: 8px 10px;
+  background: var(--subtle);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sd-peer strong {
+  color: var(--ink);
+}
 .sd-board .rk-summary {
   scroll-margin-top: 90px;
   min-height: 50px;

@@ -470,11 +470,17 @@ if ((state === 'done' || status?.budget) && status?.jobId && !status.errorCount)
         )
           return []
         const history = { rows, runs, samples: benchSamples, id: d.node, version }
-        const { qualified, reference, reason, competition } = admission(
+        // 已登记队先前已套用顶配仓库技。临时队也要先确定最终六场，避免卡片理由和实绩错位。
+        if (!formal && tier === topTier) passives?.node(target, line, tier, row)
+        const { qualified, reference, reason, competition, alternative } = admission(
           { line, tier, target, history, policy: { ...policy, keeping: !!d.competition } },
           row,
         )
-        return qualified ? [{ ...d, line, row, reference, reason, competition }] : []
+        // 临时队若按最终六场落选，仓库技索引也不能留下失去对应阵容的条目。
+        if (!qualified && !formal && tier === topTier) delete index.warehouse?.[target.id]?.[line.id]
+        return qualified
+          ? [{ ...d, line, row, reference, reason, competition, alternative: alternative ?? null }]
+          : []
       }),
     }
 }
@@ -537,7 +543,6 @@ for (const { t, rows } of targets) {
     }
   for (const item of index.findings?.items ?? []) {
     if (item.node !== t.id || byId.has(item.line.id)) continue
-    if (item.tier === topTier) passives?.node(t, item.line, item.tier, item.row)
     const result = outlook.season(item.line, item.tier, t, item.row)
     if (result) item.row.optimistic = result
   }

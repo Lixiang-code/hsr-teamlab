@@ -74,6 +74,8 @@ for (const x of [first, other])
   snapshot.rows[tier] = [x, ...snapshot.rows[tier].filter((r) => r.id !== x.id)]
 const season = {
   ...index,
+  // 此夹具用单支临时队替换整份发现，不能携带原临时队的顶配仓库技。
+  warehouse: undefined,
   findings: {
     checked: 10,
     runs: 100,

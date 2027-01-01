@@ -14,7 +14,7 @@ import { propose, rosterKey, type Quartet } from './scoutGroups'
 import { verifyCount, verifyPreview } from './scoutSearch'
 
 // 调整入选标准时升级此版本。不得借此复用另一任务或战斗规则下的成绩。
-export const admissionVersion = 'competition-600-v1'
+export const admissionVersion = 'competition-600-peak-v2'
 export type HistoryHint = {
   scope: string
   team: Quartet

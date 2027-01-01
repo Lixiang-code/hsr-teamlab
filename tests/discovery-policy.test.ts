@@ -80,7 +80,7 @@ test('同档相似队及全场平滑，平局半分，没有近邻时只参考�
   })
   assert.throws(() => percentile({ ...sample, points: 33 }))
 })
-test('相似最快队胜出仍可按竞争力入选，四场达标为界，旧队有十个百分点保留空间', () => {
+test('竞争力按最佳实绩入围，单场达标也能入选，旧队有十个百分点保留空间', () => {
   const input = { line, tier, target, history: h }
   assert.equal(admission(input, own).qualified, false)
   const verdict = admission({ ...input, policy }, own)
@@ -96,8 +96,9 @@ test('相似最快队胜出仍可按竞争力入选，四场达标为界，旧�
     false,
   )
   assert.ok(rating(line, target, tier, row(line.id, 76, 4), h, policy))
+  assert.match(rating(line, target, tier, row(line.id, 76, 1), h, policy)!.reason, /达标 1\/6/)
   for (const invalid of [
-    row(line.id, 76, 3),
+    { ...own, score: 25000, bestAV: null },
     { ...own, trials: own.trials?.slice(0, 4) },
     { ...own, pending: true },
     { ...own, optimisticSample: 1 },

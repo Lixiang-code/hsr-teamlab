@@ -934,13 +934,18 @@ export function SeasonBoard({ apply }: Props) {
   const samples = data?.samples ?? benchSamples
   const rows = data?.rows[tier] ?? emptyRows
   const feed = getDiscoveries()
-  const discoveries = useMemo(() => discoveryRows(feed, seasonTargets), [feed, seasonTargets, revision])
+  const discoveries = useMemo(
+    () => discoveryRows(feed, seasonTargets, true),
+    [feed, seasonTargets, revision],
+  )
+  const featuredCount = discoveries.filter((d) => !d.alternative).length
   const { localIds, expected } = useMemo(() => {
     const localIds = new Set<string>()
     const expected = new Set<string>()
     if (single) {
       for (const d of discoveries)
         if (
+          !d.alternative &&
           d.target.id === target.id &&
           d.tier === tier &&
           (!optimistic || optimisticRow(d.line.team, d.row))
@@ -1205,7 +1210,7 @@ export function SeasonBoard({ apply }: Props) {
             >
               <Compass size={16} />
               本期发现
-              {!!discoveries.length && <span aria-hidden>{discoveries.length}</span>}
+              {!!featuredCount && <span aria-hidden>{featuredCount}</span>}
             </button>
           </div>
           {!discovery && (

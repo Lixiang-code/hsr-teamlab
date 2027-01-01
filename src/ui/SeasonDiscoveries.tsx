@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Compass } from 'lucide-react'
-import type { Discovery, DiscoveryFeed } from '../engine/discoveries'
+import type { DiscoveryFeed } from '../engine/discoveries'
+import type { Alternative, ClassifiedDiscovery } from '../../scripts/discoveryAlternatives'
+import { byAchievement, newestFirst } from './discoveryOrder'
 import { gradeLabel } from '../engine/gradeStars'
 import { MemberMark, BudgetTag, BudgetRules } from './TeamBudget'
 import { lineupById } from '../engine/lineups'
@@ -25,6 +27,8 @@ import './season-discoveries.css'
 import './season-optimistic.css'
 
 export type DiscoveryFilters = {
+  recent?: boolean
+  reserves?: boolean
   optimistic?: boolean
   reviewOnly?: boolean
   mode?: SeasonTarget['mode']
@@ -34,7 +38,7 @@ export type DiscoveryFilters = {
   query?: string
   page?: number
 }
-type Entry = Discovery & PlanEntry & { formal?: SeasonRow }
+type Entry = ClassifiedDiscovery & PlanEntry & { formal?: SeasonRow }
 type Props = {
   targets: SeasonTarget[]
   feed: DiscoveryFeed
@@ -141,6 +145,8 @@ export function readDiscovery(
   const mode = modes.find((m) => p.get('discover') === m)
   const page = Number(p.get('dpage'))
   return {
+    recent: p.get('dsort') === 'recent',
+    reserves: p.get('dreserve') === '1',
     optimistic: p.get('doptimistic') === '1',
     reviewOnly: p.get('doptimistic') === '1' && p.get('dreview') === '1',
     mode,
@@ -154,6 +160,8 @@ export function readDiscovery(
 
 export function writeDiscovery(p: URLSearchParams, f: DiscoveryFilters) {
   p.set('discover', f.mode ?? 'all')
+  if (f.recent) p.set('dsort', 'recent')
+  if (f.reserves) p.set('dreserve', '1')
   if (f.optimistic) p.set('doptimistic', '1')
   if (f.optimistic && f.reviewOnly) p.set('dreview', '1')
   if (f.node) p.set('node', f.node)
@@ -163,14 +171,20 @@ export function writeDiscovery(p: URLSearchParams, f: DiscoveryFilters) {
   if (f.page) p.set('dpage', String(f.page + 1))
 }
 
-export function discoveryRows(feed: DiscoveryFeed, targets: SeasonTarget[]): Entry[] {
+export function discoveryRows(
+  feed: DiscoveryFeed,
+  targets: SeasonTarget[],
+  includeReserves = false,
+): Entry[] {
   const indexed = new Map(targets.map((t) => [t.id, t]))
   return feed.items
-    .flatMap((d) => {
+    .flatMap((d: ClassifiedDiscovery) => {
       const target = indexed.get(d.node)
-      return target ? [{ ...d, target, samples: d.row.samples ?? benchSamples }] : []
+      return target && (includeReserves || !d.alternative)
+        ? [{ ...d, target, samples: d.row.samples ?? benchSamples }]
+        : []
     })
-    .sort((a, b) => b.at - a.at)
+    .sort(newestFirst)
 }
 
 export function result(t: SeasonTarget, r: Pick<StageRecord, 'score' | 'bestTurn' | 'bestAV'>) {
@@ -280,6 +294,17 @@ function Comparison({ entry, preview }: { entry: Entry; preview: Props['preview'
   )
 }
 
+function reserveReason(a: Alternative) {
+  switch (a.reason) {
+    case 'overlap':
+      return '已有共享三人的队伍达到或超过该成绩'
+    case 'rank':
+      return '同档有 ' + a.ahead + ' 支达标队领先'
+    case 'peer':
+      return '未超过共享三人的最佳阵容'
+  }
+}
+
 function Card({
   entry,
   preview,
@@ -287,6 +312,9 @@ function Card({
   locate,
 }: Pick<Props, 'preview' | 'use' | 'locate'> & { entry: Entry }) {
   const { line, target, tier, row, samples } = entry
+  const reserve = entry.alternative
+  const other = reserve?.comparison
+  const peer = other && lineupById.get(other.id)
   const choice = getStage(target.id)?.choices?.find((c) => c.key === row.choice)
   const points = target.mode === 'pf' || target.mode === 'as'
   return (
@@ -307,10 +335,17 @@ function Card({
       </div>
       <div className="sd-result">
         <div className="sd-reason">
-          <b>{entry.formal ? '乐观试算' : entry.reason || line.name}</b>
+          <b>
+            {entry.formal
+              ? '乐观试算'
+              : reserve
+                ? '备选 · ' + reserveReason(reserve)
+                : entry.reason || line.name}
+          </b>
           {entry.formal && row.optimisticBelow && <span className="so-review">待复查</span>}
           {!entry.formal && entry.why && entry.why !== entry.reason && (
             <Hint title="发现依据">
+              {reserve && <p>与原预设比较所得的入围理由为「{entry.reason}」。</p>}
               <p>{entry.why}</p>
             </Hint>
           )}
@@ -340,6 +375,17 @@ function Card({
         <TacticTag tactic={(entry.formal ?? row).tactic} />
         <span>{entry.formal ? '试算 1 场' : record(target, row, samples)}</span>
       </div>
+      {other && peer && !entry.formal && (
+        <div className="sd-peer">
+          <span>
+            同档参照 · {peer.name}（共享 {other.shared} 人）
+          </span>
+          <strong>
+            {result(target, other)} ·{' '}
+            {target.mode === 'pf' ? '达标 ' + other.hits : '通关 ' + other.clear}/{benchSamples}
+          </strong>
+        </div>
+      )}
       {entry.formal ? (
         <div className="sd-compare">
           <div>
@@ -375,7 +421,7 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
   const node = nodes.find((t) => t.id === filters.node)?.id
   const update = (patch: DiscoveryFilters) => change({ ...filters, page: 0, ...patch })
   const terms = teamTerms(query ?? '')
-  const matched = entries.filter(
+  const candidates = entries.filter(
     (p) =>
       (!mode || p.target.mode === mode) &&
       (!node || p.target.id === node) &&
@@ -383,6 +429,8 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
       matchesSelected(p.line, filters.members, benchGrades[p.tier], p.row.roles) &&
       matchesTeam(p.line, terms),
   )
+  const matched = candidates.filter((p) => !!p.alternative === !!filters.reserves)
+  const reserveCount = candidates.filter((p) => p.alternative).length
   const trials = filters.optimistic
     ? matched.flatMap((p) => {
         const row = optimisticRow(p.line.team, p.row)
@@ -390,7 +438,9 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
       })
     : []
   const below = trials.filter((p) => p.row.optimisticBelow)
-  const visible = filters.optimistic ? (filters.reviewOnly ? below : trials) : matched
+  const visible = (filters.optimistic ? (filters.reviewOnly ? below : trials) : matched).sort(
+    filters.recent ? newestFirst : byAchievement,
+  )
   const count = new Set(visible.map((d) => [...d.line.team].sort().join('/'))).size
   const pages = Math.max(1, Math.ceil(visible.length / pageSize))
   const page = Math.min(pages - 1, filters.page ?? 0)
@@ -480,6 +530,40 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
           change={(optimistic, reviewOnly) => update({ optimistic, reviewOnly })}
         />
       </div>
+      <div className="sd-display">
+        <div className="sb-tabs" role="group" aria-label="发现范围">
+          <button
+            type="button"
+            aria-pressed={!filters.reserves}
+            onClick={() => update({ reserves: false })}
+          >
+            精选 {candidates.length - reserveCount}
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!filters.reserves}
+            onClick={() => update({ reserves: true })}
+          >
+            备选 {reserveCount}
+          </button>
+        </div>
+        <div className="sb-tabs" role="group" aria-label="发现排序">
+          <button
+            type="button"
+            aria-pressed={!filters.recent}
+            onClick={() => update({ recent: false })}
+          >
+            按绝对成绩
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!filters.recent}
+            onClick={() => update({ recent: true })}
+          >
+            按发现顺序
+          </button>
+        </div>
+      </div>
       <div className="rk-summary" ref={list}>
         <div aria-live="polite">
           <b>{visible.length}</b> 条发现 · {count} 种四人组合
@@ -487,7 +571,13 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
             <button
               className="link"
               type="button"
-              onClick={() => change({ optimistic: filters.optimistic })}
+              onClick={() =>
+                change({
+                  optimistic: filters.optimistic,
+                  recent: filters.recent,
+                  reserves: filters.reserves,
+                })
+              }
             >
               清除筛选
             </button>
@@ -505,13 +595,19 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
               本期已筛 {fmt(feed.checked)} 组，复核 {fmt(feed.verified)} 组，推演 {fmt(feed.runs)} 场。
             </p>
             <p>
-              后台按节点和档位寻找新阵容，经过正式规则复核后发布。这里按时间列出全部发现，相近队伍也可直接查看。
+              精选看六场最佳实绩，打出一次也算。新队须排进同关同档达标代表队的前四分之一。如果已有共享三人的队伍持平或领先，新队还须进入前
+              10%，并能省金、减少限定角色、腾出单件光锥或让出热门队员。备选也能用于选队和挑战。
+            </p>
+            <p>
+              按绝对成绩时，满分、满星和混沌 0T
+              优先。同档行动值越低越靠前。跨玩法按得分占满分的比例比较，混沌 0T 到 5T 分别按 6/6 到 1/6
+              排序。按发现顺序时，最新的排在前面。
             </p>
             <p>
               每条对应一个节点、一个档位和一支队伍。四人组合按成员去重，调换站位仍算同一队。筛选只改变显示范围，本期累计次数包含所有玩法。与最接近的预设比较时，采用同关同档的最佳场成绩。
             </p>
             <p>
-              竞争力入选要求六场至少四场达标。综合百分位按同主输出或至少两人相同的队伍比较，再用同关同档全榜表现平滑。超过的队伍计一分，平局计半分。
+              综合百分位按同主输出或至少两人相同的队伍比较，再用同关同档全榜表现平滑。超过的队伍计一分，平局计半分。
             </p>
             <p>
               不同四人组合达到 500 支前，准入线为 60%。600 支时为 70%，700 支及以上为
@@ -534,11 +630,15 @@ export function SeasonDiscoveries({ targets, feed, entries, filters, change, ...
             ? trials.length
               ? '已试算的发现中暂无待复查记录。'
               : '当前发现尚待乐观试算，完成后自动更新。'
-            : terms.length || filters.members?.length
-              ? '没有匹配的发现，试试减少搜索条件。'
-              : !feed.checked || (feed.visits && !explored)
-                ? '待探索，首批复核结果将在这里自动显示。'
-                : '已开始探索，暂时没有符合条件的新队。通过复核后会自动显示。'}
+            : !matched.length && candidates.length
+              ? filters.reserves
+                ? '当前没有备选阵容。'
+                : '当前条件下只有备选阵容，切换到「备选」即可查看。'
+              : terms.length || filters.members?.length
+                ? '没有匹配的发现，试试减少搜索条件。'
+                : !feed.checked || (feed.visits && !explored)
+                  ? '待探索，首批复核结果将在这里自动显示。'
+                  : '已开始探索，暂时没有符合条件的新队。通过复核后会自动显示。'}
         </div>
       )}
       {pages > 1 && (

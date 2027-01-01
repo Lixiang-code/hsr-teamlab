@@ -145,10 +145,6 @@
   color: var(--muted);
 }
 .bp-meter strong {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 10px;
   color: var(--ink);
   font-size: 14px;
 }
@@ -192,20 +188,102 @@
   gap: 14px;
   margin: 18px 0;
 }
-.bp-group:not(:empty) + .bp-group:not(:empty) {
+.bp-explore {
   border-top: 1px solid var(--line);
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.bp-explore h3,
+.bp-study strong,
+.bp-discovery-meta,
+.bp-discovery-team,
+.bp-faces {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bp-explore h3 {
+  color: var(--ink);
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.bp-explore p {
+  margin: 0 0 10px;
+}
+.bp-explore p,
+.bp-reason,
+.bp-discovery-team strong {
+  text-wrap: balance;
+}
+.bp-explore svg,
+.bp-discovery-meta b,
+.bp-study b {
+  color: var(--brand);
+}
+.bp-discovery {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 5px;
+  padding: 10px 12px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.bp-discovery:is(:hover, :focus-visible) {
+  border-color: var(--brand);
+}
+.bp-discovery-meta b,
+.bp-faces,
+.bp-discovery-meta svg {
+  flex: none;
+}
+.bp-discovery-meta svg {
+  margin-left: auto;
+}
+.bp-discovery-team strong,
+.bp-study strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.bp-faces {
+  gap: 0;
+}
+.bp-faces .hsr-face + .hsr-face {
+  margin-left: -5px;
+  box-shadow: 0 0 0 1px var(--subtle);
+}
+.bp-study {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+}
+.bp-study + .bp-study {
+  border-top: 1px solid var(--line);
+}
+.bp-study:last-child {
+  padding-bottom: 0;
+}
+.bp-study > div:last-child {
+  display: grid;
+  text-align: right;
+  white-space: nowrap;
+}
+.bp-study b {
+  font-size: 14px;
 }
 .bp-warning {
   color: var(--accent);
   font-size: 13px;
   margin-bottom: 12px;
-}
-.bp-pending {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
 }
 .bp-rebuild {
   margin: 12px 0;
@@ -261,6 +339,13 @@
   font-weight: 650;
 }
 @media (max-width: 480px) {
+  .bp-explore {
+    font-size: 12px;
+  }
+  .bp-discovery-team {
+    flex-wrap: wrap;
+    gap: 4px 7px;
+  }
   .bp-current {
     padding: 10px 12px 13px;
   }

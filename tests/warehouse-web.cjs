@@ -71,6 +71,7 @@ async function checkProgress(page) {
   const { highBudgetRule } = require('../src/engine/liveBoard.ts')
   const team = require('../public/team-scores.json')
   const revision = 'warehouse-web'
+  let extra = 2
   const files = {
     'team-scores.json': team,
     'benchPicks.json': require('../src/engine/benchPicks.json'),
@@ -100,10 +101,12 @@ async function checkProgress(page) {
         errors: 0,
         orderDone: 45203,
         orderTotal: 45203,
+        orderWins: 19066,
         tacticDone: 12026,
         tacticTotal: 12026,
+        tacticWins: 2458,
         warehouseDone: 7533,
-        warehouseTotal: 7535,
+        warehouseTotal: 7533 + extra,
         warehouseStale: 1,
       },
     }),
@@ -112,7 +115,7 @@ async function checkProgress(page) {
     r.fulfill({ json: files[new URL(r.request().url()).pathname.split('/').at(-1)] }),
   )
   await page.goto(root + '/?view=season&stage=' + stage + '&tier=2')
-  assert.match(await page.locator('.live-board > b').innerText(), /已出榜.*仓库技复核剩 2 项/)
+  assert.equal(await page.locator('.live-board > b').innerText(), '已出榜 · 持续探索')
   const trigger = page.getByRole('button', { name: '说明 · 榜单更新进度' })
   await trigger.click()
   const progress = page.getByRole('dialog', { name: '榜单更新进度' })
@@ -124,14 +127,30 @@ async function checkProgress(page) {
       .evaluateAll((bars) => bars.map((b) => [b.getAttribute('aria-label'), b.value, b.max])),
     [
       ['正式仿真已完成', 1992266, 1992266],
-      ['配速优化', 45203, 45203],
-      ['操作优化', 12026, 12026],
-      ['仓库技复核', 7533, 7535],
       ['队伍档位覆盖', 1, 1],
     ],
   )
-  assert.doesNotMatch(await progress.innerText(), /旧基准|服务器按队伍|99\.9%/)
-  assert.match(await progress.innerText(), /发布时，仓库技复核剩 2 项/)
+  const explore = progress.getByRole('region', { name: '持续探索' })
+  assert.doesNotMatch(await explore.innerText(), /待办|剩余|99\.9%/)
+  assert.doesNotMatch(
+    await explore
+      .locator('.bp-study')
+      .allInnerTexts()
+      .then((a) => a.join('')),
+    /%/,
+  )
+  assert.match(await explore.innerText(), /19,066 项胜出/)
+  assert.match(await explore.innerText(), /2,458 项胜出/)
+  assert.match(await explore.innerText(), /计划再试 2 项/)
+  const latest = files['seasonPicks.json'].findings.items
+    .filter((d) => !d.alternative)
+    .sort((a, b) => b.at - a.at)[0]
+  const link = explore.getByRole('link')
+  assert.ok((await link.innerText()).includes(latest.line.name))
+  const params = new URL(await link.getAttribute('href'), root).searchParams
+  assert.equal(params.get('node'), latest.node)
+  assert.equal(params.get('grade'), String(latest.tier))
+  assert.deepEqual(params.getAll('dmember'), latest.line.team)
   assert.ok(await progress.evaluate((d) => d.scrollWidth <= d.clientWidth))
   await show.click()
   assert.match(await details.innerText(), /1 项旧基准未能复现/)
@@ -146,6 +165,13 @@ async function checkProgress(page) {
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('aria-label') === '说明 · 榜单更新进度',
   )
+  extra = 0
+  await page.getByRole('button', { name: '刷新榜单' }).click()
+  await page.locator('.live-board [aria-label="刷新榜单"]:enabled').waitFor()
+  assert.equal(await page.locator('.live-board > b').innerText(), '已出榜 · 持续探索')
+  await trigger.click()
+  assert.doesNotMatch(await explore.innerText(), /计划再试|待办/)
+  await page.keyboard.press('Escape')
   await page.goto(
     root + '/?view=challenge&lineup=' + id + '&tier=2&target=' + stage + '&choice=' + choice,
   )

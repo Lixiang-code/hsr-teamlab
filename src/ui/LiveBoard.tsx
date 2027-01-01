@@ -489,7 +489,9 @@ export function LiveBoard() {
         <>
           <b>
             {progress.label}
-            {progress.pending ? ' · ' + progress.pending : progress.percent && ' · ' + progress.percent}
+            {progress.exploring && !failed
+              ? ' · 持续探索'
+              : progress.percent && ' · ' + progress.percent}
           </b>
           {progress.target > 0 && (
             <progress

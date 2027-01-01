@@ -46,7 +46,7 @@ import {
 } from './scoutSearch'
 import { checkSurvival, type Branch } from './scoutRescue'
 import { siegeNode } from './nodeReplacement'
-import { currentFrontier, promotion, discoveryPolicy } from './board-discover'
+import { currentFrontier, promotion, discoveryPolicy, refreshSelection } from './board-discover'
 import { rosterKey, propose } from './scoutGroups'
 
 type Queue = {
@@ -610,7 +610,9 @@ function main() {
     )
     q.pending = pending
     if (!q.pending.length && v.promote && action === 'idle') {
-      const feed = currentFrontier(dir, initial!.jobId).feed
+      const state = currentFrontier(dir, initial!.jobId)
+      refreshSelection(state, output)
+      const { feed } = state
       const candidate = promotion(
         { ...feed, items: feed.items.filter((d) => !independent(d.node)) },
         lineups,

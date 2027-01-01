@@ -10,6 +10,7 @@ import { benchGrades, benchSamples, pressureStages } from '../src/engine/teamBen
 import { trialSeries } from './boardAggregate'
 import { chooseNode, pilotCount, shot, type Shot } from './boardRound'
 import { official, rating, type Policy, type Evidence } from './discoveryPolicy'
+import { alternativeFor, type Alternative } from './discoveryAlternatives'
 import { checkInvestment } from './scoutBudget'
 
 type Input = {
@@ -27,6 +28,7 @@ export type DiscoveryResult = {
   reason: string
   qualified: boolean
   competition?: Evidence
+  alternative?: Alternative
 }
 
 function stock(line: Lineup, tier: number, roles: Outfit) {
@@ -39,12 +41,23 @@ function stock(line: Lineup, tier: number, roles: Outfit) {
 // 同一主输出优先，然后按共同角色数、队伍类型确定最接近的一组。组内比最强的已登记打法。
 export function admission(input: Input, row: SeasonRow): Omit<DiscoveryResult, 'row' | 'runs'> {
   const result = advantage(input, row)
-  if (result.qualified || !result.reference || !input.policy) return result
   const { line, target, tier, history } = input
-  const ref = lineupById.get(result.reference.id)!
-  if (ref.team.every((id) => line.team.includes(id))) return result
-  const scored = rating(line, target, tier, row, history, input.policy)
-  return scored ? { ...result, ...scored, qualified: true } : result
+  const { reference } = result
+  if (
+    !result.qualified &&
+    (!reference ||
+      !input.policy ||
+      lineupById.get(reference.id)!.team.every((id) => line.team.includes(id)))
+  )
+    return result
+  const scored =
+    !result.qualified && input.policy
+      ? rating(line, target, tier, row, history, input.policy)
+      : undefined
+  if (!result.qualified && !scored) return result
+  // 独立入围和百分位入围都要看其他主输出。仍保留原入围理由、对照和六场成绩。
+  const alternative = alternativeFor(target, history, { line, tier, row, reference })
+  return { ...result, ...scored, qualified: true, alternative }
 }
 
 function advantage({ line, tier, target, history }: Input, row: SeasonRow) {

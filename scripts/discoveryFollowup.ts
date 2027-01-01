@@ -7,6 +7,7 @@ import { getStage } from '../src/engine/stages'
 import { seasonChoices, seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
 import type { Frontier } from './board-discover'
 import { discoveryScope } from './discoveryQueue'
+import { featured } from './discoveryAlternatives'
 import { rosterKey } from './scoutGroups'
 
 const turns = ['tier', 'node', 'tier', 'mode', 'node', 'tier'] as const
@@ -64,6 +65,7 @@ export function nextFollowup(
   const sources = [...items]
     .filter(
       (d) =>
+        featured(d) &&
         d.node !== skip &&
         !known.has(rosterKey(d.line.team)) &&
         !d.row.pending &&

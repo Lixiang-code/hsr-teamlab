@@ -38,6 +38,7 @@ import {
   skipRegistered,
 } from './discoveryQueue'
 import { admission, verifyDiscovery } from './discoveryVerify'
+import { featured, type ClassifiedDiscovery } from './discoveryAlternatives'
 import { rosterSize, freezeNode, type Benchmark, type Finding } from './discoveryPolicy'
 import { siegeNode } from './nodeReplacement'
 
@@ -53,6 +54,7 @@ export type Frontier = {
   leads: Record<string, string[]>
   benchmark?: Benchmark
   benchmarkRules?: string
+  selectionRevision?: string
   declined?: Discovery[]
   history?: HistoryQueue
   regularDue?: boolean
@@ -135,10 +137,39 @@ export function shortlist(all: Discovery[], target: SeasonTarget, tier: number, 
     }
   return [...all.filter((x) => !same(x)), ...keep]
 }
+// 既有记录采用最近一次同任务发布的分层。关卡、档位、四人和复测时间都相同才回填。
+// 新入选且尚未发布的队伍继续使用自己的正式复核结论，不清空已试队伍或重新开战。
+export function refreshSelection(state: Frontier, output: string | undefined) {
+  if (!output || !existsSync(join(output, 'manifest.json'))) return
+  const m = read<{ revision: string; jobId: string; state: string; errors: number }>(
+    join(output, 'manifest.json'),
+  )
+  if (
+    m.jobId !== state.jobId ||
+    m.state !== 'done' ||
+    m.errors ||
+    !/^\d{13}-[0-9a-f]{8}$/.test(m.revision) ||
+    m.revision === state.selectionRevision
+  )
+    return
+  const file = join(output, m.revision, 'seasonPicks.json')
+  if (!existsSync(file)) return
+  const items = read<{ findings?: { items: ClassifiedDiscovery[] } }>(file).findings?.items
+  if (!items) return
+  const key = (d: Discovery) => [d.node, d.tier, d.line.id, d.at].join('/')
+  const published = new Map(items.map((d) => [key(d), d.alternative]))
+  for (const d of state.feed.items as ClassifiedDiscovery[]) {
+    const match = published.get(key(d))
+    if (match !== undefined) d.alternative = match
+  }
+  state.selectionRevision = m.revision
+}
 // 重复达标、全榜第一及补上空缺的优先。完整复核结果落盘后不重试落选队。
 export function promotion(feed: DiscoveryFeed, lines: Lineup[], tried: (id: string) => boolean) {
   const known = new Set(lines.map((l) => rosterKey(l.team)))
-  const candidates = feed.items.filter((d) => !known.has(rosterKey(d.line.team)) && !tried(d.line.id))
+  const candidates = feed.items.filter(
+    (d) => featured(d) && !known.has(rosterKey(d.line.team)) && !tried(d.line.id),
+  )
   const hits = new Map<string, number>()
   for (const d of candidates) hits.set(d.line.id, (hits.get(d.line.id) ?? 0) + 1)
   const priority = (d: Discovery) =>
@@ -196,6 +227,7 @@ function recordFinding(
     reason,
     at: Date.now(),
     competition,
+    alternative: trial.alternative,
   }
   if (!trial.qualified) {
     // 只在私有断点保存六场原始结果。以后调整准入线可直接复评，不再模拟。
@@ -234,6 +266,7 @@ export function reassess(
       reason: verdict.reason,
       reference: verdict.reference,
       competition: verdict.competition,
+      alternative: verdict.alternative,
     }
     state.feed.items.push(item)
     seen.add(token(d))
@@ -254,7 +287,10 @@ export function prepareHistory(
 ) {
   if (state.history?.version === admissionVersion) return
   const accepted = reassess(state, registered, historyFor, skip)
-  state.history = planHistory(state, registered, hints, skip)
+  // 取消达标次数门槛只需重看已完成的六场，无需重建旧初筛队列或清空已花的预算。
+  if (state.history?.version === 'competition-600-v1' && !hints.length)
+    state.history.version = admissionVersion
+  else state.history = planHistory(state, registered, hints, skip)
   return { version: admissionVersion, accepted, pending: state.history.pending.length }
 }
 
@@ -381,6 +417,9 @@ export function discoveryBatch(input: Batch, simulate = shot) {
             skipKnown: true,
             excludeTeams: [
               ...done,
+              ...feed.items
+                .filter((d) => d.node === target.id && d.tier === tier)
+                .map((d) => rosterKey(d.line.team)),
               ...reviewed.map((p) => rosterKey(p.line.team)),
               ...queue.nominated.map((p) => rosterKey(p.team)),
               ...queue.pending.map((p) => rosterKey(p.team)),
@@ -612,6 +651,7 @@ function main() {
         return history
       }
       freezeField(state, historyFor, manifest.rules ?? manifest.jobId, skip)
+      refreshSelection(state, output)
       if (v.reassess) {
         const accepted = reassess(state, lineups, historyFor, skip)
         if (!idle()) return
@@ -649,6 +689,7 @@ function main() {
           ...feed.items
             .filter(
               (d) =>
+                featured(d) &&
                 d.node === target.id &&
                 d.tier === tier &&
                 !lineups.some((l) => rosterKey(l.team) === rosterKey(d.line.team)),

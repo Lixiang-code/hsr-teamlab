@@ -1,6 +1,22 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, BookOpen, ChevronRight, CircleAlert } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronRight,
+  CircleAlert,
+  Compass,
+  Gauge,
+  Swords,
+  Boxes,
+} from 'lucide-react'
+import { getDiscoveries } from '../engine/discoveries'
+import { gradeLabel } from '../engine/gradeStars'
+import { benchGrades } from '../engine/teamBench'
+import { modeNames } from '../engine/stages'
+import { activeList } from './seasonOrder'
+import { discoveryRows, writeDiscovery } from './SeasonDiscoveries'
+import { Avatar } from './Symbols'
 import type { BoardManifest } from '../engine/liveBoard'
 import { Modal } from './common'
 
@@ -9,16 +25,9 @@ const number = (n: number) => n.toLocaleString('zh-CN')
 const percent = (done: number, total: number) =>
   (Math.floor((done * 1000) / total) / 10).toFixed(1) + '%'
 
-// 每次发布都可能加入新的候选。三种优化独立计数，不用累计历史任务估算剩余时间。
-function pendingWork(s: BoardManifest) {
-  const tasks = [
-    { label: '配速优化', left: (s.orderTotal ?? 0) - (s.orderDone ?? 0) },
-    { label: '操作优化', left: (s.tacticTotal ?? 0) - (s.tacticDone ?? 0) },
-    { label: '仓库技复核', left: (s.warehouseTotal ?? 0) - (s.warehouseDone ?? 0) },
-  ].filter((task) => task.left > 0)
-  if (!tasks.length) return
-  const label = tasks.length === 1 ? tasks[0].label : '后台优化'
-  return label + '剩 ' + number(tasks.reduce((sum, task) => sum + task.left, 0)) + ' 项'
+// 正式仿真有固定目标。探索会随阵容和配装变化反复选出新候选。
+function hasExploration(s: BoardManifest) {
+  return !!(s.orderTotal || s.tacticTotal || s.warehouseTotal || getDiscoveries().runs)
 }
 
 const phases = {
@@ -47,7 +56,7 @@ export function progressSummary(status: BoardManifest) {
       status,
       published,
       budget: false,
-      pending: undefined,
+      exploring: false,
       shown,
       target,
       label: phases[phase],
@@ -57,10 +66,10 @@ export function progressSummary(status: BoardManifest) {
   const budget = !!status.budget && !!status.jobTarget
   const shown = budget ? (status.jobDone ?? 0) : status.completed
   const target = budget ? status.jobTarget! : status.total
-  const pending = status.state === 'done' && shown === target ? pendingWork(status) : undefined
+  const exploring = status.state === 'done' && shown === target && hasExploration(status)
   const label =
     status.state === 'done'
-      ? pending
+      ? exploring
         ? '已出榜'
         : '已完成'
       : status.state === 'failed'
@@ -76,7 +85,7 @@ export function progressSummary(status: BoardManifest) {
               : status.kind === 'incremental'
                 ? '增量更新'
                 : '全量更新'
-  return { status, published, budget, pending, shown, target, label, percent: percent(shown, target) }
+  return { status, published, budget, exploring, shown, target, label, percent: percent(shown, target) }
 }
 
 type Summary = ReturnType<typeof progressSummary>
@@ -86,17 +95,13 @@ function Meter({
   value = 0,
   total,
   unit = '项',
-  note,
   primary = false,
-  rolling = false,
 }: {
   title: string
   value?: number
   total?: number
   unit?: string
-  note?: string
   primary?: boolean
-  rolling?: boolean
 }) {
   if (!total) return null
   const count = number(value) + ' / ' + number(total) + ' ' + unit
@@ -105,19 +110,116 @@ function Meter({
       className={primary ? 'bp-meter bp-current' : 'bp-meter'}
       data-complete={value === total || undefined}
     >
-      <strong>
-        {title}
-        {note && <small>{note}</small>}
-      </strong>
+      <strong>{title}</strong>
       <span>{count}</span>
-      <b>{rolling && value < total ? '剩 ' + number(total - value) + ' 项' : percent(value, total)}</b>
+      <b>{percent(value, total)}</b>
       <progress max={total} value={value} aria-label={title} aria-valuetext={count} />
     </div>
   )
 }
 
+function Exploration({ status: s }: { status: BoardManifest }) {
+  const feed = getDiscoveries()
+  const latest = discoveryRows(feed, activeList())[0]
+  const params = new URLSearchParams({ view: 'season' })
+  if (latest) {
+    writeDiscovery(params, {
+      mode: latest.target.mode,
+      node: latest.node,
+      tier: latest.tier,
+      members: latest.line.team.map((id) => ({ id })),
+    })
+  }
+  const studies = [
+    {
+      Icon: Gauge,
+      title: '配速优化',
+      action: '调整队员的出手顺序',
+      done: s.orderDone,
+      total: s.orderTotal,
+      wins: s.orderWins,
+    },
+    {
+      Icon: Swords,
+      title: '操作优化',
+      action: '尝试换目标、调整开大时机',
+      done: s.tacticDone,
+      total: s.tacticTotal,
+      wins: s.tacticWins,
+    },
+    {
+      Icon: Boxes,
+      title: '仓库技复核',
+      action: '对比仓库技对成绩的影响',
+      done: s.warehouseDone,
+      total: s.warehouseTotal,
+      wins: undefined,
+    },
+  ]
+  return (
+    <section className="bp-explore" aria-label="持续探索">
+      <h3>
+        <Compass size={18} aria-hidden />
+        持续探索
+      </h3>
+      {!!feed.runs && (
+        <p>
+          已筛选 {number(feed.checked)} 组阵容，复核 {number(feed.verified)} 组，推演{' '}
+          {number(feed.runs)} 场。
+        </p>
+      )}
+      {latest && (
+        <a
+          className="bp-discovery"
+          href={'/?' + params}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="在新标签页查看这支队伍的成绩"
+        >
+          <span className="bp-discovery-meta">
+            <b>最近发现</b>
+            <span>
+              {latest.target.mode === 'king' ? '异相仲裁' : modeNames[latest.target.mode]} ·{' '}
+              {latest.target.label} ·{' '}
+              {latest.tier === 0 ? '低配' : gradeLabel(benchGrades[latest.tier])}
+            </span>
+            <ChevronRight size={16} aria-hidden />
+          </span>
+          <span className="bp-discovery-team">
+            <span className="bp-faces">
+              {latest.line.team.map((id) => (
+                <Avatar id={id} size={26} key={id} />
+              ))}
+            </span>
+            <strong>{latest.line.name}</strong>
+          </span>
+          {latest.reason && <span className="bp-reason">{latest.reason}</span>}
+        </a>
+      )}
+      {studies.map(({ Icon, title, action, done = 0, total, wins }) =>
+        total ? (
+          <div key={title} className="bp-study">
+            <div>
+              <strong>
+                <Icon size={15} aria-hidden />
+                {title}
+              </strong>
+              <span>{action}</span>
+            </div>
+            <div>
+              {wins != null && <b>{number(wins)} 项胜出</b>}
+              <span>已分析 {number(done)} 项</span>
+              {done < total && <span className="bp-plan">计划再试 {number(total - done)} 项</span>}
+            </div>
+          </div>
+        ) : null,
+      )}
+    </section>
+  )
+}
+
 function ProgressList({ summary }: { summary: Summary }) {
-  const { status: s, budget, pending, shown, target, label } = summary
+  const { status: s, budget, shown, target, label } = summary
   if (s.rebuild) {
     const { phase, updatedAt } = s.rebuild
     return (
@@ -149,7 +251,6 @@ function ProgressList({ summary }: { summary: Summary }) {
       </>
     )
   }
-  const wins = (count?: number) => (count == null ? undefined : '胜出 ' + number(count))
   return (
     <>
       <Meter
@@ -165,28 +266,6 @@ function ProgressList({ summary }: { summary: Summary }) {
         total={target}
         unit={budget ? '套新配装' : '场'}
       />
-      {pending && (
-        <p className="bp-pending">
-          {summary.published} 发布时，{pending}。新候选会增加待处理项数。
-        </p>
-      )}
-      <div className="bp-group">
-        <Meter
-          rolling
-          title="配速优化"
-          value={s.orderDone}
-          total={s.orderTotal}
-          note={wins(s.orderWins)}
-        />
-        <Meter
-          rolling
-          title="操作优化"
-          value={s.tacticDone}
-          total={s.tacticTotal}
-          note={wins(s.tacticWins)}
-        />
-        <Meter rolling title="仓库技复核" value={s.warehouseDone} total={s.warehouseTotal} />
-      </div>
       <div className="bp-group">
         {budget && <Meter title="正式仿真" value={s.completed} total={s.total} unit="场" />}
         {budget && <Meter title="高配分金累计" value={s.highDone} total={s.highTotal} unit="套" />}
@@ -195,6 +274,7 @@ function ProgressList({ summary }: { summary: Summary }) {
         )}
         <Meter title="队伍档位覆盖" value={s.covered} total={s.expected} unit="组" />
       </div>
+      {hasExploration(s) && <Exploration status={s} />}
       {!!s.errors && <p className="bp-warning">有 {number(s.errors)} 个队伍档位等待复核。</p>}
     </>
   )
@@ -232,9 +312,12 @@ function ProgressHelp({ summary }: { summary?: Summary }) {
       {!!s?.probes && <p>已完成乐观初筛 {number(s.probes)} 场。</p>}
       {(!!s?.orderTotal || !!s?.tacticTotal || !!s?.warehouseTotal) && (
         <>
-          <h3>后台优化</h3>
+          <h3>持续探索</h3>
           <p>
-            正式榜发布后仍会继续探索。各项显示发布时的完成数和总数。新增候选可能让待处理项数上升，胜出数只统计复测后成绩提高的方案。
+            出榜后，系统会主动寻找新阵容，并尝试不同的配速和打法。最近发现来自本期通过复核的阵容，点开可查看同关同档成绩。
+          </p>
+          <p>
+            已分析项数包含筛选后跳过的方案。胜出表示复测成绩超过原方案。计划再试的项数取自发布时的探索计划，下一批会随候选变化。
           </p>
         </>
       )}

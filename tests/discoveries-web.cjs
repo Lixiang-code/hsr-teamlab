@@ -102,9 +102,13 @@ async function check(browser, width) {
     const index = await monthly
     const feed = index.findings
     installDiscoveries(index.discoveries ?? [], index.defense ?? [], feed, index.orders)
-    const items = (feed?.items ?? [])
+    const allRecords = (feed?.items ?? [])
       .filter((x) => targets.has(x.node) && index.stamps[x.node])
       .sort((a, b) => b.at - a.at)
+    const items = allRecords.filter((x) => !x.alternative)
+    const reserves = allRecords.filter((x) => x.alternative)
+    const { byAchievement } = require('../src/ui/discoveryOrder.ts')
+    const ranked = (arr) => arr.map((d) => ({ ...d, target: targets.get(d.node) })).sort(byAchievement)
     await page
       .locator('.sd-board [aria-live] b')
       .filter({ hasText: new RegExp('^' + items.length + '$') })
@@ -112,6 +116,20 @@ async function check(browser, width) {
     await checkCount(items.length)
     assert.equal(url().get('discover'), 'all')
     await layout('all')
+    assert.deepEqual(await list(), ranked(items).slice(0, 20).map(key))
+    if (reserves.length) {
+      await btn('备选 ' + reserves.length).click()
+      await checkCount(reserves.length)
+      assert.equal(url().get('dreserve'), '1')
+      assert.deepEqual(await list(), ranked(reserves).slice(0, 20).map(key))
+      assert.match(await cards.first().locator('.sd-reason b').innerText(), /备选/)
+      await layout('reserve')
+      await btn('精选 ' + items.length).click()
+      assert.equal(url().get('dreserve'), null)
+    }
+    await btn('按发现顺序').click()
+    assert.equal(url().get('dsort'), 'recent')
+    assert.deepEqual(await list(), items.slice(0, 20).map(key))
     for (const mode of modes) {
       await btn(modeName(mode), group('发现玩法')).click()
       await checkCount(items.filter((p) => targets.get(p.node).mode === mode).length)
@@ -120,7 +138,7 @@ async function check(browser, width) {
     await btn('全部', group('发现玩法')).click()
     if (!items.length) {
       assert.notEqual(process.env.REQUIRE_DISCOVERIES, '1', '本期尚无可验收的新队')
-      assert.match(await page.locator('.sd-empty').innerText(), /待探索|已开始探索/)
+      assert.match(await page.locator('.sd-empty').innerText(), /待探索|已开始探索|备选阵容/)
       console.log(width, '已验收等待或进行中的空态')
       return
     }
@@ -128,7 +146,10 @@ async function check(browser, width) {
     if (items.length > 20) {
       await btn('下一页', page.locator('.sd-board')).click()
       assert.deepEqual(await list(), items.slice(20, 40).map(key))
-      await btn('上一页', page.locator('.sd-board')).click()
+      await btn('按绝对成绩').click()
+      assert.equal(url().get('dsort'), null)
+      assert.equal(url().get('dpage'), null)
+      assert.deepEqual(await list(), ranked(items).slice(0, 20).map(key))
     }
     // 优先选择可锁定的队，以便追踪发现、单关、整套三个视图中的同一条成绩。
     const d =
@@ -191,7 +212,8 @@ async function check(browser, width) {
     await page.waitForLoadState('networkidle')
     const raw = await snapshots.get(node)
     const measured = new Map(raw.rows[tier].map((r) => [r.id, r]))
-    for (const p of local) if (!measured.has(p.line.id)) measured.set(p.line.id, p.row)
+    for (const p of allRecords)
+      if (p.node === node && p.tier === tier && !measured.has(p.line.id)) measured.set(p.line.id, p.row)
     const retired = (index.lifecycle ?? []).filter(
       (e) => e.mode === target.mode && e.tier === tier && isRetired(e),
     )
@@ -255,7 +277,7 @@ async function check(browser, width) {
       const other = tiers.findIndex(
         (_, i) =>
           !index.ids.includes(line.id) &&
-          !items.some((p) => p.node === node && p.tier === i && p.line.id === line.id),
+          !allRecords.some((p) => p.node === node && p.tier === i && p.line.id === line.id),
       )
       if (other >= 0) {
         const unlocked = page.locator('.sp-row[data-tier="' + other + '"]')
