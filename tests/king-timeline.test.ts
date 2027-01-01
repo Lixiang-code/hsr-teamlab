@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { asConfig, demoBase, preselected } from '../src/engine/choices'
+import { assumptions, ruleApplies } from '../src/engine/assumptions'
 import type { KingQuadrant } from '../src/engine/challengeKing'
 import { Afflictions } from '../src/engine/afflictions'
 import { BossBrain, type BossMove } from '../src/engine/bossActions'
@@ -105,10 +106,18 @@ test('普通王棋走真实配置，明确三阶段、裁决象限、通关轮�
       .frame!.elation!.actors.find(({ slot }) => slot === 0)!.rating
   near(firstSkill(chortle) - firstSkill(cleanup), 50)
   near(firstSkill(navigator) - firstSkill(cleanup), 0)
-  const firstAha = (battle: ReturnType<typeof simulate>) =>
-    battle.trace.events
-      .find((event) => event.action === '阿哈结算')!
-      .frame!.elation!.actors.find(({ slot }) => slot === 1)!.award
+  const firstAha = (battle: ReturnType<typeof simulate>) => {
+    const events = battle.trace.events
+    const grasp = events.find((e) => e.action === '大手发力咯！')!
+    const end = events.find((e) => e.action === '阿哈结算')!
+    assert.ok(grasp.frame!.states![1].includes('紧握 · 离场'))
+    assert.ok(end.frame!.states![1].some((s) => s.includes('穿透 +20%')))
+    // 爻光本次被抓，结算后即使救出也仍只有初始的 20 好活。救援笑点留给下次。
+    const meters = end.frame!.elation!
+    near(meters.actors.find((a) => a.slot === 1)!.award, 20)
+    near(meters.punch, 20)
+    return meters.actors.find((a) => a.slot === 0)!.award
+  }
   near(firstAha(chortle) - firstAha(cleanup), 10)
   assert.equal(trace.combat?.stageScore, 3)
   assert.equal(trace.combat?.spentCycles, 2)
@@ -117,8 +126,10 @@ test('普通王棋走真实配置，明确三阶段、裁决象限、通关轮�
   const ult = trace.events.findIndex((e) => e.slot === 0 && e.action === '终结技')
   assert.ok(ult > 0)
   near(trace.events[ult].energy, trace.events[ult - 1].energyTeam[0] - 20)
-  near(trace.combat!.clearAV!, 486.32646720366904)
-  near(trace.damage300, 48577103.2848161)
+  // 神颅自然行动时解除双手击破，后续攻击恢复未击破的减伤倍率。
+  assert.ok(trace.timeline.some((x) => x.stages.some((s) => s.label === '神颅行动')))
+  near(trace.combat!.clearAV!, 436.4178146763724)
+  near(trace.damage300, 59318238.33123316)
   assert.ok(trace.damage300 < trace.total)
 })
 
@@ -133,12 +144,17 @@ test('绝境王棋使用120级配置，500 AV超时和提前击杀按各自窗�
   assert.equal(standard.trace.combat?.clearAV, null)
   assert.equal(standard.trace.combat?.stageScore, 0)
   assert.equal(standard.trace.timeline.at(-1)?.av, 500)
-  near(standard.trace.damage300, 21898949.616583362)
+  // 银狼百段弹射等同段造成的击破不继承欢愉专属的无视防御和易伤。
+  near(standard.trace.damage300, 24269967.29763219)
+  const prior = structuredClone(standard.config)
+  prior.encounter!.rules = { integerJoyAward: false }
+  const party = prior.team.map(resolve)
+  near(run(prior, party, optimize(prior, party), 0).damage300, 24271584.748405058)
   opening(stress.trace, 133425726, 9375871)
   phases(stress.trace, [133425726, 313550456])
   assert.equal(stress.trace.combat?.stageScore, 1)
   assert.equal(stress.trace.combat?.spentCycles, 0)
-  near(stress.trace.combat!.clearAV!, 179.38568684409796)
+  near(stress.trace.combat!.clearAV!, 178.9291409489206)
   assert.equal(stress.trace.damage300, stress.trace.total)
 })
 
@@ -178,9 +194,14 @@ test('王棋轮盘伤害按最大生命逐枪翻倍，三阶段支援八段合�
   assert.equal(support.hits, 8)
   assert.equal(support.split, 'verified')
   assert.ok(support.segments?.every(({ raw }) => Math.abs(raw - 60750402 * 0.005) < 1e-5))
-  // 银狼开大扣分后这次支援落在 400 至 500 行动值之间，原始 4% 再受 50% 轮次易伤。
-  assert.ok(support.av >= 400 && support.av < 500)
-  near(support.damage, 60750402 * 0.04 * 1.5)
+  // 用「清扫时间」的完整支援验证 400 行动值后额外的 50% 轮次易伤，避免尾刀截断。
+  assert.ok(support.av >= 300 && support.av < 400)
+  near(support.damage, 60750402 * 0.04)
+  const later = simulate('king-48-normal', 'cleanup').trace.events.find(
+    (e) => e.action === '王棋支援' && e.av >= 400,
+  )!
+  assert.ok(later.av < 500)
+  near(later.damage, 60750402 * 0.04 * 1.5)
   const standing = trace.events.find(
     ({ action, segments }) => action === '王棋支援' && (segments?.[0]?.before ?? 0) >= 5,
   )!
@@ -196,11 +217,11 @@ test('王棋轮盘伤害按最大生命逐枪翻倍，三阶段支援八段合�
   )
 })
 
-function kingFixture(phase: 2 | 3) {
+function kingFixture(phase: 2 | 3, initialPunch = 50) {
   const cfg = configSchema.parse(stageSetup(demoBase(), 'king-48-normal', 'cleanup'))
   const team = cfg.team.map(resolve)
   const fight = new EncounterState(cfg, team, 0)
-  let punch = 50
+  let punch = initialPunch
   const losses: [number, number][] = [],
     drained: number[] = []
   const h: Hooks = {
@@ -235,6 +256,7 @@ function kingFixture(phase: 2 | 3) {
   return {
     fight,
     brain,
+    hooks: h,
     perform,
     losses,
     drained,
@@ -243,6 +265,109 @@ function kingFixture(phase: 2 | 3) {
     },
   }
 }
+
+test('神颅本体倍率对照只适用于普通王棋二阶段，双手和转场后的本体照常计算', () => {
+  const rule = assumptions.find((x) => x.key === 'kingSecondBody')!
+  assert.ok(ruleApplies(rule, [], 'king-48-normal'))
+  assert.equal(ruleApplies(rule, [], 'king-48-plight'), false)
+  for (const phase of [2, 3] as const) {
+    const { fight } = kingFixture(phase)
+    assert.equal(fight.ignoreToughnessReduction, false)
+    fight.cfg.encounter!.rules = { kingSecondBody: true }
+    assert.equal(fight.ignoreToughnessReduction, phase === 2)
+    for (const i of [1, 2]) {
+      fight.index = i
+      assert.equal(fight.ignoreToughnessReduction, false)
+    }
+  }
+})
+
+test('三阶段从疯狂领先到欢笑领先才全队提前，战技加三点的起始区间是 48 或 49', () => {
+  for (const initial of [47, 48, 49, 50, 51]) {
+    const { fight, hooks, punch } = kingFixture(3, initial)
+    const gains: number[] = []
+    hooks.advanceAll = (pct) => gains.push(pct)
+    punch(initial + 3)
+    fight.boss.syncKing(hooks)
+    fight.boss.syncKing(hooks)
+    assert.deepEqual(gains, initial === 48 || initial === 49 ? [50] : [])
+  }
+})
+
+test('临时领先时先排队，失去领先取消全队提前，保住领先只执行一次', () => {
+  const { fight, hooks, punch } = kingFixture(3, 49)
+  const pulls: number[] = []
+  hooks.advanceAll = (pct) => pulls.push(pct)
+  fight.foe.gap = 10000
+  fight.king!.deferOvertake = true
+  punch(109)
+  fight.boss.syncKing(hooks)
+  assert.equal(fight.boss.crit4(0), 100)
+  assert.deepEqual(pulls, [])
+  punch(49)
+  fight.boss.syncKing(hooks)
+  fight.king!.deferOvertake = false
+  fight.boss.syncKing(hooks)
+  assert.deepEqual(pulls, [])
+  assert.equal(fight.foe.gap, 5000)
+  assert.equal(fight.boss.crit4(0), 0)
+  fight.king!.deferOvertake = true
+  punch(52)
+  fight.boss.syncKing(hooks)
+  punch(56)
+  fight.boss.syncKing(hooks)
+  assert.deepEqual(pulls, [])
+  fight.king!.deferOvertake = false
+  fight.boss.syncKing(hooks)
+  fight.boss.syncKing(hooks)
+  assert.deepEqual(pulls, [50])
+})
+
+test('王棋首轮真珠接三枪，敌方第四枪炸膛。我方主动开四枪仍需逐枪判定', () => {
+  const { fight, brain, hooks, perform, losses } = kingFixture(2)
+  near(fight.boss.timer, 100 / 1.32)
+  const max = fight.hp
+  const taken: number[] = []
+  hooks.collateral = (_, n) => {
+    taken.push(n)
+  }
+  const enemy: BossMove = { name: '命运，轮盘豪赌', element: '量子', mult: 1, kind: 'single' }
+  brain.fourth!.random = () => 0.8
+  perform(enemy, 1)
+  assert.equal(enemy.hits, 3)
+  near(enemy.mult, 7)
+  near(enemy.energy!, 15)
+  assert.deepEqual(enemy.weights, [1 / 7, 2 / 7, 4 / 7])
+  near(taken[0], max * 0.08)
+  const handOver: BossMove = { name: '轮到你了！', element: '', mult: 0, kind: 'prepare' }
+  fight.king!.firstShots = 4
+  brain.fourth!.random = () => 0.99
+  perform(handOver, 1)
+  assert.equal(taken.length, 5)
+  near(
+    taken.slice(1).reduce((n, x) => n + x, 0),
+    9694213.125,
+  )
+  near(0.9 - taken.reduce((n, x) => n + x, 0) / max, 0.445)
+  assert.equal(losses.length, 0)
+  perform(handOver, 1)
+  assert.equal(taken.length, 7)
+})
+
+test('王棋手动轮盘没有保底，第四枪炸膛按两倍生命扣盾并清能', () => {
+  const { fight, brain, hooks, perform, losses, drained, punch } = kingFixture(2)
+  fight.king!.firstShots = 4
+  punch(41)
+  let hits = 0
+  hooks.collateral = () => {
+    hits++
+  }
+  brain.fourth!.random = () => 0.6
+  perform({ name: '轮到你了！', element: '', mult: 0, kind: 'prepare' }, 1)
+  assert.equal(hits, 3)
+  assert.deepEqual(losses, [[1, fight.life.max[1] * 2]])
+  assert.deepEqual(drained, [1])
+})
 
 test('王棋轮盘首局只标记交枪对象，下一局标记全队，预判按当前生命停枪', () => {
   const { fight, brain, perform, losses, drained, punch } = kingFixture(2)

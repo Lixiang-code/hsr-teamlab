@@ -1,3 +1,5 @@
+import { warpJob } from './boxWarpJob'
+import type { WarpInputs } from '../engine/warpSearch'
 import { farmJob, type FarmRequest } from './boxFarmJob'
 import type { TestRow } from '../engine/boxGuide'
 import type { BoxPart } from '../engine/boxJoint'
@@ -51,9 +53,16 @@ function calculate(request: Exclude<Request, { type: 'joint' }>) {
       : runGuide(request.input, update)
   publish(result, true)
 }
-self.onmessage = async ({ data }: MessageEvent<Request | { type: 'farm'; input: FarmRequest }>) => {
+self.onmessage = async ({
+  data,
+}: MessageEvent<
+  | Request
+  | { type: 'farm'; input: FarmRequest }
+  | { type: 'warp'; input: WarpInputs; restoreOnly?: boolean }
+>) => {
   try {
-    if (data.type === 'farm') await farmJob(data.input, (m) => self.postMessage(m))
+    if (data.type === 'warp') await warpJob(data.input, (m) => self.postMessage(m), data.restoreOnly)
+    else if (data.type === 'farm') await farmJob(data.input, (m) => self.postMessage(m))
     else if (data.type === 'joint')
       send({ type: 'joint', plan: guidePlan(data.targets, data.lists, data.box) })
     else calculate(data)

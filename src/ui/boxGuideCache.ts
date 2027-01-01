@@ -1,5 +1,8 @@
+import type { GuideBaseline } from '../engine/warpSearch'
+import { revisedTraceRules } from '../engine/traceRevision'
 import { benchGrades } from '../engine/teamBench'
 import { autoVersion } from '../engine/auto'
+import { affectedByElationUpdate, usesHitUpdate } from '../engine/elation'
 import { adjustBoxCrit } from '../engine/boxCrit'
 import { version } from '../engine/model'
 import { newMember } from '../engine/relics'
@@ -9,12 +12,24 @@ import type { PersonalBox } from '../engine/personalBox'
 import type { SeasonTarget } from '../engine/seasonTargets'
 
 export const guideRevision = 'guide-1'
-export const gearRevision = 4
+export const gearRevision = 10
 // 只淘汰实际受机制修正影响的队伍。单独上阵的昔涟或海瑟音仍可沿用原成绩。
-export function staleTeam(ids: string[], revision = 0) {
+export function staleTeam(
+  ids: string[],
+  revision = 0,
+  stage = '',
+  pearlEidolon = 0,
+  cones: string[] = [],
+) {
   return (
     (revision < 3 && ids.includes('1506')) ||
-    (revision < 4 && ids.includes('1410') && ids.includes('1415'))
+    (revision < 4 && ids.includes('1410') && ids.includes('1415')) ||
+    (revision < 5 && affectedByElationUpdate(ids, stage)) ||
+    (revision < 6 && stage.startsWith('king-48-')) ||
+    (revision < 7 && ids.includes('1503') && ids.includes('1505')) ||
+    (revision < 8 && pearlEidolon >= 5 && ids.includes('1503')) ||
+    (revision < 9 && usesHitUpdate(ids)) ||
+    (revision < 10 && revisedTraceRules(ids, stage, cones))
   )
 }
 // 每套实际库存、遗器档与引擎规则独立。切换试算范围不影响试过的编号。
@@ -35,20 +50,25 @@ function open() {
   }))
 }
 type Stored = TestRow & { gearRevision?: number }
+function staleRow(row: Stored) {
+  const { team } = row.config
+  return staleTeam(
+    team.map((m) => m.id),
+    row.gearRevision,
+    row.stage,
+    team.find((m) => m.id === '1503')?.eidolon,
+    team.map((m) => m.cone),
+  )
+}
 // 旧版在换锥前定好暴击衣，未调副词条。只失效有差异的配装，保留其它各路的同号实测。
 export function currentGuideRows(rows: Stored[], grade: GuideGrade) {
   const bodies = new Map<string, string>()
   const unchanged = new Map<string, boolean>()
   return rows.filter((row) => {
     const { team } = row.config
-    if (
-      staleTeam(
-        team.map((m) => m.id),
-        row.gearRevision,
-      )
-    )
-      return false
-    if (row.gearRevision !== undefined) return [2, 3, gearRevision].includes(row.gearRevision)
+    if (staleRow(row)) return false
+    if (row.gearRevision !== undefined)
+      return [2, 3, 4, 5, 6, 7, 8, 9, gearRevision].includes(row.gearRevision)
     const party = team.map((m) => m.id).join('/')
     return team.every((m) => {
       const role = [m.id, m.relicRole, m.eidolon].join('/')
@@ -74,6 +94,25 @@ export type GuideCheckpoint = {
 function jobKey(space: string, nodes: SeasonTarget[], revision = gearRevision) {
   return [space + '/task-' + revision, ...nodes.map((t) => t.id)]
 }
+// 续跑进度会被下一次快算覆盖。单独记录整组已完成的最高搜索深度，不改动进度。
+function baselineKey(space: string, nodes: SeasonTarget[]) {
+  return [space + '/baseline-' + gearRevision, ...nodes.map((t) => t.id)]
+}
+function finishedDepth(job?: GuideCheckpoint): GuideBaseline | undefined {
+  return job?.finished && (job.depth === 'wide' || job.depth === 'full') ? job.depth : undefined
+}
+function noteBaseline(
+  store: IDBObjectStore,
+  space: string,
+  nodes: SeasonTarget[],
+  depth: GuideBaseline,
+) {
+  const key = baselineKey(space, nodes)
+  const previous = store.get(key)
+  previous.onsuccess = () => {
+    if (previous.result !== 'full') store.put(depth, key)
+  }
+}
 export async function guideHistory(space: string, nodes: SeasonTarget[], grade: GuideGrade) {
   const db = await open()
   const store = db.transaction('results').objectStore('results')
@@ -96,24 +135,32 @@ export async function guideHistory(space: string, nodes: SeasonTarget[], grade: 
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
     })
-  const [rows, hints, checkpoint, last, legacy] = await Promise.all([
+  const verified = new Promise<GuideBaseline | undefined>((resolve, reject) => {
+    const req = store.get(baselineKey(space, nodes))
+    req.onsuccess = () =>
+      resolve(req.result === 'wide' || req.result === 'full' ? req.result : undefined)
+    req.onerror = () => reject(req.error)
+  })
+  const [rows, hints, checkpoint, v9, v8, v7, v4, v3, v2, baseline] = await Promise.all([
     read<Stored>(space),
     read<GuideHint>(hintSpace(space)),
     job(gearRevision),
+    job(9),
+    job(8),
+    job(7),
+    job(4),
     job(3),
     job(2),
+    verified,
   ])
   const valid = currentGuideRows(rows, grade)
-  const previous = last ?? legacy
-  const rulesChanged = rows.some((r) =>
-    staleTeam(
-      r.config.team.map((m) => m.id),
-      r.gearRevision,
-    ),
-  )
+  const previous = v9 ?? v8 ?? v7 ?? v4 ?? v3 ?? v2
+  const rulesChanged = rows.some(staleRow)
   const keys = new Set(valid.map((r) => r.key))
   return {
     rows: valid,
+    completedDepth:
+      baseline ?? finishedDepth(checkpoint) ?? (!rulesChanged ? finishedDepth(previous) : undefined),
     checkpoint:
       checkpoint ??
       (previous && rulesChanged ? { ...previous, finished: false, progress: undefined } : previous),
@@ -144,17 +191,23 @@ export async function saveGuide(
   rows: TestRow[],
   hints: GuideHint[],
   job?: { nodes: SeasonTarget[]; checkpoint: GuideCheckpoint },
+  searchedNodes?: SeasonTarget[],
 ) {
   const db = await open()
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction('results', 'readwrite')
     const store = tx.objectStore('results')
+    if (searchedNodes) noteBaseline(store, space, searchedNodes, 'wide')
     if (job) {
       const key = jobKey(space, job.nodes)
       const prev = store.get(key)
       prev.onsuccess = () => {
-        if (!prev.result || prev.result.started <= job.checkpoint.started)
+        if (!prev.result || prev.result.started <= job.checkpoint.started) {
+          const prior = finishedDepth(prev.result)
+          const depth = prior === 'full' ? prior : (finishedDepth(job.checkpoint) ?? prior)
+          if (depth) noteBaseline(store, space, job.nodes, depth)
           store.put(job.checkpoint, key)
+        }
       }
     }
     for (const row of rows) keepLonger(store, space, grade, row)

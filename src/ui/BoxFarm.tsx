@@ -13,24 +13,24 @@ import {
 import { character, identity, type Config } from '../engine/model'
 import { itemName } from '../engine/gearChoices'
 import { benchGrades, boardTiers } from '../engine/teamBench'
+import type { WarpReport } from './useBoxWarp'
 import type { PersonalBox } from '../engine/personalBox'
 import { quickBudget, scopes, type GuideGrade } from '../engine/boxGuide'
 import { slots, type SubKey } from '../engine/relicTypes'
-import { getStage } from '../engine/stages'
 import { Avatar, SetIcon, StatIcon } from './Symbols'
-import { fmt, stat, Modal } from './common'
+import { fmt, Modal } from './common'
 import { effectText, relicBonuses } from './equipmentLabels'
 import { guideSettings } from './boxGuideSettings'
 import { type BoxTeamSnapshot } from './BoxTeamDetail'
 import { deferred } from './Deferred'
 import { type FarmPlan } from './boxFarmJob'
-import { attrName, relicDemand, wearerAdvice, type Demand, type Need } from './boxRelicDemand'
+import { attrName, planDemand, wearerAdvice, type Demand, type Need } from './boxRelicDemand'
 import { farmNames, useBoxFarm, type FarmGroup, type FarmScope } from './useBoxFarm'
 import { matchesMember, normalizeSearch } from './RankingFilters'
+import { planTeam, planResult as result, tierNames as tiers } from './boxPlanView'
 import './box-farm.css'
 
 const Detail = deferred(() => import('./BoxTeamDetail').then((m) => m.BoxTeamDetail))
-const tiers = ['低配', '高配', '顶配', '中配']
 const prefKey = 'hsr.box.farm.1'
 const kinds = { all: '全部', cavern: '隧洞遗器', planar: '位面饰品' }
 function preferences(size: number): { scope: FarmScope; grade: GuideGrade } {
@@ -41,13 +41,6 @@ function preferences(size: number): { scope: FarmScope; grade: GuideGrade } {
       return prev
   } catch {}
   return { scope: fallback, grade: guideSettings().grade }
-}
-function result(group: FarmGroup, p: FarmPlan) {
-  const node = group.nodes[0]
-  if (node.mode === 'moc') return p.won ? p.turns + 'T' : '未通关'
-  if (node.mode !== 'king') return fmt(p.score) + ' 分'
-  if (node.maxScore === 1) return p.won ? stat(p.rows[0].trials[p.sample][2]!) + ' 行动值' : '未通关'
-  return p.score + ' 星'
 }
 function SubList({ subs }: { subs: SubKey[] }) {
   return (
@@ -379,12 +372,8 @@ export function BoxFarm({
     scope,
     onRunning,
   )
-  const [kind, choose] = useState<keyof typeof kinds>('all')
-  const [compact, collapse] = useState(false)
-  const [query, search] = useState('')
   const [exclude, skip] = useState<string[]>([])
   const [detail, inspect] = useState<BoxTeamSnapshot>()
-  const [selectedSet, showSet] = useState<Demand>()
   const modes = [...new Set(groups.map((g) => g.nodes[0].mode))]
   const active = useMemo(
     () => groups.filter((g) => !exclude.includes(g.nodes[0].mode)),
@@ -396,24 +385,9 @@ export function BoxFarm({
   const ready = !loading && !progress && active.length > 0 && missing.length === 0
   const sets = useMemo(() => {
     if (!ready) return []
-    return relicDemand(
-      active.flatMap(({ id, nodes }) =>
-        records[id].plan!.rows.flatMap((row) =>
-          row.config.team.map((member) => ({ member, group: id, mode: nodes[0].mode })),
-        ),
-      ),
-    )
+    return planDemand(active.map((group) => ({ group, plan: records[group.id].plan! })))
   }, [ready, active, records])
   if (!visible) return null
-  const term = normalizeSearch(query)
-  const shown = sets.filter(
-    (s) =>
-      (kind === 'all' || kind === s.kind) &&
-      (!term ||
-        normalizeSearch(itemName(s.id)).includes(term) ||
-        s.heroes.some((id) => matchesMember(id, term)) ||
-        s.needs.some((n) => normalizeSearch(slots[n.slot] + n.label).includes(term))),
-  )
   const selectedModes = modes.filter((mode) => !exclude.includes(mode))
   const pending = selectedModes.flatMap((mode) => {
     const parts = missing.filter((g) => g.nodes[0].mode === mode)
@@ -422,46 +396,16 @@ export function BoxFarm({
     return [farmNames[mode] + (mode === 'king' || scope === 'solo' ? '（' + labels + '）' : '')]
   })
   const available = missing.filter((g) => g.nodes.length * 4 <= size)
-  const people = new Set(shown.flatMap((s) => s.heroes)).size
   const upper = available.reduce((sum, g) => sum + g.nodes.length * quickBudget(scopes.quick.teams), 0)
   function change(scope: FarmScope, grade: GuideGrade) {
     setPrefs({ scope, grade })
     skip([])
-    choose('all')
-    search('')
     try {
       localStorage.setItem(prefKey, JSON.stringify({ scope, grade }))
     } catch {}
   }
   function show(group: FarmGroup, p: FarmPlan, i: number) {
-    const row = p.rows[i],
-      config = row.config,
-      node = group.nodes[i],
-      tier = benchGrades.indexOf(grade)
-    const [score, turn, av] = row.trials[p.sample]
-    inspect({
-      config,
-      name: row.name,
-      node,
-      tier,
-      grade: tiers[tier],
-      direct: false,
-      start: 0,
-      origin: '我的攻略',
-      choice: getStage(node.id)?.choices?.find((c) => c.key === config.encounter?.challengeChoice),
-      metric:
-        node.mode === 'moc' || node.maxScore === 1
-          ? av == null
-            ? '未通关'
-            : (turn != null && node.mode === 'moc' ? turn + 'T · ' : '') + stat(av) + ' 行动值'
-          : fmt(score ?? 0) + (node.mode === 'king' ? ' 星' : ' 分'),
-      local: {
-        sample: p.sample,
-        trials: row.trials.slice(0, p.count),
-        damage: row.damage[p.sample],
-        joint: p.rows.length > 1,
-      },
-    })
+    inspect(planTeam(group, p, i, grade))
   }
   return (
     <div className="bx-farm">
@@ -660,11 +604,47 @@ export function BoxFarm({
           </details>
         )}
       </section>
+      {ready && <RelicList key={scope + grade} active={active} sets={sets} />}
+      {ready && detail && <Detail team={detail} close={() => inspect(undefined)} apply={apply} />}
+    </div>
+  )
+}
+
+// 两个入口共用套装统计、主副属性筛选、同场占用和共用明细。
+function RelicList({
+  active,
+  sets,
+  title = '刷取清单',
+  caption = '按套装和部位列出建议留件数，点开明细看哪些角色能共用。',
+}: {
+  active: FarmGroup[]
+  sets: Demand[]
+  title?: string
+  caption?: string
+}) {
+  const [kind, choose] = useState<keyof typeof kinds>('all')
+  const [compact, collapse] = useState(false)
+  const [query, search] = useState('')
+  const [selectedSet, showSet] = useState<Demand>()
+  const term = normalizeSearch(query)
+  const shown = sets.filter(
+    (s) =>
+      (kind === 'all' || kind === s.kind) &&
+      (!term ||
+        normalizeSearch(itemName(s.id)).includes(term) ||
+        s.heroes.some((id) => matchesMember(id, term)) ||
+        s.needs.some((n) => normalizeSearch(slots[n.slot] + n.label).includes(term))),
+  )
+  const people = new Set(shown.flatMap((s) => s.heroes)).size
+
+  const selectedModes = [...new Set(active.map((g) => g.nodes[0].mode))]
+  return (
+    <>
       {sets.length > 0 ? (
         <section className="bx-farm-results">
           <div className="bx-farm-header">
             <h2>
-              刷取清单{' '}
+              {title}{' '}
               <small>
                 {selectedModes.length === 1
                   ? farmNames[selectedModes[0]]
@@ -694,7 +674,7 @@ export function BoxFarm({
             </div>
           </div>
           <div className="bx-farm-caption">
-            <p>按套装和部位列出建议留件数，点开明细看哪些角色能共用。</p>
+            <p>{caption}</p>
             <label>
               <input type="checkbox" checked={compact} onChange={(e) => collapse(e.target.checked)} />
               只看套装
@@ -737,13 +717,46 @@ export function BoxFarm({
             </p>
           )}
         </section>
-      ) : ready ? (
+      ) : (
         <div className="bx-farm-empty">所选队伍没有可汇总的遗器配装。</div>
-      ) : null}
-      {ready && selectedSet && (
-        <SetDetail set={selectedSet} groups={active} close={() => showSet(undefined)} />
       )}
-      {ready && detail && <Detail team={detail} close={() => inspect(undefined)} apply={apply} />}
-    </div>
+      {selectedSet && <SetDetail set={selectedSet} groups={active} close={() => showSet(undefined)} />}
+    </>
+  )
+}
+
+export function WarpRelics({ reports, ids }: { reports: WarpReport[]; ids: string[] }) {
+  const { sets, groups, absent } = useMemo(() => {
+    const selected = new Set(ids)
+    const sources = reports.flatMap(({ group, after }) => (after ? [{ group, plan: after }] : []))
+    const sets = planDemand(sources, selected)
+    const used = new Set(sets.flatMap((s) => s.heroes))
+    const represented = new Set(sets.flatMap((s) => s.uses.flatMap((u) => [...u.groups])))
+    const groups = sources.map((s) => s.group).filter((g) => represented.has(g.id))
+    const absent = ids.filter((id) => !used.has(id)).map((id) => character(id).name)
+    return { sets, groups, absent }
+  }, [reports, ids])
+  return (
+    <>
+      {sets.length > 0 ? (
+        <RelicList
+          active={groups}
+          sets={sets}
+          title="遗器推荐"
+          caption="只统计本次选中角色在抽后推荐队伍中的配装。点开套装查看各部位和共用建议。"
+        />
+      ) : (
+        <div className="bx-farm-top">
+          <h2>
+            <Gem size={20} />
+            遗器推荐
+          </h2>
+          <p>本次选中的角色未进入抽后推荐队伍，暂无可汇总的配装。</p>
+        </div>
+      )}
+      {!!sets.length && !!absent.length && (
+        <p className="bx-farm-note">{absent.join('、')} 未进入抽后推荐队伍，未计入清单。</p>
+      )}
+    </>
   )
 }

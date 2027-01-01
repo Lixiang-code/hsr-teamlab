@@ -2,6 +2,7 @@ import { analyzeSummary, type BrowserAnalysis } from './analysis'
 import { BudgetTooShort } from './budget'
 import { computeTrial, type Dispatch } from './clientTrials'
 import { configSchema, resolve, type Config } from './model'
+import { entryOptions, setEntry } from './opening'
 import { orderPoints } from './orderPoints'
 import { proposeOrders } from './orderStudy'
 import { OrderTrace } from './orderTrace'
@@ -51,13 +52,13 @@ type Clock = {
   stop?: () => boolean
   progress?: (info: ChallengeProgress) => void
 }
-type Build = { config: Config; policy: ChosenPolicy }
+export type Build = { config: Config; policy: ChosenPolicy }
 type Probe = Build & { stats: OutfitStats }
 type Finalist = Build & { stats: OutfitStats; blocks: Float64Array[] }
 
 // 初筛与战报使用不同的样本区间。每个选项沿用原队员的星魂、光锥和培养预算。
 const trainingStart = 20000
-function ideas(parent: Build, limit: number, guard: () => void) {
+export function ideas(parent: Build, limit: number, guard: () => void, sample = trainingStart) {
   const { config, policy } = parent
   const team = config.team.map(resolve)
   const order = new OrderTrace(),
@@ -66,7 +67,7 @@ function ideas(parent: Build, limit: number, guard: () => void) {
     config,
     team,
     policy,
-    trainingStart,
+    sample,
     false,
     false,
     undefined,
@@ -81,16 +82,37 @@ function ideas(parent: Build, limit: number, guard: () => void) {
     { scope: 'all' },
   )
   const orders = proposeOrders(config, points, limit).map((x) => ({ ...parent, config: x.config }))
-  const tactics = tacticStage(config)
+  const tactics: Build[] = tacticStage(config)
     ? proposeTactics(config, team, actions, policy.carry)
         .filter((t) => tacticMatches(t, config))
         .map((tactic) => ({ ...parent, config: { ...config, tactic } }))
     : []
-  return { opening, orders, tactics }
+  return { opening, orders, tactics, actions }
 }
 
-function key({ config, policy }: Build) {
-  return JSON.stringify([config.team, config.tactic, config.strategy, policy])
+// 榜单通过手法携带开怪方案。进入搜索时展开到关卡，以免覆盖后续尝试的新开局。
+export function importedBuild(base: Build, input: Config): Build | undefined {
+  if (!input.tactic || !tacticMatches(input.tactic, input)) return
+  const { opening, ...tactic } = input.tactic
+  const c = opening ? setEntry(base.config, opening) : base.config
+  return {
+    config: {
+      ...c,
+      tactic: tactic.hold.length || tactic.aim !== 'auto' || tactic.firstShots ? tactic : undefined,
+    },
+    policy: base.policy,
+  }
+}
+
+export function buildKey({ config, policy }: Build) {
+  return JSON.stringify([
+    config.team,
+    config.tactic,
+    config.strategy,
+    policy,
+    config.encounter?.initiator,
+    config.encounter?.techniques,
+  ])
 }
 function collect(s: OutfitStats, c: Config, rows: Float64Array) {
   const count = rows.length / width(c)
@@ -110,9 +132,9 @@ function collect(s: OutfitStats, c: Config, rows: Float64Array) {
   }
 }
 // 实际替换一件主属性，按原档重新求整套副词条，不能直接在面板叠加速度或充能。
-function* mainChoices(base: Build) {
+export function* mainChoices(base: Build, only?: number, solve = createRelicSession()) {
+  let cursor = 0
   const { config, policy } = base
-  const solve = createRelicSession()
   const slots = config.team
     .map((_, i) => i)
     .sort((a, b) => Number(b === policy.carry) - Number(a === policy.carry))
@@ -133,6 +155,7 @@ function* mainChoices(base: Build) {
     if (fit.mains[2] === 'bonus' || ((weights.crit ?? 0) > 0 && fit.mains[2] === core))
       alternatives.push([2, fit.mains[2] === 'bonus' ? core : 'bonus'])
     for (const [slot, main] of alternatives) {
+      if (only !== undefined && cursor++ !== only) continue
       const mains: Mains = [...fit.mains]
       mains[slot] = main
       const budget = budgetOf(fit.grade)
@@ -206,7 +229,7 @@ export async function searchChallenge(
   original.blocks.push(seed)
   update('原配测试', original.stats)
   const shortlist: Probe[] = []
-  const seen = new Set([key(base)])
+  const seen = new Set([buildKey(base)])
   const searchEnd = now() + Math.max(0, remaining()) * 0.52
   const pilot = seconds >= 15 ? 5 : seconds >= 5 ? 3 : 2
   const guard = () => {
@@ -220,7 +243,7 @@ export async function searchChallenge(
       const batch: Build[] = []
       while (i < queue.length && batch.length < lanes) {
         const option = queue[i++]
-        const k = key(option)
+        const k = buildKey(option)
         if (seen.has(k)) continue
         seen.add(k)
         batch.push(option)
@@ -263,16 +286,19 @@ export async function searchChallenge(
       if (gap > 0)
         for (const x of survivalGear(cfg, slot, gap)) survival.push({ config: x.config, policy: auto })
     }
-    if (input.tactic && tacticMatches(input.tactic, input))
-      tactics.unshift({ config: { ...cfg, tactic: input.tactic }, policy: auto })
+    const imported = importedBuild(base, input)
+    if (imported) tactics.unshift(imported)
     const smart: Config = { ...cfg, strategy: 'smart' }
     const plan = trainingPlan(smart, smart.team.map(resolve))
     const policies = plan.options
       .filter((p) => !p.autoBase)
       .slice(0, cap)
       .map((p) => ({ config: smart, policy: { ...p, count: plan.count, autoBase: false } }))
+    const entries = entryOptions(cfg)
+      .slice(0, cap)
+      .map((entry) => ({ config: setEntry(cfg, entry), policy: auto }))
     const span = searchEnd - now()
-    await screen(interleave([orders, gear, survival]), '配装与排轴', searchEnd - span * 0.62)
+    await screen(interleave([entries, orders, gear, survival]), '配装与排轴', searchEnd - span * 0.62)
     // 短预算先保证排轴、预设换装和手法。额外求解留足复测时间，并在每件之间接受提前结算。
     const mainEnd = searchEnd - span * 0.43
     const choices = mainChoices(base)
@@ -293,7 +319,7 @@ export async function searchChallenge(
       const cross = shortlist
         .filter((p) => p.config.tactic || p.config.strategy === 'smart')
         .map((p) => ({
-          config: { ...p.config, team: top.config.team },
+          config: { ...p.config, team: top.config.team, encounter: top.config.encounter },
           policy: p.policy,
         }))
       await screen(interleave([extra.tactics, extra.orders, cross]), '手法搜索')

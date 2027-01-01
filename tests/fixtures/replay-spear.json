@@ -1,0 +1,205 @@
+{
+  "encounter": {
+    "hp": 220000,
+    "waves": [
+      [
+        {
+          "enemyId": "4013010",
+          "hp": 4650782,
+          "toughness": 160,
+          "spd": 174.24,
+          "weaknesses": [
+            "冰",
+            "雷",
+            "量子"
+          ],
+          "rawDamage": 625.5117,
+          "rank": "elite",
+          "effectRes": 30
+        },
+        {
+          "enemyId": "5023020",
+          "hp": 4134028,
+          "toughness": 180,
+          "spd": 158.4,
+          "weaknesses": [
+            "火",
+            "雷",
+            "虚数"
+          ],
+          "rawDamage": 625.5117,
+          "rank": "elite",
+          "effectRes": 30
+        }
+      ],
+      [
+        {
+          "enemyId": "4014020",
+          "phases": 2,
+          "hp": 15502607,
+          "toughness": 1000,
+          "spd": 79.2,
+          "weaknesses": [],
+          "rawDamage": 625.5117,
+          "rank": "elite",
+          "effectRes": 40
+        }
+      ]
+    ],
+    "moc": {
+      "season": "1037",
+      "separate": false,
+      "floor": 12,
+      "side": "lower",
+      "effect": "basicRain",
+      "enabled": true
+    },
+    "waveRule": "memory",
+    "initiator": "1510",
+    "techniques": [
+      "1401",
+      "1510"
+    ],
+    "toughness": 90,
+    "weaknesses": [
+      "风",
+      "雷"
+    ],
+    "rawDamage": 3400,
+    "hitEnergy": 10
+  },
+  "team": [
+    {
+      "id": "1401",
+      "eidolon": 1,
+      "mode": "gear",
+      "cone": "21034",
+      "rank": 4,
+      "set1": "122",
+      "set2": "122",
+      "planar": "314",
+      "spd": 0,
+      "atk": 1850.3950080001598,
+      "hp": 781.04,
+      "def": 216.14999999999998,
+      "crit": 65.7,
+      "cd": 101.73600148,
+      "bonus": 38.8803015,
+      "err": 0,
+      "ehr": 0,
+      "res": 0,
+      "atkPct": 0,
+      "defPct": 0,
+      "hpPct": 0,
+      "spdPct": 0,
+      "start": 50,
+      "break": 0,
+      "heal": 0
+    },
+    {
+      "id": "1004",
+      "eidolon": 4,
+      "mode": "gear",
+      "cone": "21015",
+      "rank": 5,
+      "set1": "110",
+      "set2": "110",
+      "planar": "308",
+      "spd": 65,
+      "atk": 767.9820261329921,
+      "hp": 2108.008,
+      "def": 117.89499999999998,
+      "crit": 3.1999999999999993,
+      "cd": 95.90400000000001,
+      "bonus": 0,
+      "err": 19.4394,
+      "ehr": 0,
+      "res": 0,
+      "atkPct": 0,
+      "defPct": 0,
+      "hpPct": 0,
+      "spdPct": 0,
+      "start": 50,
+      "break": 0,
+      "heal": 0,
+      "training": {
+        "basic": 2,
+        "talent": 8
+      }
+    },
+    {
+      "id": "1510",
+      "eidolon": 0,
+      "mode": "gear",
+      "cone": "21020",
+      "rank": 5,
+      "set1": "131",
+      "set2": "131",
+      "planar": "327",
+      "spd": 0,
+      "atk": 1333.5943730177733,
+      "hp": 934.848,
+      "def": 119,
+      "crit": 64.8,
+      "cd": 95.25600108,
+      "bonus": 38.8803015,
+      "err": 19.4394015,
+      "ehr": 0,
+      "res": 0,
+      "atkPct": 0,
+      "defPct": 0,
+      "hpPct": 0,
+      "spdPct": 0,
+      "start": 50,
+      "break": 11.01600004,
+      "heal": 0,
+      "training": {
+        "basic": 1
+      }
+    },
+    {
+      "id": "8007",
+      "eidolon": 6,
+      "mode": "gear",
+      "cone": "22006",
+      "rank": 5,
+      "set1": "127",
+      "set2": "127",
+      "planar": "308",
+      "spd": 34,
+      "atk": 741.5659799999999,
+      "hp": 1684.22896,
+      "def": 258.47,
+      "crit": 2.5,
+      "cd": 159.40800104,
+      "bonus": 0,
+      "err": 19.4394,
+      "ehr": 0,
+      "res": 0,
+      "atkPct": 0,
+      "defPct": 0,
+      "hpPct": 0,
+      "spdPct": 0,
+      "start": 50,
+      "break": 0,
+      "heal": 0,
+      "training": {
+        "skill": 9,
+        "talent": 9
+      }
+    }
+  ],
+  "cycles": 1,
+  "sp": 3,
+  "enemyLevel": 95,
+  "enemySpd": 100,
+  "enemyRes": 0,
+  "resistance": 0,
+  "shred": 0,
+  "vulnerability": 0,
+  "broken": false,
+  "strategy": "auto",
+  "seed": 2026,
+  "samples": 1,
+  "threshold": 210000
+}

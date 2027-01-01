@@ -114,16 +114,17 @@ export class Starblazer {
     this.mode = protocol4(id) ?? this.mode
     return '队友'
   }
-  // 先按施放来源分流。只看不同目标的命中数，弹射次数、附伤和额外歼破都不能再充能。
+  // 同一攻击按不同目标计数。额外次数耗尽后仍能蓄满，额度恢复后才释放。
   register(allyUlt: boolean, targets: number, from?: AssistUse): Protocol | undefined {
-    if (!this.remaining || !this.mode) return
+    if (!this.mode) return
     if (this.mode === '裁决') {
-      if (!allyUlt || ++this.verdict < this.ultThreshold) return
+      if (allyUlt) this.verdict = Math.min(this.ultThreshold, this.verdict + 1)
+      if (!this.remaining || this.verdict < this.ultThreshold) return
       this.verdict = 0
     } else {
-      if (!targets || from === '歼破') return
-      this.decimation += targets
-      if (this.decimation < this.hitThreshold) return
+      if (from === '歼破') return
+      this.decimation = Math.min(this.hitThreshold, this.decimation + targets)
+      if (!this.remaining || this.decimation < this.hitThreshold) return
       this.decimation = 0
     }
     this.remaining--

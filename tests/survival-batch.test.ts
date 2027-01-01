@@ -462,3 +462,16 @@ test('白厄单独在场时，弹射中途生命归零不让已离场的符玄�
   assert.ok(s.hp[0] < before)
   assert.deepEqual(charge, [[0, 5, 1]])
 })
+
+test('半血减伤只影响跨线后的命中，各目标独立判断，和已有减伤相加', () => {
+  const { s } = create(hero('1002'), hero('1003'))
+  s.hp[0] = 2090
+  s.hp[1] = 2000
+  s.hooks.damageReduction = () => 10
+  s.hooks.halfHpReduction = () => 15
+  const hit = s.strikeBatch(1, { kind: 'aoe', raw: 300, ignoreDefense: true, hits: [1, 1, 1] }, 80)
+  near(hit.hits[0].damage, 90 + 75 + 75)
+  near(hit.hits[1].damage, 3 * 75)
+  near(s.hp[0], 1850)
+  near(s.hp[1], 1775)
+})

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChartColumn, ChevronDown } from 'lucide-react'
+import { damageReadout } from '../engine/damageReadout'
 import type { Event } from '../engine/rotation'
 import { fmt, stat } from './common'
 import './hits.css'
@@ -74,6 +75,7 @@ export function HitTable({ event, expanded = false }: { event: Event; expanded?:
 }
 
 function HitDetails({ event, hits }: { event: Event; hits: NonNullable<Event['segments']> }) {
+  const readout = damageReadout(event)
   const attack = hits.some((s) => s.mult > 0)
   const toughness = hits.some((s) => s.before != null || s.after != null)
   const showBreak = toughness || hits.some((s) => s.breakDamage > 0)
@@ -94,6 +96,14 @@ function HitDetails({ event, hits }: { event: Event; hits: NonNullable<Event['se
           </span>
         )}
       </div>
+      {(readout.overkill > 0 || event.supportRatio) && (
+        <p className="hint">
+          预计跳字合计 <b>{fmt(readout.total, 0)}</b>
+          {event.supportRatio ? ' · 含迷迷声援 ' + pct(event.supportRatio * 100) : ''}
+          {readout.overkill > 0 ? ' · 含过量直伤 ' + reading(readout.overkill) : ''}
+          。独立机制另计，战报成绩仍按有效扣血计算。
+        </p>
+      )}
       <div className="hits-list">
         <table aria-label={event.name + event.action + '分段结算'}>
           <thead>

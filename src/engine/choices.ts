@@ -469,6 +469,9 @@ export function asConfig(c: Config, option: Option): Config {
   const encounter = c.encounter
     ? {
         ...c.encounter,
+        initiator: team.some((m) => m.id === c.encounter?.initiator)
+          ? c.encounter.initiator
+          : undefined,
         techniques: c.encounter.techniques?.filter((id) => team.some((m) => m.id === id)),
       }
     : undefined

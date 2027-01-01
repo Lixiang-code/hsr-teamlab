@@ -40,6 +40,8 @@ export const kingBossTuning = {
   rescuePunchline: 20,
   feastAttack: 5,
   feastEnergy: 10,
+  // BattleEventConfig 20043 的面具按关卡等级修正基础速度。
+  feastBaseSpeed: 100,
   rebirthHpRatio: 1,
   hungerThreshold: 0.77,
   phaseThreeBasic: 3,
@@ -55,9 +57,12 @@ export const kingBossTuning = {
 } as const
 
 /** 王棋轮盘以本枪编号计算倍率。减炸膛率最多抵去 40 个百分点。 */
+export function kingShotMultiplier(shot: number) {
+  return 2 ** (shot - 1)
+}
 export function kingRouletteShot(shot: number, punchline: number) {
   const exponent = shot - 1
-  const multiplier = 2 ** exponent
+  const multiplier = kingShotMultiplier(shot)
   const reduction = Math.min(0.4, 0.005 * punchline)
   return {
     enemyFraction: kingBossTuning.playerShotHp * multiplier,
@@ -132,7 +137,7 @@ function gluttonyStage(
       ? '等级 120，一波三阶段。前 300 行动值为首轮，500 行动值内完成绝境目标。入场全队损失 70% 生命，最快两人降速 20%，最慢一人提速 15%。敌方 20 层鳞甲每层减伤 3%，每次受击后移除一层，首领转阶段重置。'
       : '等级 100，一波三阶段。前 300 行动值为首轮，按 6、4、2 轮达成王棋星级。入场全队损失 50% 生命，最快一人降速 20%，最慢一人提速 15%。剩余 4 轮起每轮额外增伤 50%。',
     caveat:
-      '按骑士关已完成计算，轮盘使用自动停枪规则。首领连续开枪的逐枪插队、同一行动值内的事件顺序及召唤物缩放继承仍需实录校准。',
+      '按骑士关已完成计算，自动战斗按生命停枪，极限搜索可尝试首轮冒险开枪。首领连续开枪的逐枪插队、同一行动值内的事件顺序及召唤物缩放继承仍需实录校准。',
     openingHpLoss: hard ? 0.7 : 0.5,
     fastestCount: hard ? 2 : 1,
     armor: hard ? 20 : 0,
@@ -254,6 +259,17 @@ type KingTarget = { instance: number; phase: number }
 
 export class KingRules {
   private readonly balance = emptyKingBalance()
+  firstShots?: number
+  holdMagic = false
+  deferOvertake = false
+  // 当次出手的计伤快照与实时领先状态分开。
+  attackPunch?: number
+  controlFinish(hp: number, max: number) {
+    return this.beforeFeast && hp <= max * 0.08
+  }
+  get beforeFeast() {
+    return this.phase === 2 && this.balance.revivals === 0
+  }
   // 负债占用生命产生流失，不是另一次攻击。只登记实际被挤掉的当前生命。
   recordDebtLoss(amount: number) {
     this.balance.debtLoss += amount
@@ -272,7 +288,16 @@ export class KingRules {
   healthBalance(remaining: number): KingBalance {
     return { ...this.balance, remaining }
   }
-  copyArmor(oldId: number, newId: number) {
+  // 普通手只是暂时离场。槽位的新实例用于战报，持续中的欢愉负面效果仍归原手。
+  private readonly markOwners = new Map<number, number>()
+  markOwner(instance: number) {
+    return this.markOwners.get(instance) ?? instance
+  }
+  carryMarks(oldId: number, newId: number) {
+    this.markOwners.set(newId, this.markOwner(oldId))
+  }
+  restoreHand(oldId: number, newId: number) {
+    this.carryMarks(oldId, newId)
     this.armor.set(newId, this.armor.get(oldId) ?? this.stage.armor)
   }
   private readonly armor = new Map<number, number>()
@@ -326,6 +351,7 @@ export class KingRules {
     this.phase = phase
     this.phaseEpoch++
     this.armor.clear()
+    this.markOwners.clear()
   }
 
   beforeAttack() {

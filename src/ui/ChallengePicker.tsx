@@ -38,7 +38,7 @@ function name(s: Stage) {
   if (s.peak) return '第 ' + s.peak.period + ' 期 · ' + s.peak.title
   return s.name.split(' · ')[0].replace(/其四$/, '')
 }
-export function challengeLabel(a: PartyActions) {
+export function challengeLabel(a: Pick<PartyActions, 'cfg'>) {
   const s = activeStage(a.cfg)
   if (!s) return a.cfg.encounter ? '自定义实战' : '固定单靶'
   if (s.neutral) return s.name
@@ -135,7 +135,13 @@ export function ChallengePicker({ a }: { a: PartyActions }) {
       tactic: undefined,
       enemyLevel: 95,
       cycles: 3,
-      encounter: fixed ? undefined : { ...defaultEncounter(), techniques: cfg.encounter?.techniques },
+      encounter: fixed
+        ? undefined
+        : {
+            ...defaultEncounter(),
+            initiator: cfg.encounter?.initiator,
+            techniques: cfg.encounter?.techniques,
+          },
     })
   }
   return (

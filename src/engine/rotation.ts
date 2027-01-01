@@ -1,5 +1,6 @@
 import { beginWarehouse, markWarehouse, warehouse } from './warehouse'
 import { TacticBattle, type TacticTrace } from './tacticBattle'
+import { setEntry } from './opening'
 import { tacticMatches } from './tactic'
 import type { RoleMeter } from './roleMeter'
 import type { OrderTrace } from './orderTrace'
@@ -20,6 +21,7 @@ import {
   asAxiomEffects,
 } from './challengeAS'
 import { segments4 } from './segments4'
+import { moon } from './enemyActions4'
 import { Planarcadia, type FourthMove } from './planarcadia'
 import { segments3 } from './segments3'
 import { Amphoreus, specialResource, type Extra3, type Move3 } from './amphoreus'
@@ -65,6 +67,7 @@ import { resolveHits, type HitRecord, type ObserveCrit } from './hits'
 import { Enhanced } from './enhanced'
 import { applies } from './equipment'
 import type { Config, Unit } from './model'
+import type { ReplayInputs } from './replayInputs'
 import { candidates, decide, trainingCandidates, type Policy } from './strategy'
 
 // damage 含本次触发的附伤；extraOwner 为受福者槽位。hits/crits 仅统计主攻击。
@@ -101,6 +104,7 @@ export type Event = {
   frame?: Frame
   // 固定单靶没有战场快照，只在阿哈升格生效期间补记该状态。
   fixedElationUp?: boolean
+  supportRatio?: number
   segments?: HitRecord[]
   targets?: TargetHit[]
   approximateHits?: boolean
@@ -238,6 +242,10 @@ export function run(
   observe?: OrderTrace,
   decisions?: TacticTrace,
 ) {
+  if (cfg.tactic?.opening && tacticMatches(cfg.tactic, cfg) && cfg.encounter) {
+    cfg = setEntry(cfg, cfg.tactic.opening)
+    if (decisions) decisions.changed++
+  }
   if (cfg.warehouse || warehouse(cfg)) cfg = beginWarehouse(cfg)
   const scene = cfg.encounter
   if (observeCrit && (scene || expectation)) throw new Error('逐段暴击统计只支持固定靶的实际伤害路径')
@@ -261,7 +269,12 @@ export function run(
     ...cfg,
     cycles,
     seed: n ? (cfg.seed ^ 0x5fab58ef) >>> 0 : cfg.seed,
-    encounter: { ...scene, waves: [scene.waves![n]], techniques: n ? [] : scene.techniques },
+    encounter: {
+      ...scene,
+      waves: [scene.waves![n]],
+      initiator: n ? undefined : scene.initiator,
+      techniques: n ? [] : scene.techniques,
+    },
   })
   const a = simulate(
     part(0, cfg.cycles),
@@ -389,6 +402,33 @@ export function run(
     })),
   }
 }
+// 单场取证入口。正式配置、搜索策略和排行榜没有录像输入字段。
+export function replayBattle(
+  cfg: Config,
+  team: Unit[],
+  policy: Policy,
+  sample: number,
+  inputs: ReplayInputs,
+  trace = true,
+) {
+  if (!cfg.encounter || cfg.encounter.moc?.separate) throw new Error('条件回放需使用连续实战配置')
+  return simulate(
+    cfg,
+    team,
+    policy,
+    sample,
+    trace,
+    false,
+    undefined,
+    undefined,
+    0,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    inputs,
+  )
+}
 function simulate(
   cfg: Config,
   team: Unit[],
@@ -403,6 +443,7 @@ function simulate(
   meter?: RoleMeter,
   observe?: OrderTrace,
   decisions?: TacticTrace,
+  inputs?: ReplayInputs,
 ) {
   // 固定单靶的解析模型只处理角色自身直伤，不创建队友追击和独立召唤物。
   if (!cfg.encounter && team.some((x) => x.exRank))
@@ -429,9 +470,9 @@ function simulate(
         p: {
           ...u.p,
           ...(u.p.skill
-            ? { skill: mainMultiplier(u.id, u.eidolon ?? 0, 'skill', true) }
+            ? { skill: mainMultiplier(u.id, u.eidolon ?? 0, 'skill', true, u.training) }
             : u.p.skillHp
-              ? { skillHp: mainMultiplier(u.id, u.eidolon ?? 0, 'skill', true) }
+              ? { skillHp: mainMultiplier(u.id, u.eidolon ?? 0, 'skill', true, u.training) }
               : {}),
         },
       }))
@@ -893,7 +934,7 @@ function simulate(
             if (x.damage > 0) talentDamage(i, '忍具削韧', x.damage, true)
             else if (x.loss) log(i, '天赋削韧', '忍具额外削韧 ' + x.loss, '敌方')
           },
-          bonus: (i, name, ratio, kind, add = 0, element = team[i].c.element) => {
+          bonus: (i, name, ratio, kind, add = 0, element = team[i].c.element, hitBroken) => {
             if (!fight?.hp) return
             const p = offensive(i),
               isBreak = kind === 'break',
@@ -930,7 +971,8 @@ function simulate(
                 critExtra,
                 bonus: isBreak ? 0 : p.bonus + r.bonus + allyBonus[i],
                 weaken: isBreak ? 0 : conditions?.weak(i),
-                broken: broken(),
+                broken: hitBroken ?? broken(),
+                ignoreToughnessReduction: !isBreak && fight?.ignoreToughnessReduction,
               }),
               isBreak,
             )
@@ -954,6 +996,8 @@ function simulate(
       team,
       fight,
       {
+        supportTarget: (i) => inputs?.[fight?.wave ?? 1]?.[i]?.[states[i].ord]?.support,
+        protocolCD: () => district?.protocolCD ?? 0,
         fillStacks: (i) => modern?.readyUlt(i),
         charge,
         scaled,
@@ -1000,6 +1044,7 @@ function simulate(
               resistance: effectiveRes(i, el) - x.pen,
               vulnerability: vuln(el),
               broken: broken(),
+              ignoreToughnessReduction: fight?.ignoreToughnessReduction,
             }),
             false,
           )
@@ -1046,7 +1091,7 @@ function simulate(
             fight.onShatter()
             load.onBreak(i)
           }
-          if (x.damage > 0) talentDamage(i, '共舞 · 固定削韧', x.damage, true)
+          if (x.damage > 0) talentDamage(i, '共舞 · 固定削韧', x.damage, true, 0, el === '物理')
           else if (x.loss) log(i, '天赋削韧', '共舞 · 固定削韧 ' + x.loss, '敌方')
         },
       },
@@ -1064,6 +1109,7 @@ function simulate(
       team,
       fight,
       {
+        relay: tactic ? cfg.tactic?.relay : undefined,
         speed,
         atk: (i) => offensive(i).atk,
         cd: (i) => offensive(i).cd,
@@ -1081,7 +1127,10 @@ function simulate(
         },
         clean: (i, j) => cleanse.clean(i, j),
         note,
-        settled: (reason) => log(4, '阿哈结算', reason, '全队'),
+        settled: (reason, natural) => {
+          if (natural) tactic?.naturalShowSettled(states, av)
+          log(4, '阿哈结算', reason, '全队')
+        },
         punch: (n) => {
           climate?.punchline(n)
           fight?.fiction?.punchline(n, av)
@@ -1092,10 +1141,19 @@ function simulate(
             if (b && b.turns > 0 && b.turns < 99 && !['mei', 'meiUlt'].includes(key)) b.turns++
           }
         },
+        overtake:
+          fight?.king?.stage.id === 'king-48-normal' && cfg.encounter?.rules?.kingThirdCredit
+            ? (defer) => {
+                if (!fight?.king || fight.bossPhase !== 3) return
+                fight.king.deferOvertake = defer
+                fight.boss.syncKing(bossHooks())
+              }
+            : undefined,
         finishShow: () => fight?.boss.aha4(bossHooks()),
         truth: (i, name, n, loss) => talentDamage(i, name, n, false, loss ? 0 : 'true'),
         direct: (i, name, n) => dealCard(i, name, n, false),
-        add: (i, name, n, profile, loss) => dealCard(i, name, n, true, profile, loss),
+        add: (i, name, n, profile, loss, hitBroken) =>
+          dealCard(i, name, n, true, profile, loss, hitBroken),
       },
       load,
       states,
@@ -1115,7 +1173,15 @@ function simulate(
       fight.navigatorFrame = () => district?.navigatorFrame()
     }
   }
-  function dealCard(i: number, name: string, n: number, joy: boolean, profile = i, loss = 0) {
+  function dealCard(
+    i: number,
+    name: string,
+    n: number,
+    joy: boolean,
+    profile = i,
+    loss = 0,
+    hitBroken?: boolean,
+  ) {
     if (!alive(i) || fight?.targetGone || fight?.done) return
     const x = offensive(i),
       borrowed = profile === i ? x : offensive(profile),
@@ -1147,9 +1213,10 @@ function simulate(
           enemyLevel: cfg.enemyLevel,
           fixedBroken: false,
           repeat: true,
-          shred: shred(i) + x.ignore + (g?.ignore ?? 0),
+          elationOnly: g,
+          shred: shred(i) + x.ignore,
           resistance: effectiveRes(i) - borrowed.pen,
-          vulnerability: vuln(element) + (g?.vulnerability ?? 0),
+          vulnerability: vuln(element),
           raw: n,
           mult: 0,
           atk: 0,
@@ -1218,7 +1285,8 @@ function simulate(
               vuln(team[i].c.element) +
               (g?.vulnerability ?? 0) +
               (fight?.asId && joy ? asDamageTaken(fight.asId, 'elation') : 0),
-            broken: broken(),
+            broken: hitBroken ?? broken(),
+            ignoreToughnessReduction: fight?.ignoreToughnessReduction,
           })
     const before = fight?.dealt ?? total
     talentDamage(i, name, amount, false, tag.additional | (joy ? tag.elation : 0))
@@ -1422,6 +1490,10 @@ function simulate(
       skillPoints: () => sp,
       locked: (j) => fight.foes.some((x) => x.hp > 0 && x.lock === j && x.grip < 0),
       selectable: (j) => !fight.boss.gripped(j),
+      halfHpReduction:
+        rules?.pearlPerHit !== false && district && team.some((u) => u.id === '1503')
+          ? () => district?.pearlReduction ?? 0
+          : undefined,
       damageReduction: (i) =>
         (fight.peak?.mitigation(i) ?? 0) +
         (district?.reduce(i) ?? 0) +
@@ -1834,7 +1906,7 @@ function simulate(
   }
   function memoStats(i: number, m: import('./memosprite').Spirit, basic: boolean) {
     const panel = era!.memoPanel(m, basic)
-    panel.bonus += memoTeamBonus()
+    panel.bonus += memoTeamBonus() + (district?.flagBonus ?? 0)
     if (fight?.peak) {
       panel.bonus += fight.peak.bonus(fight, i, basic ? 'basic' : 'skill')
       panel.cd += fight.peak.cd(true)
@@ -1877,7 +1949,7 @@ function simulate(
     )
     if (states[i].energy > before) fight?.boss.lockRelease3?.(i, states[i].energy - before)
     era?.energy(i, states[i].energy - before)
-    district?.energy(i, states[i].energy - before)
+    district?.energy(i, states[i].energy - before, before)
     if (team[i].id === '1310' && before < team[i].cap && states[i].energy >= team[i].cap) {
       for (let r = 0; r < 16 && cleanse.clean(i, i); r++) {}
     }
@@ -1917,7 +1989,14 @@ function simulate(
       (fight && four(team[i], '116') ? Math.min(3, fight.activeDots) * 6 : 0)
     )
   }
-  function tickDamage(i: number, ratio: number, limit: number, byDef = false, effect = '') {
+  function tickDamage(
+    i: number,
+    ratio: number,
+    limit: number,
+    byDef = false,
+    effect = '',
+    hitBroken?: boolean,
+  ) {
     const u = team[i],
       p = offensive(i, 'dot')
     const elem =
@@ -1953,7 +2032,7 @@ function simulate(
       critExtra: 0,
       resistance: effectiveRes(i, elem) - p.pen - (fight?.peak?.choice === 22 ? 40 : 0),
       vulnerability: vuln(elem, 'dot') + fight!.dotVulnerability + load.dotVulnerability(i),
-      broken: broken(),
+      broken: hitBroken ?? broken(),
     })
   }
   function log(
@@ -2164,7 +2243,7 @@ function simulate(
     }
   }
   // 结界的额外物理持续伤害共用单次攻击上限。海洋之诗的特殊触发不遍历目标身上的持续状态。
-  function zoneEcho(effect: string, trigger: string, hits = 1) {
+  function zoneEcho(effect: string, trigger: string, hits = 1, afterHitBroken?: readonly boolean[]) {
     if (!fight || !era) return
     const target = fight.foe.instance
     for (let j = 0; j < hits; j++) {
@@ -2176,7 +2255,7 @@ function simulate(
         [
           {
             slot: echo.slot,
-            damage: tickDamage(echo.slot, echo.ratio, Infinity, false, name),
+            damage: tickDamage(echo.slot, echo.ratio, Infinity, false, name, afterHitBroken?.[j]),
             effect: name,
           },
         ],
@@ -2192,7 +2271,7 @@ function simulate(
       if (fight.targetGone) break
       const value = tick.damage * (ice ? 1 : (era?.dotFactor ?? 1))
       const dmg = fight.deal(
-        ice ? 'breakDamage' : 'dot',
+        ice ? 'breakDamage' : tick.fromBreak && tick.effect === '裂伤' ? 'breakBleed' : 'dot',
         value,
         av,
         false,
@@ -2263,6 +2342,7 @@ function simulate(
   ) {
     if (!alive(i) || fight?.done) return
     // 决策快照仅记录可自主选择的动作。被动追击与受控强制行动不计作自动判断。
+    const observed = inputs?.[fight?.wave ?? 1]?.[i]?.[states[i].ord]
     const armorEpoch = fight?.king?.beforeAttack()
     const decision =
       trace && !follow && !/^(怒噪|嘲讽|支配|言灵)/.test(reason)
@@ -2393,6 +2473,10 @@ function simulate(
           (j) => j !== undefined && !fight.boss.immune(j),
         ).length
         reason += ' · 扩散覆盖 ' + covered + ' 名'
+      }
+      if (observed?.target !== undefined && forcedIndex === undefined) {
+        if (!fight.selectable().includes(observed.target)) throw new Error('录像指定目标已离场')
+        target = observed.target
       }
       focus(target)
       if (team[i].id === '1112' && attack === 'skill' && target !== fight.debtIndex) {
@@ -2689,6 +2773,7 @@ function simulate(
     let hadSuper = false
     life?.before(i, attack)
     if (attackExpected && cleanse.before(i, attack)) special?.dispelled(i)
+    if (inputs) load.observedTrap = observed?.trap
     if (!sprite)
       load.before(i, gearAction, attackExpected, third?.traps !== undefined ? 'basic' : attack)
     if (id === '1321' && ult) load.weakness(i)
@@ -2769,19 +2854,31 @@ function simulate(
         (dragonRank ? current.basic : 0) +
         (fight?.damageBonus(id, attack, id === '1305' ? debuffs() : 0) ?? 0)
     let spins = 0
+    const weightBonus = sprite?.buff.bonusOf('惩戒') ?? 0
+    // 迷迷自然回合的弹射与收尾共用起手面板，结算后仍正常叠层。
+    const snapshotWeight = sprite?.id === '8007' && third?.pattern?.firstBounce
+    const weight =
+      special && fight?.slots['1004'] !== undefined
+        ? {
+            triggered: false,
+            gain:
+              snapshotWeight || (sprite ? weightBonus >= 100 : special.weightStacks(i) >= 10) ? 0 : 10,
+            active: () => special.weightActive,
+          }
+        : undefined
     const stageHits =
       skill && fight && (id === '1108' || id === '1004')
-        ? new Map<number, { n: number; slowed: boolean; wind: number; killer?: number }>()
+        ? new Map<number, { n: number; slowHits: number[]; wind: number; killer?: number }>()
         : undefined
     const windBySlot = trace && id === '1108' && skill ? [0, 0, 0, 0] : undefined
     let windTotal = 0
-    function onSegment() {
+    function onSegment(trapDelta: number) {
       if (!stageHits || !fight || !special) return 0
-      const rec = stageHits.get(fight.index) ?? { n: 0, slowed: false, wind: 0 }
+      const rec = stageHits.get(fight.index) ?? { n: 0, slowHits: [], wind: 0 }
       stageHits.set(fight.index, rec)
       const k = rec.n++
       if (id === '1004') {
-        if (special.slowed || slow.turns > 0) rec.slowed = true
+        if (special.slowed || slow.turns > 0) rec.slowHits.push(trapDelta)
         if (!fight.targetGone) special.applyWeltSlow(i, k)
         return 0
       }
@@ -2874,9 +2971,9 @@ function simulate(
         teamLevel: 80,
         enemyLevel: cfg.enemyLevel,
         fixedBroken: cfg.broken,
+        elationOnly: joyEffects,
         shred:
           shred(i) +
-          (joyEffects?.ignore ?? 0) +
           (sprite ? (axiom?.memospriteIgnore ?? 0) : 0) +
           (third?.ignore4 ?? 0) +
           current.ignore +
@@ -2885,7 +2982,6 @@ function simulate(
         vulnerability:
           vuln(hitElement) +
           (joy ? 0 : (district?.basicVuln(gearAction) ?? 0)) +
-          (joyEffects?.vulnerability ?? 0) +
           (isFua ? (climate?.loss(4) ?? 0) : 0) +
           (isFua && fight?.activeDebt ? pct(team[fight.slots['1112']], 'skill', 1) : 0),
         prepare3: perHit?.prepare3,
@@ -2897,6 +2993,10 @@ function simulate(
         breakAmp: undefined,
         refreshBreak: undefined,
         prepare: modern?.prepare(i, attack),
+        afterHitBroken: mod?.afterHitBroken,
+        weight,
+        observed,
+        supportRatio: third?.pattern?.orbit ? era?.supportRatio(i) : undefined,
         onSegment: stageHits ? onSegment : undefined,
         weltAtStart: hadSlow,
         weltSlowed:
@@ -2998,6 +3098,7 @@ function simulate(
             ? 0
             : Infinity
         const plan = segments2(id, attack, {
+          training: u.training,
           eidolon: u.eidolon,
           initialToughness,
           efficiency: (100 + input.efficiency) * (fight?.boss.resonance() ? 3 : 1) - 100,
@@ -3031,6 +3132,8 @@ function simulate(
                   gearAction,
                   id === '8001' && has(u, 4) ? (fight.gauge.broken ? 25 : 0) : (destructive?.crit ?? 0),
                 )
+            // 每个目标可能有不同的菇菇易伤层数。选中该目标后读取，与普通易伤保持一致。
+            const targetJoy = joy ? district?.joyStats(i) : undefined
             const diff =
               third?.flat !== undefined || third?.hpScale || id === '1304' ? 0 : stats.atk - current.atk
             return {
@@ -3053,9 +3156,9 @@ function simulate(
                   current.bonus +
                   fight.damageBonus(id, attack, id === '1305' ? debuffs() : 0) -
                   baseBoost,
+              elationOnly: targetJoy,
               shred:
                 shred(i) +
-                (joyEffects?.ignore ?? 0) +
                 (sprite ? (axiom?.memospriteIgnore ?? 0) : 0) +
                 (third?.ignore4 ?? 0) +
                 stats.ignore +
@@ -3064,7 +3167,6 @@ function simulate(
               vulnerability:
                 vuln(hitElement) +
                 (joy ? 0 : (district?.basicVuln(gearAction) ?? 0)) +
-                (joyEffects?.vulnerability ?? 0) +
                 (isFua ? (climate?.loss(4) ?? 0) : 0) +
                 (isFua && fight.activeDebt ? pct(team[fight.slots['1112']], 'skill', 1) : 0),
               silverBox: boxSnapshot(),
@@ -3168,6 +3270,7 @@ function simulate(
           resistance: effectiveRes(blessed, '雷'),
           vulnerability: vuln(),
           broken: broken(),
+          ignoreToughnessReduction: fight?.ignoreToughnessReduction,
         })
         observeCrit?.(blessed, dealt, source.rate, lightCD, crit, false, av)
         return dealt
@@ -3420,6 +3523,10 @@ function simulate(
       triggered: ReturnType<Specialists['after']> | undefined
       detonation: number
     }[] = []
+    if (weight?.triggered) {
+      if (sprite) sprite.buff.set('惩戒', 2, { bonus: Math.min(100, weightBonus + 10) })
+      else special?.gainWeight(i)
+    }
     const affected = area ?? [
       {
         index: mainIndex,
@@ -3442,6 +3549,7 @@ function simulate(
         ? affected.map((t) => ({
             index: t.index,
             instance: fight.foes[t.index].instance,
+            afterHitBroken: third?.afterHitBroken?.[t.index],
             hits: third?.oceanBasic && t.damage > 0 ? (rules?.oceanPerHit ? t.count : 1) : 0,
             extra: oceanExtra && t.index === mainIndex,
           }))
@@ -3471,7 +3579,7 @@ function simulate(
         t.wasSlow,
         !!follow?.asSkill,
         !!order,
-        id === '1004' ? stageHits?.get(t.index)?.slowed : undefined,
+        id === '1004' ? stageHits?.get(t.index)?.slowHits : undefined,
       )
       energy += triggered?.plus ?? 0
       results.push({
@@ -3553,16 +3661,29 @@ function simulate(
     focus(mainIndex)
     const additions: NonNullable<Event['additions']> = []
     let ordinal = 2000
-    function append(source: string, base: number, boost = 0, extraCD = 0, mask = tag.additional) {
+    function append(
+      source: string,
+      base: number,
+      boost = 0,
+      extraCD = 0,
+      mask = tag.additional,
+      trapDelta = 0,
+    ) {
       if (base <= 0 || fight?.done || fight?.targetGone) return
+      // 瓦尔特的独立附伤不继承歼破的战技专属暴伤，读取它对应的命中段减防。
       const extraStats =
-        (id === '1103' && source === '触电附伤') || (fight?.multiple && fight.index !== mainIndex)
-          ? offensive(i, gearAction)
-          : current
+        id === '1004'
+          ? offensive(i)
+          : (id === '1103' && source === '触电附伤') || (fight?.multiple && fight.index !== mainIndex)
+            ? offensive(i, gearAction)
+            : current
       const shared =
         (id === '1212' && source === '镜流 · 星魂 1' && rules?.jingliuSharedCrit) ||
         (id === '1105' && source === '医者仁心' && rules?.natashaSharedCrit)
-      const independent = roll(cfg.seed, sample, +id, s.ord, ordinal++) < extraStats.rate
+      const choice = ordinal++
+      const independent =
+        observed?.additionalCrits?.[choice - 2000] ??
+        roll(cfg.seed, sample, +id, s.ord, choice) < extraStats.rate
       const crit = shared ? !!immediate?.firstCrit : independent
       const n = direct({
         raw: base,
@@ -3571,10 +3692,11 @@ function simulate(
         critExtra: (extraStats.cd + extraCD) * (expectation ? extraStats.rate : crit ? 1 : 0),
         level: 80,
         enemy: cfg.enemyLevel,
-        shred: shred(i) + current.ignore,
-        resistance: effectiveRes(i) - pen - current.pen,
+        shred: shred(i) + extraStats.ignore - (id === '1004' ? load.trapDelta(i) - trapDelta : 0),
+        resistance: effectiveRes(i) - pen - extraStats.pen,
         vulnerability: vuln(u.c.element),
         broken: broken(),
+        ignoreToughnessReduction: fight?.ignoreToughnessReduction,
       })
       const crosses = !!fight && fight.hp > fight.target.hp / 2
       const actual = fight
@@ -3626,7 +3748,14 @@ function simulate(
       for (const hit of results) {
         focus(hit.index)
         for (const part of hit.triggered?.extra ?? [])
-          append(part.name, ((atk + freshAttack(i, prevGauge === 0)) * part.mult) / 100, part.bonus)
+          append(
+            part.name,
+            ((atk + freshAttack(i, prevGauge === 0)) * part.mult) / 100,
+            part.bonus,
+            0,
+            tag.additional,
+            part.trapDelta,
+          )
       }
       focus(mainIndex)
       for (const entry of indirect) {
@@ -3785,6 +3914,7 @@ function simulate(
           (id === '1107' && skill && !!area?.some((t) => t.count > 1)) ||
           undefined,
         targets: indirect.length ? recordedArea?.concat(indirect) : recordedArea,
+        ...(era?.supportRatio(i) && !sprite ? { supportRatio: era.supportRatio(i) } : {}),
         segments: immediate?.segments,
         split: immediate?.split,
         crits,
@@ -3908,7 +4038,7 @@ function simulate(
       for (const hit of ocean) {
         if (fight.foes[hit.index]?.instance !== hit.instance) continue
         focus(hit.index)
-        if (hit.hits) zoneEcho('海洋之诗', '昔涟强化普攻', hit.hits)
+        if (hit.hits) zoneEcho('海洋之诗', '昔涟强化普攻', hit.hits, hit.afterHitBroken)
         if (hit.extra && fight.foe.instance === hit.instance) zoneEcho('海洋之诗', '昔涟 · 停云赐福')
       }
       focus(mainIndex)
@@ -3973,6 +4103,7 @@ function simulate(
     amount: number,
     isBreak: boolean,
     mask: number | 'true' = isBreak ? 0 : tag.additional,
+    physicalBreak = false,
   ) {
     if (fight?.done || fight?.targetGone || amount <= 0 || !alive(i)) return 0
     if (!isBreak && mask !== 'true' && life?.polluxStruggling(i)) amount *= 0.1
@@ -3980,7 +4111,13 @@ function simulate(
       ? amount
       : mask === 'true'
         ? fight.dealTrue(amount, av)
-        : fight.deal(isBreak ? 'breakDamage' : 'direct', amount, av, false, mask)
+        : fight.deal(
+            physicalBreak ? 'physicalBreak' : isBreak ? 'breakDamage' : 'direct',
+            amount,
+            av,
+            false,
+            mask,
+          )
     if (isBreak && actual > 0) load.breakDamage(i)
     states[i].damage += actual
     total = fight ? fight.dealt : total + actual
@@ -4129,12 +4266,17 @@ function simulate(
       }
       const job =
         fate?.next((j) => alive(j) && !engaged(j) && !era?.absent(j)) ??
+        // 记忆主开大时，先完成技能本身的迷迷伤害，再释放由此触发的裁决。
+        (district?.queuedAssist && era?.queuedMemoUltimate ? era.next() : undefined) ??
         district?.next() ??
         era?.next() ??
         dest?.next() ??
         enhancement?.next(fight) ??
         fight?.next() ??
         modern?.next()
+      // 取队列时可能已在回调中用附伤击空血条。插大前的自然回合尚未出手，
+      // 先完成转阶段，避免提前扣除回合效果并让同一个人再次入场。
+      if (!job && beforeAction >= 0 && fight?.pendingPhase && life!.anyAlive()) continue
       if (!job) return
       if (
         (era?.absent(job.slot) || engaged(job.slot)) &&
@@ -4242,7 +4384,10 @@ function simulate(
           team[carry].p.role !== '生存'
         )
           continue
-        if (tactic?.hold(i, states, av)) continue
+        const planned = inputs?.[fight?.wave ?? 1]?.[i]?.[states[i].ord]
+        if (inputs && (planned?.action !== 'ult' || av < (planned.notBefore ?? 0))) continue
+        if (planned?.afterCast && states[planned.afterCast[0]].ord < planned.afterCast[1]) continue
+        if (tactic?.hold(i, states, av, beforeAction)) continue
         if (decisions && fight) decisions.cast(i, av, fight, states, team)
         used = true
         cast(
@@ -4269,9 +4414,16 @@ function simulate(
           care,
           shortUlt,
         )
+        if (u.id === '1505') district?.finishFoxWindow()
+        followUps()
+        district?.applyNavigatorTechnique()
+        if (tactic?.aidAfterUlt(i)) fight?.boss.tryKingAid(bossHooks())
+      }
+      if (!used) {
+        district?.applyNavigatorTechnique()
+        if (!district?.finishFoxWindow()) return
         followUps()
       }
-      if (!used) return
     }
     throw new Error('终结技结算异常循环')
   }
@@ -4413,8 +4565,9 @@ function simulate(
     return {
       av,
       afflictions: conditions!,
-      punch: (n: number) => district?.punch(n),
-      punchTotal: () => district?.clock.punch ?? 0,
+      punch: (n: number) => district?.punch(n, false, true),
+      punchTotal: () =>
+        (fight?.king?.deferOvertake ? district?.punchCount : district?.clock.punch) ?? 0,
       extraAha: (n: number) => district?.clock.extra(n, '首领机制'),
       sp: () => sp,
       barrier4: (i: number, consume: boolean) => (consume ? barrier.delete(i) : barrier.has(i)),
@@ -4457,6 +4610,7 @@ function simulate(
       spawn,
       note: (key: string, message: string) => clock?.add(key, message),
       advance: (i: number, pct: number) => initiative.advance(i, pct),
+      advanceAll: (pct: number) => initiative.advanceAll(pct),
       heroBarrier: (i: number) => barrier.add(i),
       heroBonus: (i: number, value: number, turns: number) =>
         buff(i, 'sculpture', { turns, bonus: value }),
@@ -4649,12 +4803,22 @@ function simulate(
       const boss = (fight.foe.pool?.controller ?? fight.foe).brain as BossBrain
       fight.peak?.phase()
       fight.king?.phaseStart(boss.phase)
+      const carryMarks =
+        fight.king?.stage.id === 'king-48-normal' &&
+        boss.phase === 3 &&
+        cfg.encounter?.rules?.kingThirdMarks
+      if (carryMarks) fight.king!.carryMarks(x.instance, fight.foe.instance)
       district?.limitHP(true, fight.king ? x : undefined)
       note?.('首领转阶段', fight.name + ' · 第 ' + boss.phase + ' 阶段，累计行动值不重置')
       log(
         4,
         '首领转阶段',
-        '第 ' + boss.phase + ' / ' + boss.maxPhase + ' 阶段 · 恢复生命与韧性，清除旧阶段负面',
+        '第 ' +
+          boss.phase +
+          ' / ' +
+          boss.maxPhase +
+          ' 阶段 · 恢复生命与韧性，' +
+          (carryMarks ? '保留欢愉标记的原有回合' : '清除旧阶段负面'),
         '自身',
       )
       if (fight.foe.splitPending) {
@@ -4848,6 +5012,7 @@ function simulate(
             resistance: effectiveRes(misha) - p.pen,
             vulnerability: vuln(),
             broken: broken(),
+            ignoreToughnessReduction: fight?.ignoreToughnessReduction,
           }),
           false,
         )
@@ -4871,6 +5036,7 @@ function simulate(
             resistance: effectiveRes(a),
             vulnerability: vuln(),
             broken: broken(),
+            ignoreToughnessReduction: fight?.ignoreToughnessReduction,
           }),
           false,
         )
@@ -4892,7 +5058,19 @@ function simulate(
           log(4, '引擎狭缝', detail, '自身')
         }
       }
-      if (opening.skip || frozen || modern?.frozen || legacy?.frozen()) {
+      const skip = opening.skip || frozen || modern?.frozen || legacy?.frozen()
+      if (fight.target.enemyId === moon && (opening.recovered || (!skip && !hold))) {
+        // 神颅被动 OnAllowAction / OnEndBreak 只处理本体召唤物。未击破的手保留残韧。
+        const hooks = bossHooks()
+        for (const [j, child] of fight.foes.entries()) {
+          if (child.owner !== fight.foe.instance || child.hp <= 0) continue
+          const wasBroken = child.gauge.broken
+          child.gauge.clearControlAndBreak()
+          hooks.clearControl(j)
+          if (wasBroken) note?.('神颅行动', child.profile?.name + ' 解除击破并恢复韧性')
+        }
+      }
+      if (skip) {
         if (fight.interrupt()) clock?.add('打断蓄力', fight.name + ' · 冻结')
         cursor.gap = shift(10000, 50)
         log(4, '跳过行动', '冻结解除 · 下次行动提前 50%', '自身')
@@ -4991,6 +5169,7 @@ function simulate(
   function drain() {
     // 追击可改变能量和后续技能条件。所有已触发事件都在当前时点处理，不推进 AV。
     followUps()
+    if (tactic?.takeAidWindow(states)) fight?.boss.tryKingAid(bossHooks())
     ults()
     if (modern)
       for (let guard = 0; guard < 8; guard++) {
@@ -5016,10 +5195,11 @@ function simulate(
               ? !!era?.skill(i, sp, smart)
               : sp > 0 && u.p.skill > 0
           cast(i, skill ? 'skill' : 'basic', x.label + ' · 额外回合', undefined, -1, false, true)
-          followUps()
+          if (!fight?.king?.deferOvertake) followUps()
+          district.endExtra()
+          if (x.pearl) followUps()
           ults()
-        }
-        district.endExtra()
+        } else district.endExtra()
       }
     // 再现不重置本人自然回合，也不打断为可插入终结技的新窗口。
     while (extraTurns > 0 && fight && !fight.done) {
@@ -5158,7 +5338,10 @@ function simulate(
       // 使用者先交出本回合的出手机会。拓星者归入姬子名下，额外回合不重置路程，不重跑进入行动。
       const beforeAssist = trace ? s.energy : 0,
         spBefore = sp
-      const request = conditions?.forced(i) === undefined && district?.askAssist(i)
+      const scheduled = inputs?.[fight?.wave ?? 1]?.[i]?.[states[i].ord]
+      const request =
+        conditions?.forced(i) === undefined &&
+        district?.askAssist(i, inputs ? !!scheduled?.assist : undefined)
       if (request) {
         if (s.firstOrder < 0) s.firstOrder = naturalOrder
         naturalOrder++
@@ -5315,6 +5498,10 @@ function simulate(
               ? healCast
               : life.skillTarget(i, smart)
             : -1
+        if (scheduled?.action === 'basic' || scheduled?.action === 'skill') {
+          d.skill = scheduled.action === 'skill' && (u.p.skillCost ?? 1) <= sp
+          d.reason = '实战记录'
+        }
         const forced = conditions?.forced(i)
         const options = fight?.livingEnemies() ?? []
         const forcedIndex =
@@ -5485,9 +5672,71 @@ function simulate(
     clock?.add('离开行动', u.c.name + ' · 本回合结束')
   }
   function openTechniques(nextWave = false) {
-    if (!fight || !special || !cfg.encounter?.techniques?.length) return
-    const plans = openingPlans(team, cfg.encounter.techniques)
+    if (!fight || !special || !cfg.encounter) return
+    const { initiator, techniques: active = [] } = cfg.encounter
+    if (!active.length && !initiator) return
+    const plans = openingPlans(team, active)
+    const battle = fight
+    function openingLoss(i: number, toughness: number, ignore: number, ignoreWeakness = false) {
+      const u = team[i],
+        id = u.id
+      let instant = 0
+      if (
+        toughness > 0 &&
+        !battle.done &&
+        !battle.targetGone &&
+        !battle.boss.locked() &&
+        battle.passives.canReduce()
+      ) {
+        const brokenHit = battle.gauge.apply({
+          id,
+          slot: i,
+          element: u.c.element,
+          action: 'basic',
+          baseLoss: toughness * (battle.boss.resonance() ? 3 : 1),
+          efficiency: efficiencyBonus + (modern?.breaking(i, 'basic', impact(i)).efficiency ?? 0),
+          exoRatio: Math.max(modern?.exo ?? 0, climate?.rule?.effect === 'exoVolley' ? 0.25 : 0),
+          ignoreWeakness: ignoreWeakness || modern?.weak(u.c.element),
+          breakEffect: impact(i),
+          shred: shred(i) + ignore + load.breakIgnore(i),
+          resistance: effectiveRes(i),
+          vulnerability: vuln(u.c.element) + load.breakVulnerability(i),
+          statusApplied: landsFor(i, battle.breakChance(u.c.element), 3899),
+        })
+        if (brokenHit.partial) {
+          instant += battle.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
+          load.breakDamage(i)
+        } else if (brokenHit.broke) {
+          battle.passives.broken(i)
+          battle.breakAV ??= 0
+          cursor.gap = shift(cursor.gap, -brokenHit.delay - shatter(i, !!brokenHit.virtual).delay)
+          instant += battle.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
+          load.onBreak(i)
+          battle.onShatter()
+          brokenByAttack()
+        }
+        dest?.after(i, 'basic', brokenHit.loss, brokenHit.broke, lethal(battle.index))
+      }
+      return instant
+    }
+    // 普通开怪只结算一次基础削韧，不借用角色的秘技效果或自然行动。
+    function basicEntry() {
+      if (nextWave || !initiator || battle.done || plans.some((p) => p.kind === 'attack')) return
+      const i = team.findIndex((m) => m.id === initiator)
+      if (i >= 0 && alive(i) && battle.livingEnemies().length) {
+        focus(battle.livingEnemies()[0])
+        const dmg = openingLoss(i, 10, offensive(i).ignore)
+        states[i].damage += dmg
+        total = battle.dealt
+        log(i, '普攻开怪', team[i].c.name + ' · 开场先攻不占自然行动', '敌方', dmg, {
+          breakDamage: dmg,
+        })
+        if (battle.hp === 0) defeat(i, 'bonus')
+      }
+    }
     for (const plan of plans) {
+      // 阮·梅入场战技在先攻之后。
+      if (plan.id === '1303') basicEntry()
       if (fight.done) break
       const i = plan.slot,
         u = team[i],
@@ -5563,6 +5812,7 @@ function simulate(
         continue
       }
       const hitsAll = [
+        '1505',
         '1509',
         '1301',
         '1402',
@@ -5666,42 +5916,12 @@ function simulate(
           })
           instant += fight.deal('breakDamage', amount, av, false, tag.technique)
         }
-        if (
-          a.toughness > 0 &&
-          !fight.done &&
-          !fight.targetGone &&
-          !fight.boss.locked() &&
-          fight.passives.canReduce()
-        ) {
-          const brokenHit = fight.gauge.apply({
-            id,
-            slot: i,
-            element: u.c.element,
-            action: 'basic',
-            baseLoss: (scatter ? a.toughness / 4 : a.toughness) * (fight.boss.resonance() ? 3 : 1),
-            efficiency: efficiencyBonus + (modern?.breaking(i, 'basic', impact(i)).efficiency ?? 0),
-            exoRatio: Math.max(modern?.exo ?? 0, climate?.rule?.effect === 'exoVolley' ? 0.25 : 0),
-            ignoreWeakness: a.ignoreWeakness || modern?.weak(u.c.element),
-            breakEffect: impact(i),
-            shred: shred(i) + offense.ignore + load.breakIgnore(i),
-            resistance: effectiveRes(i),
-            vulnerability: vuln(u.c.element) + load.breakVulnerability(i),
-            statusApplied: landsFor(i, fight.breakChance(u.c.element), 3899),
-          })
-          if (brokenHit.partial) {
-            instant += fight.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
-            load.breakDamage(i)
-          } else if (brokenHit.broke) {
-            fight.passives.broken(i)
-            fight.breakAV ??= 0
-            cursor.gap = shift(cursor.gap, -brokenHit.delay - shatter(i, !!brokenHit.virtual).delay)
-            instant += fight.deal('breakDamage', brokenHit.damage, av, false, tag.technique)
-            load.onBreak(i)
-            fight.onShatter()
-            brokenByAttack()
-          }
-          dest?.after(i, 'basic', brokenHit.loss, brokenHit.broke, lethal(fight.index))
-        }
+        instant += openingLoss(
+          i,
+          scatter ? a.toughness / 4 : a.toughness,
+          offense.ignore,
+          a.ignoreWeakness,
+        )
         if (!fight.targetGone) {
           if (id !== '1102' && !allStatus)
             special.technique(plan, instant > 0, scatter ? 1 : undefined, r)
@@ -5747,6 +5967,7 @@ function simulate(
         era?.tribbieEnergy(i, attacked.size)
       }
     }
+    if (plans.at(-1)?.id !== '1303') basicEntry()
     if (!fight.done) focus(fight.livingEnemies()[0])
   }
   if (fate && fate.lord >= 0 && alive(fate.lord)) buff(fate.lord, 'exRank', { turns: 4, bonus: 240 })

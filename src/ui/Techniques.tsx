@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Check, ChevronDown, Sparkles } from 'lucide-react'
 import { character, type Config } from '../engine/model'
+import { chooseEntry, locksEntry } from '../engine/opening'
 import { techniques } from '../engine/techniques'
 import './techniques.css'
 
@@ -20,7 +21,11 @@ export function Techniques({ config, onChange }: { config: Config; onChange: (ne
   function save(ids: string[], note: string) {
     if (!encounter) return
     inform(note)
-    onChange({ ...config, encounter: { ...encounter, techniques: ids } })
+    const locked = ids.find(locksEntry)
+    const initiator =
+      locked ??
+      (ids.includes('1503') && encounter.initiator === '1503' ? undefined : encounter.initiator)
+    onChange({ ...config, encounter: { ...encounter, techniques: ids, initiator } })
   }
 
   function toggle(id: string) {
@@ -33,11 +38,12 @@ export function Techniques({ config, onChange }: { config: Config; onChange: (ne
       )
       return
     }
-    const exclusive = kind === 'attack' || kind === 'field'
-    const replaced = exclusive ? selected.filter((k) => techniques[k].kind === kind) : []
+    const replaced = selected.filter((k) =>
+      locksEntry(id) ? locksEntry(k) : kind === 'field' && techniques[k].kind === 'field',
+    )
     const next = selected.filter((k) => !replaced.includes(k))
     const note = replaced.length
-      ? labels[kind] +
+      ? (locksEntry(id) ? '先手' : labels[kind]) +
         '秘技限一名，已用' +
         name +
         '替换' +
@@ -91,7 +97,9 @@ export function Techniques({ config, onChange }: { config: Config; onChange: (ne
               <span className="tech-name">
                 <span className="tech-tick">{active && <Check size={13} aria-hidden />}</span>
                 <strong>{c.name}</strong>
-                {spec && <span className="tech-kind">{labels[spec.kind]}</span>}
+                {spec && (
+                  <span className="tech-kind">{locksEntry(c.id) ? '先手' : labels[spec.kind]}</span>
+                )}
               </span>
               <span id={ref} className="tech-caption">
                 <span className="tech-brief">{spec?.summary ?? '暂无可用规则'}</span>
@@ -101,6 +109,34 @@ export function Techniques({ config, onChange }: { config: Config; onChange: (ne
           )
         })}
       </div>
+      <label className="tech-charge">
+        开怪角色
+        <select
+          aria-label="开怪角色"
+          value={encounter.initiator ?? ''}
+          onChange={(e) => {
+            const id = e.target.value
+            const entry = id
+              ? chooseEntry(selected, id)
+              : { initiator: undefined, techniques: selected }
+            const removed = selected.filter((k) => !entry.techniques.includes(k))
+            inform(
+              removed.length
+                ? '已取消冲突秘技 · ' + removed.map((k) => character(k).name).join('、')
+                : '已更新开怪方式。',
+            )
+            onChange({ ...config, encounter: { ...encounter, ...entry } })
+          }}
+        >
+          <option value="">跟随默认设置</option>
+          {members.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} ·{' '}
+              {selected.includes(m.id) && techniques[m.id]?.kind === 'attack' ? '秘技' : '普通攻击'}
+            </option>
+          ))}
+        </select>
+      </label>
       {!!charges && (
         <label className="tech-charge">
           停云秘技次数

@@ -53,7 +53,10 @@ function fixture(...people: Member[]) {
   })
   function act(i: number, a: Action, hits = 1, broke = false) {
     load.before(i, a, hits > 0)
-    for (let k = 0; k < hits; k++) load.onHit(i, a, k, true)
+    for (let k = 0; k < hits; k++) {
+      load.onHit(i, a, k, true)
+      load.hitLanded(i, a, k)
+    }
     load.after(i, a, { hits, broke, crits: hits })
   }
   return {
@@ -481,7 +484,8 @@ test('攻陷首段未中时可重试，命中后不重复叠减防，满抵抗�
   assert.equal(load.onHit(0, 'skill', 0, false).shred, 0)
   assert.equal(load.onHit(0, 'skill', 1, false).shred, 0)
   fight.cfg.enemyRes = 0
-  assert.equal(load.onHit(0, 'skill', 2, false).shred, 16)
+  assert.equal(load.onHit(0, 'skill', 2, false).shred, 0)
+  load.hitLanded(0, 'skill', 2)
   assert.equal(load.onHit(0, 'skill', 3, false).shred, 16)
   assert.equal(load.shred, 16)
   load.before(0, 'ult', true)

@@ -59,7 +59,7 @@ function simulate(c: Config, sample = 0) {
 function near(a: number, b: number) {
   assert.ok(Math.abs(a - b) < 1e-6, '实际 ' + a + '，预期 ' + b)
 }
-test('瓦尔特同一次战技弹射五段，同一目标天赋附伤最多一次，额外能力独立核对', () => {
+test('瓦尔特单体弹射首段减速后逐击触发天赋，额外能力每目标一次', () => {
   const c = base('1004', { ehr: 40 })
   const r = simulate(c)
   const attacks = r.events.filter((x) => x.action === '战技')
@@ -67,12 +67,12 @@ test('瓦尔特同一次战技弹射五段，同一目标天赋附伤最多一�
   for (const [n, e] of attacks.entries()) {
     assert.equal(e.hits, 5)
     const talents = e.additions!.filter((a) => a.name === '时空扭曲')
-    assert.equal(talents.length, 1, '第 ' + (n + 1) + ' 次战技，同一目标不得重复触发天赋')
+    assert.equal(talents.length, n === 0 ? 4 : 5)
     near(talents[0].damage, 450)
     const trace = e.additions!.filter((a) => a.name.includes('单段口径'))
     assert.equal(trace.length, 1)
     near(trace[0].damage, 388.8)
-    near(e.damage, 1000 * (3.6 + 1 + 0.864) * 0.45)
+    near(e.damage, 1000 * (3.6 + talents.length + 0.864) * 0.45)
   }
 })
 test('瓦尔特未减速且完全抵抗时无天赋附伤，仍有明确独立行迹', () => {

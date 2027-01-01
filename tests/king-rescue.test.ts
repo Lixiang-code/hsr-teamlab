@@ -70,10 +70,11 @@ function capture() {
   assert.equal(f.boss.locked(0), false)
   assert.equal(f.aliveCount, 3)
   const armor = (j: number) => f.king!.armorLayers({ instance: f.foes[j].instance, phase: 1 })
-  return { f, h, b, brain, held, right, wrong, logs, impacts, armor, doMove }
+  return { f, h, b, brain, held, left, right, wrong, logs, impacts, armor, doMove }
 }
 test('绝境藏人 · 阿哈选中正确的手会强制解救，原手保留鳞甲与韧性，下一轮没有超时惩罚', () => {
-  const { f, h, b, held, right, logs, impacts, armor, doMove } = capture()
+  const { f, h, b, held, left, right, logs, impacts, armor, doMove } = capture()
+  assert.notEqual(f.king!.markOwner(f.foes[right].instance), left.instance)
   assert.equal(armor(right), 20)
   f.life.collectiveShield = 10000
   const hp = f.life.hp[held]
@@ -90,6 +91,7 @@ test('绝境藏人 · 阿哈选中正确的手会强制解救，原手保留鳞�
   assert.equal(h.punchTotal!(), 20)
   assert.ok(logs.some((s) => s.includes('直接解救')))
   const restored = f.foes.findIndex((t) => t.target.enemyId === '5032022' && t.hp > 0)
+  assert.equal(f.king!.markOwner(f.foes[restored].instance), left.instance)
   assert.equal(armor(restored), 15)
   assert.equal(f.foes[restored].gauge.value, 23)
   const next = b.next()

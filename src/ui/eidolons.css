@@ -316,3 +316,37 @@
     grid-column: 2;
   }
 }
+
+.trace-picker {
+  font-size: 13px;
+  margin-block: 8px;
+  min-width: 0;
+}
+.trace-picker summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.trace-picker p {
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.trace-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+  gap: 8px;
+}
+.trace-picker > div label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.trace-picker select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 5px;
+}
+.trace-picker > button {
+  margin-top: 9px;
+  font: inherit;
+}

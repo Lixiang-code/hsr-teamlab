@@ -127,7 +127,7 @@ scenarios.push(
   {
     key: 'welt',
     name: '瓦尔特 · 五段弹射',
-    info: '主攻击、天赋和行迹分列。每次战技对同一目标最多一次天赋附伤。',
+    info: '主攻击、天赋和行迹分列。每段命中已减速目标都可触发天赋附伤。',
     config: audit([demoUnit('1004', 125, { ehr: 40 }), ...inert()], {}, { enemySpd: 1 }),
   },
   {

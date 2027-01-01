@@ -12,6 +12,8 @@ import { roll, shift } from './math'
 import { favorableProc } from './optimistic'
 
 type Hooks = {
+  supportTarget?: (owner: number) => number | undefined
+  protocolCD?: () => number
   charge: (i: number, n: number) => void
   scaled: (i: number, n: number) => void
   regeneration: (i: number) => number
@@ -363,6 +365,10 @@ export class Amphoreus {
     if (first) this.jobs.unshift(job)
     else this.jobs.push(job)
   }
+  get queuedMemoUltimate() {
+    const move = this.jobs[0]?.third
+    return move?.memo?.id === '8007' && move.kind === 'talent'
+  }
   next() {
     // 受击、击杀及装备回能也会经过这个时点。只修改路程，不在攻击分段中插入行动。
     if (this.swordRelease && this.resonance) this.releaseSword()
@@ -454,6 +460,9 @@ export class Amphoreus {
       },
       true,
     )
+  }
+  supportRatio(i: number) {
+    return this.at(i).has('迷迷的声援') ? (this.targets.get(i) ?? 28) / 100 : 0
   }
   private addMem(n: number) {
     const m = this.memory
@@ -748,6 +757,8 @@ export class Amphoreus {
     if (!this.opened && this.technique.has('1410')) this.dotAttack(2)
   }
   opener() {
+    const initiator = this.f?.cfg.encounter?.initiator
+    if (initiator) return this.team.findIndex((u) => u.id === initiator)
     return this.team.findIndex((x) => this.technique.has(x.id) && techniques[x.id]?.kind === 'attack')
   }
   // 闭包按目标、按本次攻击保存面板中已有的量。弹射回来时只加新出现的差值。
@@ -980,7 +991,8 @@ export class Amphoreus {
       })
     if (m.id === '8007') {
       if (m.charge >= 100) {
-        const j = this.best(i)
+        const j = this.h.supportTarget?.(i) ?? this.best(i)
+        if (!this.alive(j)) throw new Error('录像声援目标已离场')
         m.charge = 0
         const ratio =
           pct(u, 'm07') +
@@ -1607,12 +1619,21 @@ export class Amphoreus {
           : 0) + (job?.tag === '大丽花' ? val(this.unit('1321'), 'talent', 2) : 0),
     }
   }
+  private get scholarCD() {
+    return this.e('1401') && this.scholars >= 2 ? 80 : 0
+  }
   private memCD() {
     const m = this.memory
     if (!m) return 0
     const u = this.team[m.owner]
     return (
-      pct(u, 'm03', 1) + (u.cd + m.buff.sum('cd') + this.load.memoStats(m.owner).cd) * val(u, 'm03')
+      pct(u, 'm03', 1) +
+      (u.cd +
+        m.buff.sum('cd') +
+        this.load.memoStats(m.owner).cd +
+        this.scholarCD +
+        (this.h.protocolCD?.() ?? 0)) *
+        val(u, 'm03')
     )
   }
   private aether() {
@@ -1632,7 +1653,7 @@ export class Amphoreus {
       atk += this.spirit('1415')!.max * val(poet, 'm13')
       crit += (poet.crit + pct(poet, 'ult', 2)) * val(poet, 'm13', 1)
     }
-    if (this.e('1401') && this.scholars >= 2) cd += 80
+    cd += this.scholarCD
     if (this.on('1403', '神启')) {
       pen += pct(this.unit('1403'), 'skill')
       if (this.e('1403', 4)) ignore += 18
@@ -1987,13 +2008,13 @@ export class Amphoreus {
   }
   private zoneSort() {
     if (!this.f) return
-    const ids = this.f
-      .livingEnemies()
-      .sort(
-        (a, b) =>
-          Number(this.f!.foes[b].target.rank === 'elite') -
-          Number(this.f!.foes[a].target.rank === 'elite'),
-      )
+    const ids = this.f.livingEnemies()
+    // 同级目标的排序以当前生命作判据。只在大招重排时比较。
+    ids.sort(
+      (a, b) =>
+        Number(this.f!.foes[b].target.rank === 'elite') -
+          Number(this.f!.foes[a].target.rank === 'elite') || this.f!.foes[b].hp - this.f!.foes[a].hp,
+    )
     const list = ids.map((j) => this.target(j)?.read ?? 0).sort((a, b) => b - a)
     ids.forEach((j, k) => {
       const o = this.target(j)
@@ -2455,6 +2476,8 @@ export class Amphoreus {
             set({
               label: '强化普攻',
               oceanBasic: this.oceanActive,
+              afterHitBroken:
+                this.oceanActive && this.f?.cfg.encounter?.rules?.oceanPerHit ? [] : undefined,
               mult: pct(u, '08') + pct(u, '08', 2),
               hpScale: true,
               toughness: 15,
@@ -2726,7 +2749,8 @@ export class Amphoreus {
             if (r?.boosted) o.read = has(u, 1) ? 15 : 1
           }
           this.read(o, 1)
-          if (o && (!top || o.read > top.read)) top = o
+          // 两名精英并存时，额外层数优先给还可获得解读的最高层目标。
+          if (o && (!top || (o.read < 42 && (top.read === 42 || o.read > top.read)))) top = o
         }
         if (extra) this.read(top, u.c.path === '智识' ? 3 : 1)
       }
@@ -2955,7 +2979,7 @@ export class Amphoreus {
                 (this.e('1415', 2) ? 0.06 * Math.min(4, this.poetry.size) : 0)),
           )
         if ((!r?.memo || this.e('8007', 1)) && this.at(i).has('迷迷的声援'))
-          this.h.trueDamage(this.slots['8007'], '迷迷的声援', (hit * (this.targets.get(i) ?? 28)) / 100)
+          this.h.trueDamage(i, '迷迷的声援', (hit * (this.targets.get(i) ?? 28)) / 100)
         if (this.e('1406', 4) && this.key === this.patron)
           this.h.direct(this.slots['1406'], '赛飞儿 · 老主顾', this.h.atk(this.slots['1406']) * 0.5)
         if (id === '1406' && a === 'ult') this.h.trueDamage(i, '赛飞儿 · 清账', this.cash * (0.75 / n))

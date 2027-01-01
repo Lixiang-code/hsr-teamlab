@@ -1565,3 +1565,30 @@ button.bx-extra:is(:hover, :focus-visible) {
     gap: 3px;
   }
 }
+
+@media (max-width: 840px) {
+  .bx-switch:has(> button:nth-child(5)) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 0.8fr)) repeat(3, minmax(0, 1fr));
+  }
+  .bx-switch:has(> button:nth-child(5)) button {
+    min-width: 0;
+    padding-inline: 1px;
+    gap: 3px;
+  }
+}
+@media (max-width: 600px) {
+  .bx-switch:has(> button:nth-child(5)) button svg {
+    display: none;
+  }
+  .bx-switch:has(> button:nth-child(5)) button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 390px) {
+  .bx-switch:has(> button:nth-child(5)) button small {
+    display: none;
+  }
+}

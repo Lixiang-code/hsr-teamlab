@@ -12,6 +12,7 @@ import type { PersonalBox } from './personalBox'
 import { newMember } from './relics'
 import { seasonOrder, type SeasonSnapshot, type StageRecord } from './seasonRanking'
 import { seasonChoices, type SeasonTarget } from './seasonTargets'
+import { linkedEntry, setEntry } from './opening'
 import { stageSetup } from './stageSetup'
 import { benchGrades, benchSeed, boardTiers, startingSkills } from './teamBench'
 import { outfitStars } from './teamBudget'
@@ -155,12 +156,16 @@ export function guideBuilds(
   scores: BoxConeTable | undefined,
   limit: number,
 ) {
+  const first = sourceConfig(s, box, grade)
+  return boxOutfits(first, box, scores, limit)
+}
+export function sourceConfig(s: Source, box: PersonalBox, grade: GuideGrade) {
   const { line, target } = s
   const team = line.team.map((id) => {
     const m = newMember(id, grade, line.roles?.[id], box.heroes[id].eidolon)
     return { ...m, ...box.heroes[id] }
   })
-  return boxOutfits(guideConfig(team, target.id, buffs(s)[0]), box, scores, limit)
+  return guideConfig(team, target.id, buffs(s)[0])
 }
 // 备份按相同的关卡、增益与队伍还原试算，沿用正式试算的秘技、样本数和种子。
 export function guideConfig(team: Config['team'], stage: string, choice?: string) {
@@ -179,6 +184,7 @@ export function guideKey(stage: string, config: Config) {
     stage,
     config.encounter?.challengeChoice,
     config.team.map((m) => [m.id, m.relicRole, m.cone, m.rank]),
+    ...(config.encounter?.initiator ? [[config.encounter.initiator, config.encounter.techniques]] : []),
   ])
 }
 function draft(source: Source, config: Config): Draft {
@@ -276,6 +282,16 @@ export function makeQueue(input: Input, onPlan?: (done: number, total: number) =
           if (seen.has(task.key)) continue
           seen.add(task.key)
           phases[k ? 2 : j ? 1 : 0].push(task)
+          if (!j && !input.solo && (depth === 'full' || depth === 'wide')) {
+            const entry = linkedEntry(task.config)
+            if (entry) {
+              const alternate = draft(s, setEntry(task.config, entry))
+              if (!seen.has(alternate.key)) {
+                seen.add(alternate.key)
+                phases[k ? 2 : 1].push(alternate)
+              }
+            }
+          }
         }
       }
       onPlan?.(++done, total)

@@ -7,7 +7,7 @@ export function star(u?: Unit) {
   return u?.eidolon ?? 0
 }
 export function parameter(u: Unit, skill: string, index = 0) {
-  return skillParams(u.id, star(u), skill)[index]
+  return skillParams(u.id, star(u), skill, u.skillBoost, u.training)[index]
 }
 export function pct(u: Unit, skill: string, index = 0) {
   return Math.round(parameter(u, skill, index) * 1e8) / 1e6

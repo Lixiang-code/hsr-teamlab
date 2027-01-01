@@ -62,7 +62,8 @@ export type SeasonSnapshot = {
 }
 function priority(target: SeasonTarget, r: StageRecord) {
   const cleared = r.bestAV !== null
-  const points = target.mode === 'pf' || target.mode === 'as'
+  const points =
+    target.mode === 'pf' || target.mode === 'as' || (target.mode === 'king' && target.maxScore === 3)
   return [
     points ? (r.score ?? 0) : 0,
     Number(cleared),
@@ -71,7 +72,7 @@ function priority(target: SeasonTarget, r: StageRecord) {
     cleared ? 0 : r.damage300,
   ]
 }
-// 只用最佳那一场的成绩。通关率不参与比较，混沌按实耗轮，王棋按实际通关时刻。
+// 只用最佳那一场的成绩。通关率不参与比较，混沌按实耗轮，骑士与王棋同星按实际通关时刻。
 export function seasonOrder(target: SeasonTarget, a: StageRecord, b: StageRecord) {
   return comparePriority(priority(target, a), priority(target, b))
 }

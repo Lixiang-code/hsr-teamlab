@@ -1,8 +1,9 @@
 // 同一次出手内的分段，保留技能模块负责的倍率和选敌。详见 docs/segments2.md。
-import { skillParams } from './eidolonData'
+import { skillParams, type Training } from './eidolonData'
 import type { Action } from './encounter'
 
 type Options = {
+  training?: Training
   eidolon?: number
   boosted?: boolean
   count?: number
@@ -117,7 +118,7 @@ export function segments2(id: string, action: Action, opts: Options = {}): Segme
             approximate: true,
           }
         const n = e >= 1 ? 9 : 6,
-          p = skillParams(id, e, 'ult')
+          p = skillParams(id, e, 'ult', false, opts.training)
         return split(
           [...base.map((x) => x * p[0]), ...Array(n).fill(p[6])],
           [...Array(8).fill(10 / 8), ...Array(n).fill(2.5)],
@@ -140,8 +141,8 @@ export function segments2(id: string, action: Action, opts: Options = {}): Segme
         const efficiency = opts.efficiency ?? (remaining > 0 ? 100 : 0)
         const damage: number[] = [],
           loss: number[] = []
-        const ax = skillParams(id, e, '09'),
-          blade = skillParams(id, e, '08')
+        const ax = skillParams(id, e, '09', false, opts.training),
+          blade = skillParams(id, e, '08', false, opts.training)
         for (let j = 0; j < 6; j++) {
           const factor = e >= 1 ? 1 + j * 0.1 : 1
           if (remaining > 1e-8) {
@@ -154,14 +155,14 @@ export function segments2(id: string, action: Action, opts: Options = {}): Segme
             loss.push(0.5, 4.5)
           }
         }
-        damage.push(skillParams(id, e, 'ult')[0] * (e >= 1 ? 1.5 : 1))
+        damage.push(skillParams(id, e, 'ult', false, opts.training)[0] * (e >= 1 ? 1.5 : 1))
         loss.push(0)
         return split(damage, loss, 0, damage.length > 7)
       }
       break
     case '1222':
       if (action === 'follow') {
-        const v = skillParams(id, e, 'talent')[1],
+        const v = skillParams(id, e, 'talent', false, opts.training)[1],
           n = e >= 6 ? 4 : 0
         return split([v, v, ...Array(n).fill(0.5)], [10, 10, ...Array(n).fill(5)], 0)
       }

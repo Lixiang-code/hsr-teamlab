@@ -1,3 +1,4 @@
+import type { Tactic } from './tactic'
 import { Starblazer, type AssistUse } from './starblazer'
 import { silverScoreLimit } from './capacity'
 import { auto4Assist, auto4Reserve } from './auto4'
@@ -37,6 +38,8 @@ export type ElationFrame = {
 export type FourthMove = Move3 & {
   joy?: number
   convertedBasic?: boolean
+  foxRefund?: number
+  bonusAward?: number
   staticBoxes?: number[]
   show?: boolean
   stageElation?: boolean
@@ -46,12 +49,20 @@ export type FourthMove = Move3 & {
   traps?: number
   used?: number
   ignore4?: number
+  skillStart?: { award?: number; punch: number }
   music?: boolean
   paid4?: number
   group?: 'regular' | 'extra'
 }
-type Hit = { index: number; count: number; damage?: number; instant?: number; bonus?: number }
+type Hit = {
+  index: number
+  count: number
+  damage?: number
+  instant?: number
+  bonus?: number
+}
 type Hooks = {
+  relay?: Tactic['relay']
   inflict?: (actor: number) => void
   speed: (i: number) => number
   atk: (i: number) => number
@@ -65,13 +76,21 @@ type Hooks = {
   advance: (i: number, n: number) => void
   clear: (i: number) => void
   clean: (i: number, j: number) => void
-  add: (i: number, label: string, amount: number, profile?: number, loss?: number) => void
+  add: (
+    i: number,
+    label: string,
+    amount: number,
+    profile?: number,
+    loss?: number,
+    broken?: boolean,
+  ) => void
   direct: (i: number, label: string, amount: number) => void
   truth: (i: number, label: string, amount: number, hpLoss?: boolean) => void
   note?: (k: string, msg: string) => void
-  settled: (reason: string) => void
+  settled: (reason: string, natural: boolean) => void
   punch: (n: number) => void
   extend: (i: number) => void
+  overtake?: (defer: boolean) => void
   finishShow: () => void
 }
 const wide = { all: true, splash: 1 }
@@ -121,7 +140,7 @@ export class Planarcadia {
   readonly buffs: Timed3[]
   private foe = new Map<number, Timed3>()
   private jobs: (Extra3 | (() => void))[] = []
-  private extra: { i: number; pearl?: boolean; label: string }[] = []
+  private extra: { i: number; pearl?: boolean; label: string; after?: () => void }[] = []
   private ids: Record<string, number>
   private serial = 0
   private ready = false
@@ -199,12 +218,23 @@ export class Planarcadia {
   private watchAha = false
   private pearl = -1
   private learning = 0
+  private pearlCasts = 0
+  private trailCasts = 0
+  private ahaSkills = 0
+  private trailFollow = false
   private guard = 0
   private pearlCount = 0
   private pearlSave = 2
   private pearlReady = false
   private resonance = new Set<number>()
-  private credit?: { slot: number; temp: number; award: number }
+  private pendingFoxJoy = 0
+  private queuedAfterUlt = 0
+  private thirdShows = 0
+  private thirdFoxWindow = false
+  private thirdTrailSkill = false
+  private thirdFoxSkill = false
+  private closingPearlSkill = false
+  private credit?: { slot: number; temp: number; award: number; after?: () => void }
   private bait = -1
   private greed = 0
   private gain = 0
@@ -222,6 +252,7 @@ export class Planarcadia {
   private duo = 0
   private sure = false
   private nav?: Starblazer
+  private pendingNavigator = false
   private fever = Infinity
   private tempo = 0
   private rhythm = 0
@@ -307,11 +338,12 @@ export class Planarcadia {
     return this.f?.foe.instance ?? 0
   }
   get negatives() {
-    return this.foe.get(this.enemy)?.count ?? 0
+    return this.foe.get(this.f?.king?.markOwner(this.enemy) ?? this.enemy)?.count ?? 0
   }
   private get debuff() {
-    if (!this.foe.has(this.enemy)) this.foe.set(this.enemy, new Timed3())
-    return this.foe.get(this.enemy)!
+    const key = this.f?.king?.markOwner(this.enemy) ?? this.enemy
+    if (!this.foe.has(key)) this.foe.set(key, new Timed3())
+    return this.foe.get(key)!
   }
   private friends() {
     return this.team.flatMap((_, i) => (this.live(i) && !this.f?.life.hooks.absent?.(i) ? [i] : []))
@@ -385,21 +417,75 @@ export class Planarcadia {
     const q = this.extra.shift()
     if (q?.pearl) {
       const k = this.e('1503', 2) ? 2 : 1
-      this.credit = { slot: q.i, temp: 60 * k, award: 30 * k }
+      const award = this.splitAward(q.i, 30 * k)
+      this.credit = { slot: q.i, temp: 60 * k, award, after: q.after }
+      this.h.overtake?.(true)
+      if (this.team[q.i].id === '1505') this.foxCharge(q.i, award)
       this.score(60 * k)
-      this.h.note?.('美学底本', '本次额外回合临时获得 ' + 60 * k + ' 笑点与 ' + 30 * k + ' 好活当赏')
+      // 临时笑点也能达到星神的四十点门槛，但不能写进下次时刻的永久余额。
+      this.h.note?.(
+        '美学底本',
+        '额外回合临时获得 ' +
+          60 * k +
+          ' 笑点与 ' +
+          30 * k +
+          ' 好活当赏，' +
+          this.team[q.i].c.name +
+          '当前好活 ' +
+          Math.floor(this.awardCount(q.i)) +
+          '，当前笑点 ' +
+          this.punchCount,
+      )
+      this.checkPunchGate()
     }
     return q
   }
   endExtra() {
-    if (this.credit && this.up) {
-      const c = this.credit,
-        p = this.x2 ? 0.2 : 0.1
-      this.credit = undefined
-      this.award(c.slot, c.award * p)
-      this.punch(c.temp * p)
-    }
+    const c = this.credit
+    if (!c) return
     this.credit = undefined
+    const keep = this.up ? (this.x2 ? 0.2 : 0.1) : 0
+    // 临时好活在发放时已经转移、回能。保留的部分只延长持有，不能再领一次。
+    this.expireAward(c.slot, c.award * (1 - keep))
+    if (keep) {
+      this.grants[c.slot].add(
+        c.award * keep,
+        this.awardDuration(c.slot),
+        this.f?.cfg.encounter?.rules?.pearlRetainRefresh,
+      )
+      this.punch(c.temp * keep)
+    }
+    this.h.note?.(
+      '底本回合结束',
+      '收回 ' +
+        c.temp * (1 - keep) +
+        ' 点临时笑点，' +
+        this.team[c.slot].c.name +
+        '当前好活 ' +
+        Math.floor(this.awardCount(c.slot)) +
+        '，当前笑点 ' +
+        this.punchCount,
+    )
+    this.h.overtake?.(false)
+    c.after?.()
+    // 狐狸老师先插队，已排入的底本回合结束后才轮到一魂。此时临时笑点已收回。
+    if (this.team[c.slot].id === '1505') {
+      while (this.pendingFoxJoy > 0) {
+        this.pendingFoxJoy--
+        this.perform(c.slot, this.punchCount, '狐狸老师')
+      }
+    }
+  }
+  // 玩家在阿哈时刻中排入绯英大招。先结算已触发的追击，后产生的一魂排到大招后。
+  // 若到窗口时大招无法施放，仍须在当前时点处理追击产生的欢愉技。
+  finishFoxWindow() {
+    this.thirdFoxWindow = false
+    if (!this.queuedAfterUlt) return false
+    while (this.queuedAfterUlt > 0) {
+      this.queuedAfterUlt--
+      this.perform(this.ids['1505'], this.punchCount, '狐狸老师')
+    }
+    return true
   }
   get punchCount() {
     return this.clock.punch + (this.credit?.temp ?? 0)
@@ -410,30 +496,65 @@ export class Planarcadia {
       (this.credit?.slot === i ? this.credit.award : 0)
     )
   }
+  // 好活先合计再取计伤值。分批到期、回收、回能仍然使用原值。
+  private damageAward(amount: number) {
+    return this.f?.cfg.encounter?.rules?.integerJoyAward === false ? amount : Math.floor(amount)
+  }
+  private joyPoints(i: number, points: number, fromPunch = false) {
+    // 星神四魂把队友好活并入计伤。时刻的笑点本身不取整。
+    const shared =
+      this.team[i].id === '1511' && this.e('1511', 4)
+        ? this.friends().reduce((v, j) => v + (j === i ? 0 : this.awardCount(j)), 0)
+        : 0
+    return fromPunch ? points + this.damageAward(shared) : this.damageAward(points + shared)
+  }
+  private awardShare(i: number, n: number) {
+    const id = this.team[i].id
+    return this.e('1505') && (id === '1511' || billing[id] < 146) ? n / 2 : 0
+  }
+  private splitAward(i: number, n: number) {
+    const portion = this.awardShare(i, n)
+    if (portion) this.award(this.ids['1505'], portion * (this.e('1505', 2) ? 1.5 : 1), false, true)
+    return n - portion
+  }
+  private trailSkillAward(i: number) {
+    // 只预览欢愉技留下的额外奖励。战技本身仍然一次发放，不能多触发一次回能。
+    const extra = this.f?.cfg.encounter?.rules?.joyBonusTiming ? this.liveBoost : 0
+    const share = this.awardShare(i, extra)
+    const received = share * (this.e('1505', 2) ? 1.5 : 1)
+    return Math.max(
+      ...this.friends().map(
+        (k) => this.awardCount(k) + (k === i ? extra - share : k === this.ids['1505'] ? received : 0),
+      ),
+    )
+  }
+  private expireAward(i: number, expired: number) {
+    if (expired && this.e('1505') && this.team[i].id !== '1505')
+      this.award(this.ids['1505'], expired * (this.e('1505', 2) ? 1 : 0.5), false, true)
+  }
+  private awardDuration(i: number) {
+    const u = this.team[i]
+    return 2 + Number(u.id === '1502' || u.id === '1513' || (u.id === '1505' && has(u, 6)))
+  }
+  private get foxPercent() {
+    // 先用完整累计值换算百分比。战报里取整的「累计回能」不能拿来反推。
+    return Math.floor((this.stackEnergy * 100) / 240)
+  }
+  private foxCharge(i: number, n: number, fromEnergy = false) {
+    if (this.up) this.overflow += n
+    if (!fromEnergy) {
+      this.converted = true
+      this.h.scaled(i, Math.min(100, n))
+      this.converted = false
+    }
+  }
   private award(i: number, n: number, fromEnergy = false, fromTransfer = false) {
     if (!this.live(i) || n <= 0) return
     const u = this.team[i]
-    if (!fromTransfer && this.e('1505') && (u.id === '1511' || billing[u.id] < 146)) {
-      const portion = n / 2
-      n -= portion
-      this.award(this.ids['1505'], portion * (this.e('1505', 2) ? 1.5 : 1), false, true)
-    }
+    if (!fromTransfer) n = this.splitAward(i, n)
     if (u.id === '1503') this.guard = Math.min((this.up ? 75 : 50) * 200, this.guard + n * 200)
-    else
-      this.grants[i].add(
-        n,
-        2 + Number(u.id === '1502' || u.id === '1513' || (u.id === '1505' && has(u, 6))),
-      )
-    if (this.e('1505')) {
-      if (u.id === '1505') {
-        if (this.up) this.overflow += n
-        if (!fromEnergy) {
-          this.converted = true
-          this.h.scaled(i, Math.min(100, n))
-          this.converted = false
-        }
-      }
-    }
+    else this.grants[i].add(n, this.awardDuration(i))
+    if (u.id === '1505') this.foxCharge(i, n, fromEnergy)
     if (u.id === '1506' && this.up) this.score(n * (this.x2 ? 0.4 : 0.2))
   }
   private wish(n: number) {
@@ -453,25 +574,38 @@ export class Planarcadia {
       }
     }
   }
-  punch(n: number, weather = false) {
+  punch(n: number, weather = false, fromField = false) {
     const gained = this.clock.change(n)
     if (gained <= 0) return
     this.score(gained)
     if (!weather) this.h.punch(gained)
     this.f?.boss.punch4(gained)
     this.load.gainPunch(gained)
-    if (!this.punchGate && this.e('1511') && this.clock.punch >= 40) {
+    if (
+      fromField &&
+      this.f?.king?.stage.id === 'king-48-normal' &&
+      this.f.bossPhase === 3 &&
+      this.f.cfg.encounter?.rules?.kingThirdGate
+    )
+      return
+    this.checkPunchGate()
+  }
+  private checkPunchGate() {
+    if (!this.punchGate && this.e('1511') && this.punchCount >= 40) {
       this.punchGate = true
       this.wish(1)
       this.buffAll('笑点四十', 3, { cd: 40 })
+      this.h.note?.('笑点四十', '笑点达到 40，星神获得 1 点愿力，全队暴击伤害提高 40%，持续 3 回合')
     }
   }
-  energy(i: number, n: number) {
+  energy(i: number, n: number, before = this.state[i].energy - n, refund = false) {
     if (!this.ready || n <= 0) return
     const u = this.team[i]
     if (u.id === '1505') {
-      if (!this.converted) this.award(i, n, true)
-      this.stackEnergy += Math.min(n, 240)
+      // 升格暂存的溢出在下次大招后才返还，不能在满能时就计入追击或再转好活。
+      const gained = Math.min(n, Math.max(0, 480 - before))
+      if (!this.converted && !refund) this.award(i, gained, true)
+      this.stackEnergy += Math.min(gained, 240)
       if (this.stackEnergy >= 240) {
         this.stackEnergy -= 240
         this.queue(i, '狐狸老师 · 追击', {
@@ -629,13 +763,14 @@ export class Planarcadia {
     return [
       ...this.at(i).labels(),
       ...(label[id] ? [label[id]] : []),
+      ...(id === '1505' ? ['狐狸老师充能 ' + this.foxPercent + '%'] : []),
       ...(i === this.chosen ? ['欢愉令使'] : []),
       ...(i === this.pearl && this.learning ? ['美学底本'] : []),
     ]
   }
   status(key: number) {
     return [
-      ...(this.foe.get(key)?.labels() ?? []),
+      ...(this.foe.get(this.f?.king?.markOwner(key) ?? key)?.labels() ?? []),
       ...(key === this.bait ? ['饲饵'] : []),
       ...(key === this.scar ? ['咬痕'] : []),
       ...(this.debt.has(key) ? ['欢愉负债 ' + Math.floor(this.debt.get(key)!)] : []),
@@ -693,8 +828,6 @@ export class Planarcadia {
       amp += 15 + Math.min(10, Math.floor(this.awardCount(i) / 100)) * 2
     if (id === '1506' && this.e(id, 6) && boostedBasic) amp += 50
     if (id === '1513' && this.e(id, 6)) amp += 25
-    if (id === '1511' && this.e(id, 4))
-      pts += this.friends().reduce((v, j) => v + (j === i ? 0 : this.awardCount(j)), 0)
     return elationBase(mult, rating, pts, amp)
   }
   joyStats(i: number) {
@@ -769,7 +902,7 @@ export class Planarcadia {
       if (id !== '1509' && this.e('1509', 1) && this.on('1509', '王来承认')) ignore += 30
     }
     if (this.e('1510')) {
-      if (this.on('1510', '领航旗语')) bonus += pct(this.u('1510'), 'skill')
+      bonus += this.flagBonus
       if (this.nav?.empowered) {
         const owner = this.u('1510')
         if (id === '1510' || has(owner, 4)) pen += pct(owner, 'talent', 1)
@@ -782,7 +915,7 @@ export class Planarcadia {
         bonus += pct(u, '25', 7) + (a === 'ult' ? pct(u, '25', 9) : 0)
       if (this.nav?.mode === '歼破') {
         const owner = this.u('1510')
-        cd += pct(owner, '26', 7) + (a === 'skill' ? pct(owner, '26', 9) : 0)
+        cd += this.protocolCD + (a === 'skill' ? pct(owner, '26', 9) : 0)
       }
     }
     if (this.e('1512')) {
@@ -966,16 +1099,33 @@ export class Planarcadia {
     this.h.note?.('参演', source + ' · ' + u.c.name + ' · 计入 ' + points + ' 点')
   }
   private startShow(show: Show) {
+    if (!show.fixed) this.h.overtake?.(true)
     this.stageTotal = 0
     const extra = this.f?.king?.ahaPunchline ?? (this.f?.peak?.choice === 60 ? 10 : 0)
+    const livePunch = !show.fixed && this.f?.cfg.encounter?.rules?.liveShowPunch !== false
     if (extra > 0 && !show.vortex) {
       const prev = this.clock.punch
       this.punch(extra)
       if (!show.fixed) show.points += this.clock.punch - prev
-      this.h.note?.('捧腹大笑', '时刻开始获得 ' + extra + ' 笑点')
+      this.h.note?.(
+        '捧腹大笑',
+        '时刻开始时笑点 ' +
+          prev +
+          ' + ' +
+          extra +
+          ' = ' +
+          this.clock.punch +
+          (show.fixed
+            ? '，本次按固定点数计伤'
+            : livePunch
+              ? '，参演时各自读取笑点'
+              : '，本次参演按 ' + show.points + ' 点计伤'),
+      )
     }
     this.load.aha(true)
-    const actors = this.cast
+    // 紧握中的角色仍在队里，但不参演。先固定名单，时刻结束救回也不能补领本次好活。
+    const cast = this.cast
+    const actors = cast.filter((i) => !this.f?.boss.away4(i))
     this.h.note?.(
       '阿哈时刻',
       show.source + ' · ' + show.points + ' 点 · ' + (show.fixed ? '不消耗实际笑点' : '结算本次笑点'),
@@ -1014,11 +1164,21 @@ export class Planarcadia {
               element: '虚数',
               stageElation: true,
             })
-        } else this.perform(performer, show.points, show.source, show.factor, true)
+        } else {
+          // 开幕牌仍显示 show.points，上一位参演者可能已经获得了新笑点。
+          this.perform(
+            performer,
+            livePunch ? this.clock.punch : show.points,
+            show.source,
+            show.factor,
+            true,
+          )
+        }
         if (this.jobs.length > size) this.jobs.unshift(this.jobs.pop()!)
       })
     this.jobs.push(() => {
-      this.h.finishShow()
+      // 王棋的揭秘发生在本次笑点结算后，救人奖励留给下一次时刻。
+      if (!this.f?.king) this.h.finishShow()
       const distributed = show.fixed ? show.points : this.clock.punch
       const used = this.clock.finish(this.f?.boss.keepPunch4() ?? false)
       this.load.aha(false)
@@ -1029,12 +1189,23 @@ export class Planarcadia {
       this.punchGate = false
       for (const i of actors) this.award(i, distributed)
       if (this.up && used > 0) this.punch(Math.floor(used * 0.1))
-      if (this.f?.cfg.encounter?.rules?.ahaRefill) this.punch(actors.length)
+      if (this.f?.cfg.encounter?.rules?.ahaRefill) this.punch(cast.length, false, true)
+      if (!show.fixed && this.h.relay?.thirdRelay && this.f?.bossPhase === 3) {
+        this.thirdShows++
+        if (this.thirdShows <= 2) {
+          this.thirdFoxWindow = this.thirdFoxSkill = true
+          this.thirdTrailSkill = this.thirdShows === 1
+          this.closingPearlSkill = this.thirdShows === 2
+        }
+      }
       if (this.e('1501', 1)) this.punch(5)
       if (this.e('1501', 2)) {
         this.sparks += 2
         this.more(this.ids['1501'], '火花二魂')
       }
+      if (this.f?.king) this.h.finishShow()
+      // 时刻结算时已排队的狐狸先出手，追击新排入的一魂欢愉技在全队提前后结算。
+      if (!show.fixed && this.f?.king?.deferOvertake) this.jobs.push(() => this.h.overtake?.(false))
       this.h.settled(
         show.source +
           ' · 消耗 ' +
@@ -1043,6 +1214,7 @@ export class Planarcadia {
           distributed +
           ' · 剩余笑点 ' +
           this.clock.punch,
+        !show.fixed,
       )
     })
   }
@@ -1212,6 +1384,29 @@ export class Planarcadia {
       atk: u.atk * (val(u, 'skill') + (has(u, 2) ? 0.12 : 0)) + val(u, 'skill', 1),
     })
   }
+  // 跨波续射及同一行动点已经预约的动作先结算，再执行波初免费战技。
+  applyNavigatorTechnique() {
+    if (!this.pendingNavigator || this.nav?.beams) return
+    this.pendingNavigator = false
+    const i = this.get('1510')
+    if (i < 0 || !this.live(i)) return
+    this.navigator(i)
+    this.load.navigatorTechnique(i)
+    this.h.scaled(i, 30)
+  }
+  get queuedAssist() {
+    const job = this.jobs[0]
+    return (
+      !!job && typeof job !== 'function' && 'assistFrom' in job.third && job.third.assistFrom === '裁决'
+    )
+  }
+  // 忆灵可获得队伍光环；技能专属暴伤不传回迷迷的常驻面板。
+  get protocolCD() {
+    return this.nav?.mode === '歼破' && this.e('1510') ? pct(this.u('1510'), '26', 7) : 0
+  }
+  get flagBonus() {
+    return this.e('1510') && this.on('1510', '领航旗语') ? pct(this.u('1510'), 'skill') : 0
+  }
   private navigator(i: number) {
     this.at(i).set('领航旗语', 3)
     this.nav?.refill()
@@ -1234,20 +1429,24 @@ export class Planarcadia {
   }
   open() {
     this.ready = true
-    // 起始资源先独立初始化。预充不触发获得能量的循环。
+    // 在秘技和队友转入好活之前结算入场资源，换波不重复。
     for (const i of this.billed) {
       const id = this.team[i].id
+      // 绯英的初始能量已在能量条上，只触发一次天赋。单次累计上限和回转保护沿用 energy。
+      if (id === '1505' && this.live(i)) this.energy(i, this.state[i].energy)
       if (id === '1506' || id === '1511') this.state[i].energy = 0
       if (id === '1511') {
         if (this.e(id, 1)) this.wish(5)
         this.h.advance(i, 30)
       }
     }
-    for (const i of this.billed) this.award(i, 20, true, true)
+    // 命途初始的 20 点独立授予本人。绯英可由这批好活回能，不能再反向生成一批好活。
+    for (const i of this.billed) this.award(i, 20, false, true)
     this.punch(this.billed.length)
-    const opener = this.team.findIndex(
-      (u) => this.tech.has(u.id) && techniques[u.id]?.kind === 'attack',
-    )
+    const initiator = this.f?.cfg.encounter?.initiator
+    const opener = initiator
+      ? this.team.findIndex((u) => u.id === initiator)
+      : this.team.findIndex((u) => this.tech.has(u.id) && techniques[u.id]?.kind === 'attack')
     for (const [i, u] of this.team.entries()) {
       const id = u.id,
         t = this.tech.has(id)
@@ -1332,8 +1531,9 @@ export class Planarcadia {
     this.beforeAttack()
     if (this.e('1511', 6)) this.all(() => this.limitHP())
     if (this.e('1510') && this.tech.has('1510')) {
-      this.navigator(this.ids['1510'])
-      this.h.scaled(this.ids['1510'], 30)
+      this.pendingNavigator = true
+      if (!first && this.nav?.beams) this.at(this.ids['1510']).clear('领航旗语')
+      else this.applyNavigatorTechnique()
     }
     if (this.e('1506') && this.tech.has('1506')) this.card(2, 99)
   }
@@ -1359,7 +1559,10 @@ export class Planarcadia {
       if (wolf >= 0) this.state[wolf].energy = Math.min(this.state[wolf].energy, this.cap(wolf)!)
     }
     this.grants[i].enter()
-    if (i === this.chosen) this.wish(1)
+    if (i === this.chosen) {
+      this.wish(1)
+      this.h.note?.('欢愉令使', this.team[i].c.name + '回合开始，星神获得 1 点愿力')
+    }
     if (id === '1503') this.pearlCount = 0
     if (this.e('1503') && this.pearlCount < 50) {
       this.pearlCount += 5
@@ -1370,9 +1573,7 @@ export class Planarcadia {
   }
   leave(i: number) {
     this.at(i).leave()
-    const expired = this.grants[i].leave()
-    if (expired && this.e('1505') && this.team[i].id !== '1505')
-      this.award(this.ids['1505'], expired * (this.e('1505', 2) ? 1 : 0.5), false, true)
+    this.expireAward(i, this.grants[i].leave())
     if (this.team[i].id === '1508') this.tandem = true
     if (this.team[i].id === '1514') {
       this.overflowBite = 0
@@ -1451,7 +1652,7 @@ export class Planarcadia {
       offField: true,
     })
   }
-  askAssist(i: number) {
+  askAssist(i: number, manual?: boolean) {
     const j = this.get('1510'),
       nav = this.nav
     if (!nav || j < 0 || !this.navigatorActive() || this.blocked(i)) return
@@ -1470,7 +1671,7 @@ export class Planarcadia {
         (k === j || this.f?.life.hooks.canAct?.(k) !== false),
       beforeNext: (k) => this.state[k].gap / this.h.speed(k) < this.state[j].gap / this.h.speed(j),
     })
-    if (!ai.use) return
+    if (!(manual ?? ai.use)) return
     const from = nav.use(i, u.id)
     if (!from) return
     const again = i !== j && (has(this.team[j], 2) || isTrailCompanion(u.id))
@@ -1530,16 +1731,22 @@ export class Planarcadia {
     this.h.inflict?.(i)
     this.load.defenseDown(i)
   }
+  get pearlReduction() {
+    if (!this.e('1503')) return 0
+    return this.f?.cfg.encounter?.rules?.pearlLowReduction ? 15 : pct(this.u('1503'), 'talent', 3)
+  }
   reduce(i: number) {
-    return (
-      Math.max(this.at(i).sum('reduce'), this.furnace && this.team[i].id === '1507' ? 50 : 0) +
-      (this.e('1503') && (this.f?.life.fraction(i) ?? 1) <= 0.5 ? 30 : 0)
-    )
+    const base = Math.max(this.at(i).sum('reduce'), this.furnace && this.team[i].id === '1507' ? 50 : 0)
+    if (this.f?.cfg.encounter?.rules?.pearlPerHit !== false) return base
+    return base + ((this.f?.life.fraction(i) ?? 1) <= 0.5 ? this.pearlReduction : 0)
   }
   divert(n: number) {
     if (!this.e('1503') || n <= 0) return n
     const v = Math.min(this.guard, n * val(this.u('1503'), 'talent', 1))
     this.guard -= v
+    // 真珠消耗的抵御值也是结束的好活。按实扣值结算绯英「开不败」，
+    // 避免把超出抵御上限或穿透抵御的伤害也转成好活。
+    if (v > 0) this.expireAward(this.ids['1503'], v / 200)
     return n - v
   }
   rescue(i: number) {
@@ -1606,6 +1813,43 @@ export class Planarcadia {
     const u = this.team[i],
       id = u.id,
       b = this.at(i)
+    const relay = this.h.relay
+    if (relay) {
+      if (relay.thirdRelay && this.f?.bossPhase === 3) {
+        if (id === '8009' && this.thirdShows === 0 && this.trailCasts === 2)
+          return { skill: sp > 0, reason: '三阶段用战技争取欢笑领先并积攒能量' }
+        if (id === '8009' && this.thirdShows === 1 && this.pearlCasts === 5)
+          return { skill: sp > 0, reason: '底本额外回合与接续的自然回合都用战技' }
+        if (id === '1503' && this.closingPearlSkill && this.thirdShows === 2)
+          return { skill: sp > 0, reason: '真珠用战技分配好活，为绯英补能' }
+        if (id === '1503' && this.thirdShows < 2 && this.learning)
+          return { skill: false, reason: '三阶段前两次自然时刻前用临摹强化普攻' }
+        if (id === '1511' && this.thirdShows <= 2)
+          return { skill: sp > 0, reason: '三阶段配合绯英爆发指定令使' }
+        if ((id === '1505' && this.thirdFoxSkill) || (id === '8009' && this.thirdTrailSkill))
+          return { skill: sp > 0, reason: '欢笑反超后优先战技' }
+      }
+      if (relay.controlFeast && this.f?.king?.beforeFeast) {
+        const boss = this.f.foes[this.f.bossSlot]
+        if (id === '1505' && this.f.king.controlFinish(boss.hp, boss.target.hp))
+          return { skill: false, reason: '饕噬前普攻控伤，保留战技点' }
+        if (id === '1503' && this.learning) return { skill: false, reason: '饕噬前用临摹强化普攻' }
+        if (id === '8009' && this.pearlCasts === 3 && this.credit?.slot === i)
+          return { skill: false, reason: '欢愉主额外回合普攻控伤，回收战技点' }
+      }
+      if (id === '1503' && this.learning && this.pearlCasts <= 1)
+        return { skill: false, reason: '临摹强化普攻，保留战技点' }
+      if (id === '8009' && (this.credit?.slot === i || this.trailFollow)) {
+        const spend = this.credit?.slot === i ? relay.trailSkillFirst : !relay.trailSkillFirst
+        return { skill: sp > 0 && spend, reason: '底本额外回合和自然回合分配战技点' }
+      }
+      if (
+        (id === '1511' && this.ahaSkills < 2) ||
+        (id === '1505' && this.credit?.slot === i) ||
+        (id === '8009' && this.up && this.trailCasts === 1)
+      )
+        return { skill: sp > 0, reason: '升格联动，优先使用战技' }
+    }
     if (!this.smart) {
       const target = id === '1511' ? this.select(i, true) : -1
       const active =
@@ -1823,6 +2067,8 @@ export class Planarcadia {
       ult = a === 'ult',
       basic = a === 'basic'
     if (job) {
+      if (job.tag === '狐狸' && this.f?.cfg.encounter?.rules?.foxFollowStart !== false)
+        job.bonusAward = this.awardCount(i)
       this.prepare(i, job)
       return job
     }
@@ -1834,10 +2080,53 @@ export class Planarcadia {
       mult: basic ? u.p.basic : skill ? u.p.skill : u.p.ult,
       toughness: basic ? 10 : skill ? 20 : 30,
     }
+    // 战技伤害快照和战场实时领先状态分开。临时笑点参与计伤，是否影响领先另行判断。
+    if (skill && (id === '8009' || id === '1505') && this.f?.cfg.encounter?.rules?.joySkillStart) {
+      r.skillStart = { punch: this.punchCount }
+      if (id === '8009') r.skillStart.award = this.trailSkillAward(i)
+      if (this.f.king) this.f.king.attackPunch = r.skillStart.punch
+    }
     const set = (x: FourthMove) => Object.assign(r, x)
     const support = (j = -1) => set({ mult: 0, toughness: 0, buffTo: j })
     const splash = (ratio: number, loss = 10) => ({ splash: ratio, loss })
-    const k = this.select(i, true)
+    let k = this.select(i, true)
+    if (this.h.relay) {
+      let target: string | undefined
+      const feast = this.h.relay.controlFeast && this.f?.king?.beforeFeast
+      const third = this.h.relay.thirdRelay && this.f?.bossPhase === 3
+      if (id === '1503' && ult) {
+        target = [
+          '8009',
+          '1505',
+          feast ? '8009' : undefined,
+          third ? '8009' : undefined,
+          third ? '8009' : undefined,
+        ][this.pearlCasts++]
+      }
+      if (third && (basic || skill)) {
+        if (id === '1503') this.closingPearlSkill = false
+        if (id === '1505') this.thirdFoxSkill = false
+        if (id === '8009') this.thirdTrailSkill = false
+      }
+      if (id === '1511' && skill)
+        target = third && this.thirdShows <= 2 ? '1505' : ['1505', '8009'][this.ahaSkills++]
+      if (id === '8009') {
+        if (ult) {
+          this.trailCasts++
+          if (
+            this.trailCasts === 1 ||
+            feast ||
+            (third && (this.trailCasts === 3 || this.trailCasts === 4))
+          )
+            target = '1511'
+        }
+        if (skill || basic) this.trailFollow = !feast && !third && this.credit?.slot === i
+      }
+      if (target) {
+        const j = this.ids[target]
+        if (this.friends().includes(j) && !this.f?.boss.gripped(j)) k = j
+      }
+    }
     switch (id) {
       case '1501':
         if (skill) {
@@ -1895,15 +2184,18 @@ export class Planarcadia {
           if (has(u, 2)) this.at(k).set('欢愉共鸣', 2, { elation: 12 })
           if (this.team[k].c.path === '欢愉') {
             this.award(k, 10 + 2 * this.trailBoost)
-            if (this.up && this.team[k].id === '1511') {
-              this.perform(
-                i,
-                Math.max(...this.friends().map((j) => this.awardCount(j))),
-                '升格联动',
-                this.x2 ? 4 : 3,
-              )
+            // 终结技已插入并选定目标，联动取此刻的好活快照。真珠已授权给
+            // 开拓者的额外回合优先于这次大招新排入的两次欢愉技。
+            const linked = this.up && this.team[k].id === '1511'
+            const points = linked ? Math.max(...this.friends().map((j) => this.awardCount(j))) : 0
+            const factor = this.x2 ? 4 : 3
+            const play = () => {
+              if (linked) this.perform(i, this.damageAward(points), '升格联动', factor)
+              this.perform(k, 20, '开拓者指定')
             }
-            this.perform(k, 20, '开拓者指定')
+            const pending = linked && this.extra.find((q) => q.pearl && q.i === i)
+            if (pending) pending.after = play
+            else play()
           } else this.h.advance(k, 50)
           this.trailBoost = 0
           this.h.point(1)
@@ -1933,8 +2225,9 @@ export class Planarcadia {
           this.award(i, 20)
           this.teach(i, k, 3)
           const count = this.billed.length
+          // 三人以上就能提前 30%，四欢愉额外获得一次行动，不能吞掉原有的提前。
+          this.h.advance(k, [0, 10, 15, 30][Math.min(count, 3)])
           if (count >= 4) this.more(k, '美学底本', true)
-          else this.h.advance(k, [0, 10, 15, 30][count])
           if (has(u, 2)) for (const j of this.cast) if (j !== k && j !== i) this.h.advance(j, 30)
         }
         break
@@ -1968,6 +2261,9 @@ export class Planarcadia {
         }
         if (ult) {
           set(scatter(pct(u, 'ult'), pct(u, 'ult', 2), this.n === 1 ? 9 : this.n === 2 ? 7 : 6, 20, 5))
+          if (this.f && this.f.cfg.encounter?.rules?.foxUltToughness !== false) r.afterHitBroken = []
+          // 已扣除 240 点，锁定升格暂存量。大招自身回能后再推进狐狸进度。
+          if (this.state[i].energy > 240) r.foxRefund = this.state[i].energy - 240
           if (this.overflow >= 480) {
             this.overflow -= 480
             r.factor = this.x2 ? 2.5 : 1.75
@@ -2284,11 +2580,19 @@ export class Planarcadia {
     floor = 0,
     profile = i,
     loss = 0,
+    broken?: boolean,
   ) {
     if (amount <= 0 || !this.live(i)) return
     this.h.focus(j)
     if (!this.f?.targetGone)
-      this.h.add(i, from, this.joy(i, amount, pts, floor, false, profile), profile, loss)
+      this.h.add(
+        i,
+        from,
+        this.joy(i, amount, this.joyPoints(i, pts), floor, false, profile),
+        profile,
+        loss,
+        broken,
+      )
   }
   private followEffects(
     i: number,
@@ -2339,6 +2643,7 @@ export class Planarcadia {
           '美学 · 欢愉附伤',
           pct(pearl, '20', this.billed.length - 1) * (has(pearl, 4) ? 2 : 1),
           j,
+          r?.show ? r.bonusAward : undefined,
         )
     }
     if (this.e('1515') && this.on('1515', '舞台') && a === 'basic') {
@@ -2378,17 +2683,23 @@ export class Planarcadia {
           if (has(u, 6)) this.addBonus(i, '临摹 · 六魂', 240, j, award, 0, this.pearl)
         }
         if (id === '1505') {
-          const q = a === 'ult' ? Math.max(480, award) : award
-          this.addBonus(
-            i,
-            '书中折花',
-            pct(u, 'talent', a === 'skill' ? 6 : a === 'ult' ? 5 : 1) * (r?.factor ?? 1),
-            j,
-            q,
-          )
-          if (a === 'ult')
-            for (let x = 1; x < (normal.find((x) => x.index === j)?.count ?? 1); x++)
-              this.addBonus(i, '书中折花 · 弹射', pct(u, 'talent', 7) * (r?.factor ?? 1), j, q)
+          const q = a === 'ult' ? Math.max(480, award) : (r?.bonusAward ?? award)
+          const count = a === 'ult' ? (normal.find((x) => x.index === j)?.count ?? 1) : 1
+          // 同一招内可以击破各个目标，按各自的命中顺序给附伤读取削韧后的状态。
+          for (let x = 0; x < count; x++) {
+            const coefficient = x ? 7 : a === 'skill' ? 6 : a === 'ult' ? 5 : 1
+            this.addBonus(
+              i,
+              x ? '书中折花 · 弹射' : '书中折花',
+              pct(u, 'talent', coefficient) * (r?.factor ?? 1),
+              j,
+              q,
+              0,
+              i,
+              0,
+              r?.afterHitBroken?.[j]?.[x],
+            )
+          }
         }
         if (id === '1506' && (a === 'skill' || a === 'basic'))
           this.addBonus(i, '隐藏分 · 欢愉', pct(u, 'talent', 2), j)
@@ -2398,7 +2709,7 @@ export class Planarcadia {
             '开拓者 · 欢愉',
             pct(u, 'talent', 2),
             j,
-            Math.max(...this.friends().map((k) => this.awardCount(k))),
+            r?.skillStart?.award ?? Math.max(...this.friends().map((k) => this.awardCount(k))),
           )
         if (id === '1513' && (a === 'skill' || a === 'ult'))
           this.addBonus(i, '戏浪 · 欢愉', pct(u, 'talent', a === 'ult' ? 2 : 1), j)
@@ -2430,12 +2741,13 @@ export class Planarcadia {
     }
     if (r && this.team[i].id === '1510' && this.nav?.empowered) r.universal = 1
     if (r?.joy != null) {
-      r.flat = this.joy(i, r.mult ?? 0, r.joy, 0, !!r.boosted, i, !!r.show)
+      const points = this.joyPoints(i, r.joy, r.show || r.tag === '舞台')
+      r.flat = this.joy(i, r.mult ?? 0, points, 0, !!r.boosted, i, !!r.show)
       this.h.note?.(
         r.show ? '欢愉技' : '欢愉伤害',
         this.team[i].c.name +
           ' · 计入 ' +
-          Number(r.joy.toFixed(2)) +
+          Number(points.toFixed(2)) +
           ' · 欢愉度 ' +
           Number(this.rating(i).toFixed(2)) +
           '%',
@@ -2464,6 +2776,7 @@ export class Planarcadia {
       ult = !job && a === 'ult',
       basic = a === 'basic',
       skill = !job && a === 'skill'
+    if (r?.skillStart && this.f?.king) this.f.king.attackPunch = undefined
     const hit = rows.some((t) => t.count > 0) || damage > 0
     const passive = r?.tag?.startsWith('盲盒') || r?.tag === '舞台'
     if (passive) {
@@ -2475,11 +2788,32 @@ export class Planarcadia {
     if (r?.show) {
       const leadPunchline = i === 0 ? (this.f?.axiom?.leadJoyPunch ?? 0) : 0
       if (leadPunchline > 0) this.punch(leadPunchline)
-      if (this.e('8009')) this.liveBoost += 2
+      // 同一次战技前多次施放欢愉技，只刷新下一次战技的 2 点奖励。
+      if (this.e('8009')) this.liveBoost = 2
       if (id === '1501') this.sparks += 2
       if (id === '1502') this.h.point(1)
       if (id === '1503') for (const j of this.friends()) this.resonance.add(j)
-      if (id === '1505') this.award(i, has(u, 1) ? 15 : 5)
+      if (id === '1505') {
+        // 欢愉技基础回能已经同步转成好活，额外的技能与一魂奖励在其后发放。
+        const extra = has(u, 1) ? 15 : 5
+        const prior = this.awardCount(i)
+        if (this.f?.cfg.encounter?.rules?.joyBonusTiming) r.bonusAward = prior
+        const beforeFox = this.foxPercent
+        this.award(i, extra)
+        this.h.note?.(
+          '绯英欢愉技',
+          '回能后好活 ' +
+            Math.floor(prior) +
+            (extra === 15 ? '，技能 +5、一魂 +10' : '，技能 +5') +
+            '，合计 ' +
+            Math.floor(this.awardCount(i)) +
+            ' · 狐狸老师充能 ' +
+            beforeFox +
+            '% → ' +
+            this.foxPercent +
+            '%',
+        )
+      }
       if (id === '1506') {
         if (this.silver && r.tag !== '基础形态') this.cards = 1
         else this.score(15)
@@ -2551,8 +2885,34 @@ export class Planarcadia {
       }
     }
     if (id === '1505') {
+      if (ult && r?.foxRefund) {
+        // 能量条已含这笔返还。这里只补计追击进度，不再加能量或好活。
+        const before = this.foxPercent
+        this.energy(i, r.foxRefund, 240, true)
+        this.h.note?.(
+          '绯英储能',
+          '终结技回能后狐狸老师充能 ' +
+            before +
+            '%，计入暂存的 ' +
+            r.foxRefund.toFixed(2) +
+            ' 能量后为 ' +
+            this.foxPercent +
+            '%',
+        )
+      }
       if (ult && has(u, 6) && this.foxUlt++ % 4 === 0) this.h.charge(i, 120)
-      if (has(u, 1) && r?.tag === '狐狸') this.perform(i, this.punchCount, '狐狸老师')
+      // 真珠已经授予的额外回合先于狐狸追击新排入的一魂欢愉技。
+      if (has(u, 1) && r?.tag === '狐狸') {
+        if (this.extra.some((q) => q.pearl && q.i === i)) this.pendingFoxJoy++
+        else if (
+          ((this.h.relay?.controlFeast && this.f?.king?.beforeFeast) || this.thirdFoxWindow) &&
+          !this.credit &&
+          !this.clock.current &&
+          this.state[i].energy >= 240
+        )
+          this.queuedAfterUlt++
+        else this.perform(i, this.punchCount, '狐狸老师')
+      }
     }
     if (id === '1506' && r?.boosted) {
       if (this.f && this.resume <= silverLast && (this.f.pendingWave || this.f.pendingPhase)) {
@@ -2628,9 +2988,10 @@ export class Planarcadia {
           })
       }
     }
-    if (this.nav && this.navigatorActive()) {
+    const orbit = id === '1510' && (ult || !!r?.pattern?.orbit)
+    if (this.nav && this.navigatorActive() && !(orbit && this.nav.beams)) {
       // 本人开大后刷新两种协议共用的额外助战额度，不清空暂停中的另一协议。
-      if (id === '1510' && ult) this.nav.refreshExtras()
+      if (orbit) this.nav.refreshExtras()
       const count = rows.filter((x) => x.count > 0).length || Number(hit)
       const active = this.nav.register(ult && id !== '1510', count, r?.assistFrom)
       if (active) {
@@ -2689,7 +3050,10 @@ export class Planarcadia {
       this.jobs.unshift(() => {
         if (wave !== this.f?.wave || (this.f && this.f.foes[reserve]?.instance !== instance)) return
         this.h.focus(reserve)
+        const king = this.f?.king
+        if (king && r?.skillStart) king.attackPunch = r.skillStart.punch
         this.followEffects(i, a, r, snapshot, damage, r?.paid4 ?? paid)
+        if (king && r?.skillStart) king.attackPunch = undefined
       })
     }
     if (r?.show) this.load.endElationSkill(i)

@@ -1,10 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
-import { eidolonData, enhancedVersions, skillLevel, type Skill } from '../engine/eidolonData'
+import {
+  eidolonData,
+  enhancedVersions,
+  traceNames,
+  traceKeys,
+  traceLevel,
+  traceBoost,
+  trainableMax,
+  type Training,
+  type Trace,
+} from '../engine/eidolonData'
 import type { Member } from '../engine/model'
 import { starNotes } from '../engine/starNotes'
 import { exRanks } from '../engine/exRank'
 import { stat, Modal } from './common'
+import { recordMember } from './manualChanges'
 import './eidolons.css'
 
 // 说明中的精确小倍率保留原文，避免舍入改变技能含义。技能等级、版本号及层数不作转换。
@@ -14,11 +25,52 @@ export function formatInlinePercent(value?: string) {
   )
 }
 
-const skills: Record<Skill, string> = {
-  basic: '普攻',
-  skill: '战技',
-  ult: '终结技',
-  talent: '天赋',
+export function SkillEditor({ member: m, change }: { member: Member; change: (m: Member) => void }) {
+  const rank = m.eidolon ?? 0
+  function save(training: Training) {
+    change(
+      recordMember(m, { ...m, training: Object.keys(training).length ? training : undefined }, [
+        'training',
+      ]),
+    )
+  }
+  function update(key: Trace, base: number) {
+    const next = { ...m.training }
+    if (base === trainableMax(key)) delete next[key]
+    else next[key] = base
+    save(next)
+  }
+  return (
+    <details className="trace-picker">
+      <summary>技能等级 · {m.training ? '自定义' : '默认满级'}</summary>
+      <p>按游戏面板选择等级。已计入星魂加成，切换星魂时保留基础等级。小行迹按全部解锁计算。</p>
+      <div>
+        {traceKeys(m.id).map((key) => {
+          const boost = traceBoost(m.id, rank, key)
+          return (
+            <label key={key}>
+              {traceNames[key]}
+              <select
+                aria-label={traceNames[key] + '等级'}
+                value={traceLevel(m.id, rank, key, m.training)}
+                onChange={(e) => update(key, Number(e.target.value) - boost)}
+              >
+                {Array.from({ length: trainableMax(key) }, (_, i) => (
+                  <option value={i + 1 + boost} key={i}>
+                    {i + 1 + boost}
+                    {boost ? '（含星魂 +' + boost + '）' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        })}
+      </div>
+      <button type="button" disabled={!m.training} onClick={() => save({})}>
+        恢复满级
+      </button>
+    </details>
+  )
 }
 const levels = [0, 1, 2, 3, 4, 5, 6]
 
@@ -64,12 +116,20 @@ export function EidolonPicker({
         <span>逐阶累加</span>
       </div>
       <Levels value={level} select={onChange} />
-      <EidolonNotes id={member.id} level={level} />
+      <EidolonNotes id={member.id} level={level} training={member.training} />
     </section>
   )
 }
 
-export function EidolonNotes({ id, level }: { id: string; level?: number }) {
+export function EidolonNotes({
+  id,
+  level,
+  training,
+}: {
+  id: string
+  level?: number
+  training?: Training
+}) {
   const [peek, setPeek] = useState(0)
   const rows = eidolonData[id]
   if (!rows) return null
@@ -87,11 +147,11 @@ export function EidolonNotes({ id, level }: { id: string; level?: number }) {
         </>
       )}
       <div className="eid-skills" aria-live="polite">
-        {(Object.keys(skills) as Skill[]).map((key) => {
-          const n = skillLevel(id, active, key)
+        {traceKeys(id).map((key) => {
+          const n = traceLevel(id, active, key, training)
           return (
             <span key={key}>
-              {skills[key]} <b className={n > skillLevel(id, 0, key) ? 'eid-up' : ''}>{n}</b>
+              {traceNames[key]} <b className={traceBoost(id, active, key) ? 'eid-up' : ''}>{n}</b>
             </span>
           )
         })}

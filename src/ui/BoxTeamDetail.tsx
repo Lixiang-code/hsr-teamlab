@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight } from 'lucide-react'
 import { baseOnlyCone, drakePanel } from '../engine/boxOutfits'
-import type { Config } from '../engine/model'
+import { character, type Config } from '../engine/model'
 import { BoxReplay } from './BoxReplay'
 import { MemberCard } from './MemberCard'
 import type { SeasonTrial } from '../engine/seasonRanking'
@@ -14,6 +14,7 @@ import { StageAttempts, StageSummary } from './SeasonDetailParts'
 import './season-board.css'
 
 export type BoxTeamSnapshot = {
+  virtual?: boolean
   config: Config
   name: string
   why?: string
@@ -40,7 +41,10 @@ export function BoxTeamDetail({
   const { config, name, node, choice, tier, grade, metric, origin, local, start, direct } = team
   const [index, preview] = useState(direct ? start : undefined)
   const stage = node.season + ' · ' + node.label
-  const equipment = '星魂和光锥来自我的 BOX，遗器按' + grade + '期望生成。'
+  const equipment =
+    (team.virtual ? '虚空抽卡模拟，未改动我的 BOX。遗器按' : '星魂和光锥来自我的 BOX，遗器按') +
+    grade +
+    '期望生成。'
   const sample = local
     ? '第 ' + (local.sample + 1) + ' 场 · ' + (local.joint ? '整套同场' : '单路最佳')
     : origin
@@ -71,7 +75,12 @@ export function BoxTeamDetail({
   )
   if (direct) return gear
   return createPortal(
-    <Modal title={name + ' · 我的攻略'} close={close} wide className="sb-detail">
+    <Modal
+      title={name + (team.virtual ? ' · 虚空抽卡' : ' · 我的攻略')}
+      close={close}
+      wide
+      className="sb-detail"
+    >
       <div className="sb-modal">
         <div className="sb-panels">
           <StageSummary
@@ -127,6 +136,18 @@ export function BoxTeamDetail({
               })}
             </div>
             <div className="sb-allocation">
+              {config.encounter?.initiator && (
+                <p>
+                  <b>{character(config.encounter.initiator).name}开怪</b> · 不开
+                  {config.team
+                    .filter((m) => !config.encounter?.techniques?.includes(m.id))
+                    .map((m) => character(m.id).name)
+                    .join('、')}
+                  的秘技
+                  {config.encounter.techniques?.includes('1503') &&
+                    ' · 真珠将美学底本给' + character(config.encounter.initiator).name}
+                </p>
+              )}
               {team.why && <p>{equipment}</p>}
               <p>点队员查看面板、六件主属性和副词条。</p>
             </div>

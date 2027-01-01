@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { configSchema, resolve, character } from '../src/engine/model'
 import { battleSchema } from '../scripts/boardRound'
 import before from './fixtures/pre-role-meter.json'
+import { checkBoardReplay } from './fixtures/checkBoardReplay'
 import { rankedParty } from '../src/engine/benchWinners'
 import { baseOutfits } from '../src/engine/benchKits'
 import { lineups, builtInLineups, referenceLineups } from '../src/engine/lineups'
@@ -170,28 +171,27 @@ test('四档抽查，有限血、锁血与混沌实关的网页统计逐场可�
         assert.equal(x.limit, neutralStages[j].limit)
         assert.equal(x.fast300, quick.length)
       }
-      assert.equal(x.clear, success.length)
-      assert.equal(x.flawless, success.filter((r) => r.alive).length)
-      assert.equal(
-        x.wipe,
-        result.filter((r) => r.clearAV === null && r.defeat && (!legacy || inDamageWindow(r.endAV)))
-          .length,
-      )
       if (c.encounter?.moc) assert.equal(x.zero, success.filter((r) => r.spentCycles === 0).length)
-      if (success.length) {
-        const mean = success.reduce((a, v) => a + v.clearAV!, 0) / success.length
-        // 此批随包成绩在 board-1 上生成。前一版本 2543135 与当前版本复放同号六场
-        // 均为下列值。单列旧混沌下半差异，不能把它当作速通延时造成的变化。
-        if (
-          key === 'phainon-song' &&
-          env === 'hall-1037-lower' &&
-          d.stamp === before.stamp &&
-          battleSchema === before.engine
-        ) {
-          assert.equal(x.meanAV, 217.64490006084782)
-          assert.equal(mean, 219.9979343808097)
-        } else assert.equal(x.meanAV, mean)
+      const { clear, flawless, wipe, meanAV } = x
+      const expected = { clear, flawless, wipe, meanAV }
+      // 这组 board-1 旧成绩与 2543135 的六场复放已有差异。
+      if (
+        key === 'phainon-song' &&
+        env === 'hall-1037-lower' &&
+        d.stamp === before.stamp &&
+        battleSchema === before.engine
+      ) {
+        assert.equal(meanAV, 217.64490006084782)
+        expected.meanAV = 219.9979343808097
       }
+      checkBoardReplay(d.stamp, `rush/${key}/${j}/${env}/${n}`, expected, {
+        clear: success.length,
+        flawless: success.filter((r) => r.alive).length,
+        wipe: result.filter(
+          (r) => r.clearAV === null && r.defeat && (!legacy || inDamageWindow(r.endAV)),
+        ).length,
+        meanAV: success.length ? success.reduce((a, v) => a + v.clearAV!, 0) / success.length : null,
+      })
     }
   }
 })

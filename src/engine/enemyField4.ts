@@ -117,6 +117,11 @@ export class FourthField {
     this.king = kingStage(f.cfg.encounter?.challenge)
     this.week = new FourWeekly(this)
   }
+  // 吞神子嗣已返还的攻击增益属于角色，换波只保留未过期的角色计时。
+  inheritRewards(old: FourthField) {
+    this.stolen.splice(0, this.stolen.length, ...old.stolen)
+    this.reward = old.reward.slice()
+  }
   private seenRoster = -1
   private canGuard = false
   private canCharge = false
@@ -183,6 +188,7 @@ export class FourthField {
         this.clocks.delete(key)
         continue
       }
+      if (c.label === '超银河欢愉魔术秀' && this.f.king?.holdMagic) continue
       best = Math.min(best, c.at)
     }
     return best
@@ -192,7 +198,7 @@ export class FourthField {
   }
   fire(h: Hooks) {
     for (const [key, c] of this.clocks) {
-      if (c.at > 1e-6) continue
+      if (c.at > 1e-6 || (c.label === '超银河欢愉魔术秀' && this.f.king?.holdMagic)) continue
       this.clocks.delete(key)
       const j = this.f.foes.findIndex((x) => x.hp > 0 && x.instance === c.id),
         x = this.f.foes[j],
@@ -561,7 +567,7 @@ export class FourthField {
     }
     return this.week.immune(s)
   }
-  receive(kind: Segment, n: number) {
+  receive(kind: Segment, n: number, physicalBreak = false) {
     const f = this.f,
       x = f.foe,
       s = brain4(x)
@@ -576,7 +582,7 @@ export class FourthField {
       }
     }
     if (field) n *= field.damageFactor
-    n *= this.week.factor(x)
+    if (!(physicalBreak && x.gauge.unreducedPhysicalBreak)) n *= this.week.factor(x)
     this.refreshSources()
     const t = this.canCharge ? this.get(tower) : undefined
     if (t?.charged) n *= 1 - Math.min(0.9, 0.05 * t.stacks)
@@ -665,9 +671,19 @@ export class FourthField {
       this.clarity[i].set(3)
     }
   }
+  private releaseFeast(s: FourthBrain, layers: number) {
+    const { life } = this.f
+    const i = s.watch
+    s.stacks -= layers
+    if (!s.stacks) s.active = false
+    if (life.alive(i)) {
+      const limit = life.max[i] * (1 - this.cap(i) / 100)
+      // 返还被占用的生命，不触发治疗事件。
+      life.hp[i] = Math.max(life.hp[i], Math.min(limit, life.hp[i] + (life.max[i] * layers) / 12))
+    }
+  }
   private giveBack(s: FourthBrain, i: number, h: Hooks) {
-    s.active = false
-    s.stacks = 0
+    this.releaseFeast(s, s.stacks)
     if (i < 0 || !this.f.team[i]) return
     this.stolen[i].set(3)
     this.reward[i] = Math.min(500, s.stored / 2)
@@ -932,7 +948,10 @@ export class FourthField {
         x.gap = 0
       }
     }
-    if (s.id === bird && s.active && (--s.stacks <= 0 || x.gauge.broken)) this.giveBack(s, i, h)
+    if (s.id === bird && s.active) {
+      if (s.stacks <= 1 || x.gauge.broken || x.hp <= 0) this.giveBack(s, i, h)
+      else this.releaseFeast(s, 1)
+    }
     if (s.id === '5033010' && x.gauge.broken) this.heroes().forEach((k) => this.cure(k, h))
     if (s.id === live && !s.force && x.hp < 0.75 * x.target.hp) x.gap = 0
     if (s.id === '5012070' || s.id === '5012080') {
@@ -1288,6 +1307,11 @@ export class FourthField {
         s.stacks = 6
         s.stored = Math.min(f.team[target].baseAtk, 1000)
         s.active = true
+        if (f.life.alive(target))
+          f.life.hp[target] = Math.min(
+            f.life.hp[target],
+            Math.max(1, f.life.max[target] * (1 - this.cap(target) / 100)),
+          )
         break
       case '饥饿的吐息':
         for (const { target: i } of victims) this.poison[i].set(2)

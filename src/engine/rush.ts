@@ -168,7 +168,7 @@ export function withSustain(c: Config, l: Lineup, grade: Grade) {
       ...c,
       team,
       sp: Math.min(c.sp, pointLimit(team)),
-      encounter: c.encounter ? { ...c.encounter, techniques } : undefined,
+      encounter: c.encounter ? { ...c.encounter, initiator: undefined, techniques } : undefined,
     },
   }
 }

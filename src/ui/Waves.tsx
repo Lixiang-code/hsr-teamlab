@@ -251,7 +251,7 @@ export function EnemyPicker({
 import { assumptions, alternateRule, primaryRule, ruleApplies } from '../engine/assumptions'
 export function AssumptionEditor({ config, patch }: Pick<WaveEditor, 'config' | 'patch'>) {
   const rules = config.encounter?.rules ?? {}
-  const relevant = assumptions.filter((x) => ruleApplies(x, config.team))
+  const relevant = assumptions.filter((x) => ruleApplies(x, config.team, config.encounter?.challenge))
   if (!relevant.length) return null
   return (
     <details className="fold assumption-editor">

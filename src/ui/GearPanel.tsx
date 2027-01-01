@@ -24,7 +24,7 @@ import { rolePlans, planFor } from '../engine/relicPlans'
 import { changeRole, changeEquipment, equipRecommended } from '../engine/relics'
 import { grades, budgets, statNames, subKeys } from '../engine/relicTypes'
 import { exRanks } from '../engine/exRank'
-import { EidolonEffects, formatInlinePercent } from './Eidolons'
+import { EidolonEffects, formatInlinePercent, SkillEditor } from './Eidolons'
 import { useRelicEditor } from './useRelicEditor'
 import { GearValue } from './GearValue'
 import { gearFocus } from './gearFocus'
@@ -654,6 +654,7 @@ function Body({ member: m, change, openAdvanced, review }: Props) {
             </div>
           </div>
           <ActiveStars member={m} />
+          <SkillEditor member={m} change={change} />
         </div>
       </div>
       {m.mode === 'gear' && (

@@ -23,6 +23,7 @@ export type SurvivalHooks = {
   selectable?: (slot: number) => boolean
 
   damageReduction?: (i: number) => number
+  halfHpReduction?: () => number
   barrier?: (i: number) => boolean
   healBonus?: (i: number, j: number) => number
   absent?: (i: number) => boolean
@@ -68,6 +69,7 @@ export type EnemyAttack = {
   raw: number
   target?: number
   targets?: readonly number[]
+  sweep?: readonly number[]
   side?: number
   energy?: number
   sideEnergy?: number
@@ -415,7 +417,7 @@ export class Survival {
     return this.team[i]?.eidolon ?? 0
   }
   private params(i: number, action: Skill) {
-    return skillParams(this.team[i].id, this.rank(i), action)
+    return skillParams(this.team[i].id, this.rank(i), action, false, this.team[i].training)
   }
   private get hasProvision() {
     return this.alive(this.huohuo) && this.buffs[this.huohuo].provision > 0
@@ -1107,11 +1109,7 @@ export class Survival {
     if (u.mode === 'gear' && (u.set1 === '106' || u.set2 === '106')) incoming *= 0.92
     if (u.passive === '21009') incoming *= 1 - (14 + u.rank * 2) / 100
     if (u.passive === '24002' && this.shield[i] > 0) incoming *= 1 - (9 + u.rank * 3) / 100
-    return (
-      incoming *
-      Math.max(0, 1 + (this.hooks.vulnerability?.(i) ?? 0) / 100) *
-      Math.max(0, 1 - (this.hooks.damageReduction?.(i) ?? 0) / 100)
-    )
+    return incoming * Math.max(0, 1 + (this.hooks.vulnerability?.(i) ?? 0) / 100)
   }
 
   /** 二律背反的非致命伤害。公共盾先扣，个人盾同时扣，再按剩余值扣血。 */
@@ -1338,7 +1336,7 @@ export class Survival {
     )
       main = target
     const bouncePool = this.survivalDebt && canPick && bouncing ? this.favorHealthy(full) : full
-    const selected = kind === 'aoe' ? full : [main]
+    const selected = kind === 'aoe' ? (attack.sweep?.slice() ?? full) : [main]
     const memoTotals = new Map<number, { n: number; en: number }>()
     if (main >= 4) result.target = -1
     if (kind === 'blast' && side > 0) {
@@ -1361,7 +1359,16 @@ export class Survival {
     const beforeFortified =
       this.hooks.endStrike && !dot ? this.buffs.map((b) => b.fortified > 0) : undefined
     const shieldedByStar: boolean[] = []
-    const mitigation = this.team.map((_, i) => this.mitigate(i, 1, enemyLevel, attack.ignoreDefense))
+    // 仅半血条件按段重读。其他减伤、护盾条件和防御仍取招式开始时的值。
+    const extra = this.hooks.halfHpReduction?.() ?? 0
+    const low = extra > 0 ? new Array<number>(this.team.length) : undefined
+    const mitigation = this.team.map((_, i) => {
+      const base = this.mitigate(i, 1, enemyLevel, attack.ignoreDefense)
+      const reduction = this.hooks.damageReduction?.(i) ?? 0
+      if (low) low[i] = base * Math.max(0, 1 - (reduction + extra) / 100)
+      return base * Math.max(0, 1 - reduction / 100)
+    })
+    const factor = (i: number) => (low && this.fraction(i) <= 0.5 ? low[i] : mitigation[i])
     for (let k = 0; k < weights.length; k++) {
       const w = weights[k]
       if (!w) continue
@@ -1399,10 +1406,10 @@ export class Survival {
         const amount = (shieldedByStar[i] ? 0 : base) * share * (adjacent ? side : 1)
         entry.energy += (adjacent ? sideEnergy : energy) * share
         const split = shareMatrix && i !== this.fu
-        consume(entry, amount * (split ? 0.35 : 1) * mitigation[i])
+        consume(entry, amount * (split ? 0.35 : 1) * factor(i))
         if (split && raw > 0) {
           const shared = (entry.shared ??= { target: this.fu, damage: 0, absorbed: 0 })
-          consume(shared, amount * 0.65 * mitigation[this.fu])
+          consume(shared, amount * 0.65 * factor(this.fu))
         }
       }
     }

@@ -142,7 +142,7 @@ function fireflyFinisher(u: Unit, f: EncounterState) {
   const x = f.foes[js[0]]
   if (f.boss.locked(js[0])) return false
   const dmg = direct({
-    raw: u.atk * skillParams(u.id, u.eidolon ?? 0, '08')[0],
+    raw: u.atk * skillParams(u.id, u.eidolon ?? 0, '08', false, u.training)[0],
     bonus: u.bonus,
     critExtra: 0,
     level: 80,

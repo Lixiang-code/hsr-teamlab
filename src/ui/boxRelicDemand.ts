@@ -1,3 +1,5 @@
+import type { FarmPlan } from '../engine/boxPlan'
+import type { FarmGroup } from './useBoxFarm'
 import { character, type Member } from '../engine/model'
 import { planFor } from '../engine/relicPlans'
 import { mainKeyList, statNames, subKeys, type MainKey, type SubKey } from '../engine/relicTypes'
@@ -231,4 +233,18 @@ export function relicDemand(worn: Wear[]): Demand[] {
       b.peak - a.peak ||
       Number(a.id) - Number(b.id),
   )
+}
+
+// 在安排混搭和计算共用之前筛选，避免未选队友影响件数和词条排序。
+export function planDemand(
+  sources: { group: FarmGroup; plan: Pick<FarmPlan, 'rows'> }[],
+  selected?: ReadonlySet<string>,
+) {
+  const worn: Wear[] = []
+  for (const { group, plan } of sources)
+    for (const row of plan.rows)
+      for (const member of row.config.team)
+        if (!selected || selected.has(member.id))
+          worn.push({ member, group: group.id, mode: group.nodes[0].mode })
+  return relicDemand(worn)
 }

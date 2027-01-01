@@ -68,7 +68,11 @@ const table: Record<string, Technique & Effect> = {
     attack: attack(50),
   },
   '1502': { kind: 'buff', summary: '免费施放战技展开结界', special: 'planarcadia' },
-  '1503': { kind: 'buff', summary: '入场获得二十点抵御资源与两次临摹', special: 'planarcadia' },
+  '1503': {
+    kind: 'buff',
+    summary: '入场获得二十点抵御资源，开怪的队友成为美学底本',
+    special: 'planarcadia',
+  },
   '1504': {
     kind: 'buff',
     summary: '入场群攻并增加一次充能',
@@ -81,7 +85,11 @@ const table: Record<string, Technique & Effect> = {
     special: 'planarcadia',
     attack: attack(100),
   },
-  '1506': { kind: 'buff', summary: '每波开场按九十九点好活打出盲盒', special: 'planarcadia' },
+  '1506': {
+    kind: 'buff',
+    summary: '由银狼本人开怪，每波开场按九十九点好活打出盲盒',
+    special: 'planarcadia',
+  },
   '1507': { kind: 'attack', summary: '嘲讽并获得两回合减伤', special: 'planarcadia' },
   '1508': { kind: 'buff', summary: '入场额外十点宝石能量', special: 'planarcadia' },
   '1509': {

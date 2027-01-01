@@ -76,8 +76,10 @@ function party(team: Member[], rules: Rules = {}) {
 }
 
 test('第一批的 13 个星魂边界各有默认规则，十个开关覆盖 12 阶，希儿六魂按击杀来源单独对照', () => {
-  const first = assumptions.filter((x) =>
-    x.requires.every(([id, rank]) => rank > 0 && !id.startsWith('15') && id !== '8009'),
+  const first = assumptions.filter(
+    (x) =>
+      x.requires.length > 0 &&
+      x.requires.every(([id, rank]) => rank > 0 && !id.startsWith('15') && id !== '8009'),
   )
   assert.equal(first.length, 10)
   const pairs = first.flatMap((x) => x.requires.map(([id, e]) => id + '-' + e)).sort()

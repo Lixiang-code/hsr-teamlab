@@ -8,7 +8,7 @@ import { version } from '../src/engine/model'
 import { setHero, setConeCount } from '../src/engine/personalBox'
 import type { SeasonTrial } from '../src/engine/seasonRanking'
 import { seasonTargets, type SeasonTarget } from '../src/engine/seasonTargets'
-import { currentGuideRows, gearRevision, guideRevision } from '../src/ui/boxGuideCache'
+import { currentGuideRows, gearRevision, guideRevision, staleTeam } from '../src/ui/boxGuideCache'
 import { inspectGuideBackup, packGuideRow, unpackGuideRow } from '../src/ui/boxGuideBackup'
 import { exportBox, readBox, readBoxBackup } from '../src/ui/boxSession'
 
@@ -29,6 +29,25 @@ function fixture(target: SeasonTarget, grade: GuideGrade, n: number, id = 'luna-
     damage: Array.from({ length: n }, (_, i) => 1250000.75 + i),
   }
 }
+
+test('王棋轮盘校准只让对应关卡旧记录失效', () => {
+  const ids = ['1003', '1306', '1217', '1102']
+  assert.ok(staleTeam(ids, 5, 'king-48-normal'))
+  assert.ok(staleTeam(ids, 5, 'king-48-plight'))
+  assert.ok(!staleTeam(ids, 5, 'peak-12-1'))
+  assert.ok(!staleTeam(ids, gearRevision, 'king-48-normal'))
+})
+
+test('计伤更新重算欢愉及巡猎三月七队伍，保留无关队伍及新样本', () => {
+  assert.ok(staleTeam(['1503', '1505'], 6, 'peak-12-1'))
+  for (const id of ['1503', '1505', '1502', '8009', '1511', '1506', '1501', '1224']) {
+    assert.ok(staleTeam([id], 8, 'king-48-normal'))
+    assert.ok(staleTeam([id], 8, 'peak-12-1'))
+    assert.ok(!staleTeam([id], gearRevision, 'king-48-normal'))
+  }
+  assert.ok(!staleTeam(['1306', '1410', '1415'], 8, 'king-48-normal'))
+  assert.ok(!staleTeam(['1503', '1505'], gearRevision, 'king-48-normal'))
+})
 
 test('四种玩法的单场预筛和正式实测可以按原编号还原，保留奇缘、定位和否定的乐观建议', () => {
   const grades = ['低', '中', '高', '极高'] as const
@@ -157,4 +176,77 @@ test('海洋之诗修正只让海瑟音与昔涟同队的旧成绩失效', () =>
   assert.deepEqual([result.skipped, result.count], [1, 1])
   const current = { ...ocean, gearRevision }
   assert.deepEqual(currentGuideRows([current], '中'), [current])
+})
+
+test('入场追击修正只跳过旧版绯英队，缓存与备份保留其他队的实测', () => {
+  const line = lineupById.get('evan-mc')!
+  const inventory = line.team.reduce((b, id) => setHero(b, id, 0), box)
+  const [draft] = makeQueue({
+    box: inventory,
+    grade: '中',
+    known: {},
+    depth: 'quick',
+    lists: [[{ line, target: node }]],
+  })[0]
+  const fox = { ...draft, trials: [sample.as], damage: [100], gearRevision: 4 }
+  const other = { ...source, gearRevision: 4 }
+  assert.deepEqual(currentGuideRows([fox, other], '中'), [other])
+  assert.equal(currentGuideRows([{ ...fox, gearRevision }], '中').length, 1)
+  const backup = {
+    schema: 1,
+    rules: [guideRevision, version, autoVersion, 4].join('/'),
+    inventory: JSON.stringify(inventory),
+    settings: { mode: 'as', scope: node.id, grade: '中' },
+    groups: [{ grade: '中', rows: [packGuideRow(fox), packGuideRow(other)] }],
+  }
+  const result = inspectGuideBackup(backup, inventory)
+  assert.deepEqual([result.skipped, result.count], [1, 1])
+})
+
+test('广搜的爻光开场与原配分开缓存，备份保留开怪者及实际启用的秘技', () => {
+  const line = lineupById.get('wolf-aha')!
+  const rows = makeQueue({
+    box,
+    grade: '中',
+    depth: 'wide',
+    known: {},
+    lists: [[{ line, target: node }]],
+  }).flat()
+  const next = rows.find((row) => row.config.encounter?.initiator === '1502')!
+  assert.ok(next)
+  assert.notEqual(next.key, rows[0].key)
+  const original = { ...next, trials: [sample.as], damage: [123] }
+  const { row } = unpackGuideRow(packGuideRow(original), box, '中')
+  assert.deepEqual(row, original)
+})
+
+test('真珠各星魂均启用逐段减伤，旧试算和备份只跳过受影响的行', () => {
+  const line = lineupById.get('evan-mc')!
+  for (const revision of [7, 8])
+    for (const rank of [4, 5, 6]) {
+      const inventory = line.team.reduce((b, id) => setHero(b, id, id === '1503' ? rank : 0), box)
+      const [draft] = makeQueue({
+        box: inventory,
+        grade: '中',
+        known: {},
+        depth: 'quick',
+        lists: [[{ line, target: node }]],
+      })[0]
+      const row = { ...draft, trials: [sample.as], damage: [100], gearRevision: revision }
+      const other = { ...source, gearRevision: revision }
+      const expected = [other]
+      assert.deepEqual(currentGuideRows([row, other], '中'), expected)
+      assert.equal(currentGuideRows([{ ...row, gearRevision }], '中').length, 1)
+      const result = inspectGuideBackup(
+        {
+          schema: 1,
+          rules: [guideRevision, version, autoVersion, revision].join('/'),
+          inventory: JSON.stringify(inventory),
+          settings: { mode: 'as', scope: node.id, grade: '中' },
+          groups: [{ grade: '中', rows: [packGuideRow(row), packGuideRow(other)] }],
+        },
+        inventory,
+      )
+      assert.equal(result.count, expected.length)
+    }
 })

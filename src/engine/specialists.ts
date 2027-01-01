@@ -5,6 +5,7 @@ import { TurnCounter } from './turns'
 import { direct, roll } from './math'
 import { favorableProc } from './optimistic'
 import type { Unit } from './model'
+import type { HitInput } from './hits'
 import type { EncounterState, Action, Follow } from './encounter'
 
 // 敌方状态按稳定槽位索引，队员的回合状态与触发限次在同一样本内共享。
@@ -56,8 +57,9 @@ type Timer =
   | 'weight'
   | 'hanya'
   | 'bonus'
-export type ExtraHit = { mult: number; name: string; bonus?: number }
-export type Choice = {
+export type ExtraHit = { mult: number; name: string; bonus?: number; trapDelta?: number }
+// 逐段附伤需要延后结算时，技能在本次出手时申请记录，单次触发的效果不分配。
+export type Choice = Pick<HitInput, 'afterHitBroken'> & {
   ultimateDamage?: boolean
   mult?: number
   toughness?: number
@@ -178,6 +180,12 @@ export class Specialists {
     }
     row.activeCount += Number(duration > 0) - Number(t.turns > 0)
     t.set(duration)
+  }
+  weightStacks(i: number) {
+    return this.active(i, 'weight')
+  }
+  gainWeight(i: number) {
+    this.grant(i, 'weight', 2, Math.min(10, this.weightStacks(i) + 1))
   }
   get weightActive() {
     return this.effect('weight')
@@ -603,7 +611,7 @@ export class Specialists {
     previouslySlow: boolean,
     autoSkill: boolean,
     secondary = false,
-    slowDuringSkill?: boolean,
+    slowHits?: readonly number[],
   ) {
     const extra: ExtraHit[] = []
     const id = this.team[i].id,
@@ -629,26 +637,15 @@ export class Specialists {
       }
     }
     if (id === '1004') {
-      let slowed = previouslySlow,
-        triggered = false
-      if (slowDuringSkill !== undefined && skill) slowed = slowDuringSkill
-      for (let k = 0; k < hits; k++) {
-        // 同一次战技的弹射虽分段判定减速，单个受击目标最多触发一次天赋。
-        if (slowed && !triggered) {
-          add('时空扭曲', pct(this.team[i], 'talent'))
-          if (has(this.team[i], 2)) plus += 3
-          triggered = true
-        }
-        if (
-          slowDuringSkill === undefined &&
-          skill &&
-          h.chance(i, val(this.team[i], 'skill', 1), 1480 + k)
-        ) {
-          this.timer('weltSlow', 2)
-          slowed = true
-        }
+      // 战技每次命中已减速目标都能触发天赋。额外能力和一魂按不同目标结算。
+      const talent = (trapDelta = 0) => {
+        extra.push({ name: '时空扭曲', mult: pct(this.team[i], 'talent'), trapDelta })
+        if (has(this.team[i], 2)) plus += 3
       }
-      if (basic) add('额外能力', 80)
+      if (skill && slowHits) {
+        for (const delta of slowHits) talent(delta)
+      } else if (previouslySlow && hits) talent()
+      if (basic) add('额外能力', pct(this.team[i], 'basic') * 0.8)
       if (skill) add('额外能力 · 单段口径', pct(this.team[i], 'skill') * 1.2)
       if ((skill || ult) && this.effect('weight') && has(this.team[i], 1))
         add('名的传承', pct(this.team[i], 'ult') * 0.4)
@@ -662,7 +659,6 @@ export class Specialists {
     }
     if (hits && this.effect('weight')) {
       if (this.foe.windCount++ < 8) h.delay(4)
-      this.grant(i, 'weight', 2, Math.min(10, this.active(i, 'weight') + 1))
     }
     if (id === '1004' && ult) this.timer('weight', 2)
     if (id === '1006' && hits) this.bug(i, 1510, ordinal)

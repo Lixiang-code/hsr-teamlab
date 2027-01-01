@@ -1,3 +1,5 @@
+import { limitRunner, type LimitState } from '../engine/limitSearch'
+
 import { challengeSeconds, searchChallenge } from '../engine/challengeSearch'
 import { draftQuerySchema, querySchema, resolve } from '../engine/model'
 import { run, optimize } from '../engine/rotation'
@@ -110,8 +112,30 @@ async function start(job: BattleJob) {
   workers?.finish()
   emit({ type: 'result', value: result })
 }
-self.onmessage = ({ data }: MessageEvent<BattleJob | PartMessage<LocalTrial> | { settle: true }>) => {
-  if ('settle' in data) settle = true
+function continuous(data: LimitState) {
+  const step = limitRunner(data)
+  let last = -Infinity
+  function advance() {
+    try {
+      step()
+      const now = performance.now()
+      if (now - last >= 350) {
+        self.postMessage({ state: data })
+        last = now
+      }
+      setTimeout(advance, 8)
+    } catch (e) {
+      self.postMessage({ error: e instanceof Error ? e.message : '本轮计算失败' })
+    }
+  }
+  advance()
+}
+
+self.onmessage = ({
+  data,
+}: MessageEvent<BattleJob | PartMessage<LocalTrial> | { settle: true } | { limit: LimitState }>) => {
+  if ('limit' in data) continuous(data.limit)
+  else if ('settle' in data) settle = true
   else if ('part' in data) answerPart(data, computeTrial)
   else
     void start(data).catch((e) =>

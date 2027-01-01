@@ -220,6 +220,11 @@ function search(input: Input, tasks: TestRow[], { real, review, narrow }: Rounds
       (r) => pilot(r, '换锥预跑'),
     )
 
+  // 先测联动开场，避免只用默认秘技的首场结果将整队暂缓。
+  if (wide)
+    for (const f of families)
+      for (const r of f.outfits)
+        if (r.config.encounter?.initiator && !pilots.has(r)) pilot(r, '秘技开场对照', 2)
   const initial = lanes.map((l) =>
     l
       .map(
@@ -363,7 +368,16 @@ function search(input: Input, tasks: TestRow[], { real, review, narrow }: Rounds
 }
 
 // 固定档与分轮搜索共用同一套真实采样。向主线程只发送新增编号，单场预筛也能断点续算。
-export function runGuide(input: SearchInput, update: Update, simulate = simulateGuide) {
+export function runGuide(
+  input: SearchInput,
+  update: Update,
+  simulate = simulateGuide,
+  // 跨库存缓存只保留是否复测，筛选成绩不进入正式样本。
+  probeCache?: {
+    read: (row: TestRow, rush: boolean) => boolean | undefined
+    write: (row: TestRow, rush: boolean, retry: boolean) => void
+  },
+) {
   const adaptive = !input.solo && !input.verify && input.depth !== 'full'
   const quick = adaptive && input.depth === 'quick'
   const n = input.verify || input.solo ? 6 : scopes[input.depth].samples
@@ -416,7 +430,7 @@ export function runGuide(input: SearchInput, update: Update, simulate = simulate
     update({ ...p }, { ...row, ...sample })
   }
   function review(row: TestRow, f: Family) {
-    const cached = input.hints?.[row.key]
+    const cached = input.hints?.[row.key] ?? probeCache?.read(row, f.rush)
     if (
       cached === undefined &&
       f.outfits.every((r) => r.trials.length >= n) &&
@@ -441,6 +455,7 @@ export function runGuide(input: SearchInput, update: Update, simulate = simulate
       trialStatus(f.target, t) !== 'miss' ||
       (t[2] !== null && row.trials[0][2] === null) ||
       (!!t[3] && !row.trials[0][3])
+    probeCache?.write(row, f.rush, retry)
     update({ ...p }, undefined, { stage: row.stage, key: row.key, retry })
     return retry
   }

@@ -24,6 +24,7 @@ export const memberEdits = [
   'role',
   'eidolon',
   'exRank',
+  'training',
   'cone',
   'set1',
   'set2',

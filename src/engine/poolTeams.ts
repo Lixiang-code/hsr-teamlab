@@ -68,12 +68,18 @@ export function poolConfig(input: Config, party: Member[], opening: OpeningMode)
         : []
   // 默认由站位决定的触发顺序，换人后仍然按新站位计算。只传递用户显式覆盖的选项。
   const overrides = assumptions.filter(
-    (rule) => alternateRule(rule.key, encounter.rules, input.team) && ruleApplies(rule, team),
+    (rule) => alternateRule(rule.key, encounter.rules, input.team) && ruleApplies(rule, team, input.encounter?.challenge),
   )
   const rules = Object.fromEntries(overrides.map(({ key }) => [key, !primaryRule(key, team)]))
   return {
     ...cfg,
-    encounter: { ...encounter, techniques, rules: overrides.length ? rules : undefined },
+    encounter: {
+      ...encounter,
+      initiator:
+        opening === 'keep' && ids.includes(encounter.initiator ?? '') ? encounter.initiator : undefined,
+      techniques,
+      rules: overrides.length ? rules : undefined,
+    },
   }
 }
 

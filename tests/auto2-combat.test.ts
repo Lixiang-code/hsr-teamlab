@@ -188,3 +188,28 @@ test('仅有一个智能候选时，仍比较 2.x 自动基线。选中基线后
   assert.equal(selected.autoBase, true)
   assert.deepEqual(perform(smart, selected), auto)
 })
+
+test('巡猎三月七强化普攻第二段击破，主伤从第三段、拜师附伤从第二段解除减伤', () => {
+  const c = scene([player('1220', 180), player('1224', 155), player('1105'), player('1110')], 5)
+  c.cycles = 4
+  Object.assign(c.encounter!, { toughness: 80, weaknesses: ['虚数'] })
+  const team = c.team.map(resolve)
+  const p = candidates(team, false)[0]
+  const r = run(c, team, p, 0, true)
+  assert.deepEqual({ ...r, events: [], timeline: [] }, run(c, team, p, 0, false))
+  const pos = r.events.findIndex((e) => e.slot === 1 && e.action === '强化普攻')
+  assert.ok(pos >= 0)
+  const hits = r.events[pos].segments!
+  assert.deepEqual(
+    hits.map((h) => h.after),
+    [5, 0, 0, 0, 0, 0],
+  )
+  assert.ok(Math.abs(hits[0].damage - hits[1].damage) < 1e-6)
+  assert.ok(Math.abs(hits[1].damage - hits[2].damage * 0.9) < 1e-6)
+  const bonus = r.events.slice(pos + 1, pos + 1 + hits.length)
+  assert.ok(bonus.every((e) => e.reason === '拜师'))
+  assert.deepEqual(
+    bonus.map((e) => e.damage),
+    [180, 200, 200, 200, 200, 200],
+  )
+})

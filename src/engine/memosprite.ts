@@ -89,6 +89,9 @@ export class Timed3 {
   clear(k: string) {
     this.rows.delete(k)
   }
+  bonusOf(k: string) {
+    return this.rows.get(k)?.value.bonus ?? 0
+  }
   duration(k: string) {
     return this.rows.get(k)?.t.turns ?? 0
   }

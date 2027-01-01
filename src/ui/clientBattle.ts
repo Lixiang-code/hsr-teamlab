@@ -41,7 +41,13 @@ function release() {
   worker = null
 }
 
-// 一页只运行一项战斗任务。取消时终止整组 worker，避免同步结算挡住取消信号。
+export function newBattleWorker() {
+  return new Worker(new URL('./battleWorker.ts', import.meta.url), {
+    type: 'module',
+    name: 'hsr-battle',
+  })
+}
+// 普通战斗和回放共用一个任务槽。取消时终止整组 worker，避免同步结算挡住取消信号。
 export function runLocal<T>(
   query: Query,
   precision: number,
@@ -72,10 +78,7 @@ export function runLocal<T>(
     const startup = '无法启动浏览器计算线程，请刷新页面后重试。'
     let current: Worker
     try {
-      current = worker ??= new Worker(new URL('./battleWorker.ts', import.meta.url), {
-        type: 'module',
-        name: 'hsr-battle',
-      })
+      current = worker ??= newBattleWorker()
     } catch {
       return reject(new Error(startup))
     }

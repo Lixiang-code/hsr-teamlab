@@ -830,11 +830,15 @@ export class ThirdField {
         if (m.effect) m.effect.value /= size
         break
       case 'left':
-        this.transform(m, s, players.slice(0, 3))
+      case 'right': {
+        // 先锋按战场位置横扫三名目标，召出的忆灵也占一个位置。
+        const lineup = s.id === '4013010' ? (f.life.hooks.sprites?.lineup(players) ?? players) : players
+        const group = m.route3 === 'left' ? lineup.slice(0, 3) : lineup.slice(-3)
+        if (s.id === '4013010') {
+          m.sweep = group
+        } else this.transform(m, s, group)
         break
-      case 'right':
-        this.transform(m, s, players.slice(-3))
-        break
+      }
       case 'pair':
         this.transform(m, s, s.marked.length ? s.marked : this.partySelection(s, 2))
         break

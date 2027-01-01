@@ -366,3 +366,25 @@ test('未赠海洋之诗时强化普攻不触发，停云和龙灵仅在伤害�
       ),
     )
 })
+
+test('昔涟逐段触发结界时按各段削韧后的状态计伤，按目标触发时仍只结算一次', () => {
+  const c = scene(['1415', '1410', '1005', '1307'], 5, [], 1, 4)
+  c.team.forEach((u, i) => (u.spd = 170 - i * 10))
+  c.team[0].eidolon = 2
+  Object.assign(c.encounter!, { toughness: 46, weaknesses: ['冰'] })
+  for (const oceanPerHit of [true, false]) {
+    c.encounter!.rules = { oceanPerHit }
+    const events = trace(c)
+    const attack = events.find((e) => e.name === '昔涟' && e.action === '强化普攻')!
+    assert.deepEqual(
+      attack.segments!.map((s) => Math.round(s.after!)),
+      [1, 0, 0],
+    )
+    const ticks = events.filter((e) => e.av === attack.av && e.reason.includes('结界 · 昔涟强化普攻'))
+    assert.equal(ticks.length, oceanPerHit ? 3 : 1)
+    if (oceanPerHit) {
+      assert.ok(Math.abs(ticks[0].damage - ticks[1].damage * 0.9) < 1e-6)
+      assert.equal(ticks[1].damage, ticks[2].damage)
+    } else assert.equal(Math.round(ticks[0].damage), 3972)
+  }
+})

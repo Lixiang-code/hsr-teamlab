@@ -61,6 +61,7 @@ export type EnemyMove = {
   lock?: 'set' | 'use'
   ifUnshielded?: boolean
   divided?: number[]
+  sweep?: number[]
   reflected?: number
   windOnly?: boolean
   overdrive?: boolean

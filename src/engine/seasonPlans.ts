@@ -49,7 +49,9 @@ function groupAt({ mode, full, pass }: Rules, parts: SeasonTrial[], sample: numb
     Number(won),
     mode === 'pf' ? score : cleared,
     mode === 'moc' ? -turns : score,
-    -av,
+    ...(mode === 'pf'
+      ? [cleared, cleared === parts.length ? -av : 0]
+      : [mode === 'king' && cleared !== parts.length ? 0 : -av]),
     Number(reached),
   ]
   return { parts, score, turns, av, won, reached, cleared, rank, sample }
@@ -102,6 +104,7 @@ function peak(p: PlanEntry, trial?: SeasonTrial) {
   return [
     mode === 'pf' ? 0 : clear,
     mode === 'moc' ? -(turn ?? 0) : (score ?? 0),
+    ...(mode === 'pf' ? [clear] : []),
     -(av ?? 0),
     r.clear / p.samples,
     r.flawless / p.samples,

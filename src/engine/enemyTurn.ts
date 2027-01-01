@@ -283,6 +283,7 @@ export function executeEnemy(f: EncounterState, h: Hooks, forced?: EnemyMove) {
           },
           target,
           targets,
+          sweep: move.sweep,
           side: move.adjacent,
           sideEnergy: move.adjacentEnergy,
           energy: energy * (bouncing && move.energyPerHit ? segments : 1),

@@ -10,7 +10,8 @@ import { mocSeasonIds, mocEffects, mocSeasons } from './moc'
 import { bossCatalog } from './bossCatalog'
 import { rulesSchema } from './assumptions'
 import { enemyCatalog } from './enemyCatalog'
-import { mainMultiplier, skillLevel } from './eidolonData'
+import { mainMultiplier, skillLevel, traceKeys, type Trace } from './eidolonData'
+import { validEntry } from './opening'
 import { techniques } from './techniques'
 import { z } from './schema'
 import { traces } from './traces'
@@ -93,6 +94,17 @@ export const memberSchema = z
     id,
     manualFields: z.array(z.enum(memberEdits)).max(memberEdits.length).optional(),
     eidolon: int(0, 6).optional(),
+    training: z
+      .strictObject({
+        basic: int(1, 6).optional(),
+        skill: int(1, 10).optional(),
+        ult: int(1, 10).optional(),
+        talent: int(1, 10).optional(),
+        memoSkill: int(1, 6).optional(),
+        memoTalent: int(1, 6).optional(),
+        elation: int(1, 10).optional(),
+      })
+      .optional(),
     exRank: z.boolean().optional(),
     mode: z.enum(['panel', 'gear']),
     relicFit: relicFitSchema.optional(),
@@ -129,6 +141,10 @@ export const memberSchema = z
       v.relicRole == null ||
       (Object.hasOwn(rolePlans, v.id) && rolePlans[v.id].some((p) => p.key === v.relicRole)),
     '配装定位与角色不匹配',
+  )
+  .refine(
+    (v) => !v.training || Object.keys(v.training).every((k) => traceKeys(v.id).includes(k as Trace)),
+    '技能与角色不匹配',
   )
   .refine((v) => !v.exRank || Object.hasOwn(exRanks, v.id), '该角色未开放奇缘星魂')
   .refine((v) => v.mode === 'gear' || (v.spd >= 1 && v.atk >= 1 && v.hp >= 1 && v.err >= 1))
@@ -255,6 +271,7 @@ const encounterSchema = z
       .optional(),
     waveRule: z.enum(['memory', 'continuous']).optional(),
     priority: z.enum(['auto', 'center', 'low', 'high', 'weak']).optional(),
+    initiator: id.optional(),
     techniques: z.array(id).max(6).optional(),
     elemental: z
       .partialRecord(z.enum(['火', '冰', '风', '物理', '雷', '量子', '虚数']), num(-50, 90))
@@ -320,6 +337,14 @@ export const configSchema = z
     if (c.sp > pointLimit(c.team)) return false
     const ids = c.encounter?.techniques ?? []
     const f = c.encounter
+    if (
+      f?.initiator &&
+      !validEntry(
+        c.team.map((m) => m.id),
+        { initiator: f.initiator, techniques: ids },
+      )
+    )
+      return false
     if (f?.challenge) {
       const stage = getStage(f.challenge)
       if (
@@ -522,13 +547,13 @@ function leveledProfile(m: Member) {
   const id = m.id,
     e = m.eidolon ?? 0,
     base = profiles[id]
-  if (e < 3) return base
+  if (e < 3 && !m.training) return base
   const p = { ...base }
   for (const skill of ['basic', 'skill', 'ult'] as const) {
-    if (skillLevel(id, e, skill) < (skill === 'basic' ? 7 : 12)) continue
+    if (m.training?.[skill] == null && skillLevel(id, e, skill) < (skill === 'basic' ? 7 : 12)) continue
     const hp = `${skill}Hp` as const
-    if (base[hp]) p[hp] = mainMultiplier(id, e, skill)
-    else if (base[skill]) p[skill] = mainMultiplier(id, e, skill)
+    if (base[hp]) p[hp] = mainMultiplier(id, e, skill, false, m.training)
+    else if (base[skill]) p[skill] = mainMultiplier(id, e, skill, false, m.training)
   }
   return p
 }

@@ -35,7 +35,8 @@ export function resourceLimit(
     )
   if (u.id === '1511') return 10
   if (u.id === '1507') return 240
-  if (u.id === '1505') return 720
+  if (u.id === '1505')
+    return !up ? 480 : team.some((m) => m.id === '1511' && (m.eidolon ?? 0) >= 2) ? 720 : 540
   if (u.id === '1512' && (u.eidolon ?? 0) >= 6) return 280
   if (u.id === '1014') return u.cap + ((u.eidolon ?? 0) >= 6 ? 200 : 120)
   if (u.id === '1407') return 68000

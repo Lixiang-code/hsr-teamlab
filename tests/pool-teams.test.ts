@@ -182,3 +182,23 @@ test('全部 15 队共享预算，每队同编号同样本，导出配置可单�
     assert.ok(row.units.some((u) => u.turns > 0))
   }
 })
+
+test('欢愉队默认应用新版计伤，旧口径只随配置传给适用的候选队', () => {
+  const q = request()
+  q.members = ['1505', '1003', '1013', '1109', '1208'].map((id) => template(id))
+  q.input.team = q.members.slice(0, 4)
+  const flags = {
+    liveShowPunch: false,
+    integerJoyAward: false,
+    foxFollowStart: false,
+    foxUltToughness: false,
+  }
+  for (const config of preparePool(q).configs) assert.equal(config.encounter?.rules, undefined)
+  q.input.encounter!.rules = flags
+  const { configs } = preparePool(q)
+  assert.equal(configs.length, 5)
+  for (const config of configs) {
+    const hasElation = config.team.some((m) => m.id === '1505')
+    assert.deepEqual(config.encounter?.rules, hasElation ? flags : undefined)
+  }
+})

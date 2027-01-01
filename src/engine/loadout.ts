@@ -109,7 +109,6 @@ function player(u: Unit) {
     // 段内增量以下列动作开始时的快照为基准。
     swordStart: 0,
     swordIndex: -1,
-    trapStart: 0,
     sleepGained: 0,
     brokenGained: 0,
     broke: false,
@@ -122,6 +121,7 @@ type HitSummary = { targets?: number; hits: number; crits: number; broke: boolea
 function opponentState() {
   return {
     trap: new TurnCounter(),
+    trapStart: 0,
     code: new TurnCounter(),
     armorDown: 0,
     exposed: 0,
@@ -259,6 +259,9 @@ export class Loadout {
   }
   endElationSkill(i: number) {
     this.fourth?.endElationSkill(i)
+  }
+  navigatorTechnique(i: number) {
+    this.fourth?.stackNavigator(i)
   }
   assistSkill(i: number) {
     this.fourth?.assistSkill(i)
@@ -429,7 +432,6 @@ export class Loadout {
       s.sword = s.swordStart = 0
       s.swordIndex = -1
       s.enemyStart = 1
-      s.trapStart = 0
     }
     const n = Math.max(
       0,
@@ -753,10 +755,7 @@ export class Loadout {
       s.values.duke = 0
     }
     this.aeonStack(i)
-    if (u.passive === '21015') {
-      this.tryTrap(i, a, 0)
-      s.trapStart = this.shred
-    }
+    if (u.passive === '21015') this.foe.trapStart = this.trapShred
   }
 
   // 锁定每位敌人的首次命中前状态，后面的段数各自检查半血与攻陷。
@@ -766,15 +765,21 @@ export class Loadout {
     if (!this.active) return
     const s = this.players[i]
     s.enemyStart = this.enemyHP()
-    if (this.team[i].passive === '21015') {
-      this.tryTrap(i, a, 0)
-      s.trapStart = this.shred
-    }
+    if (this.team[i].passive === '21015') this.foe.trapStart = this.trapShred
   }
-  private tryTrap(i: number, a: Action, k: number) {
+  private get trapShred() {
+    return this.foe.trap.turns ? this.foe.armorDown : 0
+  }
+  // 攻陷在命中之后生效。弹射回到同一敌人时，使用它自己的攻击前快照。
+  trapDelta(i: number) {
+    return this.team[i].passive === '21015' ? this.trapShred - this.foe.trapStart : 0
+  }
+  observedTrap?: readonly boolean[]
+  hitLanded(i: number, a: Action, k: number) {
+    if (!this.active || this.team[i].passive !== '21015') return
     if (this.foe.trap.turns) return
     const r = this.team[i].rank
-    if (!this.applied(i, 0.5 + 0.1 * r, k === 0 ? 11 : 100 + k, a)) return
+    if (!(this.observedTrap?.[k] ?? this.applied(i, 0.5 + 0.1 * r, k === 0 ? 11 : 100 + k, a))) return
     this.foe.trap.set(1)
     this.foe.armorDown = 11 + r
     this.legacyDebuff(i)
@@ -829,8 +834,7 @@ export class Loadout {
     if (u.passive === '20009' && s.enemyStart > 0.5 && hp <= 0.5) bonus -= 15 + 5 * r
     if (u.passive === '21006' && a === 'follow' && s.enemyStart > 0.5 && hp <= 0.5) bonus += 18 + 6 * r
     if (u.passive === '21012' && s.enemyStart >= this.hp(i) && hp < this.hp(i)) bonus -= 15 + 5 * r
-    if (u.passive === '21015' && k > 0) this.tryTrap(i, a, k)
-    const shred = u.passive === '21015' ? this.shred - s.trapStart : 0
+    const shred = this.trapDelta(i)
     if (!this.items) return { atkPct, bonus, crit: s.sleepGained, shred }
     const updated = {
       atkPct,
@@ -1041,6 +1045,7 @@ export class Loadout {
     this.items?.resetFoe()
     this.foe.targetKilled = false
     this.foe.trap.set(0)
+    this.foe.trapStart = 0
     this.foe.code.set(0)
     this.foe.exposed = 0
     this.foe.armorDown = 0
@@ -1048,7 +1053,6 @@ export class Loadout {
     for (const s of this.players) {
       s.sword = s.swordStart = 0
       s.enemyStart = 1
-      s.trapStart = 0
     }
   }
 
@@ -1202,7 +1206,7 @@ export const loadoutNotes: Record<string, string> = {
   '21013': '开场获得固定能量，终结技增伤常驻。',
   '21014': '抵抗常驻。按抵抗折算额外治疗加成，按叠影封顶。',
   '21015':
-    '命中未攻陷的目标时检查效果命中和敌方抵抗。逐段重试，成功后不刷新。触发段已计入减防，段内先后待核。',
+    '命中未攻陷的目标时检查效果命中和敌方抵抗。逐段重试，成功后不刷新。命中完成后挂攻陷，后续伤害段享受减防。',
   '21016': '受击后按命中和抵抗判定灼烧，烧伤以装备者防御力为基准。固定靶不出手。',
   '21017': '普攻与战技常驻增伤。出手时能量已满则追加第二档。',
   '21018': '终结技后全队行动提前，保留同一批提前前的相对队列顺序。',

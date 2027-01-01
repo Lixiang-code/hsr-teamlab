@@ -32,7 +32,7 @@ export function needsSilverWolf(f: EncounterState, j = f.index) {
 }
 // 以下优先级是公开观察的排序拟合，未反推游戏内评分。只在自动模式、无显式优先级时使用。
 function autoTarget(f: EncounterState, u: Unit, a: Action, ids: number[], aim: AutoAim) {
-  const live = f.livingEnemies()
+  const live = f.enemyPositions()
   const center = (live.length - 1) / 2
   const blast =
     aim.enhancedBlast || (u.id === '8001' && a === 'ult') || (u.id === '1003' && a === 'skill')
@@ -84,7 +84,8 @@ export function chooseTarget(f: EncounterState, u: Unit, a: Action, auto?: AutoA
   const ids = f.selectable(),
     pref = f.target.priority ?? 'auto'
   if (ids.length < 2) return ids[0] ?? 0
-  const center = (f.foes.length - 1) / 2
+  const positions = f.king ? f.enemyPositions() : undefined
+  const center = ((positions ?? f.foes).length - 1) / 2
   if (u.id === '1112' && f.foes[f.debtIndex]?.hp > 0 && pref === 'auto' && ids.includes(f.debtIndex))
     return f.debtIndex
   if (auto && pref === 'auto') return autoTarget(f, u, a, ids, auto)
@@ -93,7 +94,7 @@ export function chooseTarget(f: EncounterState, u: Unit, a: Action, auto?: AutoA
       weak = x.gauge.weak(u.c.element),
       elite = x.target.rank !== 'normal'
     if (pref === 'auto' && f.boss.locked(j)) return -1e8
-    const origin = -Math.abs(j - center) * 0.0001
+    const origin = -Math.abs((positions ? positions.indexOf(j) : j) - center) * 0.0001
     if (pref === 'center') return origin
     if (pref === 'low') return origin - x.hp
     if (pref === 'high') return x.hp + origin
@@ -137,7 +138,7 @@ const wide: Record<string, string[]> = {
 function spread(u: Unit, a: Action, label: string, reason: string) {
   const id = u.id,
     e = u.eidolon ?? 0
-  const v = (key: string, idx: number) => skillParams(id, e, key)[idx]
+  const v = (key: string, idx: number) => skillParams(id, e, key, false, u.training)[idx]
   if (a === 'skill') {
     switch (id) {
       case '1003':
@@ -230,7 +231,7 @@ export function resolveGroup(
     u = f.team[a.slot],
     id = u.id,
     e = u.eidolon ?? 0
-  const live = f.livingEnemies()
+  const live = f.enemyPositions()
   let lastHitTarget = primary
   let firstCrit = false
   // 按槽位访问快照，另按首次命中的顺序记录结算列表。
@@ -342,7 +343,12 @@ export function resolveGroup(
       input.lossSplit = oneHit
     }
     if (id === '1317' && a.action === 'basic' && j !== primary && !one) {
-      const plan = segments2(id, 'basic', { eidolon: e, boosted: true, secondary: true })
+      const plan = segments2(id, 'basic', {
+        eidolon: e,
+        training: u.training,
+        boosted: true,
+        secondary: true,
+      })
       input.weights = plan.hits
       input.lossSplit = plan.lossSplit
     }
@@ -354,7 +360,7 @@ export function resolveGroup(
       f.marked !== f.foes[primary].counterMark
     ) {
       const d = f.marked ? 1 : -1
-      const value = skillParams(id, e, 'skill')[1] * 100
+      const value = skillParams(id, e, 'skill', false, u.training)[1] * 100
       input.mult += d * value
       input.raw += (d * base.atk * value) / 100
       input.weights = f.marked ? fourHits : oneHit
@@ -364,14 +370,14 @@ export function resolveGroup(
     if (id === '1214' && a.action === 'follow' && e >= 2) input.ignoreWeakness = true
     if (id === '1205' && j !== primary && a.action === 'ult') {
       const hp = f.life.max[a.slot],
-        scaleMain = skillParams(id, e, 'ult')
+        scaleMain = skillParams(id, e, 'ult', false, u.training)
       const tally = Math.max(0, (a.raw - hp * scaleMain[0]) / (scaleMain[4] + (e >= 1 ? 1.5 : 0)))
       input.raw = hp * scaleMain[2] + tally * scaleMain[5]
     }
     if (id === '1205' && j !== primary && a.action === 'basic')
-      input.raw = f.life.max[a.slot] * skillParams(id, e, '08')[2]
+      input.raw = f.life.max[a.slot] * skillParams(id, e, '08', false, u.training)[2]
     if (id === '8001' && j !== primary && a.action === 'ult')
-      input.raw = a.atk * skillParams(id, e, 'ult')[2]
+      input.raw = a.atk * skillParams(id, e, 'ult', false, u.training)[2]
     // 先按原招式取各目标快照。盲盒结算期间才切换敌方机制，结束后还原下一段弹射。
     const wasJoy = f.boss.elation4
     if (supply) f.boss.elation4 = true
@@ -396,8 +402,15 @@ export function resolveGroup(
     if (r.split !== 'verified') split = r.split
     if (segments && r.segments) segments.push(...r.segments)
   }
-  const pick = (n: number, pool = f.selectable()) =>
-    pool[Math.floor(roll(a.seed, a.sample, +id, a.ordinal, 80000 + n) * pool.length)]
+  let bounceIndex = 0
+  const pick = (n: number, pool = f.selectable()) => {
+    const fixed = a.observed?.bounces?.[bounceIndex++]
+    if (fixed !== undefined) {
+      if (!pool.includes(fixed)) throw new Error('录像弹射目标已离场')
+      return fixed
+    }
+    return pool[Math.floor(roll(a.seed, a.sample, +id, a.ordinal, 80000 + n) * pool.length)]
+  }
   const around = (j: number, seq: number[]) => {
     const p = seq.indexOf(j)
     const result: number[] = []
@@ -408,7 +421,7 @@ export function resolveGroup(
   if (h.slashes) {
     // 一次终结技只支付一次资源，三次消印分别检查存活、转移和实际消去的数量。
     const order = h.slashes,
-      p = skillParams(id, e, 'ult')
+      p = skillParams(id, e, 'ult', false, u.training)
     let boost = 0
     for (const k of [0, 1, 2] as const) {
       const j = k === 0 ? primary : order.next()
@@ -470,6 +483,15 @@ export function resolveGroup(
           serial++
         }
         done++
+        // 声援真伤在外层统一记账。若本组已足以清场，不提前消耗下一波的光束与源能。
+        if (
+          a.supportRatio &&
+          f.livingEnemies().every((j) => {
+            const row = bySlot[j]
+            return row && f.foes[j].hp <= (row.damage + row.instant) * a.supportRatio!
+          })
+        )
+          break
       }
       finish(done)
     } else if (a.pattern.silver) {
@@ -598,7 +620,7 @@ export function resolveGroup(
     } else if (a.pattern.rabbit) {
       // 浮元的第一段命中全场，第二段优先选有火弱且仍可削韧的目标。
       const extraHits = e >= 6 ? 4 : 0
-      const aoe = (skillParams(id, e, 'talent')[1] * 100) / a.mult
+      const aoe = (skillParams(id, e, 'talent', false, u.training)[1] * 100) / a.mult
       for (const j of live) hit(j, aoe, 10, true)
       const ids = f.selectable(),
         priority = ids.filter(
@@ -701,14 +723,14 @@ export function resolveGroup(
   } else if (a.action === 'follow' && ['1204', '1214'].includes(id)) {
     const n = a.summonHits ?? a.weights?.length ?? 3
     for (let r = 0; r < n && !f.done; r++) {
-      const seq = f.livingEnemies(),
+      const seq = f.enemyPositions(),
         j = pick(r)
       hit(j, 1 / n, 5, true, false, r)
       if (id === '1204')
         for (const z of around(j, seq)) hit(z, (e >= 1 ? 0.5 : 0.25) / n, 0, true, true, r)
     }
   } else if (id === '1302' && a.action === 'ult' && !label.includes('90')) {
-    const full = skillParams(id, e, '14'),
+    const full = skillParams(id, e, '14', false, u.training),
       ratio = full[0] / (full[0] + 6 * full[2])
     hit(primary, ratio, 20, true)
     for (const j of live) if (j !== primary) hit(j, ratio, 20, true)
@@ -721,7 +743,8 @@ export function resolveGroup(
       id === '1008' && e >= 6 && a.action === 'ult' && f.life.fraction(a.slot) <= 0.5
         ? 1
         : id === '1201' && a.action === 'follow' && a.toughness === 20
-          ? skillParams(id, e, '08')[1] / skillParams(id, e, '08')[0]
+          ? skillParams(id, e, '08', false, u.training)[1] /
+            skillParams(id, e, '08', false, u.training)[0]
           : spread(u, a.action, label, reason)
     hit(primary)
     if (scale > 0) {

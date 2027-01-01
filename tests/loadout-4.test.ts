@@ -241,6 +241,31 @@ test('星神光锥先加基础速度再乘百分比。伶人以发招者的好�
   f.turns(1, 3)
   near(b.elationStats(1).elation, 0)
 })
+test('双伶人按装备者分别叠加，刷新或过期只改变该来源，低好活时不刷新全队暴伤', () => {
+  let award = 10
+  const f = board([wear('1505'), wear('1503', '', '133'), wear('1511', '', '133'), wear('8009')], {
+    punchAward: () => award,
+  })
+  const b = f.b
+  b.buffTarget(1, 'ult', 0)
+  f.turns(0, 1)
+  b.buffTarget(2, 'skill', 0)
+  b.buffTarget(2, 'skill', 0)
+  near(b.elationStats(0).elation, 32)
+  near(b.elationStats(3).elation, 0)
+  near(b.stats(0).cd, 24)
+  near(b.stats(3).cd, 24)
+  f.turns(0, 2)
+  near(b.elationStats(0).elation, 16)
+  near(b.stats(0).cd, 12)
+  award = 9
+  b.buffTarget(2, 'skill', 0)
+  f.turns(0, 1)
+  near(b.elationStats(0).elation, 16)
+  near(b.stats(0).cd, 0)
+  f.turns(0, 2)
+  near(b.elationStats(0).elation, 0)
+})
 test('魔法少女只计累计笑点，残泪看当前笑点，嗤笑只在阿哈时刻持续', () => {
   let count = 9
   const f = board(
@@ -453,13 +478,13 @@ test('领航员先减层再叠层，启航按助战技单列，开拓同行需�
   near(b.stats(0, 'skill').bonus, 18)
   for (let k = 1; k <= 3; k++) {
     b.assistSkill(0)
-    near(b.stats(0, 'skill').bonus, 20 * k)
+    near(b.stats(0, 'skill').bonus, 20 * k + Math.min(3, 1 + k) * 18)
     b.endAssistSkill(0)
   }
   near(f.energy[0], 21.6)
-  near(b.stats(0, 'ult').bonus, 78)
+  near(b.stats(0, 'ult').bonus, 114)
   f.cast(0, 'ult')
-  near(b.stats(0, 'ult').bonus, 60)
+  near(b.stats(0, 'ult').bonus, 96)
   near(b.stats(0).cd, 32)
   near(b.stats(1).cd, 32)
   near(b.stats(2).cd, 0)

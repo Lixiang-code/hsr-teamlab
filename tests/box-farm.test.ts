@@ -3,9 +3,9 @@ import test from 'node:test'
 import { sharePieces } from '../src/ui/boxRelicSharing'
 import { effectText, relicBonuses } from '../src/ui/equipmentLabels'
 import { equipmentEffects } from '../src/engine/equipment'
-import { relicDemand, type Wear } from '../src/ui/boxRelicDemand'
+import { planDemand, relicDemand, type Wear } from '../src/ui/boxRelicDemand'
 import { farmPlan } from '../src/ui/boxFarmJob'
-import { type Member, character, sets as catalogSets } from '../src/engine/model'
+import { defaultConfig, type Member, character, sets as catalogSets } from '../src/engine/model'
 import { newMember } from '../src/engine/relics'
 import { type MainKey, type SubKey } from '../src/engine/relicTypes'
 import { createBox, setHero } from '../src/engine/personalBox'
@@ -201,4 +201,30 @@ test('套装说明和图鉴使用同一组效果，四件套不重复两件加�
     assert.deepEqual([...pair, ...four], equipmentEffects(id, 1, kind === 'cavern' ? 4 : 2))
   }
   assert.equal(effectText(relicBonuses('308', 'planar').pair[1]), '行动提前 +40%（入场且速度≥120）')
+})
+
+test('抽后清单先按所选角色形态取配装，同队未选的同套装角色不计入峰值和共用', () => {
+  const nodes = seasonTargets.filter((t) => t.mode === 'as')
+  const team = [equipped('1413'), equipped('1510'), equipped('1512'), equipped('1309')]
+  const row = (stage: string): TestRow => ({
+    stage,
+    key: stage,
+    line: 'sample',
+    name: 'sample',
+    config: { ...defaultConfig(), team },
+    damage: [1, 1],
+    trials: [
+      [3500, null, 500, 1],
+      [3400, null, 600, 1],
+    ],
+  })
+  const plan = { rows: nodes.map((n) => row(n.id)) }
+  const sources = [{ group: { id: 'as', title: '星启三队', nodes }, plan }]
+  assert.deepEqual(planDemand(sources), relicDemand(team.map((m) => wear(m))))
+  assert.deepEqual(planDemand(sources, new Set(['1512'])), relicDemand([wear(team[2])]))
+  assert.deepEqual(
+    planDemand(sources, new Set(['1413', '1510'])),
+    relicDemand([wear(team[0]), wear(team[1])]),
+  )
+  assert.deepEqual(planDemand(sources, new Set(['1514'])), [])
 })

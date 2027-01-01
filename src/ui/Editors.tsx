@@ -8,7 +8,7 @@ import { getStage } from '../engine/stages'
 import { StageInfo } from './Stages'
 import { pointLimit } from '../engine/capacity'
 import { levelChange } from './Waves'
-import { ExRank, EidolonPicker } from './Eidolons'
+import { ExRank, EidolonPicker, SkillEditor } from './Eidolons'
 import { entryPanel } from '../engine/entry'
 import { kitNotes } from '../engine/coverage'
 import { loadoutNotes } from '../engine/loadout'
@@ -140,6 +140,7 @@ export function MemberEditor({
       ? editMember(gear, {
           eidolon: m.eidolon,
           eidolonPinned: m.eidolonPinned,
+          training: m.training,
           exRank: m.exRank,
           start: m.start,
         })
@@ -157,6 +158,7 @@ export function MemberEditor({
             ...panel,
             eidolon: m.eidolon,
             eidolonPinned: m.eidolonPinned,
+            training: m.training,
             exRank: m.exRank,
             start: m.start,
           }
@@ -164,6 +166,7 @@ export function MemberEditor({
             ...template(m.id),
             eidolon: m.eidolon,
             eidolonPinned: m.eidolonPinned,
+            training: m.training,
             exRank: m.exRank,
             cone: m.cone,
             rank: m.rank,
@@ -214,7 +217,7 @@ export function MemberEditor({
         </select>
         <small className="legacy-caption">
           <ElementIcon name={u.c.element} size={18} />
-          <PathIcon name={u.c.path} size={17} /> Lv.80 · 满行迹
+          <PathIcon name={u.c.path} size={17} /> Lv.80 · {m.training ? '自定义技能' : '满行迹'}
         </small>
       </div>
       {fixedMember && cfg.encounter?.moc && (
@@ -224,6 +227,7 @@ export function MemberEditor({
         member={m}
         onChange={(eidolon) => set(recordMember(m, chooseStars(m, eidolon), ['eidolon']))}
       />
+      <SkillEditor member={m} change={set} />
       <label className="legacy-eid-pin">
         <input
           type="checkbox"

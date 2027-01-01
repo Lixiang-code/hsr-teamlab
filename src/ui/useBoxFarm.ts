@@ -159,7 +159,6 @@ export function useBoxFarm(
         setProgress({ label, phase: '读取分路成绩', done, total })
         const data = await next
         if (!alive()) return
-        if (revision !== getRevision()) throw Error('榜单刚刚更新，请重新补算。')
         if (data.some((s) => !s)) offline = true
         const lists = group.nodes.map((t, j) => guideSources(box, t, data[j]))
         const max = group.nodes.length * perNode

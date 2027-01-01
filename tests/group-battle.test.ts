@@ -126,15 +126,16 @@ test('弹射击杀首个敌人后不会命中遗体，不提前结束战斗', ()
   assert.equal(e.frame!.enemies![1].hp, 0)
   assert.equal(e.energyTeam[0], 70)
 })
-test('一次战技对每个减速目标的瓦尔特天赋至多一次，E2 按天赋实际目标数回能', () => {
+test('瓦尔特天赋按命中前减速判定，E2 每次触发回能，额外能力只按目标计', () => {
   const c = example('bounce')
   // 固定首段命中中间精英，后续四次弹射照常按独立随机流选择。
   c.encounter!.priority = 'center'
   const e = trial(c).events.filter((x) => x.slot === 0)
-  assert.equal(e[0].energy, 63)
-  assert.equal(e[0].additions?.filter((a) => a.name.includes('时空扭曲')).length, 1)
+  assert.equal(e[0].energy, 66)
+  assert.equal(e[0].additions?.filter((a) => a.name.includes('时空扭曲')).length, 2)
   const talent = e[1].additions!.filter((a) => a.name.includes('时空扭曲'))
-  assert.equal(talent.length, 3)
+  assert.equal(talent.length, 5)
+  assert.equal(e[1].additions!.filter((x) => x.name.includes('额外能力')).length, 3)
   assert.equal(new Set(talent.map((x) => x.name)).size, 3)
 })
 test('阮·梅 E2 在击破段之后立刻生效，命中前目标已经击破时只加一次', () => {

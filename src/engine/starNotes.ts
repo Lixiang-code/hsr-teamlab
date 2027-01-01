@@ -9,7 +9,7 @@ export function has(u: Unit | undefined, n: number) {
   return !!u && (u.eidolon ?? 0) >= n
 }
 export function val(u: Unit, k: string, i = 0) {
-  return skillParams(u.id, u.eidolon ?? 0, k, u.skillBoost)[i]
+  return skillParams(u.id, u.eidolon ?? 0, k, u.skillBoost, u.training)[i]
 }
 export function pct(u: Unit, k: string, i = 0) {
   return Math.round(val(u, k, i) * 1e7) / 1e5
@@ -17,7 +17,7 @@ export function pct(u: Unit, k: string, i = 0) {
 const support: Record<string, string[]> = {
   '1004': [
     '失重目标每次攻击单独判定',
-    '天赋回能按不同受击目标计数',
+    '战技按每次命中已减速目标触发天赋和回能',
     '按敌方独立失重状态减抗',
     '逐目标检查战技与终结技的减速状态，新增减速从下一段开始提高双暴',
   ],

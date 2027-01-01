@@ -110,7 +110,10 @@ function nodeConfig(node: AssignmentNode, candidate: Config, seed: number, choic
       strategy: 'auto',
       seed: hallSeed(seed, node.side),
       samples: verificationSamples,
-      encounter: techniques?.length ? { ...defaultEncounter(), techniques } : undefined,
+      encounter:
+        techniques?.length || candidate.encounter?.initiator
+          ? { ...defaultEncounter(), techniques, initiator: candidate.encounter?.initiator }
+          : undefined,
     },
     node.id,
     choice,

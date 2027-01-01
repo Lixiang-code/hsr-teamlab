@@ -373,7 +373,11 @@ export function Trajectory({
   const tactics = useMemo(() => {
     if (!cfg.tactic) return []
     // 只标出实际发生过的终结技。同一行动值内仍保留玩家的施放次序。
-    return cfg.tactic.hold
+    const { hold, firstUlt, relay } = cfg.tactic
+    const casts = firstUlt ? [{ slot: firstUlt.slot, cast: 1 }, ...hold] : [...hold]
+    if (firstUlt && relay?.waitForSkill) casts.push({ slot: firstUlt.slot, cast: 3 })
+    if (firstUlt && relay?.saveNext) casts.push({ slot: firstUlt.slot, cast: 4 })
+    return casts
       .flatMap(({ slot, cast }) => {
         let count = 0
         const i = events.findIndex(

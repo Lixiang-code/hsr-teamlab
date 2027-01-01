@@ -6,6 +6,7 @@ import './theme'
 import { alignStars, gradeLabel, buildGrade } from '../engine/gradeStars'
 import { ClientHeader, clientViews, clientPage, boxPage } from './Navigation'
 import { Party, Equipment, type PartyActions } from './Party'
+import { validEntry } from '../engine/opening'
 import { Challenge, ChallengeSummary, useChallengeSession, type ChallengeRun } from './Challenge'
 import { activeSeasons } from './seasonOrder'
 import { stageConfig } from '../engine/hall'
@@ -453,7 +454,7 @@ function App() {
       c = { ...c, encounter: { ...c.encounter, moc: undefined } }
     if (!c.encounter?.moc && !c.encounter?.challenge && c.cycles > 10) c = { ...c, cycles: 10 }
     if (c.encounter?.rules) {
-      const flags = assumptions.filter((x) => ruleApplies(x, c.team))
+      const flags = assumptions.filter((x) => ruleApplies(x, c.team, c.encounter?.challenge))
       const active = Object.fromEntries(
         flags
           .filter((x) => alternateRule(x.key, c.encounter?.rules, c.team))
@@ -464,10 +465,19 @@ function App() {
         encounter: { ...c.encounter, rules: Object.keys(active).length ? active : undefined },
       }
     }
-    if (!c.encounter?.techniques) return c
-    const techniques = c.encounter.techniques.filter((id) => c.team.some((m) => m.id === id))
-    if (techniques.length === c.encounter.techniques.length) return c
-    return { ...c, encounter: { ...c.encounter, techniques } }
+    if (!c.encounter) return c
+    const techniques = c.encounter.techniques?.filter((id) => c.team.some((m) => m.id === id))
+    const id = c.encounter.initiator
+    const initiator =
+      id &&
+      validEntry(
+        c.team.map((m) => m.id),
+        { initiator: id, techniques: techniques ?? [] },
+      )
+        ? id
+        : undefined
+    if (initiator === id && techniques?.length === c.encounter.techniques?.length) return c
+    return { ...c, encounter: { ...c.encounter, techniques, initiator } }
   }
   function update(c: Config, b = baseline, to = page) {
     c = activeParty(c)
@@ -1339,7 +1349,7 @@ function App() {
                       <summary>
                         本队机制与待核项{' '}
                         <small>
-                          满行迹 ·{' '}
+                          {team.some((u) => u.training) ? '自定义技能' : '满行迹'} ·{' '}
                           {cfg.encounter.waves
                             ? cfg.encounter.waves.length + ' 波'
                             : '同场 ' + (cfg.encounter.enemies?.length ?? 1) + ' 个目标'}
@@ -1354,7 +1364,9 @@ function App() {
                           <span>{u.mode === 'gear' ? '装备计算' : '最终面板'}</span>
                           <p>{kitNotes[u.id]?.active}</p>
                           <p className="risk">{kitNotes[u.id]?.limits}</p>
-                          {!!u.eidolon && <EidolonNotes id={u.id} level={u.eidolon} />}
+                          {(!!u.eidolon || u.training) && (
+                            <EidolonNotes id={u.id} level={u.eidolon ?? 0} training={u.training} />
+                          )}
                           {u.mode === 'gear'
                             ? [...new Set([u.cone, u.set1, u.set2, u.planar])]
                                 .filter(Boolean)

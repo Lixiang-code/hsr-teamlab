@@ -103,7 +103,7 @@ export const weights: ByAction<number[]> = {
     ult: [1],
     follow: [0.2, 0.2, 0.2, 0.4],
   }, // 姬子
-  '1004': { basic: [1], skill: equal(5) }, // 强化瓦尔特，战技五次各 72%
+  '1004': { basic: [1], skill: equal(5), ult: [0.1, 0.9] }, // 漆黑残响下半，按首段与整招累计反推
   '1005': { ult: [1] }, // 强化卡芙卡
   '1006': { skill: [1], ult: [1] }, // 强化银狼
   '1008': { basic: [0.3, 0.7], skill: [1], ult: [0.3, 0.1, 0.6] }, // 阿兰
@@ -149,7 +149,6 @@ export const knownCounts: ByAction<number> = {
   // 2.x 弹射和大招只登记未加额外段数的次数。特殊分支优先采用运行时数据。
   '1312': { ult: 3 },
   '1220': { ult: 7 },
-  '1004': { ult: 2 },
   '1005': { basic: 2, skill: 3, follow: 6 },
   '1006': { basic: 3 },
   '1102': { basic: 2, skill: 4 },

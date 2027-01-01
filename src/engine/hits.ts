@@ -9,7 +9,9 @@ import type { Action, EncounterState } from './encounter'
 import type { EnhancedHit } from './enhanced'
 import { direct, roll } from './math'
 
+import type { ObservedCast } from './replayInputs'
 export type HitRecord = {
+  beforeCap?: number
   step?: string
   modifiers?: string[]
   superDamage?: number
@@ -40,7 +42,10 @@ export type ObserveCrit = (
   av: number,
 ) => void
 export type HitInput = {
+  observed?: ObservedCast
+  supportRatio?: number
   damageMask?: number
+  elationOnly?: { ignore: number; vulnerability: number }
   silverBox?: { rawPerPct: number; ignore: number; vulnerability: number }
   staticBoxes?: number[]
   weaken?: number
@@ -94,7 +99,11 @@ export type HitInput = {
     labels: string[]
   }
   afterHit3?: (segment: number) => void
-  onSegment?: () => number
+  // 逐段联动延后结算时，以目标槽位和该目标的实际命中序号取回削韧后的状态。
+  afterHitBroken?: boolean[][]
+  // 同招所有目标共用一次失重增伤。目标自己的攻陷状态独立读取。
+  weight?: { triggered: boolean; gain: number; active: () => boolean }
+  onSegment?: (trapDelta: number) => number
   meiBonus?: boolean
   brokenAtSnapshot?: boolean
   offset?: number
@@ -132,6 +141,7 @@ export type HitInput = {
   canApplyStatus?: boolean
   baseAtk?: number
   equipment?: {
+    hitLanded?: (i: number, a: Action, k: number) => void
     hitCrit?: (i: number) => number
     onHit: (
       i: number,
@@ -209,7 +219,9 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
               (newSlow ? 0.3 : 0) +
               ((rider?.crit ?? 0) + extraCrit + (a.equipment?.hitCrit?.(a.slot) ?? 0)) / 100,
           )
-    const crit = roll(a.seed, a.sample, +a.id, a.ordinal, k + (a.offset ?? 0)) < rate
+    const crit =
+      a.observed?.crits?.[k + (a.hitOffset ?? 0)] ??
+      roll(a.seed, a.sample, +a.id, a.ordinal, k + (a.offset ?? 0)) < rate
     const gear = a.equipment?.onHit(slot, gearAction, k + (a.hitOffset ?? 0), crit)
     extraCrit = gear?.crit ?? 0
     const before = rows ? (fight?.gauge.value ?? null) : null
@@ -220,6 +232,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
     const bonus = box
       ? 0
       : a.bonus +
+        (a.weight?.triggered ? a.weight.gain : 0) +
         (phase?.bonus ?? 0) +
         (a.id === '1302' && fight && fight.hp <= fight.target.hp * 0.5 ? 15 : 0) +
         (rider?.bonus ?? 0) +
@@ -237,18 +250,12 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
     if (!count) firstCrit = crit
     count++
     if (crit) crits++
+    // 魔法少女、菇菇等只影响本段欢愉伤害。同段击破和超击破沿用通用乘区。
     const shred =
-      a.shred +
-      (box?.ignore ?? 0) +
-      (change?.shred ?? 0) +
-      (phase?.shred ?? 0) +
-      (rider?.ignore ?? 0) +
-      (gear?.shred ?? 0)
-    const vulnerability =
-      (box?.vulnerability ?? a.vulnerability) +
-      (phase?.vulnerability ?? 0) +
-      (rider?.vulnerability ?? 0) +
-      (gear?.vulnerability ?? 0)
+      a.shred + (change?.shred ?? 0) + (phase?.shred ?? 0) + (rider?.ignore ?? 0) + (gear?.shred ?? 0)
+    const hitVulnerability =
+      (phase?.vulnerability ?? 0) + (rider?.vulnerability ?? 0) + (gear?.vulnerability ?? 0)
+    const vulnerability = a.vulnerability + hitVulnerability
     const guard = fight?.asId
     const specialAmp = guard
       ? fight!.boss.elation4
@@ -281,19 +288,27 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
             critExtra: a.expectation ? cd * rate : crit ? cd : 0,
             level: a.teamLevel,
             enemy: a.enemyLevel,
-            shred: shred + (fight?.peak?.ignore(slot, kingKind) ?? 0),
+            shred:
+              shred +
+              (box?.ignore ?? a.elationOnly?.ignore ?? 0) +
+              (fight?.peak?.ignore(slot, kingKind) ?? 0),
             resistance:
               a.resistance -
               (fight?.boss?.elation4 ? (fight.axiom?.elationPen ?? 0) : 0) -
               (fight?.king?.penetration(slot, kingKind) ?? 0) -
               (fight?.peak ? fight.peak.penetration(slot, kingKind) - fight.peak.penetration(slot) : 0),
-            vulnerability: vulnerability + specialAmp,
+            vulnerability:
+              (box
+                ? box.vulnerability + hitVulnerability
+                : vulnerability + (a.elationOnly?.vulnerability ?? 0)) + specialAmp,
             broken: fight ? fight.gauge.broken : a.fixedBroken,
+            ignoreToughnessReduction: fight?.ignoreToughnessReduction,
           })
     if (fight?.king) fight.kingBasic = fight.king.countsBasicAsElation && kingKind === 'basic'
     const dealt = fight ? fight.deal(damageType, calc * output, a.av, false, mask) : calc
     if (staticBox) a.staticBoxes!.push(dealt)
     if (fight?.king) fight.kingBasic = false
+    const beforeCap = rows && fight ? fight.beforeCap : 0
     damage += dealt
     const exoBefore = rows ? (fight?.gauge.exo ?? 0) : 0
     let breakDamage = 0,
@@ -374,12 +389,20 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
           fight.peak.broken(fight.foe, Math.max(1, crossed))
         }
         if (hit.partial) {
-          breakDamage = fight.deal('breakDamage', hit.damage, a.av)
+          breakDamage = fight.deal(
+            a.element === '物理' ? 'physicalBreak' : 'breakDamage',
+            hit.damage,
+            a.av,
+          )
           a.equipment?.breakDamage?.(slot)
         } else if (hit.broke) {
           a.equipment?.onBreak(a.slot)
           fight.breakAV ??= a.av
-          breakDamage = fight.deal('breakDamage', hit.damage, a.av)
+          breakDamage = fight.deal(
+            a.element === '物理' ? 'physicalBreak' : 'breakDamage',
+            hit.damage,
+            a.av,
+          )
           const reaction = a.onShatter?.(!!hit.virtual)
           if (reaction?.execute && fight.hp > 0)
             breakDamage += fight.deal('breakDamage', fight.hp, a.av)
@@ -418,7 +441,10 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
         instant += breakDamage
       }
     }
-    const windDamage = a.onSegment?.() ?? 0
+    if (fight && a.afterHitBroken) (a.afterHitBroken[fight.index] ??= []).push(fight.gauge.broken)
+    if (a.weight && !a.weight.triggered && a.weight.active()) a.weight.triggered = true
+    a.equipment?.hitLanded?.(slot, gearAction, k + (a.hitOffset ?? 0))
+    const windDamage = a.onSegment?.(gear?.shred ?? 0) ?? 0
     a.observeCrit?.(slot, dealt, rate, cd, crit, critFeedback, a.av)
     rows?.push({
       ...(a.step ? { step: a.step } : {}),
@@ -443,6 +469,7 @@ export function resolveHits(a: HitInput, fight: EncounterState | null, supply = 
       crit,
       critBonus: cd,
       bonus,
+      ...(beforeCap > dealt ? { beforeCap } : {}),
       damage: dealt,
       before,
       after: fight?.gauge.value ?? null,

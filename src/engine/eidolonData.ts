@@ -3,9 +3,43 @@ import level11 from './elationLevel11.json'
 import boostRows from './mocSkill3.json'
 import records from './eidolons.json'
 import parameterTables from './eidolonParams.json'
+import levelIndex from './skillLevels.json'
 
 export type Skill = 'basic' | 'skill' | 'ult' | 'talent'
 export type Eidolon = { name: string; summary: string; levels?: Partial<Record<Skill, number>> }
+export type Trace = Skill | 'memoSkill' | 'memoTalent' | 'elation'
+// 存可升级的基础等级，星魂加级和关卡加级在读数时计算。
+export type Training = Partial<Record<Trace, number>>
+export const traceNames: Record<Trace, string> = {
+  basic: '普攻',
+  skill: '战技',
+  ult: '终结技',
+  talent: '天赋',
+  memoSkill: '忆灵技',
+  memoTalent: '忆灵天赋',
+  elation: '欢愉技',
+}
+export const trainableMax = (key: Trace) =>
+  key === 'basic' || key === 'memoSkill' || key === 'memoTalent' ? 6 : 10
+const byLevel = levelIndex as unknown as Record<string, Record<string, [Trace, number[][]]>>
+const branches = new Map<string, Map<Trace, string>>()
+for (const [id, entries] of Object.entries(byLevel)) {
+  const map = new Map<Trace, string>()
+  for (const [code, [key]] of Object.entries(entries)) if (!map.has(key)) map.set(key, code)
+  branches.set(id, map)
+}
+export function traceKeys(id: string) {
+  return [...(branches.get(id)?.keys() ?? [])]
+}
+export function traceBoost(id: string, eidolon: number, key: Trace) {
+  const code = branches.get(id)?.get(key)
+  if (!code) return 0
+  if (key === 'elation') return Number(eidolon >= 3) + Number(eidolon >= 5)
+  return eidolon >= getRow(id, eidolon, code).eidolon ? (trainableMax(key) === 6 ? 1 : 2) : 0
+}
+export function traceLevel(id: string, eidolon: number, key: Trace, training?: Training) {
+  return (training?.[key] ?? trainableMax(key)) + traceBoost(id, eidolon, key)
+}
 type SkillRanks = { base: number[]; up: number[]; eidolon: number }
 export const eidolonData: Record<string, Eidolon[]> = records
 export const eidolonParams: Record<string, Record<string, SkillRanks>> = parameterTables
@@ -47,7 +81,25 @@ export function skillLevel(id: string, eidolon: number, skill: Skill): number {
 /** 包含特殊技能后缀。共享数组只供读取。 */
 export const midElation: Record<string, Record<string, number[]>> = level11
 const boosted: Record<string, Record<string, SkillRanks>> = boostRows
-export function skillParams(id: string, eidolon: number, skill: string, raised = false): number[] {
+export function skillParams(
+  id: string,
+  eidolon: number,
+  skill: string,
+  raised = false,
+  training?: Training,
+): number[] {
+  if (training) {
+    const entry = byLevel[id]?.[aliases[skill] ?? skill]
+    if (entry) {
+      const [key, rows] = entry
+      const learned = training[key]
+      if (learned != null && learned < trainableMax(key)) {
+        const stage = raised && boosted[id]?.[skill] ? (key === 'memoSkill' ? 2 : 3) : 0
+        const rank = learned + traceBoost(id, eidolon, key) + stage
+        return rows[rank - 1]
+      }
+    }
+  }
   // 每个欢愉技在三魂与五魂各提升一级，中间档单独取表。
   if (
     (eidolon === 3 || eidolon === 4) &&
@@ -96,8 +148,14 @@ const talentIndex: Record<string, number> = {
   '1214': 1,
   '1305': 0,
 }
-export function mainMultiplier(id: string, eidolon: number, skill: Skill, raised = false): number {
-  const values = skillParams(id, eidolon, skill, raised)
+export function mainMultiplier(
+  id: string,
+  eidolon: number,
+  skill: Skill,
+  raised = false,
+  training?: Training,
+): number {
+  const values = skillParams(id, eidolon, skill, raised, training)
   if (skill === 'basic') return Math.round(values[0] * 1e8) / 1e6
   if (id.startsWith('15') || id === '8009') {
     if (skill === 'talent') return 0
@@ -141,7 +199,7 @@ export function mainMultiplier(id: string, eidolon: number, skill: Skill, raised
     else if (id === '1314') ratio = values[2]
     else if (id === '1220') ratio = values[3]
     else if (id === '1302') {
-      const full = skillParams(id, eidolon, '14')
+      const full = skillParams(id, eidolon, '14', raised, training)
       ratio = full[0] + full[1] * full[2]
     } else ratio = values[id === '1209' ? 2 : 0]
   } else {

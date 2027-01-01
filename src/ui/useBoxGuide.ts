@@ -1,3 +1,4 @@
+import { syncWarpRows } from './boxWarpSync'
 import { useEffect, useState, useRef } from 'react'
 import {
   type Depth,
@@ -93,7 +94,7 @@ export function useBoxGuide(
           if (!cancelled) warn(storageWarning)
           return { rows: [], hints: {}, checkpoint: undefined, rulesChanged: false }
         })
-        .then((history) => {
+        .then(async (history) => {
           // 已通过规则、库存和档位检查的本机成绩，可在公开榜单和光锥评分到齐前浏览。
           if (!cancelled) {
             setResults(new Map(history.rows.map((row) => [row.key, row])))
@@ -102,6 +103,14 @@ export function useBoxGuide(
             const saved = history.checkpoint
             if (!pickedDepth.current)
               setDepth(saved && !(saved.depth === 'deep' && saved.finished) ? saved.depth : 'wide')
+          }
+          // 兼容改版前已经算过的抽卡样本，也覆盖之后确实补到目标角色或光锥的情况。
+          if (!cancelled) {
+            const added = await syncWarpRows(space, { box, grade, nodes }, history).catch(() => {
+              if (!cancelled) warn('抽卡记录暂时无法同步，已保留原有攻略。')
+              return 0
+            })
+            if (added && !cancelled) setResults(new Map(history.rows.map((row) => [row.key, row])))
           }
           return history
         })
@@ -198,7 +207,7 @@ export function useBoxGuide(
     busy(false)
     tell('已停止。再次开始将跳过已完成的场次。')
   }
-  function run(depth: Depth | 'review', solo?: Source, verify?: TestRow) {
+  function run(depth: Depth | 'review', solo?: Source, verify?: TestRow, onSuccess?: () => void) {
     if (!ready || worker.current) return
     const { space } = ready
     const rows = new Map(results)
@@ -309,6 +318,8 @@ export function useBoxGuide(
           ? (verify?.name ?? solo!.line.name) + ' · 6 场完成'
           : scopes[depth].name + '完成',
       )
+      // 仅主任务完整结束后启动附加关卡，中止、报错、单队补测均不触发。
+      if (task) onSuccess?.()
     }
     if (depth === 'review') return checkCones()
     const adaptive = !solo && !verify && depth !== 'full'

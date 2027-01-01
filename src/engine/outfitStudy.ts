@@ -122,7 +122,7 @@ export function outfitGoals(input: Config): OutfitGoal[] {
 }
 
 // 取同一场的完整成绩。不能把最少耗轮与另一场的最快 AV 拼成一条记录。
-function compareRecord(a: RecordSample, b: RecordSample, rule: Rule) {
+export function compareRecord(a: RecordSample, b: RecordSample, rule: Rule) {
   if (rule === 'points' && a.score !== b.score)
     return { key: 'score', delta: (a.score ?? 0) - (b.score ?? 0) }
   if (rule !== 'damage') {

@@ -29,6 +29,13 @@ export function normalizeGuideSettings(prev: Record<string, unknown>) {
 }
 
 // 每种玩法记住自己的分路与遗器档。换期后失效的单节点回到默认范围，其他玩法保留。
+export function hasModeSettings(mode: ReturnType<typeof guideSettings>['mode']) {
+  try {
+    return !!localStorage.getItem(storage + '.' + mode)
+  } catch {
+    return false
+  }
+}
 export function modeSettings(
   mode: ReturnType<typeof guideSettings>['mode'],
   grade: ReturnType<typeof guideSettings>['grade'],

@@ -178,6 +178,48 @@ test('爻光一魂和四魂改变额外时刻，开拓者指定欢愉技不另�
   const forced = r.events.find((x) => x.action.includes('欢愉技') && !x.frame?.elation?.source)
   assert.ok(forced)
 })
+test('普通王棋半能绯英未开自身秘技也先追击，书中折花与一魂在星神秘技时刻前结算', () => {
+  const c = party(['1505', '1503', '8009', '1511'])
+  c.team[0].start = 50
+  c.team[0].eidolon = 1
+  c.encounter!.initiator = '1511'
+  c.encounter!.techniques = ['1503', '8009', '1511']
+  const events = play(stageSetup(c, 'king-48-normal', 'chortle')).events
+  const opening = events.filter((e) => e.av === 0)
+  const fox = opening.findIndex((e) => e.action === '狐狸老师 · 追击')
+  assert.ok(fox > 0)
+  assert.equal(opening.filter((e) => e.action === '狐狸老师 · 追击').length, 1)
+  const before = opening[fox - 1]
+  const award = (e: (typeof events)[number]) =>
+    e.frame!.elation!.actors.find((a) => a.slot === 0)!.award
+  // 基础20、初始能量240、真珠秘技转入10。只有前后两批好活可再回能。
+  near(award(before), 270)
+  near(before.energyTeam[0], 270)
+  near(opening[fox].energy, 280)
+  near(award(opening[fox]), 280)
+  assert.equal(opening[fox].frame!.elation!.punch, 4)
+  assert.equal(opening[fox].targets!.length, 3)
+  assert.deepEqual(
+    opening.slice(fox + 1, fox + 4).map((e) => e.reason),
+    ['书中折花', '书中折花', '书中折花'],
+  )
+  assert.equal(opening[fox + 4].action, '绯英 · 欢愉技')
+  assert.ok(opening.findIndex((e) => e.action === '真珠 · 欢愉技') > fox + 4)
+})
+test('绯英入场能量按一次获得处理，未满240保留进度，满480也只触发一次', () => {
+  const c = party(['1104', '1505', '1105', '1110'])
+  c.encounter!.techniques = []
+  for (const start of [0, 25, 50, 100]) {
+    c.team[1].start = start
+    const opening = play(stageSetup(c, 'king-48-normal', 'chortle')).events.filter((e) => e.av === 0)
+    const foxes = opening.filter((e) => e.action === '狐狸老师 · 追击')
+    assert.equal(foxes.length, start >= 50 ? 1 : 0)
+    const entry = opening[0]
+    near(entry.frame!.elation!.actors[0].award, 20 + start * 4.8)
+    near(entry.energyTeam[1], Math.min(480, start * 4.8 + 20))
+    if (start === 25) assert.ok(entry.frame!.states![1].includes('累计回能 140'))
+  }
+})
 test('绯英首次攒满480可以在同一时点各扣240开两次大招', () => {
   const c = party(['1505', '1104', '1105', '1110'])
   c.team[0].start = 100
@@ -197,8 +239,48 @@ test('绯英获得来自较小参演编号的好活，不再将同步能量反�
   assert.equal(meters[1].award, 30)
   // 初始20，自身欢愉技基础回能5和额外好活5，爻光结算的20+10+10。
   near(meters[2].award, 70)
-  near(e.energyTeam[2], 50)
+  near(e.energyTeam[2], 70)
 })
+test('真珠消耗抵御时绯英只回收实扣好活，二魂翻倍，抵御耗尽后不重复回收', () => {
+  type Args = ConstructorParameters<typeof Planarcadia>
+  for (const rank of [1, 2]) {
+    const c = party(['1503', '1505', '8009', '1511'])
+    c.team[1].eidolon = rank
+    const team = c.team.map(resolve)
+    const state = team.map(() => ({ energy: 0, gap: 0 }))
+    const field = new Planarcadia(
+      team,
+      null,
+      {
+        scaled(i: number, n: number) {
+          state[i].energy += n
+        },
+      } as unknown as Args[2],
+      {} as Args[3],
+      state,
+      {} as Args[5],
+      0,
+      0,
+      0,
+      false,
+      [],
+    )
+    field.enter(0)
+    const before = field.awardCount(1),
+      energy = state[1].energy,
+      blocks = field.awardCount(0)
+    assert.ok(blocks > 0)
+    const loss = 100 - field.divert(100)
+    assert.ok(loss > 0)
+    near(field.awardCount(1) - before, (loss / 200) * (rank === 2 ? 1 : 0.5))
+    field.divert(1e6)
+    near(field.awardCount(0), 0)
+    near(field.divert(100), 100)
+    near(field.awardCount(1) - before, blocks * (rank === 2 ? 1 : 0.5))
+    near(state[1].energy - energy, field.awardCount(1) - before)
+  }
+})
+
 test('火花自动不留点，爆点抵扣与互动上限按整招结算', () => {
   const c = example('spark4')
   const counts = new Set<number>()
@@ -242,7 +324,8 @@ test('银狼开大立即消耗 60 隐藏分，行迹返还 20，退出无敌玩�
     assert.ok(ult > 0)
     near(events[ult].energy, events[ult - 1].energyTeam[0] - 60 + 20)
     const last = events.filter((e) => e.slot === 0 && e.action.includes('百段弹射'))[2]
-    assert.equal(last.energy, eidolon ? 19 : 0)
+    // 绯英开场计入预充后改变了同队的出招次序，按本次强普前的实际余额核验清算。
+    assert.equal(last.energy, eidolon ? Math.floor(last.decision!.beforeEnergy / 5) : 0)
     assert.ok(events.every((e) => e.energyTeam[0] <= 300))
   }
 })
@@ -458,4 +541,129 @@ test('银狼三个目标时也按原始弹射计数，33、66、100段后开盒�
   assert.equal(n, 100)
   assert.deepEqual(boxes, [33, 33, 33, 66, 66, 66, 100, 100, 100])
   assert.ok(event.segments!.slice(-3).every((x) => x.step?.includes('最后一击')))
+})
+
+test('底本再次保留只刷新该角色的留存批次，普通好活与其他底本独立倒数', () => {
+  const trail = new Award(),
+    fei = new Award()
+  trail.add(11, 2)
+  trail.add(1.5, 2, true)
+  fei.add(3, 2, true)
+  for (const x of [trail, fei]) {
+    x.enter()
+    near(x.leave(), 0)
+  }
+  trail.enter()
+  trail.add(1.5, 2, true)
+  near(trail.leave(), 11)
+  near(trail.total, 3)
+  fei.enter()
+  near(fei.leave(), 3)
+  trail.enter()
+  near(trail.leave(), 0)
+  trail.enter()
+  near(trail.leave(), 3)
+  near(trail.total, 0)
+})
+
+test('真珠满级天赋在五魂升到 12 级，半血减伤提高，抵御比例和录像对照不变', () => {
+  type Args = ConstructorParameters<typeof Planarcadia>
+  for (const eidolon of [0, 4, 5, 6]) {
+    const cfg = party(['1503', '1001', '1003', '1109'])
+    cfg.team[0].eidolon = eidolon
+    const team = cfg.team.map(resolve)
+    const field = new Planarcadia(
+      team,
+      {
+        cfg,
+        life: { alive: () => true, fraction: (i: number) => (i === 1 ? 0.5 : 0.51) },
+      } as unknown as Args[1],
+      {} as Args[2],
+      {} as Args[3],
+      team.map(() => ({ energy: 0, gap: 0 })),
+      {} as Args[5],
+      0,
+      0,
+      0,
+      false,
+      [],
+    )
+    const rate = eidolon >= 5 ? 33 : 30
+    assert.equal(field.reduce(1), 0)
+    assert.equal(field.pearlReduction, rate)
+    cfg.encounter!.rules = { pearlPerHit: false }
+    assert.equal(field.reduce(1), rate)
+    assert.equal(field.reduce(2), 0)
+    field.enter(0)
+    near(field.divert(1000), 400)
+    cfg.encounter!.rules = { pearlPerHit: true }
+    assert.equal(field.reduce(1), 0)
+    assert.equal(field.pearlReduction, rate)
+    cfg.encounter!.rules = { pearlLowReduction: true, pearlPerHit: false }
+    assert.equal(field.reduce(1), 15)
+  }
+})
+
+test('绯英终结技弹射按每个目标自己的削韧顺序结算，同段附伤已经享受击破', () => {
+  const c = party(['1505', '1104', '1105', '1110'])
+  c.team[0].start = 100
+  c.encounter!.enemies = [30, 40, 100].map((toughness, idx) => ({
+    hp: 1e7,
+    toughness,
+    spd: 1,
+    rawDamage: 0,
+    weaknesses: ['物理'],
+    rank: idx ? 'normal' : 'elite',
+  }))
+  function first() {
+    const { events } = play(c)
+    const start = events.findIndex((e) => e.action === '终结技')
+    const main = events[start]
+    const rows = events.slice(start + 1, start + 1 + main.hits)
+    assert.ok(rows.every((e) => e.reason.startsWith('书中折花')))
+    return { main, rows }
+  }
+  const live = first()
+  c.encounter!.rules = { foxUltToughness: false }
+  const end = first()
+  assert.deepEqual(live.main.segments, end.main.segments)
+  assert.deepEqual(
+    live.main.segments!.filter((s) => s.target === 2).map((s) => s.after),
+    [10, 5, 0, 0, 0],
+  )
+  const deltas = live.rows.map((e, i) => {
+    assert.equal(e.target, end.rows[i].target)
+    return Math.round((e.damage / end.rows[i].damage) * 10)
+  })
+  // 首个目标第一击已破，第三个始终未破。只有第二个目标的前两次附伤受影响。
+  assert.deepEqual(deltas, [9, 9, 10, 10, 10, 10, 10, 10, 10])
+})
+
+test('星神四魂合计本人和队友好活后仅取整一次，实际笑点与原始批次不截断', () => {
+  type Args = ConstructorParameters<typeof Planarcadia>
+  const c = party(['1511', '1502', '8009', '1501'])
+  c.team[0].eidolon = 4
+  const team = c.team.map(resolve)
+  const field = new Planarcadia(
+    team,
+    null,
+    { speed: () => 100 } as unknown as Args[2],
+    { elationStats: () => ({ elation: 0 }), elationGate: () => {} } as unknown as Args[3],
+    team.map(() => ({ energy: 0, gap: 0 })),
+    {} as Args[5],
+    0,
+    0,
+    0,
+    false,
+    [],
+  )
+  field.grants[1].add(10.75, 2)
+  field.grants[2].add(20.75, 2)
+  for (const show of [false, true]) {
+    const move: NonNullable<Parameters<typeof field.before>[2]> = { joy: 60.75, mult: 100, show }
+    field.before(0, 'basic', move)
+    near(move.flat!, elationBase(100, field.rating(0), show ? 91.75 : 92, 15))
+  }
+  near(field.awardCount(1), 10.75)
+  near(field.awardCount(2), 20.75)
 })

@@ -39,6 +39,7 @@ export type Hooks = {
   afflictions: Afflictions
   heroHit: (i: number, raw: number, name: string, ignoreDefense?: boolean) => void
   advance: (i: number, pct: number) => void
+  advanceAll?: (pct: number) => void
   heroBarrier: (i: number) => void
   heroBonus: (i: number, value: number, turns: number) => void
   note: (label: string, text: string) => void
@@ -280,6 +281,11 @@ export class BossField {
     )
       this.two = new SecondField(f)
   }
+  tryKingAid(h: Hooks) {
+    const boss = this.f.foes[this.f.bossSlot]
+    if (!this.f.king || !boss?.hp || this.f.bossPhase !== 3) return
+    if (this.four?.timerLeft(boss, '超银河欢愉魔术秀') === 0) this.four.fire(h)
+  }
   get timer(): number {
     if (this.train?.ready) return 0
     return Math.min(
@@ -386,7 +392,11 @@ export class BossField {
   newWave() {
     this.two?.reset()
     this.three?.reset()
-    if (this.four) this.four = new FourthField(this.f)
+    if (this.four) {
+      const next = new FourthField(this.f)
+      next.inheritRewards(this.four)
+      this.four = next
+    }
     this.engineWeaknesses.reset()
     this.reactions = []
     this.ban.clear()
@@ -467,7 +477,7 @@ export class BossField {
   protectedBy(j: number) {
     return this.f.foes[j].shield.value
   }
-  receive(kind: Segment, damage: number, trueDamage = false) {
+  receive(kind: Segment, damage: number, trueDamage = false, physicalBreak = false) {
     const x = this.f.foe
     if (
       this.immune(this.f.index) ||
@@ -483,7 +493,7 @@ export class BossField {
       if (this.id() === '3025010' && x.shield.value > 0) damage *= 0.7
       if (this.two) damage = this.two.receive(kind, damage)
       if (this.three) damage = this.three.receive(kind, damage)
-      if (this.four) damage = this.four.receive(kind, damage)
+      if (this.four) damage = this.four.receive(kind, damage, physicalBreak)
       if (this.siege && kind !== 'chain') damage = this.siege.defense(this.f.index, damage)
       if (this.shadow && kind !== 'chain') damage = this.shadow.defense(this.f.index, damage)
       if (x.shell) damage *= 0.7

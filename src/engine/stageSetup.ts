@@ -12,6 +12,7 @@ export function stageSetup(c: Config, id: string, choice?: string): Config {
     ...c,
     encounter: {
       ...defaultEncounter(),
+      initiator: keep?.initiator,
       techniques: keep?.techniques,
       priority: keep?.priority,
       rules: keep?.rules,

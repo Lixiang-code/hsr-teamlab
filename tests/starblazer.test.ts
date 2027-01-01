@@ -71,8 +71,13 @@ test('裁决与歼破互斥并保存各自进度，两者共用同一额度，�
   assert.deepEqual([n.remaining, n.verdict, n.decimation], [0, 0, 0])
   n.refill()
   assert.equal(n.register(false, 9), undefined)
+  assert.equal(n.decimation, 9)
+  n.register(false, 2)
+  assert.equal(n.decimation, 9)
   n.refreshExtras()
-  assert.deepEqual([n.remaining, n.decimation], [2, 0])
+  assert.deepEqual([n.remaining, n.decimation], [2, 9])
+  assert.equal(n.register(false, 1), '歼破')
+  assert.deepEqual([n.remaining, n.decimation], [1, 0])
 })
 test('歼破按不同受击目标计数，三次三目标攻击启动一次。额外助战 18 回能且不能自己充能', () => {
   const r = play(example('decimation')),

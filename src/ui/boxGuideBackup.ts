@@ -4,6 +4,7 @@ import { guideConfig, guideKey, scopes, type GuideGrade, type TestRow } from '..
 import { matchBoxLoadout } from '../engine/boxMatch'
 import { baseOnlyCone } from '../engine/boxOutfits'
 import { character, cones, version } from '../engine/model'
+import { linkedEntry, setEntry } from '../engine/opening'
 import type { PersonalBox } from '../engine/personalBox'
 import { newMember } from '../engine/relics'
 import { z } from '../engine/schema'
@@ -24,7 +25,11 @@ const targets = new Map([...outgoingTargets, ...seasonTargets].map((t) => [t.id,
 const paths = new Map(cones.map((c) => [c.id, c.path]))
 const text = z.string().min(1).max(160)
 const slot = z.tuple([text, text.nullable(), text, z.int().min(1).max(5)])
-const rowKey = z.tuple([text, text.nullable(), z.array(slot).length(4)])
+const rowFields = [text, text.nullable(), z.array(slot).length(4)] as const
+const rowKey = z.union([
+  z.tuple(rowFields),
+  z.tuple([...rowFields, z.tuple([text, z.array(text).max(6)])]),
+])
 const value = z.number().nonnegative()
 const trial = z.tuple([value.nullable(), value.nullable(), value.nullable(), z.literal([0, 1])])
 const packed = z.strictObject({
@@ -43,7 +48,7 @@ export function packGuideRow({ key, line, name, trials, damage }: TestRow, retry
 
 export function unpackGuideRow(input: unknown, box: PersonalBox, grade: GuideGrade) {
   const { retry, ...entry } = packed.parse(input)
-  const [stage, choice, slots] = rowKey.parse(JSON.parse(entry.key))
+  const [stage, choice, slots, opening] = rowKey.parse(JSON.parse(entry.key))
   const target = targets.get(stage)
   const choices = getStage(stage)?.choices?.filter((c) => c.key !== 'none')
   if (
@@ -71,18 +76,26 @@ export function unpackGuideRow(input: unknown, box: PersonalBox, grade: GuideGra
   })
   if (!matchBoxLoadout(box, members).exact) throw Error('试算配装与库存不符')
   const team = members.map((m) => adjustBoxCrit(m, members))
-  const config = guideConfig(team, stage, choice ?? undefined)
+  const base = guideConfig(team, stage, choice ?? undefined)
+  const linked = opening && linkedEntry(base)
+  const config = linked ? setEntry(base, linked) : base
   if (guideKey(stage, config) !== entry.key) throw Error('试算标识不匹配')
   return { row: { ...entry, stage, config }, retry }
 }
 
 // 保留原始库存的可移植标识。IndexedDB 的键在有无 Web Crypto 的设备上不同，不能直接搬运。
 const rules = [guideRevision, version, autoVersion, gearRevision].join('/')
+const v9Rules = [guideRevision, version, autoVersion, 9].join('/')
+const v8Rules = [guideRevision, version, autoVersion, 8].join('/')
+const v7Rules = [guideRevision, version, autoVersion, 7].join('/')
+const v6Rules = [guideRevision, version, autoVersion, 6].join('/')
+const v5Rules = [guideRevision, version, autoVersion, 5].join('/')
+const v4Rules = [guideRevision, version, autoVersion, 4].join('/')
 const v3Rules = [guideRevision, version, autoVersion, 3].join('/')
 const v2Rules = [guideRevision, version, autoVersion, 2].join('/')
 const archive = z.strictObject({
   schema: z.literal(1),
-  rules: z.literal([rules, v3Rules, v2Rules]),
+  rules: z.literal([rules, v9Rules, v8Rules, v7Rules, v5Rules, v4Rules, v3Rules, v2Rules]),
   inventory: z.string(),
   settings: z.object({ mode: text, scope: text, grade: z.enum(benchGrades) }),
   groups: z
@@ -127,15 +140,21 @@ export function inspectGuideBackup(input: unknown, box: PersonalBox) {
       const { key, trials, damage } = packed.parse(row)
       if (keys.has(key) || trials.length !== damage.length) throw Error('试算样本无效')
       keys.add(key)
-      if (
-        data.rules !== rules &&
-        staleTeam(
-          rowKey.parse(JSON.parse(key))[2].map(([id]) => id),
-          data.rules === v2Rules ? 2 : 3,
-        )
-      ) {
-        skipped++
-        return false
+      if (data.rules !== rules) {
+        const [stage, , slots] = rowKey.parse(JSON.parse(key))
+        const revision = Number(data.rules.split('/').at(-1))
+        if (
+          staleTeam(
+            slots.map(([id]) => id),
+            revision,
+            stage,
+            box.heroes['1503']?.eidolon,
+            slots.map((row) => row[2]),
+          )
+        ) {
+          skipped++
+          return false
+        }
       }
       count++
       runs += trials.length

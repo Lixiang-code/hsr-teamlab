@@ -309,7 +309,7 @@ export function auto4Target(
   const choices = f.selectable()
   if (choices.length < 2) return choices[0]
   if (id === '1504' && marked !== undefined && choices.includes(marked)) return marked
-  const living = f.livingEnemies()
+  const living = f.enemyPositions()
   return best(choices, (j) => {
     const x = f.foes[j],
       pos = living.indexOf(j)

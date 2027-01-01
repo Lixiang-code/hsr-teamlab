@@ -284,6 +284,7 @@ function Candidates({
   )
 }
 
+const BoxWarp = deferred(() => import('./BoxWarp').then((m) => m.BoxWarp))
 const BoxFarm = deferred(() => import('./BoxFarm').then((m) => m.BoxFarm))
 const lastGuide = 'hsr.box.guide.open.1'
 export function PersonalBox({
@@ -297,21 +298,24 @@ export function PersonalBox({
 }) {
   const [{ session, warning }, store] = useState(load)
   // 浏览页与录入进度分离，刷新或重新进入时不会自动进入编辑。
-  const [page, setPage] = useState<BoxKind | 'edit' | 'guide' | 'farm'>(() => {
+  const [page, setPage] = useState<BoxKind | 'edit' | 'guide' | 'farm' | 'warp'>(() => {
     try {
       const last = localStorage.getItem(lastGuide)
       if (
         session &&
-        (last === '1' || last === 'farm') &&
+        (last === '1' || last === 'farm' || last === 'warp') &&
         (Object.keys(session.box.heroes).length || Object.keys(session.box.cones).length)
       )
-        return last === 'farm' ? 'farm' : 'guide'
+        return last === '1' ? 'guide' : last
     } catch {}
     return session?.tab ?? 'hero'
   })
   useLayoutEffect(() => {
     try {
-      localStorage.setItem(lastGuide, page === 'guide' ? '1' : page === 'farm' ? 'farm' : '0')
+      localStorage.setItem(
+        lastGuide,
+        page === 'guide' ? '1' : page === 'warp' || page === 'farm' ? page : '0',
+      )
     } catch {}
   }, [page])
   const [heroId, setHeroId] = useState<string>()
@@ -321,7 +325,12 @@ export function PersonalBox({
   const [backup, showBackup] = useState(false)
   const [guideRunning, setRunning] = useState(false)
   const [farmRunning, setFarmRunning] = useState(false)
-  const running = guideRunning || farmRunning
+  const [warpRunning, setWarpRunning] = useState(false)
+  const [warpVisited, visitWarp] = useState(page === 'warp')
+  useLayoutEffect(() => {
+    if (page === 'warp') visitWarp(true)
+  }, [page])
+  const running = guideRunning || farmRunning || warpRunning
   useLayoutEffect(() => {
     onRunning(running)
   }, [running, onRunning])
@@ -332,8 +341,9 @@ export function PersonalBox({
   const [recent, reveal] = useState<{ id: string; rank?: number }>()
   const editMode = page === 'edit',
     guideActive = page === 'guide',
+    warpActive = page === 'warp',
     farmActive = page === 'farm'
-  const tab = editMode || guideActive || farmActive ? (session?.tab ?? 'hero') : page,
+  const tab = editMode || guideActive || farmActive || warpActive ? (session?.tab ?? 'hero') : page,
     hero = tab === 'hero'
   const state = session?.[tab],
     groups = boxGroups[tab],
@@ -341,7 +351,7 @@ export function PersonalBox({
   const box = session?.box
   const counts = box && countBox(box)
   const browsing = !editMode && !!(counts?.hero || counts?.kinds)
-  const summary = browsing && !guideActive && !farmActive
+  const summary = browsing && !guideActive && !farmActive && !warpActive
   const editing = editMode && !!state?.mode
 
   function save(next: BoxSession) {
@@ -450,7 +460,7 @@ export function PersonalBox({
           {(['hero', 'cone'] as const).map((k) => (
             <button
               key={k}
-              aria-pressed={!guideActive && !farmActive && tab === k}
+              aria-pressed={!guideActive && !farmActive && !warpActive && tab === k}
               aria-label={labels[k]}
               onClick={() => selectTab(k)}
             >
@@ -463,6 +473,12 @@ export function PersonalBox({
             <button aria-pressed={guideActive} onClick={() => setPage('guide')}>
               <Compass size={16} />
               我的攻略
+            </button>
+          )}
+          {browsing && (
+            <button aria-pressed={warpActive} onClick={() => setPage('warp')}>
+              <Sparkles size={16} />
+              虚空抽卡
             </button>
           )}
           {browsing && (
@@ -532,7 +548,38 @@ export function PersonalBox({
           {warning}
         </p>
       )}
-      {browsing && box && !guideRunning && (farmActive || farmRunning) && (
+      {browsing && box && (warpActive || warpVisited) && !(guideRunning || farmRunning) && (
+        <BoxWarp
+          key={'warp-' + restored + JSON.stringify(box)}
+          box={box}
+          visible={visible && warpActive}
+          onRunning={setWarpRunning}
+          apply={apply}
+        />
+      )}
+      {warpActive && (guideRunning || farmRunning) && (
+        <p className="bpg-note">
+          正在计算本机攻略，完成后可比较抽卡收益。{' '}
+          <button className="link" onClick={() => setPage(farmRunning ? 'farm' : 'guide')}>
+            查看进度
+          </button>
+        </p>
+      )}
+      {warpRunning && (farmActive || guideActive || heroId) && (
+        <p className="bpg-note">
+          正在比较抽卡收益。{' '}
+          <button
+            className="link"
+            onClick={() => {
+              setHeroId(undefined)
+              setPage('warp')
+            }}
+          >
+            查看进度
+          </button>
+        </p>
+      )}
+      {browsing && box && !guideRunning && !warpRunning && (farmActive || farmRunning) && (
         <BoxFarm
           key={'farm-' + restored}
           box={box}
@@ -563,7 +610,7 @@ export function PersonalBox({
           </button>
         </p>
       )}
-      {browsing && box && !farmRunning && (
+      {browsing && box && !farmRunning && !warpRunning && (
         <BoxGuideWorkspace
           key={restored}
           onRunning={setRunning}

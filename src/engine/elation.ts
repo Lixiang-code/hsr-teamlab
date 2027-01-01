@@ -13,6 +13,22 @@ export const billing: Record<string, number> = {
   // 星神角色的显示编号为 0，按其天赋固定压轴。
   '1511': Infinity,
 }
+// 计伤与逐段附伤发生变化的队伍。昔涟只在逐段联动海瑟音结界时受影响。
+export function usesHitUpdate(ids: readonly string[], oceanPerHit = false) {
+  return (
+    ids.some((id) => billing[id] != null || id === '1224') ||
+    (oceanPerHit && ids.includes('1415') && ids.includes('1410'))
+  )
+}
+// 用于恢复凹分和 BOX 旧记录。命中任一修正时不能混用旧样本。
+export function affectedByElationUpdate(ids: readonly string[], stage = '') {
+  return (
+    ids.includes('1505') ||
+    ids.includes('8009') ||
+    (ids.includes('1503') && (ids.includes('1511') || ids.every((id) => billing[id] != null))) ||
+    stage.startsWith('king-48-')
+  )
+}
 // 战熄潮平通过中立战斗事件 30505 加入时刻，技能 3050501 的参演优先级为 149。
 export const pureFictionElation = { hits: 15, percentPerHit: 350, billing: 149 } as const
 export function ahaSpeed(speeds: number[], base = 80) {
@@ -28,15 +44,24 @@ export function elationBase(percent: number, elation: number, punch: number, mer
   )
 }
 export class Award {
-  private batches: { amount: number; timer: TurnCounter }[] = []
+  private batches: { amount: number; timer: TurnCounter; pearl?: boolean }[] = []
   get total() {
     return this.batches.reduce((n, t) => n + t.amount, 0)
   }
-  add(amount: number, turns: number) {
+  add(amount: number, turns: number, refreshPearl = false) {
     if (amount <= 0) return
+    // 真珠底本的留存量单独计时。刷新时不回收旧值，也不重放获得好活的效果。
+    if (refreshPearl) {
+      const retained = this.batches.find((t) => t.pearl)
+      if (retained) {
+        retained.amount += amount
+        retained.timer.set(turns)
+        return
+      }
+    }
     const timer = new TurnCounter()
     timer.set(turns)
-    this.batches.push({ amount, timer })
+    this.batches.push({ amount, timer, pearl: refreshPearl })
   }
   extend(n: number) {
     for (const b of this.batches) b.timer.extend(n)

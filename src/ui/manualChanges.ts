@@ -1,3 +1,4 @@
+import { traceKeys, traceNames, traceLevel } from '../engine/eidolonData'
 import { type Config, type Member, character, configSchema, resolve } from '../engine/model'
 import { mainEdits, numericEdits, type MemberEdit, type SettingEdit } from '../engine/editKeys'
 import { pointLimit } from '../engine/capacity'
@@ -88,6 +89,7 @@ export function recordMains(m: Member): Member {
 }
 function fields(m: Member) {
   const tags = new Set(m.manualFields)
+  if (m.training) tags.add('training')
   if (m.eidolonPinned) tags.add('eidolon')
   if (m.conePinned) tags.add('cone')
   const fit = m.relicFit
@@ -125,6 +127,7 @@ export function recordMember(before: Member, next: Member, keys: readonly Member
     if (equal(value(before, k), value(next, k))) continue
     tags.add(k)
     const grade = buildGrade(next)
+    if (k === 'training' && !next.training) tags.delete(k)
     if (k === 'eidolon' && !next.eidolonPinned) tags.delete(k)
     if (k === 'cone' && !next.conePinned && grade) {
       const standard = recommendedCone(next.id, grade, next.relicRole)
@@ -251,7 +254,7 @@ function mergeTechniques(old: Config, next: Config, changed: string[]) {
 function setting(c: Config, key: SettingEdit) {
   if (key === 'formation') return ids(c)
   if (key === 'target') {
-    const { techniques, priority, rules, ...target } = c.encounter ?? {}
+    const { techniques, initiator, priority, rules, ...target } = c.encounter ?? {}
     return [
       c.enemyLevel,
       c.enemySpd,
@@ -358,7 +361,11 @@ function retainSetting(
     if (!c.encounter || !old.encounter) return
     if (
       k === 'rules' &&
-      assumptions.some((a) => old.encounter?.rules?.[a.key] !== undefined && !ruleApplies(a, c.team))
+      assumptions.some(
+        (a) =>
+          old.encounter?.rules?.[a.key] !== undefined &&
+          !ruleApplies(a, c.team, c.encounter?.challenge),
+      )
     )
       return
     c.encounter = { ...c.encounter, [k]: old.encounter[k] }
@@ -400,6 +407,7 @@ const labels: Record<MemberEdit, string> = {
   cone: '光锥与叠影',
   eidolon: '星魂',
   exRank: '奇缘星魂',
+  training: '技能等级',
   set1: '隧洞 · 前两件',
   set2: '隧洞 · 后两件',
   planar: '位面饰品',
@@ -437,6 +445,12 @@ function display(m: Member | undefined, k: MemberEdit) {
     return (m.cone ? itemName(m.cone) + ' · 叠 ' + m.rank : '未装备') + (m.conePinned ? ' · 固定' : '')
   if (k === 'eidolon') return 'E' + (m.eidolon ?? 0) + (m.eidolonPinned ? ' · 固定' : '')
   if (k === 'exRank') return m.exRank ? '开启' : '关闭'
+  if (k === 'training')
+    return m.training
+      ? traceKeys(m.id)
+          .map((key) => traceNames[key] + traceLevel(m.id, m.eidolon ?? 0, key, m.training))
+          .join(' · ')
+      : '满级'
   if (k === 'panel') return m.mode === 'panel' ? '最终属性' : '由装备计算'
   if (k === 'set1' || k === 'set2' || k === 'planar') return itemName(m[k])
   return stat(m[k] ?? 0) + (['atk', 'def', 'hp', 'spd'].includes(k) ? '' : '%')
@@ -494,7 +508,7 @@ async function retainMember(old: Member, next: Member, compute: CalculateKit) {
       Object.assign(patch, { cone: old.cone, rank: old.rank, conePinned: old.conePinned })
     if (k === 'eidolon')
       Object.assign(patch, { eidolon: old.eidolon, eidolonPinned: old.eidolonPinned })
-    if (['exRank', 'set1', 'set2', 'planar', 'start', 'elation'].includes(k))
+    if (['training', 'exRank', 'set1', 'set2', 'planar', 'start', 'elation'].includes(k))
       Object.assign(patch, { [k]: old[k as keyof Member] })
   }
   const role = tags.has('role') ? old.relicRole : next.relicRole

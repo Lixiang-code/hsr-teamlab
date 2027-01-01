@@ -139,7 +139,7 @@ test('翁瓦克不重复入场，镜中故我每波回能，秘技只使用一�
   close(e[0].av, 6000 / e[0].speed)
   close(e[1].av - e[0].av, 10000 / e[1].speed)
 })
-test('瓦尔特六魂按本次命中前减速状态逐段切换，按目标只触发一次天赋', () => {
+test('瓦尔特六魂按命中前减速状态逐段切换，弹射再次触发天赋', () => {
   const c = stage('1004', 1)
   c.team[0] = member('1004', 100, { eidolon: 6, ehr: 100 })
   c.encounter!.waves = [[enemy(1e6)]]
@@ -148,7 +148,7 @@ test('瓦尔特六魂按本次命中前减速状态逐段切换，按目标只�
     e.segments!.map((x) => x.critBonus),
     [0, 60, 60, 60, 60],
   )
-  assert.equal(e.additions!.filter((x) => x.name.includes('时空扭曲')).length, 1)
+  assert.equal(e.additions!.filter((x) => x.name.includes('时空扭曲')).length, 4)
   c.encounter!.waves = [[enemy(1e6), enemy(1e6), enemy(1e6)]]
   const v = trial(c).events[0],
     seen = new Set<number>()
@@ -157,6 +157,7 @@ test('瓦尔特六魂按本次命中前减速状态逐段切换，按目标只�
     seen.add(x.target!)
   }
   assert.ok(seen.size > 1)
+  assert.equal(v.additions!.filter((x) => x.name.includes('时空扭曲')).length, 5 - seen.size)
 })
 test('桑博四魂风化在每段直接伤害后独立触发，首轮第六段满足条件', () => {
   const c = stage('1108', 1)

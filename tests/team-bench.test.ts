@@ -1,4 +1,5 @@
 import before from './fixtures/pre-role-meter.json'
+import { checkBoardReplay } from './fixtures/checkBoardReplay'
 import { battleSchema } from '../scripts/boardRound'
 import { RoleMeter } from '../src/engine/roleMeter'
 import { EncounterState } from '../src/engine/encounter'
@@ -217,12 +218,15 @@ test('四档从推荐载入同号样本，核对随包成绩和对应引擎的�
       assert.equal(opening.find((e) => e.action === '终结技')?.av.toFixed(2), '45.04')
       expected = before.afterOpeningFix
     }
-    assert.equal(expected.front, r.reduce((s, v) => s + v.damage300, 0) / n)
-    assert.equal(expected.front, r.reduce((s, v) => s + v.total, 0) / n)
+    const actual = {
+      front: r.reduce((s, v) => s + v.damage300, 0) / n,
+      kills: r.reduce((s, v) => s + v.combat!.kills, 0) / n,
+      low: Math.min(...r.map((v) => v.total)),
+      high: Math.max(...r.map((v) => v.total)),
+    }
+    checkBoardReplay(data.stamp, `team/${key}/${j}/${benchModes[j]}/${n}`, expected, actual)
+    assert.equal(actual.front, r.reduce((s, v) => s + v.total, 0) / n)
     assert.ok(r.every((x) => x.combat?.clearAV === null && x.events.every((e) => e.av < 300)))
-    assert.equal(expected.kills, r.reduce((s, v) => s + v.combat!.kills, 0) / n)
-    assert.equal(expected.low, Math.min(...r.map((v) => v.total)))
-    assert.equal(expected.high, Math.max(...r.map((v) => v.total)))
   }
 })
 test('头像、光锥和套装逐个登记，不请求第三方图片', () => {

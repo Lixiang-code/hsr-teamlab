@@ -3,6 +3,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Config, type Unit, resolve } from '../src/engine/model'
 import { tacticStage, type Tactic } from '../src/engine/tactic'
+import { entryLink, linkedEntry } from '../src/engine/opening'
 import { proposeTactics } from '../src/engine/tacticCandidates'
 export { proposeTactics }
 import { TacticTrace } from '../src/engine/tacticBattle'
@@ -59,6 +60,7 @@ export function tacticKey(line: Lineup, t: Omit<TacticTask, 'key' | 'rank'>) {
     ...t,
     replay: JSON.stringify([
       tacticSchema,
+      ...(entryLink(line.team) ? ['opening-v1'] : []),
       t.replay,
       t.substitute && Object.entries(t.substitute).sort(),
     ]),
@@ -148,6 +150,22 @@ export function solveTactics(
     reference = trial(sample, undefined, trace)
   }
   const candidates = proposeTactics(c, units, trace, policy.carry).slice(0, standby ? 2 : 3)
+  const opening = linkedEntry(c)
+  if (opening) {
+    // 借用原有操作试探的最后一个名额，保持每项复核的总预算不变。
+    if (candidates.length === (standby ? 2 : 3)) candidates.pop()
+    candidates.push({
+      v: 1,
+      stage,
+      team: c.team.map((m) => m.id),
+      choice: c.encounter?.challengeChoice,
+      aim: 'auto',
+      window: 'none',
+      at: 1,
+      hold: [],
+      opening,
+    })
+  }
   if (!candidates.length) return { runs, skipped: 'no-window' }
   // 与正式配装初筛复用同一批编号。基线最佳场只校验版本，不用于选择有利随机数。
   const probes = candidates.map((tactic) => {

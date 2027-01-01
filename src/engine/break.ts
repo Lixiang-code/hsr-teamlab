@@ -148,6 +148,8 @@ export class Toughness {
   layerSize = 0
   private layerShield?: (count: number) => void
   extraDelay = 0
+  unreducedPhysicalBreak = false
+  hasRecovered = false
   setLayers(count: number, shield: (count: number) => void) {
     if (!Number.isInteger(count) || count < 1) throw new RangeError('韧性层数必须是正整数')
     this.layerSize = this.max / count
@@ -209,6 +211,7 @@ export class Toughness {
     this.effects.delete('禁锢')
     this.effects.delete('纠缠')
     if (this.broken) {
+      this.hasRecovered = true
       this.peakWeakness = undefined
       this.value = this.max
     }
@@ -292,7 +295,10 @@ export class Toughness {
       bonus: 0,
     })
     // 打空真韧性的那一下仍按未破韧计。虚韧性的覆盖层在敌人已击破时才出现。
-    const initialReduction = result.virtual ? 1 : 0.9
+    const initialReduction =
+      result.virtual || (this.unreducedPhysicalBreak && !this.hasRecovered && element === '物理')
+        ? 1
+        : 0.9
     result.damage =
       levelBase * toughnessFactor * coefficient * factor * Math.max(1, strips) * initialReduction
     if (result.partial) return result
@@ -359,6 +365,7 @@ export class Toughness {
       if (--status.turns === 0) this.effects.delete(name)
     }
     if (recovered) {
+      this.hasRecovered = true
       this.peakWeakness = undefined
       this.value = this.max
       this.exo = 0

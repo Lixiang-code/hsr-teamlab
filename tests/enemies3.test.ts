@@ -333,10 +333,10 @@ test('天谴先锋左右横扫各自固定三名队员，蓄力打断后重新�
   const { f, b, hooks } = setup('4013010')
   const left = b.next()[0]
   f.boss.before(left, 3, hooks)
-  assert.deepEqual(left.divided, [0, 1, 2])
+  assert.deepEqual(left.sweep, [1, 2, 3])
   const right = b.next()[0]
   f.boss.before(right, 0, hooks)
-  assert.deepEqual(right.divided, [1, 2, 3])
+  assert.deepEqual(right.sweep, [0, 1, 2])
   assert.equal(b.charging, true)
   b.interrupt()
   assert.equal(b.next()[0].name, '从天帷斩向黎明')

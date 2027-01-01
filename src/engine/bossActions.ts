@@ -97,6 +97,8 @@ export class BossBrain extends EnemyBrain {
   private retaliation = false
   apocalyptic = false
   neutralKafka = false
+  // 1037 下半的前台实体使用强化招式，换阶段不重放首个单攻。
+  spearSequence = false
   silverPose: '枪尖' | '盾' | '授勋' | undefined
   silverLaurels = 0
   private prepared: BossMove[] | null = null
@@ -210,7 +212,10 @@ export class BossBrain extends EnemyBrain {
   }
   override next(context: EnemyContext = {}): BossMove[] {
     if (this.fourth) return this.fourth.next(context, this.stage)
-    if (this.third) return this.third.next(context, this.stage)
+    if (this.third) {
+      if (this.spearSequence && this.stage === 2 && !this.third.count) this.third.count = 1
+      return this.third.next(context, this.spearSequence ? 2 : this.stage)
+    }
     if (this.second) return this.second.next(context, this.stage)
     if (this.prepared) {
       const list = this.prepared

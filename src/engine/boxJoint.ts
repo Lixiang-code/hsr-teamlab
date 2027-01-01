@@ -82,7 +82,7 @@ function dominates(a: Leaf, b: Leaf, mode: SeasonTarget['mode']) {
     }
     if (mode === 'moc' && x[3] < y[3]) return false
     const delta = mode === 'moc' ? (y[1] ?? 0) - (x[1] ?? 0) : (x[0] ?? 0) - (y[0] ?? 0)
-    if (delta < 0 || (delta === 0 && (x[2] ?? 0) > (y[2] ?? 0))) return false
+    if (delta < 0 || (delta === 0 && (x[2] ?? Infinity) > (y[2] ?? Infinity))) return false
   }
   return true
 }

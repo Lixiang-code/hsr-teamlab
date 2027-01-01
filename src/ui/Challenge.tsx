@@ -42,6 +42,7 @@ import { fmt, stat, Modal } from './common'
 import type { PartyActions } from './Party'
 import { ChallengePicker, challengeLabel } from './ChallengePicker'
 import { GearPreview } from './GearPanel'
+import { LimitChallenge } from './LimitChallenge'
 import './challenge.css'
 
 export type ChallengeRun = {
@@ -192,6 +193,13 @@ export function ChallengeSummary({
             {e.message}
           </p>
         ))}
+        {config.encounter?.initiator && (
+          <p>
+            <b>开场</b>
+            {character(config.encounter.initiator).name}开怪 · 秘技{' '}
+            {config.encounter.techniques?.map((id) => character(id).name).join('、') || '全关'}
+          </p>
+        )}
         {config.strategy === 'smart' && (
           <p>
             <b>战技分配</b>主输出 {character(config.team[policy.carry].id).name} · 预留 {policy.reserve}{' '}
@@ -404,7 +412,12 @@ export function Challenge({
               <div className="ch-split ch-setup">
                 {cfg.encounter && (
                   <div className="tactic-bar">
-                    <b>战前秘技</b>
+                    <button className="link" onClick={() => open('settings')}>
+                      战前秘技
+                      {cfg.encounter.initiator
+                        ? ' · ' + character(cfg.encounter.initiator).name + '开怪'
+                        : ''}
+                    </button>
                     <div>
                       {cfg.team.map((m) => (
                         <span
@@ -430,6 +443,7 @@ export function Challenge({
                           ...cfg,
                           encounter: {
                             ...cfg.encounter!,
+                            initiator: undefined,
                             techniques: skills.length ? [] : startingSkills(cfg.team.map((m) => m.id)),
                           },
                         })
@@ -514,6 +528,7 @@ export function Challenge({
                   </select>
                 </div>
               </div>
+              <LimitChallenge cfg={cfg} busy={busy} />
               {latest?.batch && (
                 <button className="link" onClick={() => display(true)}>
                   查看上次推演结果

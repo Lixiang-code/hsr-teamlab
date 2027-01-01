@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import before from './fixtures/pre-high-budget.json'
 import energy from './fixtures/pre-tactics.json'
+import { checkBoardReplay, checkWarehouseReplay } from './fixtures/checkBoardReplay'
 import { battleSchema, isolatedShot } from '../scripts/boardRound'
 import { outputStats, race, sprintTrial } from '../scripts/boardAggregate'
 import { version, resolve, identity } from '../src/engine/model'
@@ -126,23 +127,35 @@ test('随包正式分支覆盖。十个环境各自优选，并能回载同一�
               warehouse && enabled ? { choice: warehouse, seen: new Set() } : undefined,
             ),
           )
+        const keyForReplay = `${l.id}/${g}/${stage}`
         if (j < 4) {
           const bestFront = Math.max(...raw.map((x) => x[j]!))
           const base = tier.modes[j].baseFront
           assert.equal(value.value, tier.modes[j].front)
           if (warehouse && (value.value < bestFront || (k === 0 && value.value !== base))) {
-            const prior = outputStats(replay(false)).front
+            const prior: number = checkWarehouseReplay(
+              scores.stamp,
+              keyForReplay,
+              value.value,
+              outputStats(replay(false)).front,
+              outputStats(replay(true)).front,
+            )
             assert.ok(prior >= Math.max(...slots.map((x, i) => (i === k ? 0 : (x?.[j] ?? 0)))))
             if (k === 0) assert.equal(base, prior)
-            assert.equal(value.value, outputStats(replay(true)).front)
           } else assert.equal(value.value, bestFront)
           if (!warehouse || k !== 0) assert.equal(raw[0][j], base)
         } else if (j < 8) {
           const fastest = tier.modes[j - 4].sprint.bestAV ?? Infinity
           const first = Math.min(...raw.map((x) => x[j] ?? Infinity))
           if (warehouse && fastest > first) {
-            assert.ok((sprintTrial(replay(false)).bestAV ?? Infinity) <= first)
-            assert.deepEqual(sprintTrial(replay(true)), tier.modes[j - 4].sprint)
+            const prior = checkWarehouseReplay(
+              scores.stamp,
+              keyForReplay,
+              tier.modes[j - 4].sprint,
+              sprintTrial(replay(false)),
+              sprintTrial(replay(true)),
+            )
+            assert.ok((prior.bestAV ?? Infinity) <= first)
           } else assert.equal(fastest, first)
           assert.equal(value.passed ? value.value : Infinity, fastest)
         } else {
@@ -158,10 +171,15 @@ test('随包正式分支覆盖。十个环境各自优选，并能回载同一�
             (r) => comparePriority(key(value), key(readComparison(r, stage))) > 0,
           )
           if (warehouse && !tactic && ahead.length) {
-            const prior = race(replay(false), true)
+            const prior = checkWarehouseReplay(
+              scores.stamp,
+              keyForReplay,
+              trial,
+              race(replay(false), true),
+              race(replay(true), true),
+            )
             for (const r of ahead)
               assert.ok(comparePriority(racePriority(prior, true), key(readComparison(r, stage))) <= 0)
-            assert.deepEqual(race(replay(true), true), trial)
           } else assert.equal(ahead.length, 0)
         }
       }
@@ -215,9 +233,11 @@ test('水砂双欢愉、白厄三拐一和配装联动都进入候选', () => {
     const n = mode.samples ?? benchSamples
     assert.ok(n > 0 && n <= benchSamples)
     const actual = Array.from({ length: n }, (_, i) => run(c, t, p, i, false).damage300)
-    assert.equal(
+    checkBoardReplay(
+      scores.stamp,
+      `candidates/${id}/2/${benchModes[0]}/${n}`,
+      mode.front,
       actual.reduce((s, x) => s + x, 0) / n,
-      scores.rows.find((r) => r.id === id)!.tiers[2].modes[0].front,
     )
   }
 })
@@ -324,6 +344,7 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
     const trace = run(c, t, optimize(c, t), best.sample, true)
     const recorded = [best.bestAV, best.score, best.damage300]
     const replay = [trace.combat!.clearAV, trace.combat!.stageScore ?? null, trace.damage300]
+    const replayKey = `node/${best.id}/${g}/${target.id}/${best.sample}`
     // 旧榜是 board-1 规则。仅在该固定快照与 board-2 的组合下，分别验证旧成绩和
     // 分金变更之前 0541efe 的逐关回放，不修改榜单或把新引擎结果冒充原始记录。
     // 在 84a9600 的隔离副本回放。旧榜仅以下三个含晴歌的样本受首战技回能变更影响。
@@ -344,7 +365,7 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
       )
     } else if (d.replay) {
       assert.equal(d.replay.engine, battleSchema)
-      assert.deepEqual(replay, recorded, target.id)
+      checkBoardReplay(scores.stamp, replayKey, recorded, replay)
     } else if (scores.stamp === before.stamp && battleSchema === before.engine) {
       const previous = before.nodes.find((x) => x.stage === target.id)
       assert.ok(previous, target.id)
@@ -352,6 +373,6 @@ test('逐节点核对上榜配装、最佳场与分支数，分金不得改变�
         { stage: target.id, id: best.id, tier: g, sample: best.sample, record: recorded, replay },
         previous,
       )
-    } else assert.deepEqual(replay, recorded, target.id)
+    } else checkBoardReplay(scores.stamp, replayKey, recorded, replay)
   }
 })

@@ -146,6 +146,8 @@ export function boxOutfits(
   scores: BoxConeTable | undefined,
   limit: number,
   reserved?: readonly Pick<Member, 'cone' | 'rank'>[],
+  // 虚空抽卡需要明确试穿新增光锥，即使该叠影尚无参考分或不是首选。
+  wear?: { slot: number; cone: string; rank: number },
 ): Config[] {
   if (!Number.isInteger(limit) || limit < 1) return []
   const clean = configSchema.safeParse(config).data
@@ -161,6 +163,8 @@ export function boxOutfits(
     conePinned: true,
   }))
   const pools = members.map((m) => choices(m, box, table, mode ? 'rating-' + mode : ''))
+  if (wear)
+    pools[wear.slot] = pools[wear.slot].filter((o) => o.cone === wear.cone && o.rank === wear.rank)
   const unrestricted = reserved && assign(pools)
   // 整套入围后，按另外几路实际穿戴扣库存。任务锥不在 box.cones 中，也必须扣除。
   if (reserved) {

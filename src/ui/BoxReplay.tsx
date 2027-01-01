@@ -1,3 +1,4 @@
+import { character } from '../engine/model'
 import { BestReplay } from './BoardTactic'
 import type { BoxTeamSnapshot } from './BoxTeamDetail'
 import { stat } from './common'
@@ -9,11 +10,19 @@ export function BoxReplay({ team, compact = false }: { team: ReplayTeam; compact
   if (!local) return null
   const { sample, trials, damage, joint } = local
   const [score, bestTurn, bestAV] = trials[sample]
-  const showTime = node.mode !== 'moc' && node.maxScore !== 1 && bestAV != null
+  const showTime = node.mode === 'as' && bestAV != null
   return (
     <BestReplay
       config={config}
-      title={[name, node.season, node.label, choice?.name].filter(Boolean).join(' · ')}
+      title={[
+        name,
+        node.season,
+        node.label,
+        choice?.name,
+        config.encounter?.initiator && character(config.encounter.initiator).name + '开怪',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       result={showTime ? metric + ' · ' + stat(bestAV) + ' 行动值' : metric}
       best={{ sample, damage300: damage, score, bestTurn, bestAV, trials, samples: trials.length }}
       source={joint ? '整套同场' : '单路最佳'}

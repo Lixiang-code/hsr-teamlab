@@ -7,7 +7,7 @@ import type { Hooks } from './bossField'
 import type { BossMove } from './bossActions'
 import { TurnCounter } from './turns'
 import { shift } from './math'
-import { kingBossTuning, kingRouletteShot } from './challengeKing'
+import { kingBossTuning, kingRouletteShot, kingShotMultiplier } from './challengeKing'
 import { outlook } from './optimistic'
 const hand = new Set(['5032022', '5032032'])
 const fist = new Set(['5032023', '5032033'])
@@ -24,6 +24,7 @@ export class FourWeekly {
   private frenzy = 0
   private smile = 0
   private leader = 0
+  private pendingOvertake = false
   private penBuff = Array.from({ length: 4 }, () => new TurnCounter())
   // 揭秘期间原本的两只普通手仅被隐藏。恢复显示时保留同一阶段的韧性和鳞甲。
   private hiddenHands = new Map<string, Foe4>()
@@ -78,6 +79,11 @@ export class FourWeekly {
         h.collateral(j, n, label)
     }
   }
+  private get feastInterval() {
+    return this.d.king
+      ? 10000 / (kingBossTuning.feastBaseSpeed * this.d.king.body.levelSpeed)
+      : assumed4.feast
+  }
   private timed(x: Foe4) {
     const cfg = this.config(x)
     return cfg?.first != null || cfg?.interval != null
@@ -110,7 +116,7 @@ export class FourWeekly {
       if (old && j >= 0 && old.owner === x.instance) {
         const restored = this.f.foes[j]
         restored.gauge = old.gauge
-        this.f.king?.copyArmor(old.instance, restored.instance)
+        this.f.king?.restoreHand(old.instance, restored.instance)
         this.hiddenHands.delete(id)
       }
     }
@@ -156,7 +162,7 @@ export class FourWeekly {
               d.king ? kingBossTuning.feastEnergy : 20,
             ),
       )
-      d.timer(x, label, label === '好戏开场' ? assumed4.show : assumed4.feast)
+      d.timer(x, label, label === '好戏开场' ? assumed4.show : this.feastInterval)
     }
     if (label === '三面合一') {
       if (s.extra) {
@@ -286,7 +292,7 @@ export class FourWeekly {
   factor(x: Foe4) {
     const perPoint = this.d.king ? kingBossTuning.laughDamagePerPoint : 0.003
     return (x.pool?.controller ?? x).target.enemyId === moon && this.keepPunch()
-      ? 1 + this.smile * perPoint
+      ? 1 + (this.f.king?.attackPunch ?? this.smile) * perPoint
       : 1
   }
   cap(i: number) {
@@ -427,18 +433,32 @@ export class FourWeekly {
       for (const k of this.d.heroes()) this.bitten[k] = Math.max(0, this.bitten[k] - 2)
     this.lead(x, h)
   }
-  private crazy(x: Foe4, n: number, h: Hooks) {
+  private crazy(x: Foe4, n: number, h: Hooks, firstAttack = false) {
     const elationLeads = this.d.king ? this.leader === 1 : this.smile > this.frenzy
     this.frenzy = Math.min(9999, this.frenzy + n * (elationLeads ? 2 : 1))
-    this.lead(x, h)
+    this.lead(x, h, firstAttack)
   }
-  private lead(x: Foe4, h: Hooks) {
-    const lead = Math.sign(this.smile - this.frenzy)
-    if (lead === this.leader || !lead) return
+  private lead(x: Foe4, h: Hooks, firstAttack = false) {
+    const lead = Math.sign(this.smile - this.frenzy) || this.leader
+    if (!lead || (lead === this.leader && !this.pendingOvertake)) return
     this.leader = lead
-    const advance = lead > 0 || !this.d.king ? 50 : kingBossTuning.madnessAdvance
-    if (lead > 0) for (const i of this.d.heroes()) h.advance(i, advance)
-    else x.gap = shift(x.gap, advance)
+    // 神颅的 ElationPointOvertake 是可取消的插入动作。疯狂反超会先撤销待执行的提前。
+    this.pendingOvertake = lead > 0 && !!this.f.king?.deferOvertake
+    if (this.pendingOvertake) return
+    // 4.8 普通王棋实录中第一次群攻使疯狂反超，首领在同一行动值再动。
+    const immediate =
+      firstAttack &&
+      lead < 0 &&
+      this.f.king?.stage.id === 'king-48-normal' &&
+      !this.f.cfg.encounter?.rules?.kingThirdCredit &&
+      this.f.cfg.encounter?.rules?.kingFirstRetake
+    const advance = immediate ? 100 : lead > 0 || !this.d.king ? 50 : kingBossTuning.madnessAdvance
+    if (lead > 0) {
+      // 同时归零时保留提前前的行动顺序，不能按队伍槽位倒序插队。
+      const heroes = this.d.heroes()
+      if (h.advanceAll && heroes.length === this.f.team.length) h.advanceAll(advance)
+      else for (const i of heroes) h.advance(i, advance)
+    } else x.gap = shift(x.gap, advance)
     h.note(
       '衡量欢笑的准绳',
       (lead > 0 ? '欢笑 · 全队' : '疯狂 · 本体') +
@@ -529,7 +549,8 @@ export class FourWeekly {
         x.gauge.clearControlAndBreak()
         h.clearControl?.(this.f.foes.indexOf(x))
       }
-      if (m.name === '乐园坠落的嗤笑' || m.name === '谵妄痴愚，寰宇笑剧') this.crazy(x, 20, h)
+      if (m.name === '乐园坠落的嗤笑' || m.name === '谵妄痴愚，寰宇笑剧')
+        this.crazy(x, 20, h, m.name === '乐园坠落的嗤笑' && this.frenzy === 50)
       if (m.name === '为死而生的啼哭') this.crazy(x, 50, h)
       if (this.leader === -1) m.mult *= 1.1
     }
@@ -579,7 +600,7 @@ export class FourWeekly {
         this.enemyBackfire = n
         break
       }
-      pattern.push(n * shotAttack)
+      pattern.push((this.d.king ? kingShotMultiplier(n) : n) * shotAttack)
     }
     const total = pattern.reduce((v, x) => v + x, 0)
     m.hits = pattern.length
@@ -618,18 +639,21 @@ export class FourWeekly {
   }
   private kingPlayerRoulette(x: Foe4, s: FourthBrain, target: number, h: Hooks) {
     const l = this.f.life
+    const manual = this.firstPlayerRoulette ? this.f.king?.firstShots : undefined
     const marked = this.firstPlayerRoulette ? [target] : this.d.heroes()
     this.firstPlayerRoulette = false
     this.shots = 0
     const markedAlive = marked.filter((i) => l.alive(i))
     if (!markedAlive.length) return
     const j = this.f.foes.indexOf(x)
-    const maxShots = this.config(x)?.shots ?? 10
+    const maxShots = Math.min(this.config(x)?.shots ?? 10, manual ?? 10)
     const favor = outlook(this.f.cfg)?.stage.includes('roulette')
     for (let n = 1; n <= maxShots && x.hp > 0 && !x.blockCurrent; n++) {
       const { enemyFraction, friendlyFraction, risk } = kingRouletteShot(n, this.d.read(h))
       // 正式服自动战斗在炸膛可使任何标记角色倒下时停枪，预判只比较当前生命。
-      if (risk > 0 && markedAlive.some((i) => l.hp[i] <= l.max[i] * friendlyFraction)) break
+      // 手法只改变玩家的停枪决策，保留每枪独立随机判定、炸膛损失与后续自动停枪。
+      if (manual == null && risk > 0 && markedAlive.some((i) => l.hp[i] <= l.max[i] * friendlyFraction))
+        break
       this.shots = n
       if ((!favor || risk >= 1) && s.random(1701 + this.dieRoll * 21 + n) < risk) {
         const label = `轮盘炸膛 · 第 ${n} 枪`
@@ -694,7 +718,7 @@ export class FourWeekly {
       case '魔术助理的提示':
         if (p === 2) {
           this.firstPlayerRoulette = true
-          d.timer(x, '贪欢时刻', assumed4.feast)
+          d.timer(x, '贪欢时刻', this.feastInterval)
         }
         break
       case '大手发力咯！': {
@@ -712,6 +736,16 @@ export class FourWeekly {
         const arms = this.arms(x, fist)
         s.counter = arms.length
         if (!s.counter) break
+        // 普通王棋实录中首抓后下一次行动相距约两个基础间隔。原因未定，单独供对照。
+        const encounter = this.f.cfg.encounter
+        if (
+          s.count === 1 &&
+          encounter?.challenge === 'king-48-normal' &&
+          encounter.rules?.kingFirstGrab
+        ) {
+          x.gap += 10000
+          h.note('首次藏人时序对照', '下一次行动额外等待一个首领回合')
+        }
         s.watch = d.choose(s, list, 33)
         s.target = this.f.foes[d.choose(s, arms, 91)].instance
         h.note('大手发力咯！', this.f.team[s.watch].c.name + ' 暂时离场')
@@ -730,7 +764,9 @@ export class FourWeekly {
         this.lastShooter = target
         if (this.enemyBackfire && (!d.king || l.alive(target))) {
           this.d.gain(kingBossTuning.misfirePunchline, h)
-          const raw = x.target.hp * kingBossTuning.enemyMisfireHp * this.enemyBackfire
+          // 同一枪的命中与炸膛都用本枪倍率。第 4 枪炸膛自损 8%，不计入我方四枪。
+          const factor = d.king ? kingShotMultiplier(this.enemyBackfire) : this.enemyBackfire
+          const raw = x.target.hp * kingBossTuning.enemyMisfireHp * factor
           const damage = d.king ? Math.min(raw, Math.max(0, x.hp - 1) / (s.active ? 2 : 1)) : raw
           if (damage > 0) h.collateral(this.f.foes.indexOf(x), damage, '敌方轮盘炸膛')
         }
@@ -743,6 +779,9 @@ export class FourWeekly {
         this.smile = d.read(h)
         this.frenzy = 50
         this.phaseThreeStarted = true
+        // 录像可独立读出物理击破后的裂伤。对照只绑定这一阶段的本体韧性条。
+        x.gauge.unreducedPhysicalBreak =
+          this.f.king?.stage.id === 'king-48-normal' && !!this.f.cfg.encounter?.rules?.kingThirdBreak
         this.phaseThreeLoss = 0
         this.leader = d.king ? (this.smile >= this.frenzy ? 1 : -1) : 0
         x.target.spd = this.d.king?.phaseSpeed[2] ?? 200

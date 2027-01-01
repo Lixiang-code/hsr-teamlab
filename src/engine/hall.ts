@@ -33,6 +33,9 @@ export function stageConfig(input: Config, side: MocSide, options: Omit<HallOpti
       ...defaultEncounter(),
       waves: row[side],
       waveRule: 'memory',
+      initiator: input.team.some((m) => m.id === input.encounter?.initiator)
+        ? input.encounter?.initiator
+        : undefined,
       techniques,
       rules: input.encounter?.rules,
       priority: input.encounter?.priority,

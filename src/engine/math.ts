@@ -21,6 +21,7 @@ export type Hit = {
   resistance: number
   vulnerability: number
   broken: boolean
+  ignoreToughnessReduction?: boolean
 }
 export function direct(h: Hit) {
   const def = (h.level + 20) / (h.level + 20 + (h.enemy + 20) * Math.max(0, 1 - h.shred / 100))
@@ -33,7 +34,7 @@ export function direct(h: Hit) {
     def *
     (1 - h.resistance / 100) *
     (1 + h.vulnerability / 100) *
-    (h.broken ? 1 : 0.9)
+    (h.broken || h.ignoreToughnessReduction ? 1 : 0.9)
   )
 }
 // 以样本、角色、动作序号独立寻址，同一对照组的暴击判定可复现。

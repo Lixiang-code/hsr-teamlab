@@ -34,6 +34,7 @@ type Hooks = {
     kind: 'crit' | 'break' | 'robin',
     add?: number,
     element?: string,
+    hitBroken?: boolean,
   ) => void
   note?: (label: string, detail: string) => void
   ripple: (i: number, n: number) => void
@@ -348,7 +349,9 @@ export class Penacony {
         case '1304':
           if (tech) {
             const def = this.chance(0.3) ? 24 : this.chance(0.8) ? 36 : 60
-            this.group('防御', 3, { def: outlook(this.f?.cfg)?.events.has('aventurineDefense') ? 60 : def })
+            this.group('防御', 3, {
+              def: outlook(this.f?.cfg)?.events.has('aventurineDefense') ? 60 : def,
+            })
           }
           this.fortify(i)
           break
@@ -1603,6 +1606,7 @@ export class Penacony {
           set({
             boosted: true,
             label: '强化普攻',
+            afterHitBroken: this.masterAttack() ? [] : undefined,
             mult: n * pct(u, '08'),
             hits: equal(n),
             lossSplit: equal(n),
@@ -1759,6 +1763,7 @@ export class Penacony {
       m,
       segments2(id, a, {
         eidolon: u.eidolon,
+        training: u.training,
         boosted: m.boosted,
         count: m.hits?.length ?? job?.hits,
         label: job?.name ?? m.label,
@@ -2118,6 +2123,7 @@ export class Penacony {
             'crit',
             0,
             this.team[this.master].c.element,
+            m?.afterHitBroken?.[x.index]?.[k],
           )
       if (id === '1317' && m?.boosted) {
         this.h.bonus(i, '忍具', pct(this.team[i], 'talent', 2) + 50 * pulse, 'break')

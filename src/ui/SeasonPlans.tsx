@@ -61,7 +61,9 @@ type Observed = NonNullable<SeasonPlan['summary']>
 function total(nodes: SeasonTarget[], s: Observed) {
   const { mode } = nodes[0],
     { best: b } = s
-  if (mode === 'pf' || mode === 'as') return fmt(b.score) + ' 分'
+  if (mode === 'pf')
+    return fmt(b.score) + ' 分 · ' + (b.cleared === nodes.length ? stat(b.av) + ' 行动值' : '未清场')
+  if (mode === 'as') return fmt(b.score) + ' 分'
   if (!b.won) return '未通关'
   const label = mode === 'moc' ? b.turns + 'T' : nodes[0].maxScore === 1 ? '' : b.score + ' 星'
   return (
@@ -74,7 +76,9 @@ function total(nodes: SeasonTarget[], s: Observed) {
 function part(p: PlanEntry, trial?: SeasonTrial) {
   const { row: r, target: t } = p
   const [points, turn, av] = trial ?? [r.score, r.bestTurn, r.bestAV]
-  if (t.mode === 'pf' || t.mode === 'as') return fmt(points ?? 0) + ' 分'
+  if (t.mode === 'pf')
+    return fmt(points ?? 0) + ' 分 · ' + (av == null ? '未清场' : stat(av) + ' 行动值')
+  if (t.mode === 'as') return fmt(points ?? 0) + ' 分'
   if (av === null) return '未通关'
   return (
     (t.mode === 'moc' ? turn + 'T · ' : t.maxScore === 3 ? points + ' 星 · ' : '') +

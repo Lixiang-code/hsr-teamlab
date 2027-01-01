@@ -408,7 +408,7 @@ test('桑博多段攻击攻陷中途成功，减防按开始生效的段数核�
     for (const [k, h] of segments.entries()) {
       const expected =
         (h.raw * (1 + h.bonus / 100) * (h.crit ? 1 + h.critBonus / 100 : 1) * 0.9) /
-        (k + 1 < first ? 2 : 1.88)
+        (k + 1 <= first ? 2 : 1.88)
       near(h.damage, expected)
     }
     return

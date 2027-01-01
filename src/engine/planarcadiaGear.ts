@@ -31,43 +31,49 @@ type Key =
   | '真珠'
   | '花季'
   | '炼狱'
-type Mark = { timer: TurnCounter; amount: number; source: number }
+type Mark = { timer: TurnCounter; amount: number; source: number; key: Key }
+function byCaster(key: Key) {
+  return key === '菇菇' || key === '戏梦' || key === '伶人'
+}
 class Marks {
-  // 「菇菇」以装备者站位为键。不同人的易伤可相加，同一人只刷新自己的倒计时。
-  private slots = new Map<Key | number, Mark>()
-  private mushroom = 0
+  // 不同装备者的同类效果相加。同一人再次触发只刷新自己的倒计时。
+  private slots = new Map<string, Mark>()
+  private totals?: Partial<Record<Key, number>>
   get size() {
     return this.slots.size
   }
   amount(key: Key) {
-    return key === '菇菇' ? this.mushroom : (this.slots.get(key)?.amount ?? 0)
+    return this.totals?.[key] ?? this.slots.get(key)?.amount ?? 0
   }
   owner(key: Key) {
     return this.slots.get(key)?.source
   }
   set(key: Key, turns: number, amount: number, source: number) {
-    const slot = key === '菇菇' ? source : key
+    const slot = byCaster(key) ? key + source : key
     const prior = this.slots.get(slot)
-    if (key === '菇菇') this.mushroom += amount - (prior?.amount ?? 0)
     if (prior && prior.amount > amount && prior.source !== source) return
+    if (byCaster(key)) {
+      this.totals ??= {}
+      this.totals[key] = (this.totals[key] ?? 0) + amount - (prior?.amount ?? 0)
+    }
     const timer = prior?.timer ?? new TurnCounter()
     timer.set(turns)
-    this.slots.set(slot, { timer, amount, source })
+    this.slots.set(slot, { timer, amount, source, key })
   }
   enter() {
     for (const { timer } of this.slots.values()) timer.enter()
   }
   leave() {
-    for (const [name, { timer, amount }] of this.slots) {
+    for (const [name, { timer, amount, key }] of this.slots) {
       timer.leave()
       if (!timer.turns) {
         this.slots.delete(name)
-        if (typeof name === 'number') this.mushroom -= amount
+        if (this.totals && byCaster(key)) this.totals[key] = (this.totals[key] ?? 0) - amount
       }
     }
   }
   clear() {
-    this.mushroom = 0
+    this.totals = undefined
     this.slots.clear()
   }
 }
@@ -158,6 +164,7 @@ export class PlanarcadiaGear {
     return this.h.fight?.foe.instance ?? 0
   }
   private marks(id = this.current) {
+    id = this.h.fight?.king?.markOwner(id) ?? id
     let mark = this.collection.get(id)
     if (!mark) {
       mark = new Marks()
@@ -335,7 +342,7 @@ export class PlanarcadiaGear {
       if (s.set === '134') s.self.set('普攻', 2, 20, i)
       if (u.passive === '23066') s.self.set('零食', p[3], p[2], i)
     }
-    if (original === 'skill' && s.set === '131') s.orbit = Math.min(3, s.orbit + 1)
+    if (original === 'skill') this.stackNavigator(i)
     if (a === 'follow' && s.planar === '326') s.self.set('星城', 2, 24, i)
     if (original === 'ult') {
       if (u.passive === '23062') s.self.set('王之娱乐', p[3], p[4], i)
@@ -474,8 +481,14 @@ export class PlanarcadiaGear {
     s.elation = false
     s.original = undefined
   }
+  // 领航员按施放战技叠层。助战同时保留专属标签，普通战技入口会跳过它。
+  stackNavigator(i: number) {
+    const s = this.members[i]
+    if (s.set === '131') s.orbit = Math.min(3, s.orbit + 1)
+  }
   assistSkill(i: number) {
     const s = this.members[i]
+    this.stackNavigator(i)
     s.assist = true
     if (this.team[i].passive === '23060') {
       const n = Math.min(s.p[2], s.self.amount('启航') + 1)
@@ -594,7 +607,7 @@ export class PlanarcadiaGear {
     cd += s.critGate + b.amount('向着地平线')
     if (s.planar === '327' && this.trailCount >= 2 && isTrailCompanion(u.id)) cd += 32
     if (s.planar === '328') bonus += Math.min(32, Math.max(0, (u.c.maxEnergy ?? 0) - 200) * 0.2)
-    if (!s.elation && !s.assist && (a === 'skill' || a === 'ult')) bonus += s.orbit * 18
+    if (!s.elation && (a === 'skill' || a === 'ult')) bonus += s.orbit * 18
     switch (u.passive) {
       case '20024':
         if ((this.h.punchline?.() ?? 0) >= p[0]) cd += p[1]

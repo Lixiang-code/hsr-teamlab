@@ -203,6 +203,13 @@ class UnitOnField {
         ? new BossBrain(spec.enemyId, cfg.seed, sample, instance, spec.phases ?? spec.phaseHP?.length)
         : new EnemyBrain(spec.enemyId, cfg.seed, sample, instance)
       : undefined
+    if (
+      spec?.enemyId === '4014012' &&
+      brain instanceof BossBrain &&
+      cfg.encounter?.moc?.season === '1037' &&
+      cfg.encounter.moc.side === 'lower'
+    )
+      brain.spearSequence = true
     if (spec?.enemyId === '2004010' && brain instanceof BossBrain)
       brain.neutralKafka = getStage(cfg.encounter?.challenge)?.calibrated === true
     const phaseHealth = Array.from(
@@ -259,6 +266,17 @@ export class EncounterState {
   }
   get guardTarget() {
     return !!this.asId && this.index === this.bossSlot
+  }
+  // 4.8 普通王棋录像对照。只影响命中本体的伤害计算，不改变本体或共享血条部件的韧性。
+  get ignoreToughnessReduction() {
+    if (this.king?.stage.id !== 'king-48-normal' || this.index !== this.bossSlot) return false
+    const rules = this.cfg.encounter?.rules
+    if (!rules?.kingSecondBody && !rules?.kingThirdBody) return false
+    const phase = this.bossPhase
+    return (
+      (phase === 2 && !!rules.kingSecondBody) ||
+      (phase === 3 && !!rules.kingThirdBody && !this.gauge.hasRecovered)
+    )
   }
   get bossPhase() {
     const boss = this.foes[this.bossSlot]
@@ -779,6 +797,17 @@ export class EncounterState {
     let n = 0
     for (let j = 0; j < foes.length; j++) if (foes[j].hp > 0) n++
     return n
+  }
+  // 召唤物按生成顺序分配槽位，王棋的神颅在双手之间。只调整站位判断，
+  // 保持索引、已有的选定目标和随机弹射抽样顺序不变。
+  enemyPositions() {
+    const live = this.livingEnemies()
+    if (!this.king || live.length < 3) return live
+    const boss = live.findIndex((j) => this.foes[j].target.enemyId === '5035012')
+    if (boss < 0) return live
+    const [head] = live.splice(boss, 1)
+    live.splice(Math.floor(live.length / 2), 0, head)
+    return live
   }
   livingEnemies() {
     // 返回独立快照。弹射、反击或死亡结算可能在遍历时改变存活名单。
@@ -1339,8 +1368,18 @@ export class EncounterState {
     if (this.boss.active) value = this.boss.receive(kind, value, true)
     return this.deal(kind, value, av, true, tag.trueDamage)
   }
+  // 最近一次结算在剩余生命截断前的伤害。仅供逐段战报取值。
+  beforeCap = 0
   // 末日储存伤害与固定损血已按最终数值给出。继续结算血量、击破和死亡，不能再次吃易伤。
-  deal(kind: Segment, value: number, av: number, fixedLoss = false, tags = 0) {
+  deal(
+    source: Segment | 'physicalBreak' | 'breakBleed',
+    value: number,
+    av: number,
+    fixedLoss = false,
+    tags = 0,
+  ) {
+    // 保留物理击破来源供首领判定。结算和统计仍按击破伤害或持续伤害处理。
+    const kind = source === 'physicalBreak' ? 'breakDamage' : source === 'breakBleed' ? 'dot' : source
     if (!fixedLoss && kind === 'dot' && this.fiction) value *= 1 + this.fiction.dotVulnerability() / 100
     if (!fixedLoss && this.peak) value = this.peak.damage(this, value, kind, av)
     if (!fixedLoss && this.king) {
@@ -1373,12 +1412,13 @@ export class EncounterState {
       if (!fixedLoss) value *= asGuardDamage(this.stage.id, source.gauge.broken, this.guardBroken)
     }
     if (!fixedLoss && kind !== 'dot' && this.passives.shielded()) value = 0
-    if (!fixedLoss && this.boss.active) value = this.boss.receive(kind, value)
+    if (!fixedLoss && this.boss.active) value = this.boss.receive(kind, value, false, source !== kind)
     const viaPart = this.foe.owner >= 0 ? this.boss.mirror3(Math.max(0, value), av) : undefined
     const custom = viaPart ?? this.boss.loss4(kind, Math.max(0, value))
     // 只有注册的评分靶享受锁血。伤害照常记入各类统计，生命门槛仍可正常跨越。
     const keepAlive = this.stage?.ratingTarget && this.lastRatingTarget
     const amount = custom ?? (keepAlive ? Math.max(0, value) : Math.min(this.hp, Math.max(0, value)))
+    this.beforeCap = custom ?? Math.max(0, value)
     if (custom === undefined) {
       const hp = this.hp - amount
       // 旁路只观察速通。余血落入 (0, 1) 也已经与最低 1 点的评分靶不同，不能仅看击杀。

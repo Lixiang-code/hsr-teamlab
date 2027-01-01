@@ -1,3 +1,4 @@
+import { isPlight } from '../engine/boxPlan'
 import { useEffect, useState, useMemo } from 'react'
 import {
   ArrowRight,
@@ -41,6 +42,7 @@ import { deferred } from './Deferred'
 import { memberCode } from './investment'
 import { activeSeasons, activeList } from './seasonOrder'
 import { useBoxGuide } from './useBoxGuide'
+import { fictionResult, starResult } from './boxPlanView'
 import { guideSettings, modeSettings, saveGuideSettings } from './boxGuideSettings'
 import './box-guide-workspace.css'
 
@@ -80,8 +82,9 @@ function points(t: SeasonTarget, record: StageRecord | SeasonTrial) {
   const [score, turns, av] = Array.isArray(record)
     ? record
     : [record.score, record.bestTurn, record.bestAV]
-  if (t.mode === 'pf' || t.mode === 'as') return fmt(score ?? 0) + ' 分'
-  if (t.mode === 'king' && t.maxScore === 3) return (score ?? 0) + ' 星'
+  if (t.mode === 'pf') return fictionResult(score ?? 0, av)
+  if (t.mode === 'as') return fmt(score ?? 0) + ' 分'
+  if (t.mode === 'king' && t.maxScore === 3) return starResult(score ?? 0, av)
   if (av === null) return '未通关'
   return (t.mode === 'moc' ? turns + 'T · ' : '') + stat(av) + ' 行动值'
 }
@@ -271,24 +274,31 @@ function visibleRows(
   return { local, fitted }
 }
 
+type GuideRun = ReturnType<typeof useBoxGuide>
+type SideGuide = { node: SeasonTarget; guide: GuideRun }
 function GuideRows({
-  guide,
+  guide: main,
+  side,
   nodes,
   hero,
   apply,
   inspect,
 }: {
   inspect: Inspect
-  guide: ReturnType<typeof useBoxGuide>
+  guide: GuideRun
+  side?: SideGuide
   nodes: SeasonTarget[]
   hero?: string
   apply: Props['apply']
 }) {
-  const { ready, results, localGrade } = guide
   const [tab, select] = useState(''),
     [query, search] = useState(''),
     [take, more] = useState(8)
-  const target = nodes.find((t) => t.id === tab) ?? (hero ? undefined : nodes[0])
+  const tabs = side ? [...nodes, side.node] : nodes
+  const target = tabs.find((t) => t.id === tab) ?? (hero ? undefined : nodes[0])
+  const guide = side && side.node === target ? side.guide : main
+  const { ready, results, localGrade } = guide
+  const busy = main.running || side?.guide.running
   const { local, fitted } = useMemo(
     () => visibleRows(results, target ? [target] : nodes, ready?.lists ?? [], hero),
     [results, nodes, target, ready, hero],
@@ -329,7 +339,7 @@ function GuideRows({
               最佳分路
             </button>
           )}
-          {nodes.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               aria-pressed={target === t}
@@ -380,9 +390,9 @@ function GuideRows({
               row={r}
               name={r.name}
               config={r.config}
-              node={nodes.find((n) => n.id === r.stage)!}
+              node={tabs.find((n) => n.id === r.stage)!}
               hero={hero}
-              test={!ready || guide.running ? undefined : () => guide.verify(r)}
+              test={!ready || busy ? undefined : () => guide.verify(r)}
               apply={apply}
             />
           ))}
@@ -404,7 +414,7 @@ function GuideRows({
                       node={s.target}
                       config={c}
                       source={s}
-                      test={guide.running ? undefined : () => guide.run('wide', s)}
+                      test={busy ? undefined : () => guide.run('wide', s)}
                       hero={hero}
                       apply={apply}
                     />
@@ -424,20 +434,43 @@ function GuideRows({
   )
 }
 
-function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nodes: SeasonTarget[] }) {
+function Research({
+  guide,
+  nodes,
+  side,
+}: {
+  guide: GuideRun
+  nodes: SeasonTarget[]
+  side?: SideGuide
+}) {
   const { depth, setDepth: set, checkpoint } = guide
-  const resume = checkpoint && !checkpoint.finished && checkpoint.depth === depth
-  const { ready, run, stop, running, progress, message, results } = guide
+  const extraRun = side?.guide
+  const resume = [checkpoint, extraRun?.checkpoint].some((c) => c && !c.finished && c.depth === depth)
+  const { results } = guide
+  const current = extraRun?.running ? extraRun : guide
+  const { stop, progress, message } = current
+  const running = current.running
+  const ready = guide.ready && (!extraRun || extraRun.ready)
+  const lists = useMemo(
+    () => [...(guide.ready?.lists ?? []), ...(extraRun?.ready?.lists ?? [])],
+    [guide.ready, extraRun?.ready],
+  )
+  function launch() {
+    const follow =
+      extraRun && extraRun.ready?.lists.some((l) => l.length) ? () => extraRun.run(depth) : undefined
+    if (guide.ready?.lists.some((l) => l.length)) guide.run(depth, undefined, undefined, follow)
+    else follow?.()
+  }
   const spec = scopes[depth]
   const adaptive = depth === 'deep' || depth === 'wide'
-  const teams = ready?.lists.reduce((sum, l) => sum + Math.min(l.length, spec.teams), 0) ?? 0
+  const teams = lists.reduce((sum, l) => sum + Math.min(l.length, spec.teams), 0)
   const total = useMemo(
-    () => ready?.lists.flat().reduce((n, s) => n + seasonChoices(s.target, s.line).length, 0) ?? 0,
-    [ready],
+    () => lists.flat().reduce((n, s) => n + seasonChoices(s.target, s.line).length, 0),
+    [lists],
   )
   const max =
     depth === 'quick'
-      ? (ready?.lists.reduce((n, l) => n + quickBudget(Math.min(l.length, spec.teams)), 0) ?? 0)
+      ? lists.reduce((n, l) => n + quickBudget(Math.min(l.length, spec.teams)), 0)
       : (depth === 'full' || depth === 'wide' ? total : teams) * spec.builds * spec.samples
   const extra =
     nodes.length > 1 && depth !== 'quick' ? nodes.length * scopes.full.samples * scopes.full.builds : 0
@@ -496,7 +529,7 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
             停止计算
           </button>
         ) : (
-          <button className="primary" disabled={!ready || !teams} onClick={() => run(depth)}>
+          <button className="primary" disabled={!ready || !teams} onClick={launch}>
             <Play size={16} />
             {resume
               ? '续跑'
@@ -511,7 +544,12 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
       {(running || progress || message) && (
         <div className="bpg-track" role="status">
           <div>
-            <span>{running ? (progress?.phase ?? '准备试算') : message}</span>
+            <span>
+              {running
+                ? (extraRun?.running ? '绝境 · ' : side ? '主任务 · ' : '') +
+                  (progress?.phase ?? '准备试算')
+                : message}
+            </span>
             {progress && (
               <span>
                 {fmt(progress.done)} / {fmt(progress.total)} {progress.planning ? '队' : '场'}
@@ -535,6 +573,11 @@ function Research({ guide, nodes }: { guide: ReturnType<typeof useBoxGuide>; nod
             </div>
           )}
         </div>
+      )}
+      {side && !running && extraRun?.message && (
+        <p className="bpg-note" role="status">
+          绝境 · {extraRun.message}
+        </p>
       )}
       <details>
         <summary>
@@ -590,7 +633,11 @@ function Combined({
       ? best.won
         ? best.turns + 'T'
         : '未通关'
-      : fmt(best.score) + (nodes[0].mode === 'king' ? ' 星' : ' 分')
+      : nodes[0].mode === 'pf'
+        ? fictionResult(best.score, best.cleared === nodes.length ? best.av : null)
+        : nodes[0].mode === 'king'
+          ? starResult(best.score, best.cleared === nodes.length ? best.av : null)
+          : fmt(best.score) + ' 分'
   return (
     <section className="bpg-combined">
       <div className="bpg-head">
@@ -651,7 +698,14 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
     return single ? [single] : all.slice(0, scope === 'pair' ? 2 : 3)
   }, [source, mode, scope])
   const guide = useBoxGuide(box, nodes, grade, asked || visible, active)
-  const { ready, running, warning, message } = guide
+  const { ready, warning, message } = guide
+  const [includePlight, include] = useState(false)
+  const extraNodes = useMemo(() => source.filter(isPlight), [source])
+  const availablePlight = mode === 'king' && !!extraNodes.length && !nodes.some(isPlight)
+  const attached = availablePlight && includePlight
+  const secondary = useBoxGuide(box, extraNodes, grade, attached && (asked || visible), false)
+  const side = attached ? { node: extraNodes[0], guide: secondary } : undefined
+  const running = guide.running || secondary.running
   useEffect(() => {
     if (running) saveGuideSettings(prefs)
     onRunning(running)
@@ -671,60 +725,82 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
     apply(c)
   }
   const options = (
-    <div className="bpg-options">
-      <div className="bpg-tabs">
-        {activeSeasons().map(({ mode: m }) => (
-          <button
+    <>
+      <div className="bpg-options">
+        <div className="bpg-tabs">
+          {activeSeasons().map(({ mode: m }) => (
+            <button
+              disabled={running}
+              key={m}
+              aria-pressed={mode === m}
+              onClick={() => {
+                if (m !== mode) set(modeSettings(m, grade))
+              }}
+            >
+              {labels[m]}
+            </button>
+          ))}
+        </div>
+        <div className="bpg-select">
+          <select
             disabled={running}
-            key={m}
-            aria-pressed={mode === m}
-            onClick={() => {
-              if (m !== mode) set(modeSettings(m, grade))
-            }}
+            value={
+              nodes.length === 1
+                ? nodes[0].id
+                : mode === 'king'
+                  ? 'trio'
+                  : scope === 'pair'
+                    ? 'pair'
+                    : 'trio'
+            }
+            aria-label="挑战范围"
+            onChange={(e) => set({ ...prefs, scope: e.target.value })}
           >
-            {labels[m]}
-          </button>
-        ))}
-      </div>
-      <div className="bpg-select">
-        <select
-          disabled={running}
-          value={
-            nodes.length === 1
-              ? nodes[0].id
-              : mode === 'king'
-                ? 'trio'
-                : scope === 'pair'
-                  ? 'pair'
-                  : 'trio'
-          }
-          aria-label="挑战范围"
-          onChange={(e) => set({ ...prefs, scope: e.target.value })}
-        >
-          {mode !== 'king' && <option value="pair">常规双队</option>}
-          <option value="trio">{mode === 'king' ? '三骑士' : '星启三队'}</option>
-          {source
-            .filter((t) => t.mode === mode)
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
+            {mode !== 'king' && <option value="pair">常规双队</option>}
+            <option value="trio">{mode === 'king' ? '三骑士' : '星启三队'}</option>
+            {source
+              .filter((t) => t.mode === mode)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+          </select>
+          <select
+            disabled={running}
+            aria-label="遗器期望"
+            value={grade}
+            onChange={(e) => set({ ...prefs, grade: e.target.value as GuideGrade })}
+          >
+            {boardTiers.map((i) => (
+              <option key={i} value={benchGrades[i]}>
+                遗器 · {tiers[i]}
               </option>
             ))}
-        </select>
-        <select
-          disabled={running}
-          aria-label="遗器期望"
-          value={grade}
-          onChange={(e) => set({ ...prefs, grade: e.target.value as GuideGrade })}
-        >
-          {boardTiers.map((i) => (
-            <option key={i} value={benchGrades[i]}>
-              遗器 · {tiers[i]}
-            </option>
-          ))}
-        </select>
+          </select>
+        </div>
       </div>
-    </div>
+      {availablePlight && (
+        <div className="bx-plight">
+          <label>
+            <input
+              type="checkbox"
+              checked={includePlight}
+              disabled={running}
+              onChange={(e) => include(e.target.checked)}
+            />
+            含绝境
+          </label>
+          <small>按同一档位和深度追加试算，绝境单独计分。</small>
+        </div>
+      )}
+      {side && secondary.warning && <p className="bpg-note">{secondary.warning}</p>}
+      {side && !secondary.ready && secondary.message && (
+        <p className="bpg-note">
+          {secondary.message} <button onClick={secondary.retry}>重试绝境</button>
+        </p>
+      )}
+    </>
   )
   const body = (
     <>
@@ -750,6 +826,7 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
       <GuideRows
         key={nodes.map((n) => n.id).join('/') + grade + hero}
         guide={guide}
+        side={side}
         nodes={nodes}
         hero={hero}
         apply={load}
@@ -768,7 +845,7 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
               <div>
                 <span>{running ? '本机试算中…' : message}</span>
                 {running && (
-                  <button onClick={guide.stop}>
+                  <button onClick={secondary.running ? secondary.stop : guide.stop}>
                     <Square size={13} />
                     停止计算
                   </button>
@@ -797,9 +874,11 @@ export function BoxGuideWorkspace({ box, active, hero, closeHero, apply, onRunni
             {required - available} 名。 同一角色的不同形态只算一人。可继续试算各路，或切换到单个节点。
           </p>
         )}
-        <Research guide={guide} nodes={nodes} />
+        <Research guide={guide} nodes={nodes} side={side} />
       </section>
-      {!short && <Combined guide={guide} nodes={nodes} apply={load} inspect={inspect} />}
+      {!short && !secondary.running && (
+        <Combined guide={guide} nodes={nodes} apply={load} inspect={inspect} />
+      )}
       {body}
     </div>
   )
